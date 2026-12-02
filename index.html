@@ -149,6 +149,23 @@ var google={script:{run:rcRun()}};
   a { color:var(--accent); }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--green); color:var(--cream); padding:10px 16px; border-radius:8px; display:none; }
   .toast.on { display:block; }
+  /* v1.14 last updated, gallery, auto photos, receiving */
+  .upd { display:block; font-size:10.5px; color:var(--mist); font-weight:400; margin-top:1px; }
+  .group h3 .upd { display:inline; margin-left:8px; font-family:Montserrat,system-ui,sans-serif; font-size:11px; letter-spacing:0; }
+  .card .upd { display:inline; }
+  .gal { display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:10px; margin:6px 0 10px; }
+  .gal figure { margin:0; cursor:pointer; }
+  .gal img, .gal .noimg { width:100%; aspect-ratio:1; object-fit:contain; background:#fff; border:1px solid var(--line); border-radius:8px; display:block; }
+  .gal .noimg { display:flex; align-items:center; justify-content:center; color:var(--mist); font-size:26px; cursor:default; }
+  .gal figcaption { font-size:12px; line-height:1.25; margin-top:4px; color:var(--green); }
+  .gal figcaption small { display:block; color:var(--muted); font-size:10.5px; }
+  .car .cc b { font-size:17px; display:block; }
+  .appill { position:fixed; left:14px; bottom:14px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:6px 12px; font-size:12px; color:var(--muted); z-index:55; box-shadow:0 2px 8px rgba(0,0,0,.08); }
+  .appill[hidden] { display:none; }
+  .rcv { background:var(--green); color:var(--cream); border-radius:12px; padding:14px 16px; margin:0 0 14px; }
+  .rcv h3 { margin:0 0 6px; font-family:var(--hh); color:var(--accent-l); font-size:20px; }
+  .rcv .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .rcv select { font:inherit; padding:8px; border-radius:8px; border:0; max-width:100%; }
   /* v1.13 photo check */
   .fab { position:fixed; right:18px; bottom:18px; width:60px; height:60px; border-radius:50%; border:0; background:var(--accent); color:#fff; box-shadow:0 4px 14px rgba(13,31,28,.35); z-index:60; display:flex; align-items:center; justify-content:center; cursor:pointer; }
   .fab svg { width:28px; height:28px; }
@@ -253,6 +270,7 @@ var google={script:{run:rcRun()}};
 </header>
 <main>
   <div class="hello" id="hello"></div>
+  <div id="rcvBox"></div>
   <div class="tabs" id="tabs"></div>
   <div class="tools">
     <input id="q" type="search" placeholder="Search keyword, vendor, AWB, RC-...">
@@ -273,6 +291,7 @@ var google={script:{run:rcRun()}};
 </div>
 <button class="fab" id="fab" hidden title="Photo check: take photos of what arrived" aria-label="Photo check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
 <div class="cap" id="cap"><div class="caph"><b>Photo check</b><button class="btn ghost" style="color:var(--cream);border-color:#3A4A46" id="capX">Close</button></div><div class="capb" id="capBody"></div><div class="capf"><button class="btn big" id="capShot">&#128247; Take photo</button><button class="btn ghost" id="capGal">Gallery</button><button class="btn ghost" id="capDone">Finish</button></div><input type="file" id="capIn" accept="image/*" capture="environment" hidden><input type="file" id="capInG" accept="image/*" multiple hidden></div>
+<div class="appill" id="apPill" hidden></div>
 <div class="toast" id="toast"></div>
 <datalist id="dlCountries"></datalist>
 
@@ -314,6 +333,11 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){retur
 function stageN(t){ var n=parseInt(t['Stage'],10); return isNaN(n)?1:n; }
 function isOpen(t){ return stageN(t)<8 && !/^(y|s)/i.test(t['Cancelled']||''); }
 function gl(u){ u=String(u||''); return (S.data&&S.data.mailbox) ? u.replace('/mail/u/0/','/mail/u/?authuser='+encodeURIComponent(S.data.mailbox)) : u; }
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmtUpd(w){ w=String(w||''); var m=w.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/); if(!m) return w;
+  var day=(S.data&&S.data.today===w.slice(0,10))?'today':(+m[3])+' '+MON[+m[2]-1]+(S.data&&S.data.today&&S.data.today.slice(0,4)!==m[1]?' '+m[1]:'');
+  return day+(m[4]?', '+m[4]:''); }
+function updOf(t,fields){ var u=t._upd||{}, best=''; fields.forEach(function(f){ if(u[f]&&u[f]>best) best=u[f]; }); return best; }
 var TOAST_T; function toast(m){ var e=$('toast'); e.textContent=m; e.classList.add('on'); clearTimeout(TOAST_T); TOAST_T=setTimeout(function(){e.classList.remove('on');},Math.max(2600,String(m).length*60)); }
 function call(fn){ var args=[].slice.call(arguments,1); return new Promise(function(ok,ko){ var r=google.script.run.withSuccessHandler(ok).withFailureHandler(ko); r[fn].apply(r,[KEY].concat(args)); }); }
 
@@ -322,6 +346,8 @@ function load(){
     S.data=d;
     $('who').textContent=d.user.name+' · '+({admin:'Administrator',payments:'Payments',logistics:'Logistics',requester:'Requests',viewer:'Read only',receiver:'Receiving'}[d.user.role]||d.user.role);
     if(d.user.role==='viewer' && S.view==='mine') S.view='open';
+    if(d.user.role==='receiver' && S.view==='mine' && !S.rcvInit){ S.view='tome'; S.rcvInit=1; }
+    if(d.user.role==='admin') apStart();
     fillFilters();
     S.emails=[];
     $('refreshBtn').hidden = d.user.role!=='admin';
@@ -418,6 +444,7 @@ function markDelivered(loc){
 function views(){
   var d=S.data, T=d.tickets, admin=d.user.role==='admin';
   var v=[];
+  if(d.user.role==='receiver') v.push(['tome','Coming to you',comingToMe()]);
   if(d.user.role!=='viewer') v.push(['mine','My turn',T.filter(function(t){return isOpen(t)&&myBall(t);})]);
   if(admin) v.push(['wait','Waiting on others',T.filter(function(t){return isOpen(t)&&t['Ball in court']&&t['Ball in court']!=='Stephan';})]);
   v.push(['alerts','With alerts',T.filter(function(t){return isOpen(t)&&t._alerts.length;})]);
@@ -440,8 +467,22 @@ function hello(){
   if(d.user.role!=='viewer') bits.push(mine+' in your court');
   bits.push(red+' with red alerts');
   $('hello').innerHTML='Hi '+esc(first)+'<span>'+esc(bits.join(' · '))+'</span>';
+  rcvBanner();
 }
-var EMPTY={ mine:'<b>Nothing in your court</b>Enjoy it while it lasts.', alerts:'<b>No alerts</b>All tickets are on track.', email:'<b>Nothing to review</b>Clear emails update the tickets by themselves.' };
+/* v1.14: receiver (Ricardo): orders coming to him, soonest first, and "Receiving a package today?" */
+function comingToMe(){ return S.data.tickets.filter(function(t){ return t._forMe && stageN(t)<7; })
+  .sort(function(a,b){ return (a._when||'9999').localeCompare(b._when||'9999'); }); }
+function rcvGuess(L){ var today=S.data.today; var d=L.filter(function(t){ return t._when && t._when<=addDays(today,1); }); return (d.length?d:L)[0]||null; }
+function rcvBanner(){
+  var b=$('rcvBox'); if(!b) return;
+  if(S.data.user.role!=='receiver'){ b.innerHTML=''; return; }
+  var L=comingToMe(), all=S.data.tickets.filter(function(t){ return stageN(t)<8; }), g=rcvGuess(L);
+  var opts=(L.length?L:all).map(function(t){ return '<option value="'+esc(t['ID'])+'"'+(g&&t['ID']===g['ID']?' selected':'')+'>'+esc(t['ID']+' · '+t['Vendor']+(t._when?' · '+fmtUpd(t._when):''))+'</option>'; }).join('');
+  b.innerHTML='<div class="rcv"><h3>Receiving a package today?</h3>'+
+    (g?'<div>Probably this one: <b>'+esc(g['ID'])+' · '+esc(g['Vendor'])+'</b>'+(g['Description']?' · '+esc(String(g['Description']).slice(0,80)):'')+(g._when?' · arrives '+esc(fmtUpd(g._when)):'')+(g['Number of packages']?' · '+esc(g['Number of packages'])+' box(es)':'')+'</div>':'<div>Choose the order and take photos.</div>')+
+    '<div class="row"><select id="rcvSel"><option value="">Other / not sure</option>'+opts+'</select><button class="btn" id="rcvGo">&#128247; Start photos</button></div></div>';
+}
+var EMPTY={ tome:'<b>Nothing coming to you right now</b>Orders coordinated for you show here, soonest first.', mine:'<b>Nothing in your court</b>Enjoy it while it lasts.', alerts:'<b>No alerts</b>All tickets are on track.', email:'<b>Nothing to review</b>Clear emails update the tickets by themselves.' };
 
 function render(){
   hello();
@@ -457,6 +498,7 @@ function render(){
   if(S.view==='pay' && !searching){ renderPay(); return; }
   var rows=(searching ? S.data.tickets : cur[2]).filter(passes);
   if(searching) $('tabs').innerHTML+='<span class="sub" style="align-self:center">Searching all tickets ('+rows.length+' found)</span>';
+  if(S.view==='tome' && !searching) rows.sort(function(a,b){ return (a._when||'9999').localeCompare(b._when||'9999'); }); else
   rows.sort(function(a,b){ var ra=a._alerts.filter(function(x){return x.level==='red';}).length, rb=b._alerts.filter(function(x){return x.level==='red';}).length; if(rb!==ra) return rb-ra; return (a['Next action date']||'9999').localeCompare(b['Next action date']||'9999'); });
   if(!rows.length){ $('list').innerHTML='<div class="empty">'+((!searching&&EMPTY[S.view])||'Nothing found.')+'</div>'; return; }
   $('list').innerHTML=rows.map(function(t){
@@ -469,7 +511,7 @@ function render(){
       '<div class="sub">'+(t['Next action']&&S.data.user.role!=='admin'?'<b>Next step:</b> ':'')+esc(t['Next action']||'')+(t['Next action date']?' · '+esc(t['Next action date']):'')+'</div>'+
       (ball?'<span class="ball'+(myBall(t)?' me':'')+'">Ball: '+esc(ball)+'</span>':'')+
       (t['Building / area']?' <span class="ball bld">'+esc(t['Building / area'])+'</span>':'')+'</div>'+
-      '<div><div class="stage">'+esc(t['Stage'])+'</div><div class="bar">'+bar+'</div></div>'+
+      '<div><div class="stage">'+esc(t['Stage'])+'</div><div class="bar">'+bar+'</div>'+((t._upd&&t._upd._any)||t['Last update']?'<div class="sub upd">Last updated '+esc(fmtUpd((t._upd&&t._upd._any)||t['Last update']))+'</div>':'')+(t._when&&S.data.user.role==='receiver'?'<div class="sub">Arrives '+esc(fmtUpd(t._when))+'</div>':'')+'</div>'+
       (al?'<div class="alerts">'+al+'</div>':'')+
     '</div>';
   }).join('');
@@ -553,7 +595,8 @@ function openTicket(id){
   S.docs=[]; S.items=[]; S.rc=[];
   GROUPS.forEach(function(g){
     var fs=g[1].filter(function(c){return cols.indexOf(c)>=0;}); if(!fs.length) return;
-    h+='<div class="group"><h3>'+g[0]+'</h3>'+fs.map(function(c){ return '<div class="f"><label>'+esc(c)+'</label>'+fieldInput(c,t[c]||'',ed.indexOf(c)>=0)+'</div>'; }).join('');
+    var gu=updOf(t,fs);
+    h+='<div class="group"><h3>'+g[0]+(gu?'<span class="upd">Last updated '+esc(fmtUpd(gu))+'</span>':'')+'</h3>'+fs.map(function(c){ var u=(t._upd||{})[c]; return '<div class="f"><label>'+esc(c)+(u?'<span class="upd">updated '+esc(fmtUpd(u))+'</span>':'')+'</label>'+fieldInput(c,t[c]||'',ed.indexOf(c)>=0)+'</div>'; }).join('');
     if(g[0]==='Customs' && t._docs.length){
       var canDocs=ed.indexOf('Documents received')>=0;
       h+='<div class="docs" style="margin-top:8px"><div style="color:var(--muted);font-size:12.5px;margin-bottom:4px">Documents ('+(String(t['Customs cleared by']).toLowerCase().indexOf('lalog')>=0?'LaLogistika':'courier')+')</div>'+
@@ -632,9 +675,12 @@ function renderItems(){
   var h='';
   if(!L.length) h='No items yet.'+(S.data.user.role==='admin'?' Use "From invoice" to list them with their photos.':'');
   else {
-    h+='<div class="thumbs">'+ph.slice(0,8).map(function(x,i){ return '<img src="data:image/jpeg;base64,'+x.thumb+'" data-car="'+i+'" alt="'+esc(x.desc)+'">'; }).join('')+
-      (ph.length?'<button class="btn ghost" data-car="0">View all photos ('+ph.length+')</button>':'')+'</div>';
-    h+='<details><summary>'+L.length+' item(s)</summary><div class="ilist">'+L.map(function(x){ return '<div>#'+x.n+' '+esc(x.desc)+(x.qty?' · qty '+esc(x.qty):'')+(x.thumb?'':' · <i>no photo</i>')+sjLine(x.sj)+
+    var lu=L.reduce(function(m,x){ return x.updated&&x.updated>m?x.updated:m; },'');
+    h+=(lu?'<div class="sub upd" style="margin-bottom:4px">Last updated '+esc(fmtUpd(lu))+' · '+ph.length+' of '+L.length+' with photo</div>':'');
+    h+='<div class="gal">'+L.map(function(x){ var i=ph.indexOf(x);
+      return '<figure'+(i>=0?' data-car="'+i+'"':'')+'>'+(x.thumb?'<img src="data:image/jpeg;base64,'+x.thumb+'" data-car="'+i+'" alt="'+esc(x.name||x.desc)+'">':'<div class="noimg">&#9643;</div>')+
+        '<figcaption'+(i>=0?' data-car="'+i+'"':'')+'>'+esc(x.name||x.desc)+(x.qty?'<small>qty '+esc(x.qty)+'</small>':'')+'</figcaption></figure>'; }).join('')+'</div>';
+    h+='<details><summary>'+L.length+' item(s), details</summary><div class="ilist">'+L.map(function(x){ return '<div>#'+x.n+' '+esc(x.desc)+(x.qty?' · qty '+esc(x.qty):'')+(x.thumb?'':' · <i>no photo</i>')+(x.updated?' <span class="sub">· updated '+esc(fmtUpd(x.updated))+(x.source?' from '+esc(String(x.source).replace(/ · .*/,'')):'')+'</span>':'')+sjLine(x.sj)+
       (canCapture()?' <a href="#" class="icam" data-icam="'+x.n+'" title="Photo check of this item">&#128247;</a>':'')+
       (S.data.user.role==='admin'?' <a href="#" data-idel="'+x.n+'">remove</a>':'')+'</div>'; }).join('')+'</div></details>';
   }
@@ -742,14 +788,14 @@ function cropAll(r){
   var isPdf=/pdf/i.test(r.file.mime)||/\.pdf$/i.test(r.file.name), pages={};
   function pageCanvas(n){
     if(pages[n]) return pages[n];
-    pages[n]= isPdf ? loadPdfJs().then(function(lib){ return (S.pdfDoc||(S.pdfDoc=lib.getDocument({data:b64Bytes(r.file.b64)}).promise)); })
+    pages[n]= isPdf ? loadPdfJs().then(function(lib){ return (pdfDoc||(pdfDoc=lib.getDocument({data:b64Bytes(r.file.b64)}).promise)); })
       .then(function(doc){ return doc.getPage(Math.min(n,doc.numPages)); }).then(function(pg){
         var vp=pg.getViewport({scale:2.2}), c=document.createElement('canvas'); c.width=vp.width; c.height=vp.height;
         return pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise.then(function(){ return c; }); })
       : new Promise(function(ok){ var img=new Image(); img.onload=function(){ var c=document.createElement('canvas'); c.width=img.naturalWidth; c.height=img.naturalHeight; c.getContext('2d').drawImage(img,0,0); ok(c); }; img.src='data:'+r.file.mime+';base64,'+r.file.b64; });
     return pages[n];
   }
-  S.pdfDoc=null;
+  var pdfDoc=null;
   return r.items.reduce(function(p,it,i){ return p.then(function(acc){
     if(!it.has_photo){ acc[i]=null; return acc; }
     return pageCanvas(it.page||1).then(function(c){
@@ -776,7 +822,7 @@ function invSave(){
   $('iSaveMsg').textContent='Saving...';
   var jobs=r.items.map(function(it,i){
     if(!document.querySelector('[data-ikeep="'+i+'"]').checked) return null;
-    var row={desc:document.querySelector('[data-idesc="'+i+'"]').value, qty:document.querySelector('[data-iqty="'+i+'"]').value, source:'invoice'};
+    var row={desc:document.querySelector('[data-idesc="'+i+'"]').value, name:it.name||'', qty:document.querySelector('[data-iqty="'+i+'"]').value, source:'invoice'};
     var ph=document.querySelector('[data-iph="'+i+'"]');
     if(c[i]&&ph&&ph.checked) return Promise.all([shrink(c[i],1200,0.82),shrink(c[i],220,0.7)]).then(function(x){ row.full=x[0]; row.thumb=x[1]; return row; });
     return Promise.resolve(row);
@@ -802,7 +848,7 @@ function carMove(d){ var c=S.car; c.i=(c.i+d+c.list.length)%c.list.length; carSh
 function carShow(){
   var c=S.car, x=c.list[c.i], key=c.id+'#'+x.n, o=$('car');
   o.innerHTML='<button class="cx" data-cx>&times;</button><button class="cv l" data-cv="-1">&#8249;</button><img id="carImg" src="'+(PHOTO_CACHE[key]||'data:image/jpeg;base64,'+x.thumb)+'"><button class="cv r" data-cv="1">&#8250;</button>'+
-    '<div class="cc">#'+x.n+' '+esc(x.desc)+(x.qty?' · qty '+esc(x.qty):'')+'<small>'+(c.i+1)+' / '+c.list.length+'</small></div>';
+    '<div class="cc"><b>'+esc(x.name||x.desc)+'</b>#'+x.n+' '+esc(x.desc)+(x.qty?' · qty '+esc(x.qty):'')+'<small>'+(c.i+1)+' / '+c.list.length+'</small></div>';
   if(!PHOTO_CACHE[key]) call('apiPhoto',c.id,x.n).then(function(r){ PHOTO_CACHE[key]='data:'+r.mime+';base64,'+r.b64; if(S.car===c&&c.list[c.i]===x&&$('carImg')) $('carImg').src=PHOTO_CACHE[key]; }).catch(function(){});
 }
 
@@ -1266,6 +1312,52 @@ function panelClick(e){
   return false;
 }
 
+/* ===== v1.14: automatic item photos (admin browser does the cropping; server picks the orders) ===== */
+var AP={on:false,t:null};
+function apPill(m){ var p=$('apPill'); if(!p) return; p.hidden=!m; p.textContent=m||''; }
+function apStart(){ if(AP.on) return; AP.on=true; setTimeout(apLoop,4000); }
+function apLoop(){
+  clearTimeout(AP.t);
+  call('apiAutoPhotoNext').then(function(r){
+    if(r.job){ apPill('Importing item photos · '+r.job.ticket+(r.job.left?' · '+r.job.left+' more':'')); return apDo(r.job).then(function(){ AP.t=setTimeout(apLoop,800); }); }
+    if(r.more){ apPill('Checking orders for photos · '+r.left+' left'); AP.t=setTimeout(apLoop,500); return; }
+    apPill(''); AP.t=setTimeout(apLoop,30*60*1000);
+  }).catch(function(e){ apPill(''); AP.t=setTimeout(apLoop,10*60*1000); });
+}
+function apSave(id,rows){
+  var chunks=[]; for(var i=0;i<rows.length;i+=6) chunks.push(rows.slice(i,i+6));
+  var res={added:0,photos:0};
+  return chunks.reduce(function(p,ch){ return p.then(function(){ return call('apiAutoPhotoSave',id,ch); }).then(function(r){ res.added+=r.added; res.photos+=r.photos; res.items=r.items; }); }, Promise.resolve()).then(function(){ return res; });
+}
+function apImg(src){ return Promise.all([shrink(src,1200,0.82),shrink(src,220,0.7)]); }
+function apDo(job){
+  var id=job.ticket, sum={added:0,photos:0}, notes=[];
+  function add(r){ sum.added+=r.added; sum.photos+=r.photos; if(r.items&&S.open&&S.open['ID']===id){ S.items=r.items; renderItems(); } }
+  var p=Promise.resolve();
+  job.invoices.forEach(function(d){
+    p=p.then(function(){ return call('apiInvoiceItems',id,d.ref); }).then(function(r){
+      return cropAll(r).then(function(crops){
+        return Promise.all(r.items.map(function(it,i){
+          var row={desc:it.description,name:it.name||'',qty:it.qty,source:'invoice'};
+          return crops[i] ? apImg(crops[i]).then(function(x){ row.full=x[0]; row.thumb=x[1]; return row; }) : Promise.resolve(row);
+        }));
+      }).then(function(rows){ return apSave(id,rows); }).then(add);
+    }).catch(function(e){ notes.push(d.name+': '+(e.message||e)); });
+  });
+  if(job.sj) p=p.then(function(){ return call('apiAutoPhotoSj',id); }).then(function(L){
+    return L.reduce(function(q,j){ return q.then(function(){ return call('apiSjImage',j.key).then(function(r){ return apImg('data:'+r.mime+';base64,'+r.b64); })
+      .then(function(x){ return apSave(id,[{n:j.n||0,desc:j.desc,name:j.name,qty:j.qty,full:x[0],thumb:x[1],source:'SJ file · '+j.key}]); }).then(add).catch(function(){}); }); }, Promise.resolve());
+  }).catch(function(e){ notes.push('SJ: '+(e.message||e)); });
+  if(job.photos) p=p.then(function(){ return call('apiAutoPhotoMatch',id); }).then(function(L){
+    return L.reduce(function(q,m){ return q.then(function(){ return call('apiFileData',id,m.ref).then(function(r){ return apImg('data:'+r.mime+';base64,'+r.b64); })
+      .then(function(x){ return apSave(id,[{n:m.n,desc:'',full:x[0],thumb:x[1],source:(/^Email/.test(m.from)?'email':'folder')+' photo'}]); }).then(add).catch(function(){}); }); }, Promise.resolve());
+  }).catch(function(e){ notes.push('Photos: '+(e.message||e)); });
+  return p.then(function(){
+    var res=(sum.added||sum.photos)?(sum.added+' item(s), '+sum.photos+' photo(s)'):'No new photos';
+    return call('apiAutoPhotoDone',id,job.sig,res+(notes.length?' · '+notes.join(' · '):''));
+  }).catch(function(){});
+}
+
 /* ===== v1.13: Photo check inside the portal (camera button). Claude says which order and item each photo shows. ===== */
 function canCapture(){ var r=S.data&&S.data.user.role; return r==='admin'||r==='payments'||r==='receiver'; }
 var CAP={ session:'', hint:null, st:null, queue:[], busy:0, place:'', fixRow:0, done:null, items:{} };
@@ -1382,6 +1474,8 @@ document.addEventListener('click', function(e){
   if(S.view==='catch' && e.target.closest('.cu') && cuClick(e)) return;
   if(S.view==='where' && e.target.closest('.cu') && !e.target.closest('.card') && whereClick(e)) return;
   if(S.view==='users' && e.target.closest('.cu') && usersClick(e)) return;
+  if(e.target.id==='rcvGo'){ var sv=$('rcvSel').value, tt=S.data.tickets.filter(function(x){return x['ID']===sv;})[0];
+    capOpen(tt?{ticket:tt['ID'],item:0,label:tt['ID']+' · '+tt['Vendor']}:null,true); return; }
   if(mediaClick(e)) return;
   if(panelClick(e)) return;
   if(e.target.id==='sgGo'){ runSuggest(); return; }
