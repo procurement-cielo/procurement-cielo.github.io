@@ -1472,7 +1472,7 @@ $('capBody').addEventListener('click', function(e){
 function showPanel(on){ $('panel').classList.toggle('on',on); $('shade').classList.toggle('on',on); }
 
 document.addEventListener('click', function(e){
-  var tab=e.target.closest('.tab'); if(tab){ S.view=tab.dataset.v; render(); return; }
+  var tab=e.target.closest('.tab'); if(tab){ S.view=tab.dataset.v; if(S.q||S.stage||S.vendor||S.bld){ S.q=S.stage=S.vendor=S.bld=''; $('q').value=''; $('stageF').value=''; fillFilters(); } render(); window.scrollTo(0,0); return; }
   var card=e.target.closest('.card'); if(card){ openTicket(card.dataset.id); return; }
   var ev=e.target.closest('.calg .ev'); if(ev){ openTicket(ev.dataset.id); return; }
   var cm=e.target.closest('[data-cal]'); if(cm){ var k=+cm.dataset.cal, base=S.calM||S.data.today.slice(0,7); if(!k) S.calM=S.data.today.slice(0,7); else { var dt=new Date(+base.slice(0,4), +base.slice(5,7)-1+k, 1, 12); S.calM=dt.getFullYear()+'-'+('0'+(dt.getMonth()+1)).slice(-2); } renderCal(); return; }
