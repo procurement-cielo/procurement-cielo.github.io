@@ -99,7 +99,7 @@ var google={script:{run:rcRun()}};
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; display:grid; grid-template-columns: 110px 1fr auto; gap:4px 14px; align-items:start; cursor:pointer; }
   .card:hover { border-color:var(--accent); }
   /* v1.14: order codes (RC-..) are internal only (Stephan 2 Dec 2026) */
-  .card { grid-template-columns: auto 1fr auto; } .card .id { display:none; } .card > div:first-child:empty { display:none; }
+  .card { grid-template-columns: 1fr auto; } .card .id { display:none; } .card > div:first-child { display:none; } .card .alerts { grid-column:1 / -1; }
   .id { font-weight:600; font-variant-numeric:tabular-nums; }
   .title { font-weight:500; }
   .sub { color:var(--muted); font-size:12.5px; margin-top:2px; }
@@ -515,6 +515,7 @@ function render(){
       '<div><div class="id">'+esc(t['ID'])+'</div><div class="sub">'+esc(t['AWB / BL']||'')+'</div></div>'+
       '<div><div class="title">'+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div>'+
       '<div class="sub">'+(t['Next action']&&S.data.user.role!=='admin'?'<b>Next step:</b> ':'')+esc(t['Next action']||'')+(t['Next action date']?' · '+esc(t['Next action date']):'')+'</div>'+
+      (t['AWB / BL']?'<div class="sub">AWB / BL: '+esc(t['AWB / BL'])+'</div>':'')+
       (ball?'<span class="ball'+(myBall(t)?' me':'')+'">Ball: '+esc(ball)+'</span>':'')+
       (t['Building / area']?' <span class="ball bld">'+esc(t['Building / area'])+'</span>':'')+'</div>'+
       '<div><div class="stage">'+esc(t['Stage'])+'</div><div class="bar">'+bar+'</div>'+((t._upd&&t._upd._any)||t['Last update']?'<div class="sub upd">Last updated '+esc(fmtUpd((t._upd&&t._upd._any)||t['Last update']))+'</div>':'')+(t._when&&S.data.user.role==='receiver'?'<div class="sub">Arrives '+esc(fmtUpd(t._when))+'</div>':'')+'</div>'+
@@ -532,18 +533,25 @@ function renderEmails(list){
       '<div class="title">'+esc(x.summary||x.subject)+'</div>'+
       '<div class="sub">'+esc(x.date)+' · '+esc(x.from)+' · '+esc(x.subject)+' · <a href="'+esc(gl(x.link))+'" target="_blank">open email</a> · confidence '+esc(x.confidence||'-')+'</div>'+
       '<div class="ch">'+ch+'</div>'+
-      '<div class="act"><span class="sub">Ticket (RC-.. or NEW):</span><input class="emT" value="'+esc(guess)+'" placeholder="RC-26-001 or NEW">'+
+      '<div class="act"><span class="sub">Apply to order:</span>'+emOrderSel(guess)+
       '<button class="btn emApply">Apply</button><button class="btn ghost emDismiss">Dismiss</button></div>'+
     '</div>';
   }).join('');
 }
 
+// Stephan 2 Dec 2026: no order codes. Pick the order by vendor and description (the code stays internal).
+function emOrderSel(guess){
+  var ts=(S.data.tickets||[]).slice().sort(function(a,b){ return (a['Vendor']+a['Description']).localeCompare(b['Vendor']+b['Description']); });
+  function lab(t){ var d=String(t['Description']||''); return t['Vendor']+' · '+(d.length>70?d.slice(0,68)+'…':d); }
+  return '<select class="emT" style="max-width:520px"><option value="">Choose the order…</option><option value="NEW"'+(guess==='NEW'?' selected':'')+'>➕ New order (create it)</option>'+
+    ts.map(function(t){ return '<option value="'+esc(t['ID'])+'"'+(t['ID']===guess?' selected':'')+'>'+esc(lab(t))+'</option>'; }).join('')+'</select>';
+}
 function resolveEmail(i, action){
   var x=S.emails[i], box=document.querySelector('.em[data-i="'+i+'"]');
   var t=(box.querySelector('.emT').value||'').trim().toUpperCase();
-  if(action==='apply' && !t){ toast('Write the ticket ID or NEW'); return; }
+  if(action==='apply' && !t){ toast('Choose the order this email is about (or New order)'); return; }
   [].forEach.call(box.querySelectorAll('button'),function(b){b.disabled=true;});
-  call('apiEmailResolve', x.row, x.msgId, action, t).then(function(r){ toast(r); load(); })
+  call('apiEmailResolve', x.row, x.msgId, action, t).then(function(r){ toast(String(r).replace(/\s*RC-\d+-\d+/,'')+'.'); load(); })
     .catch(function(e){ toast(e.message||String(e)); [].forEach.call(box.querySelectorAll('button'),function(b){b.disabled=false;}); });
 }
 
@@ -871,16 +879,18 @@ function renderRc(){
     return '<div class="rc">'+st+' <b>'+esc(r.receiver||'Receiver')+'</b>'+(r.place?' · '+esc(r.place):'')+' · '+esc(r.created)+(r.auto?' · prepared automatically':'')+
       (r.status==='Done'?'<div>'+esc(r.summary)+' · '+esc(r.doneBy)+', '+esc(r.doneAt)+' <a href="#" data-rcrep="'+i+'">Download report</a></div>':
       '<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px"><a class="btn" target="_blank" data-rcsent="'+i+'" href="https://wa.me/'+(r.phone||'')+'?text='+encodeURIComponent(rcMsg(r))+'">Send by WhatsApp</a>'+
-      '<button class="btn ghost" data-rccopy="'+i+'">Copy link</button><a class="btn ghost" target="_blank" href="'+esc(r.url)+'">Open</a></div>')+'</div>';
+      '<button class="btn ghost" data-rccopy="'+i+'">Copy link</button><a class="btn ghost" target="_blank" href="'+esc(r.url)+'">Open</a><button class="btn ghost" data-rcdel="'+i+'" title="Delete this checklist">Delete</button></div>')+'</div>';
   }).join('');
   h+='<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><select id="rcPlace">'+RC_PLACES.map(function(p){ return '<option'+(p===sug?' selected':'')+'>'+esc(p)+'</option>'; }).join('')+'</select>'+
-    '<input id="rcWho" placeholder="Who receives" value="'+esc(RC_WHO[sug]||'')+'" style="max-width:150px"><button class="btn ghost" id="rcNew">Create checklist</button></div>'+
+    '<input id="rcWho" placeholder="Who receives" value="'+esc(RC_WHO[sug]||'')+'" style="max-width:150px"><button class="btn ghost" id="rcNew">Create checklist</button><button class="btn ghost" id="rcPrint" title="PDF to print and fill in by hand">Printable PDF</button></div>'+
     '<div class="sub" style="margin-top:4px">The checklist lists the boxes (with weight) and the items with photos. The receiver needs no account: the link shows only this order. Do not send it to Winmovers or the client.</div>';
   b.innerHTML=h;
 }
 function rcClick(e){
   var x=e.target;
   if(x.id==='rcNew'){ x.disabled=true; call('apiReceiptCreate',S.open['ID'],$('rcPlace').value,$('rcWho').value.trim()).then(function(l){ S.rc=l; renderRc(); toast('Checklist created.'); }).catch(function(er){ x.disabled=false; toast(er.message||er); }); return true; }
+  if(x.id==='rcPrint'){ x.disabled=true; toast('Preparing the PDF...'); call('apiReceiptPrint',S.open['ID'],$('rcPlace').value,$('rcWho').value.trim()).then(function(r){ x.disabled=false; saveB64(r,true); }).catch(function(er){ x.disabled=false; toast(er.message||er); }); return true; }
+  if(x.dataset.rcdel!==undefined){ var rd=S.rc[+x.dataset.rcdel]; if(!confirm('Delete this checklist for '+(rd.receiver||'the receiver')+'? The link will stop working.')) return true; x.disabled=true; call('apiReceiptDelete',rd.token).then(function(l){ S.rc=l; renderRc(); toast('Checklist deleted.'); }).catch(function(er){ x.disabled=false; toast(er.message||er); }); return true; }
   if(x.dataset.rcsent!==undefined){ var r=S.rc[+x.dataset.rcsent]; call('apiReceiptMarkSent',r.token).then(function(){ r.status='Sent'; }).catch(function(){}); return false; }
   if(x.dataset.rccopy!==undefined){ var r2=S.rc[+x.dataset.rccopy]; copyText(rcMsg(r2)); call('apiReceiptMarkSent',r2.token).then(function(){ r2.status='Sent'; renderRc(); }).catch(function(){}); return true; }
   if(x.dataset.rcrep!==undefined){ e.preventDefault(); toast('Downloading report...'); call('apiReceiptReport',S.rc[+x.dataset.rcrep].token).then(function(r){ saveB64(r,true); }).catch(function(er){ toast(er.message||er); }); return true; }
@@ -1098,8 +1108,8 @@ function renderWhere(){
   var h='<div class="cu"><h2>Where is it</h2><div class="sub" style="margin-bottom:10px">One line per shipment. "to confirm" = taken from the stage, not confirmed yet. Set the real place in the ticket (Where it is &gt; Location).</div><div class="chips">'+
     L.map(function(l){ var n=T.filter(function(t){return inLoc(t,l);}).length; return '<button class="chip'+(l===S.loc?' on':'')+'" data-loc="'+esc(l)+'">'+esc(l)+'<b>'+n+'</b></button>'; }).join('')+'</div>'+
     (rows.length ? rows.map(function(t){ var l=t._loc;
-      return '<div class="card" data-id="'+esc(t['ID'])+'"><div><div class="id">'+esc(t['ID'])+'</div><div class="sub">'+esc(t['AWB / BL']||'')+'</div></div>'+
-        '<div><div class="title">'+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div><div class="sub">'+esc(t['Building / area']||'no building')+' · '+esc(t['Number of packages']||'?')+' package(s)'+(t['Dimensions and weight of each package']?' · '+esc(String(t['Dimensions and weight of each package']).slice(0,80)):'')+'</div></div>'+
+      return '<div class="card" data-id="'+esc(t['ID'])+'"><div></div>'+
+        '<div><div class="title">'+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div>'+(t['AWB / BL']?'<div class="sub">AWB / BL: '+esc(t['AWB / BL'])+'</div>':'')+'<div class="sub">'+esc(t['Building / area']||'no building')+' · '+esc(t['Number of packages']||'?')+' package(s)'+(t['Dimensions and weight of each package']?' · '+esc(String(t['Dimensions and weight of each package']).slice(0,80)):'')+'</div></div>'+
         '<div class="sub">'+(l.confirmed?'since '+esc(l.since||'-'):'<span class="tc">to confirm</span>'+(S.loc==='Not sure'?'<br>'+esc(l.loc):''))+'</div></div>'; }).join('')
       : '<div class="empty">Nothing here.</div>')+
     '<div class="row"><button class="btn" id="locPdf">Create PDF report</button><button class="btn ghost" id="locTxt">Copy as text</button><span class="sub" id="locMsg"></span></div></div>';
@@ -1133,8 +1143,8 @@ function payCard(t, kind){
   var status = kind==='tax' ? '<span class="al amber">Customs taxes: tax proforma ready</span>'
     : requested ? '<span class="al red">Payment requested: please pay</span>' : '<span class="al">Coming up: not requested yet</span>';
   var ver = kind==='tax' ? '' : (/^y/i.test(t['Vendor verified']||'') ? ' <span class="al green">Vendor verified</span>' : ' <span class="al amber">Vendor not verified yet: wait for Stephan</span>');
-  return '<div class="card" data-id="'+esc(t['ID'])+'"><div><div class="id">'+esc(t['ID'])+'</div><div class="sub">'+esc(payWho(t))+'</div></div>'+
-    '<div><div class="title">'+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div>'+
+  return '<div class="card" data-id="'+esc(t['ID'])+'"><div></div>'+
+    '<div><div class="title">'+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div>'+(payWho(t)?'<div class="sub">'+esc(payWho(t))+'</div>':'')+
     '<div class="sub"><b>'+esc(kind==='tax'?'See tax proforma':((t['Currency']||'')+' '+(t['Amount']||'amount not set')))+'</b>'+(t['Next action date']?' · by '+esc(t['Next action date']):'')+'</div>'+
     '<div class="sub">'+(kind==='tax'&&t['Tax proforma']?'<a href="'+esc(t['Tax proforma'])+'" target="_blank">Tax proforma</a>':inv.map(function(u,i){ return '<a href="'+esc(u)+'" target="_blank">Invoice'+(inv.length>1?' '+(i+1):'')+'</a>'; }).join(' · '))+'</div></div>'+
     '<div class="stage">'+esc(t['Stage'])+'</div><div class="alerts">'+status+ver+'</div></div>';
