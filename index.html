@@ -390,7 +390,9 @@ function fillFilters(){
   $('vendF').innerHTML='<option value="">All vendors</option>'+vk.map(function(k){ return '<option value="'+esc(vs[k])+'"'+(S.vendor.toLowerCase()===k?' selected':'')+'>'+esc(vs[k])+'</option>'; }).join('');
   $('bldF').innerHTML='<option value="">All projects / areas</option>'+
     (Object.keys(ph).length?'<optgroup label="Phase">'+Object.keys(ph).sort().map(function(p){ return '<option value="p:'+esc(p)+'"'+(S.bld==='p:'+p?' selected':'')+'>Phase '+esc(p)+'</option>'; }).join('')+'</optgroup>':'')+
-    '<optgroup label="Building / area">'+Object.keys(bs).sort().map(function(b){ return '<option value="b:'+esc(b)+'"'+(S.bld==='b:'+b?' selected':'')+'>'+esc(b)+'</option>'; }).join('')+'</optgroup>';
+    '<optgroup label="Building / area">'+(function(){ var cnt={}; T.forEach(function(t){ bldList(t).forEach(function(b){ cnt[b]=(cnt[b]||0)+1; }); });
+      var all=(S.data.buildings||[]).slice(); Object.keys(bs).forEach(function(b){ if(all.indexOf(b)<0) all.push(b); });
+      return all.map(function(b){ return '<option value="b:'+esc(b)+'"'+(S.bld==='b:'+b?' selected':'')+'>'+esc(b)+' ('+(cnt[b]||0)+')</option>'; }).join(''); })()+'</optgroup>';
 }
 function addDays(iso,n){ var d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
 var EV_KIND={ 'Next action date':['next','Next step'], 'ETA':['eta','ETA'], 'Confirmed delivery date':['del','Delivery'] };
