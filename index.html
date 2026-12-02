@@ -98,6 +98,8 @@ var google={script:{run:rcRun()}};
   .list { display:grid; gap:8px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; display:grid; grid-template-columns: 110px 1fr auto; gap:4px 14px; align-items:start; cursor:pointer; }
   .card:hover { border-color:var(--accent); }
+  /* v1.14: order codes (RC-..) are internal only (Stephan 2 Dec 2026) */
+  .card { grid-template-columns: auto 1fr auto; } .card .id { display:none; } .card > div:first-child:empty { display:none; }
   .id { font-weight:600; font-variant-numeric:tabular-nums; }
   .title { font-weight:500; }
   .sub { color:var(--muted); font-size:12.5px; margin-top:2px; }
@@ -273,7 +275,7 @@ var google={script:{run:rcRun()}};
   <div id="rcvBox"></div>
   <div class="tabs" id="tabs"></div>
   <div class="tools">
-    <input id="q" type="search" placeholder="Search keyword, vendor, AWB, RC-...">
+    <input id="q" type="search" placeholder="Search vendor, item, AWB..." list="dlSearch" autocomplete="off">
     <select id="vendF"><option value="">All vendors</option></select>
     <select id="stageF"><option value="">All stages</option></select>
     <select id="bldF"><option value="">All projects / areas</option></select>
@@ -293,7 +295,7 @@ var google={script:{run:rcRun()}};
 <div class="cap" id="cap"><div class="caph"><b>Photo check</b><button class="btn ghost" style="color:var(--cream);border-color:#3A4A46" id="capX">Close</button></div><div class="capb" id="capBody"></div><div class="capf"><button class="btn big" id="capShot">&#128247; Take photo</button><button class="btn ghost" id="capGal">Gallery</button><button class="btn ghost" id="capDone">Finish</button></div><input type="file" id="capIn" accept="image/*" capture="environment" hidden><input type="file" id="capInG" accept="image/*" multiple hidden></div>
 <div class="appill" id="apPill" hidden></div>
 <div class="toast" id="toast"></div>
-<datalist id="dlCountries"></datalist>
+<datalist id="dlCountries"></datalist><datalist id="dlSearch"></datalist>
 
 <script>
 var KEY=(function(){ var q=new URLSearchParams(location.search), k=q.get('k')||'';
@@ -381,6 +383,10 @@ function fillFilters(){
   var T=S.data.tickets, vs={}, bs={}, ph={};
   T.forEach(function(t){ var v=String(t['Vendor']||'').trim(); if(v) vs[v.toLowerCase()]=vs[v.toLowerCase()]||v; bldList(t).forEach(function(b){bs[b]=1;}); if(t['Phase']) ph[t['Phase']]=1; });
   var vk=Object.keys(vs).sort();
+  var sg={}; function addS(x){ x=String(x||'').trim(); if(x&&x.length<60) sg[x.toLowerCase()]=sg[x.toLowerCase()]||x; }
+  T.forEach(function(t){ addS(t['Vendor']); addS(t['Carrier']); addS(t['AWB / BL']); addS(t['Origin (country)']); addS(t['FF&E code']); bldList(t).forEach(addS);
+    String(t['Description']||'').split(/[,;()\/]+/).forEach(function(w){ w=w.trim(); if(w.length>2) addS(w); }); });
+  $('dlSearch').innerHTML=Object.keys(sg).sort().map(function(k){ return '<option value="'+esc(sg[k])+'">'; }).join('');
   $('vendF').innerHTML='<option value="">All vendors</option>'+vk.map(function(k){ return '<option value="'+esc(vs[k])+'"'+(S.vendor.toLowerCase()===k?' selected':'')+'>'+esc(vs[k])+'</option>'; }).join('');
   $('bldF').innerHTML='<option value="">All projects / areas</option>'+
     (Object.keys(ph).length?'<optgroup label="Phase">'+Object.keys(ph).sort().map(function(p){ return '<option value="p:'+esc(p)+'"'+(S.bld==='p:'+p?' selected':'')+'>Phase '+esc(p)+'</option>'; }).join('')+'</optgroup>':'')+
@@ -452,7 +458,7 @@ function views(){
   v.push(['open','Open',T.filter(isOpen)]);
   v.push(['cal','Calendar',calEvents().filter(function(e){ return e.date>=d.today && e.date<=addDays(d.today,14); })]);
   v.push(['closed','Closed',T.filter(function(t){return !isOpen(t);})]);
-  if(admin) v.push(['email','From email',S.emails||[]]);
+  if(admin) v.push(['email','Emails to check',S.emails||[]]);
   if(admin) v.push(['where','Where is it',T.filter(function(t){ return t._loc && (t._loc.loc==='Not sure' || (!t._loc.confirmed && stageN(t)>=7)); })]);
   if(admin) v.push(['catch','Catch up',(S.cu&&S.cu.topics)||[]]);
   if(admin) v.push(['users','Users',(S.users&&S.users.users)||[]]);
@@ -477,9 +483,9 @@ function rcvBanner(){
   var b=$('rcvBox'); if(!b) return;
   if(S.data.user.role!=='receiver'){ b.innerHTML=''; return; }
   var L=comingToMe(), all=S.data.tickets.filter(function(t){ return stageN(t)<8; }), g=rcvGuess(L);
-  var opts=(L.length?L:all).map(function(t){ return '<option value="'+esc(t['ID'])+'"'+(g&&t['ID']===g['ID']?' selected':'')+'>'+esc(t['ID']+' · '+t['Vendor']+(t._when?' · '+fmtUpd(t._when):''))+'</option>'; }).join('');
+  var opts=(L.length?L:all).map(function(t){ return '<option value="'+esc(t['ID'])+'"'+(g&&t['ID']===g['ID']?' selected':'')+'>'+esc(t['Vendor']+' · '+String(t['Description']||'').slice(0,40)+(t._when?' · '+fmtUpd(t._when):''))+'</option>'; }).join('');
   b.innerHTML='<div class="rcv"><h3>Receiving a package today?</h3>'+
-    (g?'<div>Probably this one: <b>'+esc(g['ID'])+' · '+esc(g['Vendor'])+'</b>'+(g['Description']?' · '+esc(String(g['Description']).slice(0,80)):'')+(g._when?' · arrives '+esc(fmtUpd(g._when)):'')+(g['Number of packages']?' · '+esc(g['Number of packages'])+' box(es)':'')+'</div>':'<div>Choose the order and take photos.</div>')+
+    (g?'<div>Probably this one: <b>'+esc(g['Vendor'])+'</b>'+(g['Description']?' · '+esc(String(g['Description']).slice(0,80)):'')+(g._when?' · arrives '+esc(fmtUpd(g._when)):'')+(g['Number of packages']?' · '+esc(g['Number of packages'])+' box(es)':'')+'</div>':'<div>Choose the order and take photos.</div>')+
     '<div class="row"><select id="rcvSel"><option value="">Other / not sure</option>'+opts+'</select><button class="btn" id="rcvGo">&#128247; Start photos</button></div></div>';
 }
 var EMPTY={ tome:'<b>Nothing coming to you right now</b>Orders coordinated for you show here, soonest first.', mine:'<b>Nothing in your court</b>Enjoy it while it lasts.', alerts:'<b>No alerts</b>All tickets are on track.', email:'<b>Nothing to review</b>Clear emails update the tickets by themselves.' };
@@ -585,7 +591,7 @@ function fieldInput(c, val, editable){
 function openTicket(id){
   var t=S.data.tickets.filter(function(x){return x['ID']===id;})[0]; if(!t) return;
   S.open=t; S.dirty={}; S.isNew=false;
-  $('pTitle').textContent=t['ID']+' · '+t['Vendor'];
+  $('pTitle').textContent=t['Vendor']+(t['Description']?' · '+String(t['Description']).slice(0,60):'');
   var ed=S.data.editable, cols=S.data.cols, h='';
   if(t._alerts.length) h+='<div class="group"><h3>Alerts</h3>'+t._alerts.map(function(a){return '<div class="al '+a.level+'" style="margin:4px 0;display:block">'+esc(a.text)+'</div>';}).join('')+'</div>';
   h+=itemsGroup();
@@ -886,8 +892,8 @@ function mediaClick(e){
   if(x.dataset.dopen!==undefined){ e.preventDefault(); docOpen(+x.dataset.dopen); return true; }
   if(id==='dAll'){ var bx=document.querySelector('#docsBox > .docs2').querySelectorAll('[data-dsel]'), all=[].every.call(bx,function(c){return c.checked;}); [].forEach.call(bx,function(c){ c.checked=!all; }); return true; }
   if(id==='dGet'){ docGet(); return true; }
-  if(x.dataset.icam!==undefined){ e.preventDefault(); var it=(S.items||[]).filter(function(y){return y.n===+x.dataset.icam;})[0]; capOpen({ticket:S.open['ID'],item:+x.dataset.icam,label:S.open['ID']+' · #'+x.dataset.icam+' '+(it?it.desc.slice(0,50):'')},true); return true; }
-  if(id==='capOrder'){ capOpen({ticket:S.open['ID'],item:0,label:S.open['ID']+' · '+S.open['Vendor']},true); return true; }
+  if(x.dataset.icam!==undefined){ e.preventDefault(); var it=(S.items||[]).filter(function(y){return y.n===+x.dataset.icam;})[0]; capOpen({ticket:S.open['ID'],item:+x.dataset.icam,label:S.open['Vendor']+' · '+(it?(it.name||it.desc).slice(0,50):'item #'+x.dataset.icam)},true); return true; }
+  if(id==='capOrder'){ capOpen({ticket:S.open['ID'],item:0,label:S.open['Vendor']+' · '+String(S.open['Description']||'').slice(0,50)},true); return true; }
   if(id==='iAdd'){ iPaneAdd(); return true; }
   if(id==='iUrl'){ iPaneUrl(); return true; }
   if(id==='iInv'){ iPaneInv(); return true; }
@@ -961,7 +967,7 @@ function copyText(txt){
 // ---------- WhatsApp message for payment requests ----------
 function waText(t){
   var local=/crc|col|₡/i.test(t['Currency']||'');
-  var lines=['Hi '+(local?'Noelia':'Yoselin')+'! I just sent you the payment request for '+t['ID']+' · '+t['Vendor']+(t['Description']?' ('+t['Description']+')':'')+'.'];
+  var lines=['Hi '+(local?'Noelia':'Yoselin')+'! I just sent you the payment request for '+t['Vendor']+(t['Description']?' ('+t['Description']+')':'')+'.'];
   var inv=String(t['Invoice(s)']||''); if(inv && !/^https?:/.test(inv)) lines.push('Invoice: '+inv);
   if(t['Amount']) lines.push('Amount: '+(t['Currency']?t['Currency']+' ':'')+t['Amount']);
   if(t['Building / area']) lines.push('For: '+t['Building / area']);
@@ -1105,7 +1111,7 @@ function whereClick(e){
     call('apiLocationReport', S.loc).then(function(r){ $('locMsg').innerHTML='<a href="'+esc(r.url)+'" target="_blank">'+esc(r.name)+'</a> ('+r.count+')'; })
       .catch(function(x){ $('locMsg').textContent=x.message||String(x); }).then(function(){ b.disabled=false; }); return true; }
   if(e.target.id==='locTxt'){ var rows=S.data.tickets.filter(function(t){ return inLoc(t,S.loc); });
-    copyText((S.loc==='Not sure'?'Location not confirmed':'At '+S.loc)+' ('+S.data.today+')\n'+rows.map(function(t){ return '- '+t['ID']+' · '+t['Vendor']+' · '+t['Description']+(t['Number of packages']?' · '+t['Number of packages']+' pkg':'')+(t['Building / area']?' · '+t['Building / area']:'')+(t._loc.confirmed?'':' (to confirm)'); }).join('\n')); return true; }
+    copyText((S.loc==='Not sure'?'Location not confirmed':'At '+S.loc)+' ('+S.data.today+')\n'+rows.map(function(t){ return '- '+t['Vendor']+' · '+t['Description']+(t['Number of packages']?' · '+t['Number of packages']+' pkg':'')+(t['Building / area']?' · '+t['Building / area']:'')+(t._loc.confirmed?'':' (to confirm)'); }).join('\n')); return true; }
   return false;
 }
 
@@ -1377,7 +1383,7 @@ function capTk(id){ var L=(CAP.st&&CAP.st.tickets)||[]; return L.filter(function
 function capRender(){
   var b=$('capBody'); if(!b) return; var st=CAP.st||{rows:[]}, h='';
   if(CAP.done){
-    h+='<div class="cbox"><b>Report ready</b>'+CAP.done.reports.map(function(r){ return '<div style="margin-top:6px">'+esc(r.ticket)+' · '+esc(r.vendor||'')+': '+esc(r.summary)+'</div>'; }).join('')+
+    h+='<div class="cbox"><b>Report ready</b>'+CAP.done.reports.map(function(r){ return '<div style="margin-top:6px">'+esc(r.vendor||r.ticket)+': '+esc(r.summary)+'</div>'; }).join('')+
       (CAP.done.unassigned?'<div class="sub" style="margin-top:6px">'+CAP.done.unassigned+' photo(s) without an order stay saved in "Photo checks" for procurement.</div>':'')+
       '<div class="sub" style="margin-top:6px">Procurement reviews the report. Thank you!</div><div class="row" style="margin-top:10px"><button class="btn" id="capNew">Start a new photo check</button></div></div>';
     b.innerHTML=h; $('capShot').hidden=$('capGal').hidden=$('capDone').hidden=true; return;
@@ -1387,13 +1393,13 @@ function capRender(){
   h+='<div class="cbox"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="sub">Where are you?</span><select id="capPlace"><option value="">Choose...</option>'+
     places.map(function(p){ return '<option'+(p===CAP.place?' selected':'')+'>'+esc(p)+'</option>'; }).join('')+'</select></div>';
   if(CAP.hint) h+='<div style="margin-top:8px">Next photos: <b>'+esc(CAP.hint.label)+'</b> <a href="#" id="capHintX">change</a></div>';
-  else if(st.current) h+='<div style="margin-top:8px">Order so far: <b>'+esc(st.current.id)+' · '+esc(st.current.vendor)+'</b> <span class="sub">'+esc(st.current.desc)+'</span></div>';
+  else if(st.current) h+='<div style="margin-top:8px">Order so far: <b>'+esc(st.current.vendor||st.current.id)+'</b> <span class="sub">'+esc(st.current.desc)+'</span></div>';
   else h+='<div class="sub" style="margin-top:8px">Tip: start with a photo of the box label (tracking number). Then take photos of the boxes and of each item. Claude says what it sees and asks if it is not sure.</div>';
   h+='</div>';
   CAP.queue.slice().reverse().forEach(function(q){ h+='<div class="cbox cph"><img src="data:image/jpeg;base64,'+q.thumb+'"><div><span class="spin"></span> '+(q===CAP.queue[0]&&CAP.busy?'Claude is reading this photo...':'Waiting...')+'</div></div>'; });
   var rows=(st.rows||[]).slice().reverse();
   rows.forEach(function(r){
-    var tg=[r.ticket?r.ticket+(r.vendor?' · '+r.vendor:''):'Order not known', r.item?'#'+r.item+' '+r.itemDesc:'', r.tracking?'Tracking '+r.tracking:''].filter(Boolean).join(' · ');
+    var tg=[r.ticket?(r.vendor||r.ticket):'Order not known', r.item?'#'+r.item+' '+r.itemDesc:'', r.tracking?'Tracking '+r.tracking:''].filter(Boolean).join(' · ');
     h+='<div class="cbox cph"><img src="data:image/jpeg;base64,'+r.thumb+'" alt=""><div><div class="tg">'+esc(tg)+' '+capCnd(r.condition)+(r.status==='done'?' <span class="cnd ok">In report</span>':'')+(r.status==='skip'?' <span class="cnd">Not related</span>':'')+'</div>'+
       '<div>'+esc(r.text)+'</div>';
     if(r.status==='ask'){
@@ -1410,7 +1416,7 @@ function capRender(){
 function capFixForm(r){
   var L=(CAP.st&&CAP.st.tickets)||[], tk=CAP.fixT!==undefined?CAP.fixT:r.ticket, its=CAP.items[tk]||null;
   if(tk && !its){ CAP.items[tk]='loading'; call('apiItems',tk).then(function(l){ CAP.items[tk]=l; capRender(); }).catch(function(){ CAP.items[tk]=[]; capRender(); }); }
-  return '<div class="cfix"><select id="cfT"><option value="">Choose the order...</option>'+L.map(function(t){ return '<option value="'+esc(t.id)+'"'+(t.id===tk?' selected':'')+'>'+esc(t.id+' · '+t.vendor+' · '+t.desc)+'</option>'; }).join('')+'</select>'+
+  return '<div class="cfix"><select id="cfT"><option value="">Choose the order...</option>'+L.map(function(t){ return '<option value="'+esc(t.id)+'"'+(t.id===tk?' selected':'')+'>'+esc(t.vendor+' · '+t.desc)+'</option>'; }).join('')+'</select>'+
     '<select id="cfI"><option value="0">Box / whole order</option>'+(its&&its.map?its.map(function(x){ return '<option value="'+x.n+'"'+(x.n===r.item?' selected':'')+'>#'+x.n+' '+esc(x.desc.slice(0,50))+'</option>'; }).join(''):'')+'</select>'+
     '<button class="btn" data-cfsave="'+r.row+'">Save</button><button class="btn ghost" id="cfCancel">Cancel</button></div>';
 }
@@ -1475,7 +1481,7 @@ document.addEventListener('click', function(e){
   if(S.view==='where' && e.target.closest('.cu') && !e.target.closest('.card') && whereClick(e)) return;
   if(S.view==='users' && e.target.closest('.cu') && usersClick(e)) return;
   if(e.target.id==='rcvGo'){ var sv=$('rcvSel').value, tt=S.data.tickets.filter(function(x){return x['ID']===sv;})[0];
-    capOpen(tt?{ticket:tt['ID'],item:0,label:tt['ID']+' · '+tt['Vendor']}:null,true); return; }
+    capOpen(tt?{ticket:tt['ID'],item:0,label:tt['Vendor']+' · '+String(tt['Description']||'').slice(0,50)}:null,true); return; }
   if(mediaClick(e)) return;
   if(panelClick(e)) return;
   if(e.target.id==='sgGo'){ runSuggest(); return; }
