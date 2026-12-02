@@ -149,6 +149,33 @@ var google={script:{run:rcRun()}};
   a { color:var(--accent); }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--green); color:var(--cream); padding:10px 16px; border-radius:8px; display:none; }
   .toast.on { display:block; }
+  /* v1.13 photo check */
+  .fab { position:fixed; right:18px; bottom:18px; width:60px; height:60px; border-radius:50%; border:0; background:var(--accent); color:#fff; box-shadow:0 4px 14px rgba(13,31,28,.35); z-index:60; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .fab svg { width:28px; height:28px; }
+  .fab[hidden] { display:none; }
+  .cap { position:fixed; inset:0; background:var(--cream); z-index:80; display:none; flex-direction:column; }
+  .cap.on { display:flex; }
+  .caph { background:var(--green); color:var(--cream); padding:12px 16px; display:flex; gap:10px; align-items:center; }
+  .caph b { flex:1; font-family:var(--hh); font-size:20px; color:var(--accent-l); }
+  .capb { flex:1; overflow:auto; padding:12px 16px 20px; max-width:680px; width:100%; margin:0 auto; box-sizing:border-box; }
+  .capf { background:#fff; border-top:1px solid var(--line); padding:10px 16px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  .capf .btn { padding:12px 16px; font-size:15px; }
+  .capf .btn.big { flex:1; max-width:340px; }
+  .cbox { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+  .cph { display:grid; grid-template-columns:76px 1fr; gap:10px; }
+  .cph img { width:76px; height:76px; object-fit:cover; border-radius:8px; border:1px solid var(--line); }
+  .cph .tg { font-size:12px; color:var(--muted); margin-bottom:3px; }
+  .cph .q { margin-top:6px; color:var(--accent); font-weight:600; }
+  .cph .opts { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .cph .opts .btn { font-size:12.5px; padding:6px 10px; }
+  .cph .acts { margin-top:6px; font-size:12.5px; display:flex; gap:12px; flex-wrap:wrap; }
+  .cfix { margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; }
+  .cfix select { font:inherit; padding:6px; border:1px solid var(--line); border-radius:6px; max-width:100%; }
+  .cnd { display:inline-block; border-radius:6px; padding:1px 7px; font-size:11.5px; font-weight:600; background:#EEF0EF; color:var(--muted); }
+  .cnd.ok { background:#E3EFE6; color:#2F6B45; } .cnd.dam { background:#FBF0DC; color:var(--amber); } .cnd.brk { background:#F9E3E1; color:var(--red); }
+  .spin { display:inline-block; width:14px; height:14px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:sp 1s linear infinite; vertical-align:-2px; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+  .icam { cursor:pointer; text-decoration:none; }
   @media (max-width:700px) {
     header { padding:12px 14px; gap:10px; }
     header .who { display:none; }
@@ -244,6 +271,8 @@ var google={script:{run:rcRun()}};
   <div class="body" id="pBody"></div>
   <div class="save" id="saveBar"><span id="saveMsg"></span><button class="btn" id="saveBtn">Save changes</button></div>
 </div>
+<button class="fab" id="fab" hidden title="Photo check: take photos of what arrived" aria-label="Photo check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<div class="cap" id="cap"><div class="caph"><b>Photo check</b><button class="btn ghost" style="color:var(--cream);border-color:#3A4A46" id="capX">Close</button></div><div class="capb" id="capBody"></div><div class="capf"><button class="btn big" id="capShot">&#128247; Take photo</button><button class="btn ghost" id="capGal">Gallery</button><button class="btn ghost" id="capDone">Finish</button></div><input type="file" id="capIn" accept="image/*" capture="environment" hidden><input type="file" id="capInG" accept="image/*" multiple hidden></div>
 <div class="toast" id="toast"></div>
 <datalist id="dlCountries"></datalist>
 
@@ -291,11 +320,13 @@ function call(fn){ var args=[].slice.call(arguments,1); return new Promise(funct
 function load(){
   call('apiLoad').then(function(d){
     S.data=d;
-    $('who').textContent=d.user.name+' · '+({admin:'Administrator',payments:'Payments',logistics:'Logistics',requester:'Requests',viewer:'Read only'}[d.user.role]||d.user.role);
+    $('who').textContent=d.user.name+' · '+({admin:'Administrator',payments:'Payments',logistics:'Logistics',requester:'Requests',viewer:'Read only',receiver:'Receiving'}[d.user.role]||d.user.role);
     if(d.user.role==='viewer' && S.view==='mine') S.view='open';
     fillFilters();
     S.emails=[];
     $('refreshBtn').hidden = d.user.role!=='admin';
+    $('newBtn').hidden = d.user.role==='receiver';
+    $('fab').hidden = !canCapture();
     if(d.user.role==='admin') call('apiEmailPending').then(function(x){ S.emails=x||[]; render(); }).catch(function(){});
     if(!$('dlCountries').options.length) $('dlCountries').innerHTML=d.countries.map(function(x){return '<option value="'+esc(x)+'">';}).join('');
     var sf=$('stageF'); if(sf.options.length<2) d.stages.forEach(function(s){ var o=document.createElement('option'); o.value=s; o.textContent=s; sf.appendChild(o); });
@@ -518,7 +549,7 @@ function openTicket(id){
   h+=itemsGroup();
   if(S.data.user.role==='admin') h+=deliveredBlock(t)+suggestBlock(t)+waBlock(t)+docBlock(t);
   if(S.data.user.role==='admin' || ed.indexOf('Invoice(s)')>=0) h+=uploadBlock(true);
-  h+=docsGroup()+rcGroup();
+  h+=(S.data.user.role==='receiver'?'':docsGroup())+rcGroup();
   S.docs=[]; S.items=[]; S.rc=[];
   GROUPS.forEach(function(g){
     var fs=g[1].filter(function(c){return cols.indexOf(c)>=0;}); if(!fs.length) return;
@@ -535,7 +566,7 @@ function openTicket(id){
   $('saveBar').style.display = ed.length ? 'flex' : 'none';
   $('saveMsg').textContent=''; $('saveBtn').textContent='Save changes';
   showPanel(true);
-  loadItems(id); loadDocs(id); if(canReceipts()) loadRc(id);
+  loadItems(id); if(S.data.user.role!=='receiver') loadDocs(id); if(canReceipts()) loadRc(id);
   call('apiHistory', id).then(function(rows){
     $('hist').innerHTML = rows.length ? rows.map(function(r){ return '<div>'+esc(r.when)+' · '+esc(r.who)+' · <b>'+esc(r.field)+'</b>'+(r.field==='CREATED'||r.field==='EMAIL'||r.field==='SUGGESTION'||r.field==='DRAFT'?': '+esc(r.after||''):': '+esc(r.before||'-')+' → '+esc(r.after||'-'))+(/^https?:/.test(r.source||'')?' · <a href="'+esc(gl(r.source))+'" target="_blank">email</a>':(r.source==='chat'?' · from chat':''))+'</div>'; }).join('') : 'No changes logged.';
   }).catch(function(){ $('hist').textContent='Could not load.'; });
@@ -604,8 +635,10 @@ function renderItems(){
     h+='<div class="thumbs">'+ph.slice(0,8).map(function(x,i){ return '<img src="data:image/jpeg;base64,'+x.thumb+'" data-car="'+i+'" alt="'+esc(x.desc)+'">'; }).join('')+
       (ph.length?'<button class="btn ghost" data-car="0">View all photos ('+ph.length+')</button>':'')+'</div>';
     h+='<details><summary>'+L.length+' item(s)</summary><div class="ilist">'+L.map(function(x){ return '<div>#'+x.n+' '+esc(x.desc)+(x.qty?' · qty '+esc(x.qty):'')+(x.thumb?'':' · <i>no photo</i>')+sjLine(x.sj)+
+      (canCapture()?' <a href="#" class="icam" data-icam="'+x.n+'" title="Photo check of this item">&#128247;</a>':'')+
       (S.data.user.role==='admin'?' <a href="#" data-idel="'+x.n+'">remove</a>':'')+'</div>'; }).join('')+'</div></details>';
   }
+  if(canCapture()) h+='<div class="row" style="margin-top:8px"><button class="btn ghost" id="capOrder">&#128247; Photo check of this order</button></div>';
   b.innerHTML=h;
   var tl=$('itemsTools'); if(!tl||!canPhotos()) return;
   tl.innerHTML='<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">'+
@@ -807,6 +840,8 @@ function mediaClick(e){
   if(x.dataset.dopen!==undefined){ e.preventDefault(); docOpen(+x.dataset.dopen); return true; }
   if(id==='dAll'){ var bx=document.querySelector('#docsBox > .docs2').querySelectorAll('[data-dsel]'), all=[].every.call(bx,function(c){return c.checked;}); [].forEach.call(bx,function(c){ c.checked=!all; }); return true; }
   if(id==='dGet'){ docGet(); return true; }
+  if(x.dataset.icam!==undefined){ e.preventDefault(); var it=(S.items||[]).filter(function(y){return y.n===+x.dataset.icam;})[0]; capOpen({ticket:S.open['ID'],item:+x.dataset.icam,label:S.open['ID']+' · #'+x.dataset.icam+' '+(it?it.desc.slice(0,50):'')},true); return true; }
+  if(id==='capOrder'){ capOpen({ticket:S.open['ID'],item:0,label:S.open['ID']+' · '+S.open['Vendor']},true); return true; }
   if(id==='iAdd'){ iPaneAdd(); return true; }
   if(id==='iUrl'){ iPaneUrl(); return true; }
   if(id==='iInv'){ iPaneInv(); return true; }
@@ -1064,7 +1099,7 @@ function renderPay(){
 }
 
 // ---------- Users (admin) and account (everyone), v1.9 ----------
-var ROLE_TXT={admin:'Admin (everything, password)',payments:'Operations / payments (Noelia, Yoselin)',logistics:'Logistics (LaLogistika)',requester:'Requester (Studio Jencquel, Diarsa...)',viewer:'Read only (Sphera)'};
+var ROLE_TXT={admin:'Admin (everything, password)',payments:'Operations / payments (Noelia, Yoselin)',logistics:'Logistics (LaLogistika)',requester:'Requester (Studio Jencquel, Diarsa...)',viewer:'Read only (Sphera)',receiver:'Receiver (photo check only: Ricardo)'};
 function renderUsers(){
   if(!S.users){ $('list').innerHTML='<div class="empty">Loading users...</div>';
     call('apiUsers').then(function(r){ S.users=r; render(); }).catch(function(x){ $('list').innerHTML='<div class="empty">'+esc(x.message||x)+'</div>'; }); return; }
@@ -1230,6 +1265,111 @@ function panelClick(e){
   if(id==='tplCopy'){ copyText('To: '+S.data.orderEmail+'\nSubject: '+$('tplS').value+'\n\n'+$('tplB').value); return true; }
   return false;
 }
+
+/* ===== v1.13: Photo check inside the portal (camera button). Claude says which order and item each photo shows. ===== */
+function canCapture(){ var r=S.data&&S.data.user.role; return r==='admin'||r==='payments'||r==='receiver'; }
+var CAP={ session:'', hint:null, st:null, queue:[], busy:0, place:'', fixRow:0, done:null, items:{} };
+function lsGet(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
+function lsSet(k,v){ try{ if(v) localStorage.setItem(k,v); else localStorage.removeItem(k); }catch(e){} }
+function capNewSession(){ CAP.session=Date.now().toString(36)+Math.random().toString(36).slice(2,10); lsSet('capS',CAP.session); CAP.st=null; CAP.done=null; }
+function capOpen(hint,shoot){
+  if(!CAP.session){ CAP.session=lsGet('capS'); if(!/^[A-Za-z0-9_-]{8,40}$/.test(CAP.session)) capNewSession(); }
+  CAP.hint=hint||null; CAP.place=CAP.place||lsGet('capP');
+  $('cap').classList.add('on'); capRender();
+  if(shoot) $('capIn').click();
+  if(!CAP.st || !CAP.st.tickets) call('apiCaptureState',CAP.session).then(function(r){ CAP.st=r; if(!CAP.place) CAP.place=r.defaultPlace||''; capRender(); }).catch(function(e){ capErr(e); });
+}
+function capErr(e){ toast(e&&e.message?e.message:String(e)); }
+function capCnd(c){ var k={'No damage':'ok','Damaged':'dam','Broken':'brk'}[c]||''; return c&&c!=='Unknown'?'<span class="cnd '+k+'">'+esc(c)+'</span>':''; }
+function capTk(id){ var L=(CAP.st&&CAP.st.tickets)||[]; return L.filter(function(t){return t.id===id;})[0]; }
+function capRender(){
+  var b=$('capBody'); if(!b) return; var st=CAP.st||{rows:[]}, h='';
+  if(CAP.done){
+    h+='<div class="cbox"><b>Report ready</b>'+CAP.done.reports.map(function(r){ return '<div style="margin-top:6px">'+esc(r.ticket)+' · '+esc(r.vendor||'')+': '+esc(r.summary)+'</div>'; }).join('')+
+      (CAP.done.unassigned?'<div class="sub" style="margin-top:6px">'+CAP.done.unassigned+' photo(s) without an order stay saved in "Photo checks" for procurement.</div>':'')+
+      '<div class="sub" style="margin-top:6px">Procurement reviews the report. Thank you!</div><div class="row" style="margin-top:10px"><button class="btn" id="capNew">Start a new photo check</button></div></div>';
+    b.innerHTML=h; $('capShot').hidden=$('capGal').hidden=$('capDone').hidden=true; return;
+  }
+  $('capShot').hidden=$('capGal').hidden=$('capDone').hidden=false;
+  var places=(st.places||['Ricardo (Cartago)','Delivered to site','Mr.B Escazu','Winmovers','San Jose (other)']);
+  h+='<div class="cbox"><div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="sub">Where are you?</span><select id="capPlace"><option value="">Choose...</option>'+
+    places.map(function(p){ return '<option'+(p===CAP.place?' selected':'')+'>'+esc(p)+'</option>'; }).join('')+'</select></div>';
+  if(CAP.hint) h+='<div style="margin-top:8px">Next photos: <b>'+esc(CAP.hint.label)+'</b> <a href="#" id="capHintX">change</a></div>';
+  else if(st.current) h+='<div style="margin-top:8px">Order so far: <b>'+esc(st.current.id)+' · '+esc(st.current.vendor)+'</b> <span class="sub">'+esc(st.current.desc)+'</span></div>';
+  else h+='<div class="sub" style="margin-top:8px">Tip: start with a photo of the box label (tracking number). Then take photos of the boxes and of each item. Claude says what it sees and asks if it is not sure.</div>';
+  h+='</div>';
+  CAP.queue.slice().reverse().forEach(function(q){ h+='<div class="cbox cph"><img src="data:image/jpeg;base64,'+q.thumb+'"><div><span class="spin"></span> '+(q===CAP.queue[0]&&CAP.busy?'Claude is reading this photo...':'Waiting...')+'</div></div>'; });
+  var rows=(st.rows||[]).slice().reverse();
+  rows.forEach(function(r){
+    var tg=[r.ticket?r.ticket+(r.vendor?' · '+r.vendor:''):'Order not known', r.item?'#'+r.item+' '+r.itemDesc:'', r.tracking?'Tracking '+r.tracking:''].filter(Boolean).join(' · ');
+    h+='<div class="cbox cph"><img src="data:image/jpeg;base64,'+r.thumb+'" alt=""><div><div class="tg">'+esc(tg)+' '+capCnd(r.condition)+(r.status==='done'?' <span class="cnd ok">In report</span>':'')+(r.status==='skip'?' <span class="cnd">Not related</span>':'')+'</div>'+
+      '<div>'+esc(r.text)+'</div>';
+    if(r.status==='ask'){
+      h+='<div class="q">'+esc(r.question)+'</div><div class="opts">'+(r.options||[]).map(function(o,i){ return '<button class="btn ghost" data-copt="'+r.row+'" data-ci="'+i+'">'+esc(o.label)+'</button>'; }).join('')+
+        '<button class="btn ghost" data-cfix="'+r.row+'">Other order...</button><button class="btn ghost" data-cskip="'+r.row+'">Not related</button></div>';
+    } else if(r.status!=='done') h+='<div class="acts"><a href="#" data-cfix="'+r.row+'">Fix order / item</a><a href="#" data-cdel="'+r.row+'">Remove</a></div>';
+    if(CAP.fixRow===r.row) h+=capFixForm(r);
+    h+='</div></div>';
+  });
+  if(!rows.length && !CAP.queue.length) h+='<div class="sub" style="text-align:center;margin-top:30px">No photos yet. Tap <b>Take photo</b>.</div>';
+  h+='<div class="cbox"><span class="sub">Note for the report (optional)</span><textarea id="capNote" rows="2" style="width:100%;box-sizing:border-box;font:inherit;padding:6px;border:1px solid var(--line);border-radius:6px">'+esc(CAP.note||'')+'</textarea></div>';
+  b.innerHTML=h;
+}
+function capFixForm(r){
+  var L=(CAP.st&&CAP.st.tickets)||[], tk=CAP.fixT!==undefined?CAP.fixT:r.ticket, its=CAP.items[tk]||null;
+  if(tk && !its){ CAP.items[tk]='loading'; call('apiItems',tk).then(function(l){ CAP.items[tk]=l; capRender(); }).catch(function(){ CAP.items[tk]=[]; capRender(); }); }
+  return '<div class="cfix"><select id="cfT"><option value="">Choose the order...</option>'+L.map(function(t){ return '<option value="'+esc(t.id)+'"'+(t.id===tk?' selected':'')+'>'+esc(t.id+' · '+t.vendor+' · '+t.desc)+'</option>'; }).join('')+'</select>'+
+    '<select id="cfI"><option value="0">Box / whole order</option>'+(its&&its.map?its.map(function(x){ return '<option value="'+x.n+'"'+(x.n===r.item?' selected':'')+'>#'+x.n+' '+esc(x.desc.slice(0,50))+'</option>'; }).join(''):'')+'</select>'+
+    '<button class="btn" data-cfsave="'+r.row+'">Save</button><button class="btn ghost" id="cfCancel">Cancel</button></div>';
+}
+function capFiles(files){
+  var fs=[].slice.call(files||[]); if(!fs.length) return;
+  fs.reduce(function(p,f){ return p.then(function(){ return Promise.all([shrink(f,1400,0.82),shrink(f,220,0.7)]).then(function(x){ CAP.queue.push({full:x[0],thumb:x[1],hint:CAP.hint?{ticket:CAP.hint.ticket,item:CAP.hint.item}:null}); capRender(); capRun(); }); }); }, Promise.resolve())
+    .catch(function(e){ capErr(e); });
+}
+function capRun(){
+  if(CAP.busy||!CAP.queue.length) return; CAP.busy=1; capRender();
+  var q=CAP.queue[0];
+  call('apiCapture',CAP.session,{full:q.full,thumb:q.thumb},q.hint||{},CAP.place).then(function(r){ CAP.st=Object.assign(CAP.st||{},{rows:r.rows,current:r.current}); })
+    .catch(function(e){ capErr('Photo not saved: '+(e.message||e)); })
+    .then(function(){ CAP.queue.shift(); CAP.busy=0; capRender(); capRun(); });
+}
+function capFix(row,ticket,item,action){
+  call('apiCaptureFix',CAP.session,row,ticket,item,action||'').then(function(r){ CAP.fixRow=0; delete CAP.fixT; CAP.st=Object.assign(CAP.st||{},{rows:r.rows,current:r.current}); capRender(); }).catch(capErr);
+}
+function capFinish(){
+  if(CAP.queue.length){ toast('Wait until all photos are read.'); return; }
+  var st=CAP.st||{rows:[]}, ask=(st.rows||[]).filter(function(r){return r.status==='ask';}).length;
+  if(!(st.rows||[]).some(function(r){ return r.ticket&&r.status!=='done'&&r.status!=='deleted'; })){ toast('Take at least one photo of an order first.'); return; }
+  if(!CAP.place){ toast('Choose where you are first.'); var ps=$('capPlace'); if(ps) ps.focus(); return; }
+  if(ask && !CAP.askOk){ CAP.askOk=1; toast(ask+' photo(s) still have a question. Tap Finish again to use Claude\'s best guess.'); return; }
+  var bt=$('capDone'); bt.disabled=true; bt.textContent='Writing report...'; toast('Writing the report. This takes about a minute.');
+  call('apiCaptureFinish',CAP.session,CAP.place,CAP.note||'').then(function(r){ CAP.done=r; CAP.askOk=0; CAP.note=''; lsSet('capS',''); capRender(); if(S.data) load(); })
+    .catch(capErr).then(function(){ bt.disabled=false; bt.textContent='Finish'; });
+}
+$('fab').addEventListener('click', function(){ capOpen(null,false); });
+$('capX').addEventListener('click', function(){ $('cap').classList.remove('on'); CAP.hint=null; CAP.fixRow=0; if(CAP.done){ CAP.session=''; CAP.done=null; CAP.st=null; } });
+$('capShot').addEventListener('click', function(){ $('capIn').click(); });
+$('capGal').addEventListener('click', function(){ $('capInG').click(); });
+$('capDone').addEventListener('click', capFinish);
+$('capIn').addEventListener('change', function(e){ capFiles(e.target.files); e.target.value=''; });
+$('capInG').addEventListener('change', function(e){ capFiles(e.target.files); e.target.value=''; });
+$('capBody').addEventListener('change', function(e){
+  if(e.target.id==='capPlace'){ CAP.place=e.target.value; lsSet('capP',CAP.place); return; }
+  if(e.target.id==='cfT'){ CAP.fixT=e.target.value; capRender(); return; }
+});
+$('capBody').addEventListener('input', function(e){ if(e.target.id==='capNote') CAP.note=e.target.value; });
+$('capBody').addEventListener('click', function(e){
+  var x=e.target, d=x.dataset||{}; 
+  if(x.id==='capHintX'){ e.preventDefault(); CAP.hint=null; capRender(); return; }
+  if(x.id==='capNew'){ capNewSession(); capOpen(null,false); return; }
+  if(x.id==='cfCancel'){ CAP.fixRow=0; delete CAP.fixT; capRender(); return; }
+  if(d.copt){ var r=(CAP.st.rows||[]).filter(function(y){return y.row===+d.copt;})[0], o=r&&r.options[+d.ci]; if(o) capFix(r.row,o.ticket,o.item); return; }
+  if(d.cfix){ e.preventDefault(); CAP.fixRow=+d.cfix; delete CAP.fixT; capRender(); return; }
+  if(d.cskip){ capFix(+d.cskip,'',0,'skip'); return; }
+  if(d.cdel){ e.preventDefault(); capFix(+d.cdel,'',0,'delete'); return; }
+  if(d.cfsave){ var tk=$('cfT').value; if(!tk){ toast('Choose the order.'); return; } capFix(+d.cfsave,tk,+$('cfI').value||0); return; }
+});
 
 function showPanel(on){ $('panel').classList.toggle('on',on); $('shade').classList.toggle('on',on); }
 
