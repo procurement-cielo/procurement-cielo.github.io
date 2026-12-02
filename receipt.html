@@ -1,0 +1,118 @@
+<!DOCTYPE html><html lang="en"><head><script>
+var API="https://script.google.com/macros/s/AKfycbxAbmTqVE60zySXTHV-lGI80ItnIZAf-2jPX6RSwTkdYNrTWlvR6g1XI8Pa9h7QeW4P/exec";
+function rcHome(){ return location.href.split('?')[0].split('#')[0].replace(/(index|login)\.html$/,''); }
+function rcRun(ok,ko){ return new Proxy({}, {get:function(_,p){
+  if(p==='withSuccessHandler') return function(f){return rcRun(f,ko);};
+  if(p==='withFailureHandler') return function(f){return rcRun(ok,f);};
+  return function(){ var a=[].slice.call(arguments);
+    fetch(API,{method:'POST',body:JSON.stringify({fn:p,args:a}),credentials:'omit',redirect:'follow'})
+    .then(function(r){return r.json();})
+    .then(function(j){
+      if(j.error){ if(p==='apiLoad'&&/Invalid access/.test(j.error)){ try{localStorage.removeItem('rcKey');}catch(e){} location.replace(rcHome()+'login.html?bad=1'); return; } if(ko) ko(new Error(j.error)); return; }
+      if(p==='apiLoad'&&j.result) j.result.portalUrl=rcHome();
+      if(ok) ok(j.result);
+    }).catch(function(){ if(ko) ko(new Error('No connection. Check your internet and try again.')); });
+  };
+}}); }
+var google={script:{run:rcRun()}};
+</script>
+
+<meta name="theme-color" content="#0D1F1C">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipt check · Rancho Cielo</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--g:#0D1F1C;--c:#F2EFE9;--a:#8F4F3B;--s:#4A5D66;--l:#DDD7CC;--m:#5F6B6E}
+*{box-sizing:border-box}body{margin:0;background:var(--c);color:var(--g);font-family:Montserrat,Arial,sans-serif;font-size:15px}
+header{background:var(--g);color:var(--c);padding:14px 16px}header small{display:block;letter-spacing:.22em;font-size:10px;color:#A5ADB0}header b{font-size:18px}
+main{max-width:640px;margin:0 auto;padding:14px 16px 110px}
+.card{background:#fff;border:1px solid var(--l);border-radius:12px;padding:12px;margin-bottom:10px}
+.sub{color:var(--m);font-size:13px}h2{font-size:17px;margin:0 0 4px}
+.tabs{display:flex;gap:6px;margin:12px 0}.tab{flex:1;border:1px solid var(--l);background:#fff;border-radius:999px;padding:9px;font:inherit;font-weight:600;color:var(--g)}.tab.on{background:var(--g);color:var(--c)}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--l);border-radius:8px;background:#FCFBF8}
+.btn{display:inline-block;border:0;border-radius:8px;background:var(--a);color:#fff;font:inherit;font-weight:600;padding:11px 14px;cursor:pointer;text-align:center}
+.btn.ghost{background:#fff;color:var(--g);border:1px solid var(--l)}.btn.big{width:100%;font-size:17px;padding:16px}
+.unit{display:grid;grid-template-columns:70px 1fr;gap:10px}.unit img.t{width:70px;height:70px;object-fit:cover;border-radius:8px;border:1px solid var(--l)}
+.unit .ph{width:70px;height:70px;border-radius:8px;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:26px}
+.chk{display:flex;gap:14px;margin:8px 0;font-size:14px}.chk label{display:flex;gap:6px;align-items:center}
+.cond{display:flex;gap:6px;flex-wrap:wrap}.cond button{flex:1;min-width:90px;border:1px solid var(--l);background:#fff;border-radius:8px;padding:9px 6px;font:inherit;font-size:13.5px;font-weight:600;color:var(--g)}
+.cond button.on[data-v="No damage"]{background:#2E6B3A;color:#fff;border-color:#2E6B3A}.cond button.on[data-v="Damaged"]{background:#9A6200;color:#fff;border-color:#9A6200}.cond button.on[data-v="Broken"]{background:#B3261E;color:#fff;border-color:#B3261E}
+.shots{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.shots div{position:relative}.shots img{width:64px;height:64px;object-fit:cover;border-radius:6px}
+.shots button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--g);color:#fff;font-size:13px;line-height:22px;padding:0}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;font-size:0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--l);padding:10px 16px}.bar .btn{width:100%;max-width:608px;display:block;margin:0 auto}
+#msg{margin-top:8px;color:var(--a);font-size:14px;text-align:center}
+.big-ok{font-size:46px;text-align:center}
+#zoom{position:fixed;inset:0;background:rgba(13,31,28,.95);display:none;align-items:center;justify-content:center;z-index:9}#zoom img{max-width:94vw;max-height:88vh}
+</style></head><body>
+<header><small>CIELOROTO PROCUREMENT</small><b>Receipt check</b></header>
+<main id="app"><div class="card sub">Loading...</div></main>
+<div class="bar" id="bar" hidden><button class="btn big" id="send">Send report</button><div id="msg"></div></div>
+<div id="zoom"><img id="zimg"></div>
+<script>
+var TOKEN='%%TOKEN%%'; if(!TOKEN||TOKEN.indexOf('%%')===0){ try{ TOKEN=new URLSearchParams(location.search).get('r')||''; }catch(e){ TOKEN=''; } }
+var D=null, MODE='quick', U={}, GEN=[];
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function run(fn){ var a=[].slice.call(arguments,1); return new Promise(function(ok,ko){ var r=google.script.run.withSuccessHandler(ok).withFailureHandler(ko); r[fn].apply(r,a); }); }
+function shrink(file,max,q){ return new Promise(function(ok,ko){ var img=new Image(); img.onload=function(){ var s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)), c=document.createElement('canvas');
+  c.width=Math.round(img.naturalWidth*s); c.height=Math.round(img.naturalHeight*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height); ok(c.toDataURL('image/jpeg',q).split(',')[1]); };
+  img.onerror=function(){ko(new Error('Could not read the photo.'));}; img.src=URL.createObjectURL(file); }); }
+function addShots(files,list,cb){ var fs=[].slice.call(files||[]); $('msg').textContent=fs.length?'Preparing '+fs.length+' photo(s)...':'';
+  fs.reduce(function(p,f){ return p.then(function(){ return Promise.all([shrink(f,1400,0.8),shrink(f,200,0.6)]).then(function(x){ list.push({full:x[0],thumb:x[1]}); }); }); },Promise.resolve())
+  .then(function(){ $('msg').textContent=''; cb(); }).catch(function(e){ $('msg').textContent=e.message; }); }
+function shotsHtml(list,key){ return '<div class="shots">'+list.map(function(p,i){ return '<div><img src="data:image/jpeg;base64,'+p.thumb+'"><button data-rm="'+key+'" data-i="'+i+'">&times;</button></div>'; }).join('')+'</div>'; }
+function units(){ return D.boxes.map(function(b){ return {k:b.k,title:b.label,sub:[b.detail,b.weight&&b.detail.indexOf(b.weight)<0?b.weight:''].filter(String).join(' · '),thumb:'',n:0}; })
+  .concat(D.items.map(function(x){ return {k:x.k,title:'#'+x.n+' '+x.desc,sub:x.qty?'Qty '+x.qty:'',thumb:x.thumb,n:x.n}; })); }
+function render(){
+  var h='<div class="card"><h2>'+esc(D.ticket)+' · '+esc(D.vendor)+'</h2><div class="sub">'+esc(D.description)+'</div>'+
+    '<div class="sub" style="margin-top:4px">'+(D.place?'Place: <b>'+esc(D.place)+'</b> · ':'')+D.boxes.length+' box(es) expected'+(D.awb?' · AWB/BL '+esc(D.awb):'')+'</div></div>';
+  if(D.status==='Done'){ $('app').innerHTML=h+'<div class="card"><div class="big-ok">&#10003;</div><p style="text-align:center"><b>Report sent</b><br><span class="sub">'+esc(D.results.summary||'')+'<br>'+esc(D.doneBy)+', '+esc(D.doneAt)+'</span></p></div>'; $('bar').hidden=true; return; }
+  h+='<div class="card"><label class="sub">Your name</label><input type="text" id="who" value="'+esc(D.receiver||'')+'"></div>';
+  h+='<div class="tabs"><button class="tab'+(MODE==='quick'?' on':'')+'" data-mode="quick">Quick: just photos</button><button class="tab'+(MODE==='check'?' on':'')+'" data-mode="check">Check each box</button></div>';
+  if(MODE==='quick'){
+    h+='<div class="card"><p style="margin:0 0 10px">Take a photo of <b>every box</b> (all sides with damage, labels) and of <b>every item</b> once unpacked. Claude matches the photos and writes the report; procurement reviews it.</p>'+
+      '<div class="btn big file">&#128247; Take photos<input type="file" accept="image/*" capture="environment" multiple data-gen></div>'+
+      '<div class="btn ghost file" style="width:100%;margin-top:8px">Choose from gallery<input type="file" accept="image/*" multiple data-gen></div>'+
+      shotsHtml(GEN,'gen')+'<div class="sub" style="margin-top:6px">'+GEN.length+' photo(s)</div></div>';
+  } else {
+    h+=units().map(function(u){ var s=U[u.k]||(U[u.k]={received:false,inspected:false,condition:'',note:'',photos:[]});
+      return '<div class="card"><div class="unit">'+(u.thumb?'<img class="t" src="data:image/jpeg;base64,'+u.thumb+'" data-z="'+u.n+'">':'<div class="ph">'+(u.k[0]==='b'?'&#128230;':'&#9643;')+'</div>')+
+        '<div><b>'+esc(u.title)+'</b><div class="sub">'+esc(u.sub)+'</div></div></div>'+
+        '<div class="chk"><label><input type="checkbox" data-k="'+u.k+'" data-f="received"'+(s.received?' checked':'')+'> Received</label><label><input type="checkbox" data-k="'+u.k+'" data-f="inspected"'+(s.inspected?' checked':'')+'> Inspected</label></div>'+
+        '<div class="cond">'+D.conditions.map(function(c){ return '<button data-k="'+u.k+'" data-v="'+c+'" class="'+(s.condition===c?'on':'')+'">'+c+'</button>'; }).join('')+'</div>'+
+        '<input type="text" placeholder="Note (optional)" data-k="'+u.k+'" data-f="note" value="'+esc(s.note)+'" style="margin-top:8px">'+
+        '<div class="btn ghost file" style="margin-top:8px">&#128247; Add photo<input type="file" accept="image/*" capture="environment" multiple data-unit="'+u.k+'"></div>'+shotsHtml(s.photos,u.k)+'</div>'; }).join('');
+    h+='<div class="card"><b>Other photos</b><div class="btn ghost file" style="margin-top:8px">&#128247; Add photo<input type="file" accept="image/*" multiple data-gen></div>'+shotsHtml(GEN,'gen')+'</div>';
+  }
+  h+='<div class="card"><label class="sub">General note (optional)</label><textarea id="note" rows="3">'+esc(($('note')||{}).value||'')+'</textarea></div>';
+  $('app').innerHTML=h; $('bar').hidden=false;
+}
+document.addEventListener('change',function(e){ var t=e.target;
+  if(t.dataset.gen!==undefined){ addShots(t.files,GEN,render); return; }
+  if(t.dataset.unit){ addShots(t.files,U[t.dataset.unit].photos,render); return; }
+  if(t.dataset.k&&t.dataset.f){ U[t.dataset.k][t.dataset.f]= t.type==='checkbox'?t.checked:t.value; }
+});
+document.addEventListener('input',function(e){ var t=e.target; if(t.dataset.k&&t.dataset.f==='note') U[t.dataset.k].note=t.value; });
+document.addEventListener('click',function(e){ var t=e.target;
+  if(t.dataset.mode){ MODE=t.dataset.mode; render(); return; }
+  if(t.dataset.rm){ (t.dataset.rm==='gen'?GEN:U[t.dataset.rm].photos).splice(+t.dataset.i,1); render(); return; }
+  if(t.dataset.k&&t.dataset.v){ var s=U[t.dataset.k]; s.condition=s.condition===t.dataset.v?'':t.dataset.v; if(s.condition){ s.received=true; s.inspected=true; } render(); return; }
+  if(t.dataset.z){ $('zimg').src=t.src; $('zoom').style.display='flex'; run('apiReceiptPhoto',TOKEN,+t.dataset.z).then(function(r){ $('zimg').src='data:'+r.mime+';base64,'+r.b64; }).catch(function(){}); return; }
+  if(t.id==='zoom'||t.id==='zimg'){ $('zoom').style.display='none'; return; }
+  if(t.id==='send') send();
+});
+function send(){
+  var who=($('who').value||'').trim(); if(!who){ $('msg').textContent='Write your name.'; $('who').focus(); return; }
+  var us=Object.keys(U).map(function(k){ var s=U[k]; return {k:k,received:s.received,inspected:s.inspected,condition:s.condition,note:s.note,photos:s.photos}; })
+    .filter(function(u){ return u.received||u.inspected||u.condition||u.note||u.photos.length; });
+  if(MODE==='quick'&&!GEN.length){ $('msg').textContent='Take at least one photo.'; return; }
+  if(MODE==='check'&&!us.length&&!GEN.length){ $('msg').textContent='Mark at least one box or item.'; return; }
+  $('send').disabled=true; $('msg').textContent=MODE==='quick'?'Sending photos. Claude is writing the report (1-2 minutes). Keep this page open.':'Sending... keep this page open.';
+  run('apiReceiptSave',TOKEN,{name:who,note:$('note').value,mode:MODE,units:MODE==='check'?us:[],general:GEN}).then(function(r){
+    D.status='Done'; D.results={summary:r.summary}; D.doneBy=who; D.doneAt='now'; render(); window.scrollTo(0,0);
+  }).catch(function(e){ $('send').disabled=false; $('msg').textContent=(e&&e.message)||'Could not send. Try again.'; });
+}
+run('apiReceiptGet',TOKEN).then(function(d){ D=d; if(!d.boxes.length&&!d.items.length) MODE='quick'; render(); })
+  .catch(function(e){ $('app').innerHTML='<div class="card">'+esc((e&&e.message)||'This link is not valid.')+'</div>'; });
+</script></body></html>
