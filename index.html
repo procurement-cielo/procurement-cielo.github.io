@@ -562,6 +562,7 @@ function emOrderSel(guess, x){
   var ts=(S.data.tickets||[]).slice().sort(function(a,b){ return (a['Vendor']+a['Description']).localeCompare(b['Vendor']+b['Description']); });
   var L=ts.map(function(t){ return {id:t['ID'], vendor:t['Vendor']||'', desc:String(t['Description']||''),
     extra:[t['AWB / BL'],t['Invoice(s)'],t['Carrier'],t['Origin (country)'],t['Building / area'],t['Stage']].filter(Boolean).join(' '),
+    key:[t['AWB / BL'],t['Invoice(s)'],t['Carrier']].filter(Boolean).join(' '),
     sub:[t['Stage'],t['AWB / BL']?'AWB/BL '+t['AWB / BL']:''].filter(Boolean).join(' · '), off:!!t['Cancelled']}; });
   var sg=x?osSuggest(L, guess, [x.subject,x.summary,x.from,Object.keys(x.changes||{}).map(function(k){return x.changes[k];}).join(' ')].join(' ')):[];
   return osPicker('emT', L, guess, sg, true);
@@ -580,7 +581,7 @@ function osSuggest(L, guess, text){
   ws=ws.filter(function(w){ if(seen[w]) return false; seen[w]=1; return true; });
   var sc=L.map(function(o){
     if(o.off) return {o:o,s:0};
-    var v=' '+osWords(o.vendor).join(' ')+' ', h=' '+osWords(o.desc+' '+(o.extra||'')).join(' ')+' ', s=0;
+    var v=' '+osWords(o.vendor).join(' ')+' ', h=' '+osWords(o.desc+' '+(o.key||'')).join(' ')+' ', s=0;
     ws.forEach(function(w){
       if(v.indexOf(' '+w+' ')>=0) s+=5; else if(w.length>4 && v.indexOf(w)>=0) s+=3;
       if(/\d/.test(w) && w.length>=5 && h.indexOf(w)>=0) s+=6;
@@ -588,8 +589,9 @@ function osSuggest(L, guess, text){
     });
     return {o:o,s:s};
   }).filter(function(r){ return r.s>=3; }).sort(function(a,b){ return b.s-a.s; });
+  var top=sc.length?sc[0].s:0;  // only strong matches: at least half the best score, max 5
   if(guess && guess!=='NEW') L.forEach(function(o){ if(o.id===guess) out.push(o); });
-  sc.forEach(function(r){ if(out.length<6 && out.indexOf(r.o)<0) out.push(r.o); });
+  sc.forEach(function(r){ if(out.length<5 && r.s>=top*0.5 && out.indexOf(r.o)<0) out.push(r.o); });
   return out;
 }
 function osLab(o){ return o.vendor+' · '+(o.desc.length>90?o.desc.slice(0,88)+'…':o.desc); }
@@ -1530,7 +1532,7 @@ function capRender(){
 function capFixForm(r){
   var L=(CAP.st&&CAP.st.tickets)||[], tk=CAP.fixT!==undefined?CAP.fixT:r.ticket, its=CAP.items[tk]||null;
   if(tk && !its){ CAP.items[tk]='loading'; call('apiItems',tk).then(function(l){ CAP.items[tk]=l; capRender(); }).catch(function(){ CAP.items[tk]=[]; capRender(); }); }
-  var OL=L.map(function(t){ return {id:t.id, vendor:t.vendor||'', desc:String(t.desc||''), extra:[t.awb,t.items].filter(Boolean).join(' ')}; }), SG=OL.filter(function(o){ return o.id===r.ticket; });
+  var OL=L.map(function(t){ return {id:t.id, vendor:t.vendor||'', desc:String(t.desc||''), extra:[t.awb,t.items].filter(Boolean).join(' '), key:t.awb||''}; }), SG=OL.filter(function(o){ return o.id===r.ticket; });
   return '<div class="cfix">'+osPicker('cfT', OL, tk, SG, false, true)+
     '<select id="cfI"><option value="0">Box / whole order</option>'+(its&&its.map?its.map(function(x){ return '<option value="'+x.n+'"'+(x.n===r.item?' selected':'')+'>#'+x.n+' '+esc(x.desc.slice(0,50))+'</option>'; }).join(''):'')+'</select>'+
     '<button class="btn" data-cfsave="'+r.row+'">Save</button><button class="btn ghost" id="cfCancel">Cancel</button></div>';
