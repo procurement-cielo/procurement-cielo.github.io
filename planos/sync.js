@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const CFG={
-  clientId:'%%GOOGLE_CLIENT_ID%%',          // OAuth client (Google Cloud, type "Internal")
+  clientId:'310535897145-8mmr8gu88rsfo6en4g60pbplrmfekagp.apps.googleusercontent.com',          // OAuth client (Google Cloud, type "Internal")
   driveId:'0AFRaxL6Da6WhUk9PVA',            // RANCHO CIELO shared drive
   folder:'APP CIELOROTO - datos (no tocar)',
   scope:'https://www.googleapis.com/auth/drive'
