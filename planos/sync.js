@@ -1,0 +1,138 @@
+/* Cieloroto team sync through a folder in the RANCHO CIELO shared drive.
+   Each device uploads its own change files and reads everyone else's. Works whenever there is signal. */
+(function(){
+'use strict';
+const CFG={
+  clientId:'%%GOOGLE_CLIENT_ID%%',          // OAuth client (Google Cloud, type "Internal")
+  driveId:'0AFRaxL6Da6WhUk9PVA',            // RANCHO CIELO shared drive
+  folder:'APP CIELOROTO - datos (no tocar)',
+  scope:'https://www.googleapis.com/auth/drive'
+};
+const O=()=>self.__crOffline;
+const API='https://www.googleapis.com/drive/v3',UP='https://www.googleapis.com/upload/drive/v3';
+let token=null,tokenExp=0,tc=null,busy=false,last=0,err='';
+const meta=async(k,v)=>{const {tx}=O();if(v===undefined)return tx('meta','readonly',s=>new Promise(ok=>{const r=s.get(k);r.onsuccess=()=>ok(r.result)}));return tx('meta','readwrite',s=>s.put(v,k))};
+const configured=()=>CFG.clientId&&!CFG.clientId.startsWith('%%');
+
+/* ---------- Google sign-in (token only, nothing stored on a server) ---------- */
+function gis(){return new Promise((ok,no)=>{if(self.google&&google.accounts&&google.accounts.oauth2)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('offline'));document.head.append(s)})}
+async function getToken(interactive){
+  if(token&&Date.now()<tokenExp-60000)return token;
+  await gis();
+  return new Promise((ok,no)=>{
+    tc=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:CFG.scope,hint:localStorage.getItem('cr-off-mail')||undefined,callback:r=>{if(r.error)return no(new Error(r.error));token=r.access_token;tokenExp=Date.now()+r.expires_in*1000;localStorage.setItem('cr-off-google','1');ok(token)},error_callback:e=>no(new Error(e&&e.type||'auth'))});
+    tc.requestAccessToken({prompt:interactive?'select_account':''});
+  });
+}
+async function g(url,opt={}){const t=await getToken(false);const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});if(r.status===401){token=null;throw new Error('auth')}if(!r.ok)throw new Error('drive '+r.status);return r}
+const qs=o=>new URLSearchParams({supportsAllDrives:'true',includeItemsFromAllDrives:'true',...o}).toString();
+async function list(q,fields='files(id,name,createdTime,size)'){let out=[],pt='';do{const r=await g(`${API}/files?${qs({q,corpora:'drive',driveId:CFG.driveId,pageSize:'1000',fields:'nextPageToken,'+fields,orderBy:'createdTime',...(pt?{pageToken:pt}:{})})}`);const j=await r.json();out=out.concat(j.files||[]);pt=j.nextPageToken||''}while(pt);return out}
+async function mkdir(name,parent){const r=await g(`${API}/files?${qs({fields:'id'})}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[parent]})});return (await r.json()).id}
+async function folders(){
+  let f=await meta('folders');if(f)return f;
+  const q=n=>`name='${n.replace(/'/g,"\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+  let root=(await list(q(CFG.folder)+` and '${CFG.driveId}' in parents`))[0];const rootId=root?root.id:await mkdir(CFG.folder,CFG.driveId);
+  const sub={};for(const n of ['cambios','archivos']){const x=(await list(q(n)+` and '${rootId}' in parents`))[0];sub[n]=x?x.id:await mkdir(n,rootId)}
+  f={root:rootId,ch:sub.cambios,bl:sub.archivos};await meta('folders',f);return f;
+}
+async function upload(name,parent,blob,type){
+  const b='crb'+Math.random().toString(36).slice(2);
+  const head=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name,parents:[parent]})}\r\n--${b}\r\nContent-Type: ${type}\r\n\r\n`;
+  const body=new Blob([head,blob,`\r\n--${b}--`]);
+  const r=await g(`${UP}/files?${qs({uploadType:'multipart',fields:'id'})}`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});return (await r.json()).id;
+}
+
+/* ---------- push: local outbox -> one change file per batch ---------- */
+async function push(f){
+  const {getAll,tx,who}=O();
+  // files first, so a change never points at a missing photo or PDF
+  const blobs=(await getAll('blobs')).filter(([,v])=>v&&!v.synced);
+  for(const [id,v] of blobs){await upload(id,f.bl,v.b,v.type||'application/octet-stream');await tx('blobs','readwrite',s=>s.put({...v,synced:true},id))}
+  const ob=await getAll('outbox');if(!ob.length)return 0;
+  const ch=ob.map(([,v])=>v);
+  const name=`${new Date().toISOString().replace(/[:.]/g,'-')}_${who()}_${Math.random().toString(36).slice(2,6)}.json`;
+  await upload(name,f.ch,new Blob([JSON.stringify({v:1,by:who(),ch})]),'application/json');
+  await tx('outbox','readwrite',s=>{for(const [k,v] of ob){const r=s.get(k);r.onsuccess=()=>{if(r.result&&r.result.at===v.at)s.delete(k)}}});
+  await meta('seen:'+name,1);
+  return ch.length;
+}
+
+/* ---------- pull: apply everyone else's change files, last edit wins ---------- */
+async function pull(f){
+  const {getAll,write,tx,DOCS,putRemoteBlob}=O();
+  const since=(await meta('pulledUntil'))||'1970-01-01T00:00:00Z';
+  const files=await list(`'${f.ch}' in parents and trashed=false and createdTime > '${since}'`);
+  const times=new Map((await getAll('docs')).map(([k,v])=>[k,v.at||0]));
+  const pending=new Map((await getAll('outbox')).map(([k,v])=>[k,v]));
+  let n=0,maxT=since;
+  for(const fl of files){
+    if(fl.createdTime>maxT)maxT=fl.createdTime;
+    if(await meta('seen:'+fl.name))continue;
+    const j=await (await g(`${API}/files/${fl.id}?${qs({alt:'media'})}`)).json();
+    for(const c of j.ch||[]){
+      const mine=pending.get(c.p);
+      if(mine&&mine.at>=c.at)continue;                                   // my unsent edit is newer
+      if(!mine&&(times.get(c.p)||0)>=c.at)continue;                      // already have something newer
+      if(mine&&mine.d&&c.d&&JSON.stringify(mine.d)!==JSON.stringify(c.d)){ // both edited offline: keep mine as a copy
+        const i=c.p.lastIndexOf('/');await write(c.p.slice(0,i)+'/'+c.p.slice(i+1)+'-copia-'+Date.now().toString(36),{...mine.d,conflictOf:c.p.slice(i+1)});
+        await tx('outbox','readwrite',s=>s.delete(c.p));
+      }
+      await write(c.p,c.d,{remote:true});
+      await tx('docs','readwrite',s=>{if(c.d!=null)s.put({d:c.d,at:c.at},c.p)});
+      times.set(c.p,c.at);n++;
+    }
+    await meta('seen:'+fl.name,1);
+  }
+  // 5 min overlap so files created during a slow upload are not skipped (seen: guards repeats)
+  if(maxT>since)await meta('pulledUntil',new Date(Date.parse(maxT)-300000).toISOString());
+  // download photos and PDFs other people added
+  const have=new Set((await getAll('blobs')).map(([k])=>k));
+  const want=new Set();for(const v of DOCS.values())JSON.stringify(v).replace(/"(off-[a-z0-9]+)"/g,(_,id)=>{if(!have.has(id))want.add(id)});
+  if(want.size){const rem=await list(`'${f.bl}' in parents and trashed=false`,'files(id,name)');for(const r of rem){if(!want.has(r.name))continue;const b=await (await g(`${API}/files/${r.id}?${qs({alt:'media'})}`)).blob();await putRemoteBlob(r.name,b)}if(rem.some(r=>want.has(r.name)))dispatchEvent(new HashChangeEvent('hashchange'))}
+  return n;
+}
+
+async function sync(interactive){
+  if(!configured()){err='nocfg';paint();return}
+  if(busy)return;if(!navigator.onLine){paint();return}
+  busy=true;err='';paint();
+  try{if(interactive)await getToken(true);const f=await folders();await push(f);await pull(f);last=Date.now()}
+  catch(e){err=String(e&&e.message||e);if(/auth|popup|access_denied/.test(err))token=null}
+  busy=false;paint();
+}
+
+/* ---------- little status pill ---------- */
+let pill=null,pend=0;
+async function count(){try{pend=(await O().getAll('outbox')).length+(await O().getAll('blobs')).filter(([,v])=>v&&!v.synced).length}catch(e){}}
+async function paint(){
+  if(!pill){pill=document.createElement('button');pill.id='syncPill';pill.type='button';
+    const st=document.createElement('style');st.textContent='#syncPill{position:fixed;left:12px;bottom:12px;z-index:9000;padding:8px 12px;border-radius:999px;border:1px solid #0D1F1C22;background:#F2EFE9;color:#0D1F1C;font:600 12px Montserrat,system-ui,sans-serif;box-shadow:0 2px 10px #0002;cursor:pointer}#syncPill.warn{background:#B5533C;color:#fff}#syncMenu{position:fixed;left:12px;bottom:52px;z-index:9001;background:#fff;border-radius:12px;box-shadow:0 6px 24px #0003;padding:6px;font:13px Montserrat,system-ui,sans-serif;min-width:230px}#syncMenu button{display:block;width:100%;text-align:left;padding:10px;border:0;background:none;font:inherit;cursor:pointer;border-radius:8px}#syncMenu button:hover{background:#0D1F1C0d}#syncMenu p{margin:6px 10px;color:#666;font-size:12px}';
+    document.head.append(st);document.body.append(pill);pill.onclick=menu}
+  await count();
+  const on=navigator.onLine;
+  let t,w=false;
+  if(busy)t='⟳ Sincronizando…';
+  else if(!configured())t=pend?`● ${pend} cambios guardados en este aparato`:'● Guardado en este aparato';
+  else if(!on)t=pend?`✈︎ Sin señal · ${pend} por subir`:'✈︎ Sin señal · todo guardado';
+  else if(err)t=/auth|popup|access_denied/.test(err)?'☁︎ Entrar con Google para sincronizar':'⚠︎ No se pudo sincronizar',w=true;
+  else if(!localStorage.getItem('cr-off-google'))t='☁︎ Conectar con el equipo',w=true;
+  else t=pend?`⟳ ${pend} por subir`:'☁︎ Al día con el equipo';
+  pill.textContent=t;pill.classList.toggle('warn',w);
+}
+function menu(){
+  let m=document.getElementById('syncMenu');if(m){m.remove();return}
+  m=document.createElement('div');m.id='syncMenu';
+  const who=O().who();
+  m.innerHTML=`${configured()?`<button data-a="sync">☁︎ Sincronizar ahora</button>`:`<p>La sincronización con el equipo todavía no está activada. Todo queda guardado en este aparato.</p>`}
+  <button data-a="user">👤 Cambiar usuario (${who})</button>
+  <p>${last?'Última sincronización: '+new Date(last).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'}):''}${err&&err!=='nocfg'?'<br>Error: '+err.replace(/[<>&]/g,''):''}</p>`;
+  document.body.append(m);
+  m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;m.remove();if(a.dataset.a==='sync')sync(true);if(a.dataset.a==='user')O().switchUser()};
+}
+
+addEventListener('cr-dirty',()=>{paint();clearTimeout(self.__crSyncT);self.__crSyncT=setTimeout(()=>{if(localStorage.getItem('cr-off-google'))sync(false)},4000)});
+addEventListener('online',()=>{paint();if(localStorage.getItem('cr-off-google'))sync(false)});
+addEventListener('offline',paint);
+addEventListener('load',()=>{paint();if(localStorage.getItem('cr-off-google'))setTimeout(()=>sync(false),1500);setInterval(()=>{if(localStorage.getItem('cr-off-google')&&document.visibilityState==='visible')sync(false)},120000)});
+self.__crSync={sync,CFG};
+})();
