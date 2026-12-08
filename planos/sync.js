@@ -92,11 +92,27 @@ async function pull(f){
   return n;
 }
 
+/* ---------- private resources (example sheets, licensed font) from the shared drive, cached for offline ---------- */
+const RES={'ours.pdf':'demo/','sj.pdf':'demo/','onp.pdf':'demo/','sjorig.pdf':'demo/','hamburg-hand-bold.otf':'fonts/'};
+async function resources(f){
+  if(localStorage.getItem('cr-off-demo'))return;
+  const q=`name='recursos' and mimeType='application/vnd.google-apps.folder' and trashed=false and '${f.root}' in parents`;
+  const d=(await list(q))[0];if(!d)return;
+  const fs=await list(`'${d.id}' in parents and trashed=false`,'files(id,name)');
+  const c=await caches.open('cr-runtime');let got=0;
+  for(const x of fs){if(!RES[x.name])continue;const b=await (await g(`${API}/files/${x.id}?${qs({alt:'media'})}`)).blob();
+    const type=x.name.endsWith('.pdf')?'application/pdf':'font/otf';
+    await c.put(new URL(RES[x.name]+x.name,location.href).href,new Response(b,{headers:{'Content-Type':type}}));got++}
+  if(got>=Object.keys(RES).length){localStorage.setItem('cr-off-demo','1');self.__crNoDemo=false}
+}
+async function checkRes(){if(!localStorage.getItem('cr-off-demo'))return;try{const c=await caches.open('cr-runtime');if(!(await c.match(new URL('demo/ours.pdf',location.href).href))){localStorage.removeItem('cr-off-demo');self.__crNoDemo=true}}catch(e){}}
+checkRes();
+
 async function sync(interactive){
   if(!configured()){err='nocfg';paint();return}
   if(busy)return;if(!navigator.onLine){paint();return}
   busy=true;err='';paint();
-  try{if(interactive)await getToken(true);const f=await folders();await push(f);await pull(f);last=Date.now()}
+  try{if(interactive)await getToken(true);const f=await folders();await push(f);await pull(f);try{await resources(f)}catch(e){console.warn('recursos',e)}last=Date.now()}
   catch(e){err=String(e&&e.message||e);if(/auth|popup|access_denied/.test(err))token=null}
   busy=false;paint();
 }
@@ -106,7 +122,7 @@ let pill=null,pend=0;
 async function count(){try{pend=(await O().getAll('outbox')).length+(await O().getAll('blobs')).filter(([,v])=>v&&!v.synced).length}catch(e){}}
 async function paint(){
   if(!pill){pill=document.createElement('button');pill.id='syncPill';pill.type='button';
-    const st=document.createElement('style');st.textContent='#syncPill{position:fixed;left:12px;bottom:12px;z-index:9000;padding:8px 12px;border-radius:999px;border:1px solid #0D1F1C22;background:#F2EFE9;color:#0D1F1C;font:600 12px Montserrat,system-ui,sans-serif;box-shadow:0 2px 10px #0002;cursor:pointer}#syncPill.warn{background:#B5533C;color:#fff}#syncMenu{position:fixed;left:12px;bottom:52px;z-index:9001;background:#fff;border-radius:12px;box-shadow:0 6px 24px #0003;padding:6px;font:13px Montserrat,system-ui,sans-serif;min-width:230px}#syncMenu button{display:block;width:100%;text-align:left;padding:10px;border:0;background:none;font:inherit;cursor:pointer;border-radius:8px}#syncMenu button:hover{background:#0D1F1C0d}#syncMenu p{margin:6px 10px;color:#666;font-size:12px}';
+    const st=document.createElement('style');st.textContent='#syncPill{position:fixed;left:12px;bottom:12px;z-index:9000;padding:8px 12px;border-radius:999px;border:1px solid #0D1F1C22;background:#F2EFE9;color:#0D1F1C;font:600 12px Montserrat,system-ui,sans-serif;box-shadow:0 2px 10px #0002;cursor:pointer}body:has(#qbar:not([hidden])) #syncPill{bottom:80px}#syncPill.warn{background:#B5533C;color:#fff}#syncMenu{position:fixed;left:12px;bottom:52px;z-index:9001;background:#fff;border-radius:12px;box-shadow:0 6px 24px #0003;padding:6px;font:13px Montserrat,system-ui,sans-serif;min-width:230px}#syncMenu button{display:block;width:100%;text-align:left;padding:10px;border:0;background:none;font:inherit;cursor:pointer;border-radius:8px}#syncMenu button:hover{background:#0D1F1C0d}#syncMenu p{margin:6px 10px;color:#666;font-size:12px}';
     document.head.append(st);document.body.append(pill);pill.onclick=menu}
   await count();
   const on=navigator.onLine;
