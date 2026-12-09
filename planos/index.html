@@ -39,7 +39,7 @@ h1{font-size:clamp(26px,3vw,36px)}h2{font-size:19px}h3{font-size:15px}
 .nav a{color:var(--mist);text-decoration:none;font-weight:600;font-size:14px;padding:10px 12px;border-radius:8px}
 .nav a[aria-current=page]{color:var(--bone);background:#ffffff14}
 .sp{flex:1}
-#projs{z-index:45}.fl .ic{width:auto!important;min-width:30px;font-size:11px}.pjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+[data-ff]>input[type=file]{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}[data-srcinfo]:not(:empty){font-weight:600}#projs{z-index:45}.fl .ic{width:auto!important;min-width:30px;font-size:11px}.pjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .pjc{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:16px 12px;text-align:left;cursor:pointer;font:inherit;color:inherit}.pjc:hover{border-color:var(--accent)}
 .pjrow{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
 .pjsel{display:grid;gap:8px;border:1px solid var(--accent);border-radius:12px;padding:12px;background:var(--card)}
@@ -220,7 +220,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
   .sugbtn{top:auto;bottom:90px}
 }
 @media (prefers-reduced-motion:no-preference){.sheet.anim{transition:transform .25s ease}}
-</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="shim.js"></script><script src="sync.js"></script></head><body>
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="wm" viewBox="0 0 3000 316.25"><path fill="currentColor" d="M309,227.02c-1.6,3.45-2.57,6.85-4.54,9.56-12.16,16.74-23.78,33.87-41.42,46.18-7.88,5.5-15.6,11.01-24.19,15.52-40.19,21.09-89.81,23.05-132.4,8.82-47.81-15.97-84.62-48.38-97.45-98.58-.29-1.13-.88-2.96-1.3-4.05C-.63,183.17-1.28,161.07,1.43,138.9,6.2,99.88,26.08,62.98,55.3,36.81,89.36,6.29,138.6-2.59,183.45.62c27.98,2,53.18,10.8,76.62,25.73,6.25,3.98,10.78,9.11,16.61,13.3,10.75,7.74,19.72,17.01,26.77,28.03,3.9,6.1,3.76,8.65-1.56,13.3-8.86,7.74-24.54,21.95-34.2,30.23-4,3.43-10.08,2.72-13.17-1.55-4.57-6.31-12.48-13.85-17.1-17.7-18.02-15.02-33.17-24.72-57.31-28.17-98.76-14.12-146.97,94.34-91.71,156.29,10.73,12.03,21.81,20.41,36.73,26.55,29.8,12.25,58.77,10.75,87.87-2.62,14.38-6.61,24.9-19.66,34.25-31.85,2.37-3.08,4.71-6.18,7.13-9.22,2.52-3.16,5.84-3.76,9.44-2.1,12.34,5.71,23.37,10.06,35.57,16.04,3.94,1.93,7.18,4.95,9.6,10.13Z M446.95,6.86c2.5,0,4.29,3.54,4.33,4.71.41,12.86,1.68,27.32.9,39.31-.54,8.36-.22,16.78-.15,25.17.05,6.31,1.03,12.69.34,18.9-1.71,15.55-1.46,31.11-1.42,46.68.06,23.59-1.37,44.67-.98,68.25.24,14.29,1.44,28.57,1.69,42.86.27,15.15-.06,30.32-.16,45.48,0,1.26-.06,2.54-.29,3.77-.81,4.33,0,9.23-4.51,9.01-13.02-.63-37.27,0-50.65,0-1.26-.06-2.53-.07-3.78-.24-3.91-.53-6.14-2.79-6.42-6.54-.09-1.26,0-2.52,0-3.79-.05-26.95,1.07-168.12.98-209.8-.04-20.63-.26-41.27-.39-61.91-.02-3.79-.12-7.59.04-11.37.24-6.03,3.14-9.3,9.02-10.19,2.07-.32,4.19-.28,6.3-.29,10.11-.03,24.86-.05,34.97,0,2.52,0,8.09-.04,10.18-.04Z M608.27,180.78c-2.31,11.55-.93,58.13,2.25,73.33.73.35,1.44.99,2.17,1.01,24.83.78,47.31.25,72.21-.26,21.91-.45,41.52-.04,63.44-.03,14.75,0,29.63,2.35,44.32.4,4.43-.59,6.55,1.22,6.77,5.36.62,11.7-.42,16.73.05,28.44.09,2.04-.1,5.36-.4,7.38-1.14,7.73,3.36,14.16-4.34,14.24-10.96.12-197.04-.24-213.88.2-10.06.26-20.14-.12-28.96-.2-4.17-2.73-4.06-5.78-4.07-8.72-.03-12.65.27-25.31-.08-37.95-.79-28.22-2-58.54-2.82-86.76-.29-9.67.06-19.36.14-29.03.01-1.69.19-3.37.19-5.06.02-25.29.2-50.59-.03-75.88-.15-16.43-.93-32.85-1.33-49.28-.19-7.92,3.59-11.2,11.65-11.44,13.48-.39,26.99-.32,40.48-.3,32.04.03,145.31.63,170.17,1.01,7.16.11,11.14-.85,18.3-.73,2.01.03,5.9-.22,9.17-.2,1.99,0,3.64,1.52,3.85,3.51.67,6.74-.22,28.71.57,32.87,1.37,7.25,0,11.71-1.98,17.96-3.79,3.16-7.71,2.52-11.45,2.51-13.91-.05-27.82-.58-41.72-.24-33.75.82-67.4-.16-101.13.41-10.1.17-22.52.42-32.65.63-.77,1.33-1.9,2.38-1.9,3.43-.11,18.49-.08,39.31-.08,57.09,2.33,3.19,5.01,2.67,7.45,2.63,21.08-.4,118.66,1.02,145.18-.56,1.66-.1,3.4.04,4.99.46,3.07.81,5.16,2.8,5.79,6.02.24,1.23.36,2.51.37,3.76.03,11.69.05,14.13,0,25.78,0,1.46-.09,2.95-.26,4.4-.91,7.49-3.19,12.36-9.89,12.42-19.81.18-39.63.34-59.44.43-27.83.13-55.66.18-83.48.33-3.27.02-6.54.43-9.59.64Z M882.72,11.92c.07-3.21,2.8-5.73,6-5.48,1.78.14,3.4.34,5.06.34,8.01,0,16.01.42,24.01.38,6.54-.04,15.4-.32,22.34-.56,2.82-.1,5.29,1.9,5.77,4.68.1.6.17,1.2.18,1.81.15,10.11-.47,24.86-.32,34.97.2,14.1-3.02,198.68-1.55,205.64,2.81.31,29.1-.46,39.8-.36,5.35.05,78.16.97,120.56-.13,7.56.4,19.25.52,26.78,1.29,1.23.13,2.44.6,3.62,1.05,3.05,1.15,4.49,3.52,4.19,6.94-.38,4.19-1.11,8.36-1.22,12.56-.2,7.58,0,15.16-.06,22.74-.02,2.93-.15,5.88-.55,8.78-.32,2.34-2.2,3.5-4.36,3.95-1.21.25-2.51.11-3.78.11-19.81.05-39.62.4-59.42.06-18.12-.3-134.58-.17-173.5-.12-8.05,0-14.48-6.68-14.2-14.73.02-.42.02-.81.02-1.16-.11-34.14-.14-72.18-.17-106.32-.05-45.94-.11-91.89-.09-137.83,0-10.61.61-25.76.89-38.6Z M1511.95,157.78c.25,10.81-.71,21.83-3.02,33.05-3.81,18.53-13.89,40.45-25.63,55.66-33.16,42.95-78.32,70.87-136.03,69.58-29.06-.65-53.97-8.48-79.53-20.91-15.51-7.54-31.09-20.33-42.71-32.75-2.65-2.84-5.41-5.67-7.55-8.86-21.38-31.8-33.19-67.9-29.82-106.03,4.81-54.49,38.18-105.09,88.64-129.86,6.62-3.25,13.52-6.02,20.48-8.55,5.32-1.94,10.96-3,16.38-4.7,14.1-4.43,30.94-3.96,45.34-3,11.77.79,23.65,2.07,35.09,4.71,32.76,7.53,61.95,24.16,81.45,51.3,21.85,30.42,36.08,64.19,36.9,100.36ZM1350.44,257.63c25.45-1.6,48.99-7.94,67.34-26.46,18.68-18.85,34.2-47.77,31.71-74.64-.84-9.09-2.46-18.06-5.1-26.82-12.65-41.94-61.23-78.63-107.82-68.92-15.86,3.31-31.16,7.73-44.67,17.29-50.43,35.69-56.5,115.03-7.24,154.31,18.89,15.07,40.39,26.84,65.79,25.24Z M1901.89,310.68c-6.31-.09-15.5.26-21.8,0-13.37,0-15.26.53-27.85,0-1.81-.08-4.79-.08-6.6-.01-5.19.19-9.45-1.62-12.5-5.79-6.46-8.83-13.11-19.83-19.58-28.65-16.41-22.39-30.48-44.81-46.81-67.26-4.9-6.75-9.71-13.56-14.49-20.4-13.76-.33-26.9-.94-38.31-.82-4.77.05-36.65.17-51.91.21-4.18.01-7.56,3.38-7.57,7.56-.05,22.59.55,88.12.98,94.11.34,4.62.68,9.26.64,13.89-.05,5.94.06,7.17-4.28,7.17-3.29.55-44.19-.54-48.89,0-7.38.85-10.03-1.86-10.01-9.24.07-20.24-.14-166.3.19-189.5.16-10.98-.48-21.87-1.42-32.83-1.01-11.72-.47-23.58-.61-35.38-.11-9.27-.36-18.54-.31-27.81.03-6.25,1.59-9.65,7.85-9.5,4.66.11,37.73.11,52.81.11,18.47,1.08,110.86,0,141.66,0,20.92,0,43.15,5.16,59.77,18.44,18.68,14.92,25.94,41.39,28.63,64.26,2.18,18.55-2.66,34.05-9.14,51.09-8.94,23.49-27.02,35.81-48.76,42.14,8.83,13.59,18.6,26.52,28.42,39.45,11.43,15.05,19.12,31.19,29.82,46.81,6.65,9.71,13.4,19.36,20.1,29.04,1.43,2.06,3.01,4.05,4.2,6.25,1.89,3.5-.36,6.74-4.25,6.68ZM1761.42,132.15c11.33-.33,22.62,1.64,33.92-.26,14.63-2.46,23.11-8.6,28.07-21.77,2.7-7.17,2.04-21.09-1.58-27.67-6.33-11.51-14.8-15.8-28.61-17.86-4.15-.62-8.28-1.59-12.45-1.77-10.09-.44-20.2-.69-30.3-.68-24,.02-47.99.24-71.99.39-5.9.04-11.8,0-17.68.27-2.38.11-4.72.97-7.53,1.59-.07,23.16.4,43.47.68,66.9,2.81.47,4.04.82,5.28.86,13.45.44,26.91.86,40.36,1.21,2.94.08,5.9-.03,8.84-.15,7.14-.3,14.27-.84,21.41-.95,10.53-.17,21.07.2,31.58-.11Z M2284.04,157.78c.25,10.81-.71,21.83-3.02,33.05-3.81,18.53-13.89,40.45-25.63,55.66-33.16,42.95-78.32,70.87-136.03,69.58-29.06-.65-53.96-8.48-79.53-20.91-15.51-7.54-31.09-20.33-42.71-32.75-2.65-2.84-5.41-5.67-7.55-8.86-21.38-31.8-33.19-67.9-29.82-106.03,4.81-54.49,38.18-105.09,88.64-129.86,6.62-3.25,13.52-6.02,20.48-8.55,5.32-1.94,10.96-3,16.38-4.7,14.1-4.43,30.94-3.96,45.34-3,11.77.79,23.65,2.07,35.09,4.71,32.76,7.53,61.95,24.16,81.45,51.3,21.85,30.42,36.08,64.19,36.9,100.36ZM2122.53,257.63c25.45-1.6,48.99-7.94,67.34-26.46,18.68-18.85,34.2-47.77,31.71-74.64-.84-9.09-2.46-18.06-5.1-26.82-12.65-41.94-61.23-78.63-107.82-68.92-15.86,3.31-31.16,7.73-44.67,17.29-50.43,35.69-56.5,115.03-7.24,154.31,18.89,15.07,40.39,26.84,65.79,25.24Z M2627.32,59.65c.37,2.14-1.14,4.12-3.3,4.27-4.61.33-72.09-.38-79.25-.07-8.32.35-18.03.56-26.81.8-3.03.08-5.45,2.51-5.5,5.54-.38,22.17-1.8,111.7-1.95,152.68-.05,14.33.6,28.67.67,43,.06,12.65-.12,26.55-.43,39.19-.11,4.49-2.37,6.04-6.75,5.95-13.59-.28-36.04.35-50.6-.03-3.97-.1-7.15-3.32-7.19-7.29-.29-30.7,1.81-135.03,1.6-165.96-.12-17.71-.47-40.06-.91-57.76-.09-3.61.09-7.88.06-11.68,0-1.65-1.35-2.97-3-2.97-16.16.04-83.14-.85-103.45-.49-1.66-.28-3.38-.43-4.95-.97-2.49-.87-4.37-2.51-4.77-5.33-.36-2.54,0-48.17.6-50.75,2.22-.36,4.6-1.14,6.96-1.06,10.1.33,234.19.41,252.74.27,7.59-.06,15.18-.12,22.76-.12,2.52,0,5.06-.04,7.54.32,2.87.41,5.48,5.14,5.66,8.06.39,6.31-1.31,35.32.27,44.42Z M2999.96,157.78c.25,10.81-.71,21.83-3.02,33.05-3.81,18.53-13.89,40.45-25.63,55.66-33.16,42.95-78.32,70.87-136.03,69.58-29.06-.65-53.97-8.48-79.53-20.91-15.51-7.54-31.09-20.33-42.71-32.75-2.65-2.84-5.41-5.67-7.55-8.86-21.38-31.8-33.19-67.9-29.82-106.03,4.81-54.49,38.18-105.09,88.64-129.86,6.62-3.25,13.52-6.02,20.48-8.55,5.32-1.94,10.96-3,16.38-4.7,14.1-4.43,30.94-3.96,45.34-3,11.77.79,23.65,2.07,35.09,4.71,32.76,7.53,61.95,24.16,81.45,51.3,21.85,30.42,36.08,64.19,36.9,100.36ZM2838.45,257.63c25.45-1.6,48.99-7.94,67.34-26.46,18.68-18.85,34.2-47.77,31.71-74.64-.84-9.09-2.46-18.06-5.1-26.82-12.65-41.94-61.23-78.63-107.82-68.92-15.86,3.31-31.16,7.73-44.67,17.29-50.43,35.69-56.5,115.03-7.24,154.31,18.89,15.07,40.39,26.84,65.79,25.24Z"/></symbol>
   <symbol id="drop" viewBox="0 0 1253.64 1000"><path fill="currentColor" d="M732.28,814.97c3-.07,6.02-.2,9.06-.39,80.69-5.07,155.34-25.18,213.53-83.92,59.24-59.79,108.47-151.47,100.56-236.71-2.68-28.81-7.8-57.25-16.18-85.04-36.19-120.01-165.16-226.47-298.55-223.49L738.47.49c9.71.37,19.23.92,28.44,1.54,37.31,2.49,74.99,6.57,111.29,14.92,103.9,23.89,196.44,76.61,258.28,162.7,69.3,96.46,114.44,203.57,117.03,318.25.77,34.28-2.25,69.24-9.57,104.8-12.1,58.77-44.04,128.27-81.27,176.51-105.15,136.21-248.38,224.73-431.36,220.64l.96-184.9ZM517.35,185.42c-14.43.32-28.92,1.93-43.35,4.93-50.29,10.48-98.82,24.52-141.67,54.83-159.92,113.17-179.18,364.8-22.96,489.34,57.65,45.98,122.97,82.27,199.57,80.44l-.96,184.9c-92.14-2.07-171.13-26.88-252.21-66.32-49.18-23.91-98.6-64.47-135.45-103.84-8.42-9-17.15-17.98-23.95-28.1C28.56,700.76-8.88,586.31,1.81,465.38,17.07,292.58,122.89,132.11,282.89,53.58c21-10.3,42.89-19.1,64.95-27.12,16.86-6.14,34.76-9.52,51.94-14.91C435.47.33,476.71-.98,515.13.49l2.22,184.92Z M627.09,631.42c33.73-2.12,64.94-10.53,89.26-35.08,24.76-24.99,45.34-63.32,42.04-98.95-1.12-12.04-3.26-23.93-6.76-35.55-16.77-55.59-81.16-104.24-142.93-91.36-21.02,4.38-41.31,10.25-59.22,22.92-66.85,47.31-74.9,152.5-9.6,204.56,25.05,19.98,53.55,35.58,87.21,33.46Z"/></symbol>
@@ -272,7 +272,7 @@ const dmy=(ms=Date.now())=>{const d=new Date(ms);return `${pad(d.getDate())}/${p
 const fmtTime=ms=>ms?new Date(ms).toLocaleString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
 const baseName=n=>String(n||'plano').replace(/\.[a-z0-9]+$/i,'').replace(/[\\/:*?"<>|]+/g,'-').trim().slice(0,120)||'plano';
 const COLORS=['#D0342C','#2563C9','#1E7A46','#E07B1A','#0B1F29'];
-const FS=.0095,SWR=.0014;
+const FS=.0095,SWR=.0014;const TSc=()=>{try{const rv=curRv();return (rv&&rv.ts)||1}catch(e){return 1}};
 const TYPES={sub:['Submittals','Submittals'],shop:['Shop drawings','Planos de taller'],cmp:['Plan comparison','Comparación de planos']};
 const tyl=k=>tt(...TYPES[k]);
 const DEC={ok:['APPROVED','APROBADO','#1E6B45','ok'],cond:['APPROVED WITH CONDITIONS','APROBADO CON CONDICIONES','#9A6A00','cond'],rej:['REJECTED','RECHAZADO','#A32A1F','rej']};
@@ -409,7 +409,7 @@ class Viewer{
     const x=c.getContext('2d');x.fillStyle='#0B1F29';x.fillRect(0,0,c.width,c.height);
     x.setTransform(k*this.s,0,0,k*this.s,k*this.tx,k*this.ty);x.drawImage(this.base,0,0,this.W,this.H);
     if(!this.det.hidden&&this.detR)x.drawImage(this.det,...this.detR);
-    if(this===A){const fs=Math.min(this.W,this.H)*FS,sw=Math.min(this.W,this.H)*SWR;for(const m of pageMarks()){for(const p of prims(m,this.W,this.H,fs,sw))drawPrimCanvas(x,p)}}
+    if(this===A){const fs=Math.min(this.W,this.H)*FS*TSc(),sw=Math.min(this.W,this.H)*SWR;for(const m of pageMarks()){for(const p of prims(m,this.W,this.H,fs,sw))drawPrimCanvas(x,p)}}
     return new Promise(ok=>c.toBlob(ok,'image/jpeg',.86));
   }
 }
@@ -443,7 +443,7 @@ function prims(m,W,H,fs,sw){
   }
   return o;
 }
-function anchorOf(m,W,H){const P=(m.pts||[]).map(p=>[p[0]*W,p[1]*H]);if(!P.length)return[0,0];if(m.kind==='rect'||m.kind==='cloud'){const a=P[0],b=P[1]||a;return[Math.max(a[0],b[0]),Math.min(a[1],b[1])]}if(m.kind==='note')return P[0];return P[P.length-1]}
+function anchorOf(m,W,H){const P=(m.pts||[]).map(p=>[p[0]*W,p[1]*H]);if(!P.length)return[0,0];if(m.kind==='arrow'&&!m.ext)return P[0];if(m.kind==='rect'||m.kind==='cloud'){const a=P[0],b=P[1]||a;return[Math.max(a[0],b[0]),Math.min(a[1],b[1])]}if(m.kind==='note')return P[0];return P[P.length-1]}
 const hasBox=m=>!!((m.text&&m.text.trim())||(m.shots&&m.shots.length));
 function primSvg(p){const da=p.dash?` stroke-dasharray="${p.dash.join(' ')}"`:'';
   if(p.t==='path')return `<path d="${p.d}" stroke="${p.stroke}" stroke-width="${p.w}" fill="${p.fill||'none'}"${p.fop!=null?` fill-opacity="${p.fop}"`:''} stroke-linecap="round" stroke-linejoin="round"${da}/>`;
@@ -462,7 +462,7 @@ const rvMarks=()=>D.marks.filter(m=>m.rv===V.rid).sort((a,b)=>a.at-b.at);
 const numbers=()=>{const m={};let i=0;for(const x of rvMarks())if(hasBox(x))m[x.id]=++i;return m};
 const pageMarks=()=>A&&!V.refWin?rvMarks().filter(m=>(m.page||1)===A.page):[];
 function renderMarks(){
-  if(!A)return;const W=A.W,H=A.H,fs=Math.min(W,H)*FS,sw=Math.min(W,H)*SWR,nums=numbers();
+  if(!A)return;const W=A.W,H=A.H,fs=Math.min(W,H)*FS*TSc(),sw=Math.min(W,H)*SWR,nums=numbers();
   let svg='',bx='';
   for(const m0 of pageMarks()){const m=V.editMark&&V.editMark.id===m0.id?V.editMark:m0;const on=m.id===V.selId;if(on)for(const p of prims(m,W,H,fs,sw))svg+=primSvg({...p,stroke:'#F2EFE9',w:(p.w||sw)*3,fill:p.fill?'#F2EFE9':null,dash:null});
     svg+=prims(m,W,H,fs,sw).map(primSvg).join('');
@@ -471,7 +471,7 @@ function renderMarks(){
   const sm=V.selId&&canWork()&&!V.refWin&&(V.editMark&&V.editMark.id===V.selId?V.editMark:pageMarks().find(m=>m.id===V.selId));if(sm&&['dist','area','line','arrow','al','note'].includes(sm.kind))bx+=sm.pts.map((p,i)=>`<div class="hdl" data-h="${i}" style="left:${p[0]*W}px;top:${p[1]*H}px"></div>`).join('');
   if(sm){const xs=sm.pts.map(p=>p[0]*W),ys=sm.pts.map(p=>p[1]*H);bx+=`<button type="button" class="hdel" id="hdel" style="left:${Math.max(...xs)}px;top:${Math.min(...ys)}px" aria-label="${esc(tt('Delete','Eliminar'))}">${esc(tt('Delete','Eliminar'))}</button>`}
   A.svg.setAttribute('viewBox',`0 0 ${W} ${H}`);A.svg.innerHTML=svg;A.bx.innerHTML=bx+stampHTML(fs);
-  let lead='';for(const b of $$('.gbox:not(.pin)',A.bx)){const m=D.marks.find(x=>x.id===b.dataset.m);if(!m)continue;const a=anchorOf(m,W,H);const p=closest(a,b.offsetLeft,b.offsetTop,b.offsetWidth,b.offsetHeight);lead+=`<line x1="${a[0]}" y1="${a[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${esc(m.color||COLORS[0])}" stroke-width="${sw*.8}"/>`}
+  let lead='';for(const b of $$('.gbox:not(.pin)',A.bx)){let m=D.marks.find(x=>x.id===b.dataset.m);if(!m)continue;if(V.editMark&&V.editMark.id===m.id)m=V.editMark;const a=anchorOf(m,W,H);if(arrowAuto(m)){const q=arrowBox(m,W,H,b.offsetWidth,b.offsetHeight);b.style.left=q[0]+'px';b.style.top=q[1]+'px';continue}const p=closest(a,b.offsetLeft,b.offsetTop,b.offsetWidth,b.offsetHeight);lead+=`<line x1="${a[0]}" y1="${a[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${esc(m.color||COLORS[0])}" stroke-width="${sw*.8}"/>`}
   A.svg.insertAdjacentHTML('afterbegin',lead);
 }
 function stampHTML(fs){
@@ -547,7 +547,7 @@ function loupe(v,p,ev,m){const c=$('#loupe');if(!p||!v||!V.loupeOn){c.hidden=tru
   const S=210,off=ev&&ev.pointerType==='mouse'?28:70;let x=ev.clientX-S-off,y=ev.clientY-S-off;if(x<6)x=ev.clientX+off;if(y<6)y=ev.clientY+off;c.style.left=x+'px';c.style.top=y+'px';c.hidden=false;
   LU.want={v,p:[...p],m};drawLoupeFast();clearTimeout(LU.hi);LU.hi=setTimeout(drawLoupeHi,140)}
 function loupeGeo(v,p){const S=420,k=Math.max(v.s*(devicePixelRatio||1)*4,.5)*(420/210)/(devicePixelRatio||1);const cx=p[0]*v.W,cy=p[1]*v.H;return {S,k,x0:cx-S/2/k,y0:cy-S/2/k}}
-function loupeOverlay(x,v,g,m){x.setTransform(g.k,0,0,g.k,-g.x0*g.k,-g.y0*g.k);const fs=Math.min(v.W,v.H)*FS,sw=1.4/g.k;
+function loupeOverlay(x,v,g,m){x.setTransform(g.k,0,0,g.k,-g.x0*g.k,-g.y0*g.k);const fs=Math.min(v.W,v.H)*FS*TSc(),sw=1.4/g.k;
   for(const mk of (v===A?pageMarks():[]))if(!m||mk.id!==m.id)for(const p of prims(mk,v.W,v.H,fs,sw))drawPrimCanvas(x,p);
   if(m)for(const p of prims(m,v.W,v.H,fs,sw))drawPrimCanvas(x,{...p,stroke:'#E07B1A',w:2/g.k});
   x.setTransform(1,0,0,1,0,0);x.strokeStyle='#E07B1A';x.lineWidth=1.5;x.beginPath();x.moveTo(g.S/2,0);x.lineTo(g.S/2,g.S/2-10);x.moveTo(g.S/2,g.S/2+10);x.lineTo(g.S/2,g.S);x.moveTo(0,g.S/2);x.lineTo(g.S/2-10,g.S/2);x.moveTo(g.S/2+10,g.S/2);x.lineTo(g.S,g.S/2);x.stroke();x.beginPath();x.arc(g.S/2,g.S/2,3,0,7);x.stroke()}
@@ -582,7 +582,7 @@ function onDown(v,e){
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];drag={t:'pinch',v,d:Math.hypot(a.x-b.x,a.y-b.y)};return}
   if(V.alignPts&&e.button===0){const want=V.alignPts.length%2===0?A:B;if(v===want){const p=v.rel(e);V.alignPts.push([p[0]*v.W,p[1]*v.H]);if(V.alignPts.length===4)finishAlign();else renderTools();return}}
   const hd=e.target.closest('.hdl');if(hd&&v===A&&canWork()){const m=D.marks.find(x=>x.id===V.selId);if(m){drag={t:'hdl',v,m:clone(m),i:+hd.dataset.h};V.editMark=drag.m;return}}
-  if(box&&v===A&&e.button===0){const m=D.marks.find(x=>x.id===box.dataset.m);V.selId=m&&m.id;drag={t:'box',v,m,x:e.clientX,y:e.clientY,off:[...(m.off||[2,-6])],moved:false};renderPanel();renderMarks();return}
+  if(box&&v===A&&e.button===0){const m=D.marks.find(x=>x.id===box.dataset.m);V.selId=m&&m.id;drag={t:'box',v,m,x:e.clientX,y:e.clientY,off:arrowAuto(m)?(()=>{const f=Math.min(A.W,A.H)*FS*TSc(),a=anchorOf(m,A.W,A.H);return [(box.offsetLeft-a[0])/f,(box.offsetTop-a[1])/f]})():[...(m.off||[2,-6])],moved:false};renderPanel();renderMarks();return}
   if(stamp&&v===A&&canWork()){const r=curRv();drag={t:'stamp',v,x:e.clientX,y:e.clientY,s:{...r.stamp}};return}
   if(V.tool==='clip'&&(v===B||V.refWin)&&e.button===0&&canWork()&&!(e.pointerType==='touch'&&V.penSeen)){const p=v.rel(e);drag={t:'clip',v,p0:p,p1:p};clipBox(v,p,p);return}
   if(V.tool==='pan'&&v===A&&!V.refWin&&e.button===0&&!SPACE){const hm=hitMark(e);if(hm){V.selId=hm.id;V.draft=null;renderPanel();renderMarks();ptrs.delete(e.pointerId);return}}
@@ -602,7 +602,7 @@ function onMove(v,e){
   if(drag.t==='pinch'&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const r=drag.v.rect();drag.v.zoomAt(d/drag.d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);drag.d=d;return}
   if(drag.t==='clip'){drag.p1=drag.v.rel(e);clipBox(drag.v,drag.p0,drag.p1);return}
   if(drag.t==='pan'){if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4)drag.moved=true;drag.v.tx=drag.tx+e.clientX-drag.x;drag.v.ty=drag.ty+e.clientY-drag.y;drag.v.fitMode=false;drag.v.apply();return}
-  if(drag.t==='box'){const fs=Math.min(A.W,A.H)*FS*A.s;const dx=(e.clientX-drag.x)/fs,dy=(e.clientY-drag.y)/fs;if(Math.abs(dx)+Math.abs(dy)>.3)drag.moved=true;drag.m={...drag.m,off:[drag.off[0]+dx,drag.off[1]+dy]};const el=$(`.gbox[data-m="${CSS.escape(drag.m.id)}"]`,A.bx);if(el){const a=anchorOf(drag.m,A.W,A.H),f=fs/A.s;el.style.left=a[0]+drag.m.off[0]*f+'px';el.style.top=a[1]+drag.m.off[1]*f+'px'}return}
+  if(drag.t==='box'){const fs=Math.min(A.W,A.H)*FS*TSc()*A.s;const dx=(e.clientX-drag.x)/fs,dy=(e.clientY-drag.y)/fs;if(Math.abs(dx)+Math.abs(dy)>.3)drag.moved=true;drag.m={...drag.m,aoff:0,off:[drag.off[0]+dx,drag.off[1]+dy]};const el=$(`.gbox[data-m="${CSS.escape(drag.m.id)}"]`,A.bx);if(el){const a=anchorOf(drag.m,A.W,A.H),f=fs/A.s;el.style.left=a[0]+drag.m.off[0]*f+'px';el.style.top=a[1]+drag.m.off[1]*f+'px'}return}
   if(drag.t==='stamp'){const nx=drag.s.x+(e.clientX-drag.x)/A.s/A.W,ny=drag.s.y+(e.clientY-drag.y)/A.s/A.H;const el=$('#stampEl');if(el){el.style.left=nx*A.W+'px';el.style.top=ny*A.H+'px'}drag.nx=nx;drag.ny=ny;return}
   if(drag.t==='note'){const sn=snapP(drag.v.rel(e));showSnap(sn);drag.p=sn.p;loupe(drag.v,sn.p,e,{kind:'note',pts:[sn.p],color:V.color});return}
   if(drag.t==='hdl'){const m=drag.m;const other=m.kind==='area'?m.pts[(drag.i+m.pts.length-1)%m.pts.length]:m.kind==='note'?null:m.pts[drag.i?0:1];m.pts[drag.i]=m.kind==='al'&&!e.shiftKey?hv(other,measPoint(drag.v,e,null)):measPoint(drag.v,e,other);drag.moved=true;renderMarks();loupe(drag.v,m.pts[drag.i],e,m);return}
@@ -616,7 +616,7 @@ async function onUp(v,e){
   if(d.t==='note'){showSnap(null);V.selId=null;V.draft={kind:'note',pts:[d.p],done:true};afterDraft();return}
   if(d.t==='hdl'){V.editMark=null;showSnap(null);clearAcq();if(d.moved){const m=D.marks.find(x=>x.id===d.m.id);if(m){const pts=d.m.pts.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);if(MODE==='live')m.pts=pts;await put('marks',m.id,{...strip(m),pts}).catch(()=>{})}}renderMarks();return}
   if(d.t==='clip'){clipBox(d.v,null);doClip(d.v,d.p0,d.p1);return}
-  if(d.t==='box'&&d.moved&&canWork()){const m=D.marks.find(x=>x.id===d.m.id);if(m)await put('marks',m.id,{...strip(m),off:d.m.off.map(n=>Math.round(n*100)/100)}).catch(()=>{});return}
+  if(d.t==='box'&&d.moved&&canWork()){const m=D.marks.find(x=>x.id===d.m.id);if(m)await put('marks',m.id,{...strip(m),aoff:0,off:d.m.off.map(n=>Math.round(n*100)/100)}).catch(()=>{});return}
   if(d.t==='stamp'&&d.nx!=null){const rv=curRv();await putRv(rv,{stamp:{...rv.stamp,x:d.nx,y:d.ny}}).catch(()=>{});return}
   if(d.t==='draw'){const dr=V.draft;const P=dr.pts;const tiny=P.length<2||Math.hypot((P[P.length-1][0]-P[0][0])*A.W,(P[P.length-1][1]-P[0][1])*A.H)<A.W*.004;if(tiny&&(dr.kind==='dist'||dr.kind==='cal')){dr.wait=true;dr.pts[1]=dr.pts[0];renderMarks();renderTools();return}if(tiny&&dr.kind!=='pen'){V.draft=null;renderMarks();toast(tt('Drag on the sheet to draw.','Arrastra sobre la lámina para dibujar.'));return}dr.done=true;showSnap(null);if(dr.kind==='dist'){saveMeasure();return}if(dr.kind==='cal'){calModal(dr);return}afterDraft()}
 }
@@ -643,10 +643,10 @@ function renderHome(){
    ${isAdmin()?card('sub','Approve or reject a submittal','Aprobar o rechazar un submittal','Open the PDF, pick the decision, place your signed stamp and export with today’s date.','Abre el PDF, elige la decisión, coloca tu sello con firma y exporta con la fecha del día.'):''}
    ${card('shop','Mark up shop drawings','Marcar planos de taller','Draw, cloud, mark AL alignments and leave notes that stay visible in the printed PDF.','Dibuja, encierra, marca alineamientos AL y deja notas que quedan visibles en el PDF impreso.')}
    ${card('cmp','Compare two plan sets','Comparar dos juegos de planos','Our plan beside structural, electromechanical or Studio Jencquel, with synced zoom and a screenshot report.','Nuestro plano junto al estructural, electromecánico o de Studio Jencquel, con zoom sincronizado y reporte con capturas.')}
-   ${inspCardHTML()}
+   ${inspCardHTML()}${chgCardHTML()}
   </div>
   ${MODE!=='connecting'?inboxHTML()+todosHTML()+projectsHTML():''}
-  <section style="display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h2>${esc(tt('Reviews','Revisiones'))}</h2><span class="row">${mcp?`<button class="btn sm" type="button" data-cloud=":dbx">${esc(tt('Project files (Dropbox · Drive)','Archivos del proyecto (Dropbox · Drive)'))}</button>`:''}<input class="inp" id="hq" type="search" style="max-width:320px" placeholder="${esc(tt('Search by name or project','Buscar por nombre o proyecto'))}" value="${esc(V.q)}"></span></div>
+  <section style="display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h2>${esc(tt('Reviews','Revisiones'))}</h2><span class="row">${(mcp||window.__crDbx)?`<button class="btn sm" type="button" data-cloud=":dbx">${esc(tt('Project files (Dropbox · Drive)','Archivos del proyecto (Dropbox · Drive)'))}</button>`:''}<input class="inp" id="hq" type="search" style="max-width:320px" placeholder="${esc(tt('Search by name or project','Buscar por nombre o proyecto'))}" value="${esc(V.q)}"></span></div>
   <div class="row">${[['all','All','Todas'],...(isAdmin()?[['sub',...TYPES.sub]]:[]),['shop',...TYPES.shop],['cmp',...TYPES.cmp],['done','Finished','Terminadas']].map(([k,en,es])=>`<button class="chip" type="button" data-hf="${k}" aria-pressed="${V.filter===k}">${esc(tt(en,es))}</button>`).join('')}</div>
   <div class="scroll"><table><thead><tr><th>${esc(tt('Name','Nombre'))}</th><th>${esc(tt('Type','Tipo'))}</th><th>${esc(tt('Project','Proyecto'))}</th><th>${esc(tt('Status','Estado'))}</th><th>${esc(tt('Updated','Actualizada'))}</th></tr></thead><tbody>
   ${rows.map(r=>`<tr data-open="${esc(r.id)}"><td><b>${esc(r.name)}</b></td><td>${esc(tyl(r.type))}</td><td>${esc(r.project||'')}</td><td>${statusPill(r)}</td><td class="small muted">${esc(fmtTime(r.up||r.at))}</td></tr>`).join('')}
@@ -699,6 +699,7 @@ function renderTools(){
   <button class="btn sm ${V.loupeOn?'':'ghost'}" type="button" id="loupeBtn" aria-pressed="${V.loupeOn}" title="${esc(tt('Magnifier while measuring or placing notes','Lupa al medir o colocar notas'))}">${esc(tt('Magnifier','Lupa'))} ${V.loupeOn?'✓':''}</button>
   <button class="btn sm" type="button" id="scaleBtn" title="${esc(tt('Analyze and set scale','Analizar y fijar escala'))}">${A&&scaleOf(A.page)?esc(tt('Scale','Escala')+' '+fmtScale(scaleOf(A.page))):esc(tt('Analyze and set scale','Analizar y fijar escala'))}</button>
   ${MEAS.includes(V.tool)?`<label class="row small" style="gap:6px"><input type="checkbox" id="snapChk" ${V.snap?'checked':''}>${esc(tt('Snap to corners','Snap a esquinas'))}</label>`:''}
+  <label class="row small" style="gap:6px" title="${esc(tt('Size of comments, dimensions and texts on the plan (for everyone in this review)','Tamaño de comentarios, cotas y textos sobre el plano (para todos en esta revisión)'))}">${esc(tt('Text size','Tamaño de textos'))}<button type="button" class="btn sm" data-ts="-1" aria-label="${esc(tt('Smaller','Más pequeño'))}">A−</button><input type="range" id="tsR" min="20" max="200" step="5" value="${Math.round(TSc()*100)}" style="width:90px;accent-color:var(--terra)"><button type="button" class="btn sm" data-ts="1" aria-label="${esc(tt('Bigger','Más grande'))}">A+</button><output id="tsV" style="min-width:3.2em;font-variant-numeric:tabular-nums">${Math.round(TSc()*100)}%</output></label>
   <label class="row small" style="gap:6px" title="${esc(tt('Tracing paper over the sheet','Papel de calco sobre la lámina'))}">${esc(tt('Tracing paper','Papel de calco'))}<input type="range" id="traceR" min="0" max="100" step="5" value="${Math.round(V.trace*100)}" style="width:110px;accent-color:var(--terra)"><output id="traceV" style="min-width:3.2em;font-variant-numeric:tabular-nums">${Math.round(V.trace*100)}%</output></label>
   ${B?`<button type="button" class="btn sm" data-tool="clip" aria-pressed="${V.tool==='clip'}" ${w?'':'disabled'} title="${esc(tt('Drag a box on the reference to paste it into a comment','Arrastra un recuadro en la referencia para pegarlo en un comentario'))}">${esc(tt('Clip reference','Recortar referencia'))}</button>`:''}
   ${rv.type==='shop'?(refsOf(rv).length?`<button type="button" class="btn sm ghost" id="refToggle">${esc(V.showRef?tt('Hide our plan','Ocultar nuestro plano'):tt('Show our plan','Mostrar nuestro plano'))}</button>`:(w?`<button type="button" class="btn sm ghost" data-addref="1">+ ${esc(tt('Our plan beside it','Nuestro plano al lado'))}</button>`:'')):''}
@@ -803,7 +804,7 @@ function renderPanel(){
   if(V.draft&&V.draft.done)h+=composerHTML();
   else if(V.selId&&D.marks.find(m=>m.id===V.selId))h+=editorHTML(D.marks.find(m=>m.id===V.selId));
   if(rv.type==='sub')h+=decisionHTML(rv);
-  h+=annHTML(rv);h+=cmHTML(rv);h+=diffHTML(rv);
+  h+=chgHTML(rv);h+=annHTML(rv);h+=cmHTML(rv);h+=diffHTML(rv);
   if(rv.type==='cmp')h+=reportHTML(rv);
   h+=listHTML();h+=measHTML();
   if(rv.type!=='sub'&&!V.draft)h+=libHTML(false);
@@ -911,7 +912,7 @@ async function exportPlan(){
       const pg=pages[i];pg.__bold=bold;pg.__hand=hand;const cb=pg.getCropBox();const rot=((pg.getRotation().angle%360)+360)%360;const sw=rot===90||rot===270;const Wd=sw?cb.height:cb.width,Hd=sw?cb.width:cb.height;
       const M=rot===90?[0,1,-1,0,Hd,0]:rot===180?[-1,0,0,-1,Wd,Hd]:rot===270?[0,-1,1,0,0,Wd]:[1,0,0,1,0,0];M[4]+=cb.x;M[5]+=cb.y;
       pg.pushOperators(pushGraphicsState(),concatTransformationMatrix(...M));
-      const fs=Math.min(Wd,Hd)*FS,swd=Math.min(Wd,Hd)*SWR;
+      const fs=Math.min(Wd,Hd)*FS*TSc(),swd=Math.min(Wd,Hd)*SWR;
       if(V.trace>0)pg.drawRectangle({x:0,y:0,width:Wd,height:Hd,color:rgb(1,1,1),opacity:V.trace});
       for(const m of list)for(const p of prims(m,Wd,Hd,fs,swd))drawPrimPdf(lib,pg,p,Hd);
       for(const m of list){if(!hasBox(m)||m.ext)continue;const c=hex(lib,m.color||COLORS[0]);const a=anchorOf(m,Wd,Hd),off=m.off||[2,-6];
@@ -920,7 +921,7 @@ async function exportPlan(){
         const imgs=[];for(const s of (m.shots||[])){try{const im=await embedImg(doc,s);imgs.push(im)}catch(e){}}
         const iw=imgs.length?Math.min(14*fs,22*fs-1.1*fs):0;const bw=Math.max(tw,iw)+1.1*fs;const lh=fs*1.25;
         const bh=.7*fs+Math.max(1,lines.length)*lh+imgs.reduce((h,im)=>h+.3*fs+iw*im.height/im.width,0);
-        const bx=a[0]+off[0]*fs,by=a[1]+off[1]*fs;const q=closest(a,bx,by,bw,bh);
+        const ab=arrowAuto(m)?arrowBox(m,Wd,Hd,bw,bh):null;const bx=ab?ab[0]:a[0]+off[0]*fs,by=ab?ab[1]:a[1]+off[1]*fs;const q=closest(a,bx,by,bw,bh);
         pg.drawLine({start:{x:a[0],y:Hd-a[1]},end:{x:q[0],y:Hd-q[1]},thickness:swd*.8,color:c});
         pg.drawRectangle({x:bx,y:Hd-by-bh,width:bw,height:bh,color:rgb(1,1,1),opacity:.78,borderColor:c,borderWidth:.12*fs,borderOpacity:1});
         let y=Hd-by-.35*fs-fs*.95;pg.drawText(pre,{x:bx+.55*fs,y,size:fs,font:bold,color:c});
@@ -954,7 +955,7 @@ async function cropMark(rv,m){if(rv.main.type!=='pdf')return null;const doc=awai
   const pad=Math.min(W,H)*.06;x0-=pad;x1+=pad;y0-=pad;y1+=pad;let bw=x1-x0,bh=y1-y0;const want=1.6;if(bw/bh<want){const nw=bh*want;x0-=(nw-bw)/2;bw=nw}else{const nh=bw/want;y0-=(nh-bh)/2;bh=nh}
   const k=Math.min(6,1100/bw);const c=document.createElement('canvas');c.width=Math.round(bw*k);c.height=Math.round(bh*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
   await pg.render({canvasContext:x,viewport:pg.getViewport({scale:k,offsetX:-x0*k,offsetY:-y0*k})}).promise;
-  x.setTransform(k,0,0,k,-x0*k,-y0*k);const fs=Math.min(W,H)*FS,sw=Math.max(Math.min(W,H)*SWR,1.6/k);for(const p of prims(m,W,H,fs,sw))drawPrimCanvas(x,p);
+  x.setTransform(k,0,0,k,-x0*k,-y0*k);const fs=Math.min(W,H)*FS*TSc(),sw=Math.max(Math.min(W,H)*SWR,1.6/k);for(const p of prims(m,W,H,fs,sw))drawPrimCanvas(x,p);
   return new Promise(ok=>c.toBlob(ok,'image/jpeg',.88))}
 async function exportReport(){
   const rv=curRv();if(!rv||V.busy)return;const L=D.items.filter(i=>i.rv===rv.id).sort((a,b)=>a.at-b.at);const nums=numbers();const C=rvMarks().filter(hasBox);const MS=rvMarks().filter(m=>m.kind==='dist'||m.kind==='area');
@@ -991,7 +992,7 @@ async function exportReport(){
 }
 
 /* ---------- new review ---------- */
-function fileFld(n,l,extra=''){return `<div class="fld" data-ff="${n}"><span>${esc(l)}</span><input class="inp" type="file" name="${n}" accept="application/pdf,image/png,image/jpeg"><input type="hidden" name="src_${n}">${extra}${mcp?`<span class="small muted">${esc(tt('or','o'))} <button type="button" class="lnk" data-cloud="${n}:dbx">Dropbox</button> · <button type="button" class="lnk" data-cloud="${n}:gd">Drive</button></span>`:''}<span class="small" data-srcinfo="${n}"></span></div>`}
+function fileFld(n,l,extra=''){return `<div class="fld" data-ff="${n}"><span>${esc(l)}</span><input class="inp" type="file" name="${n}" accept="application/pdf,image/png,image/jpeg"><input type="hidden" name="src_${n}">${extra}<span class="row pick" style="gap:6px"><button type="button" class="btn sm" data-pjlocal="${n}">📁 ${esc(tt('From this device','Del aparato'))}</button>${(window.__crSync||mcp)?`<button type="button" class="btn sm" data-pjpick="${n}">${esc(tt('Project · Drive','Proyecto · Drive'))}</button><button type="button" class="btn sm" data-pjpick="${n}" data-dbx="1">${esc(tt('Project · Dropbox','Proyecto · Dropbox'))}</button>`:''}${mcp?`<button type="button" class="lnk small" data-cloud="${n}:gd">${esc(tt('Search my Drive','Buscar en mi Drive'))}</button>`:''}</span><span class="small" data-srcinfo="${n}"></span></div>`}
 let RROW=0;
 function refRow(){const n='rf'+(++RROW);return `<div class="sec" style="padding:10px;gap:6px" data-rrow="${n}">${fileFld(n,tt('Reference PDF','PDF de referencia'))}<label class="fld">${esc(tt('Label','Etiqueta'))}<input class="inp" name="rl_${n}" list="refL" placeholder="${esc(tt('e.g. Studio Jencquel 60% (1-10)','ej. Studio Jencquel 60% (1-10)'))}"></label></div>`}
 const REFSUG=()=>['Studio Jencquel 30%','Studio Jencquel 60%','Studio Jencquel 90%',tt('Structural','Estructural')+' (Atelier)',tt('Electromechanical','Electromecánico'),'LOOP'];
@@ -1006,7 +1007,7 @@ function newModal(type){
    <label class="fld">${esc(tt('Name','Nombre'))}<input class="inp" name="name" placeholder="${esc(tt('Uses the file name if empty','Usa el nombre del archivo si se deja vacío'))}"></label>
    ${type==='cmp'?`${fileFld('f1',tt('Our plan (PDF)','Nuestro plano (PDF)'))}<datalist id="refL">${REFSUG().map(r=>`<option value="${esc(r)}">`).join('')}</datalist>
      <div style="display:grid;gap:8px" id="refsBox">${refRow()}</div>
-     <div class="row"><button class="btn sm" type="button" id="addRow">+ ${esc(tt('Another reference PDF','Otro PDF de referencia'))}</button>${mcp?`<button class="btn sm" type="button" data-dbxsets="new">${esc(tt('Current sets from Dropbox…','Sets vigentes de Dropbox…'))}</button>`:''}</div>
+     <div class="row"><button class="btn sm" type="button" id="addRow">+ ${esc(tt('Another reference PDF','Otro PDF de referencia'))}</button>${(mcp||window.__crDbx)?`<button class="btn sm" type="button" data-dbxsets="new">${esc(tt('Current sets from Dropbox…','Sets vigentes de Dropbox…'))}</button>`:''}</div>
      <span class="small muted">${esc(tt('Add as many as you need, in order (for example 30%, then 60% part 1, then 60% part 2). You can add, reorder or remove them later.','Agrega los que necesites, en orden (por ejemplo 30%, luego 60% parte 1, luego 60% parte 2). Después puedes agregar, reordenar o quitar.'))}</span>`:fileFld('f1',type==='shop'?tt('Shop drawing (PDF or image)','Plano de taller (PDF o imagen)'):tt('PDF or image','PDF o imagen'))+(type==='shop'?`<datalist id="refL"><option value="${esc(tt('Our plan','Nuestro plano'))}"></datalist><div style="display:grid;gap:8px" id="refsBox"></div><div class="row"><button class="btn sm" type="button" id="addRow">+ ${esc(tt('Our plan beside it (optional)','Nuestro plano al lado (opcional)'))}</button></div>`:'')}
    <label class="row small" style="gap:8px;font-weight:600"><input type="checkbox" name="keep">${esc(tt('Don’t upload: each person opens it from their computer (Dropbox or Drive folder)','No subir: cada persona lo abre desde su computadora (carpeta de Dropbox o Drive)'))}</label>
    <span class="small muted">${esc(tt('Files over 32 MB and files picked from Dropbox stay on each computer. Markups, comments and reports are still shared with the team.','Los archivos de más de 32 MB y los elegidos de Dropbox se quedan en cada computadora. Las marcas, comentarios y reportes igual se comparten con el equipo.'))}</span>`,async fd=>{
@@ -1023,7 +1024,7 @@ function newModal(type){
 }
 function addRefModal(){const rv=curRv();if(!rv)return;RROW=0;
   modal(tt('Add reference PDF','Agregar PDF de referencia'),`<datalist id="refL">${REFSUG().map(r=>`<option value="${esc(r)}">`).join('')}</datalist><div style="display:grid;gap:8px" id="refsBox">${refRow()}</div>
-   <div class="row"><button class="btn sm" type="button" id="addRow">+ ${esc(tt('Another','Otro'))}</button>${mcp?`<button class="btn sm" type="button" data-dbxsets="add">${esc(tt('Current sets from Dropbox…','Sets vigentes de Dropbox…'))}</button>`:''}</div>
+   <div class="row"><button class="btn sm" type="button" id="addRow">+ ${esc(tt('Another','Otro'))}</button>${(mcp||window.__crDbx)?`<button class="btn sm" type="button" data-dbxsets="add">${esc(tt('Current sets from Dropbox…','Sets vigentes de Dropbox…'))}</button>`:''}</div>
    <label class="row small" style="gap:8px;font-weight:600"><input type="checkbox" name="keep">${esc(tt('Don’t upload: each person opens it from their computer','No subir: cada persona lo abre desde su computadora'))}</label>`,async fd=>{
     const keep=!!fd.get('keep');const rows=$$('[data-rrow]').map(r=>r.dataset.rrow).map(n=>({f:fd.get(n),s:srcOfFd(fd,n),l:String(fd.get('rl_'+n)||'').trim()})).filter(x=>(x.f&&x.f.size)||x.s);
     if(!rows.length){mErr(tt('Choose a file first.','Primero elige un archivo.'));return false}$('#mOk').textContent=tt('Adding…','Agregando…');
@@ -1033,20 +1034,26 @@ function addRefModal(){const rv=curRv();if(!rv)return;RROW=0;
 
 /* ================= cloud: Dropbox (read only) and Drive ================= */
 const pl=r=>{let p=r&&r.payload!==undefined?r.payload:r;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}if(p&&p.structuredContent)return p.structuredContent;if(p&&Array.isArray(p.content)){const t=p.content.find(c=>c.type==='text');if(t){try{return JSON.parse(t.text)}catch(e){return t.text}}}return p};
-async function tool(server,name,input){if(!mcp)throw {code:'unavailable'};return pl(await mcp.callTool(server,name,input))}
-function mcpErr(e,svc){const c=e&&e.code;return c==='server_not_connected'||c==='not_connected'||c==='not_in_manifest'?tt(`Connect ${svc} in Claude (Settings › Connectors) to use it here.`,`Conecta ${svc} en Claude (Ajustes › Conectores) para usarlo aquí.`):c==='needs_reauth'?tt(`Sign in to ${svc} again in Claude’s connector settings.`,`Vuelve a iniciar sesión en ${svc} en los conectores de Claude.`):c==='response_too_large'?tt('The file is too large to bring in directly.','El archivo es muy grande para traerlo directo.'):c==='unavailable'?tt('Cloud files are not available in this view.','Los archivos en la nube no están disponibles en esta vista.'):c==='declined'||c==='consent_denied'?tt('Permission was not given.','No se dio el permiso.'):tt(`${svc} didn’t answer. Try again.`,`${svc} no respondió. Intenta de nuevo.`)}
+async function tool(server,name,input){if(server==='Dropbox'&&!mcp&&window.__crDbx)return __crDbx.tool(name,input);if(!mcp)throw {code:'unavailable'};return pl(await mcp.callTool(server,name,input))}
+function mcpErr(e,svc){const c=e&&e.code;if(c==='dbx_auth')return tt('Connect the studio Dropbox once on this device (read only).','Conecta el Dropbox del estudio una vez en este aparato (solo lectura).');if(c==='offline')return tt('No signal: Dropbox needs internet.','Sin señal: Dropbox necesita internet.');if(c==='not_found'&&svc==='Dropbox')return tt('That folder or file is not in Dropbox anymore.','Esa carpeta o archivo ya no está en Dropbox.');return c==='server_not_connected'||c==='not_connected'||c==='not_in_manifest'?tt(`Connect ${svc} in Claude (Settings › Connectors) to use it here.`,`Conecta ${svc} en Claude (Ajustes › Conectores) para usarlo aquí.`):c==='needs_reauth'?tt(`Sign in to ${svc} again in Claude’s connector settings.`,`Vuelve a iniciar sesión en ${svc} en los conectores de Claude.`):c==='response_too_large'?tt('The file is too large to bring in directly.','El archivo es muy grande para traerlo directo.'):c==='unavailable'?tt('Cloud files are not available in this view.','Los archivos en la nube no están disponibles en esta vista.'):c==='declined'||c==='consent_denied'?tt('Permission was not given.','No se dio el permiso.'):tt(`${svc} didn’t answer. Try again.`,`${svc} no respondió. Intenta de nuevo.`)}
 const okUrl=u=>typeof u==='string'&&u.startsWith('https://');
 const fmtSize=b=>b?(b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB'):'';
 const fmtDay=s=>{if(!s)return '';const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short',year:'numeric'})};
 const DBX_ROOTS_DEF=[];
 const dbxRoots=()=>(cfg().dbxRoots&&cfg().dbxRoots.length?cfg().dbxRoots:DBX_ROOTS_DEF);
+// installed version: the folder names are not in the public code, so find them once in the studio Dropbox (team folders, then their review-deliverables folder)
+let DBXR=null;async function dbxRootsA(){const L=dbxRoots();if(L.length)return L;if(DBXR&&DBXR.length)return DBXR;try{DBXR=JSON.parse(localStorage.getItem('cr-dbx-roots')||'null')}catch(e){}if(DBXR&&DBXR.length)return DBXR;
+  const ls=async path=>(((await tool('Dropbox','list_folder',{path,recursive:false,max_results:400}))||{}).entries||[]).map(dbxEntry).filter(x=>x.folder);
+  const top=await ls('');let cand=top.filter(x=>/team/i.test(x.name));if(!cand.length)cand=top;const out=[];
+  for(const t of cand.slice(0,8)){let sub=[];try{sub=await ls(t.path)}catch(e){}const d=sub.find(x=>/review process|deliverables/i.test(x.name));out.push(d?d.path:t.path)}
+  DBXR=out;try{localStorage.setItem('cr-dbx-roots',JSON.stringify(out))}catch(e){}return out}
 const isPdfImg=n=>/\.(pdf|png|jpe?g)$/i.test(n||'');
 const dbxEntry=x=>({id:x.file_id?(String(x.file_id).startsWith('id:')?x.file_id:'id:'+x.file_id):(x.id||''),name:x.name||x.title||'',path:x.path||'',disp:x.path_display||(x.path||'').replace(/^ns:\d+\/\//,'/'),folder:x.object_type==='folder'||x.object_type==='mount',size:(x.file&&x.file.size)||x.size||0,mod:x.client_modified||x.modified_time||x.last_modified||''});
 const CL={svc:'dbx',field:null,stack:[],items:[],cursor:null,q:'',busy:false,err:'',sel:null,link:null,hidden:0};
 function openCloud(svc,field){Object.assign(CL,{svc,field,stack:[],items:[],cursor:null,q:'',err:'',sel:null,link:null});$('#cloud').hidden=false;cloudLoad()}
 async function cloudLoad(more){CL.busy=true;CL.err='';if(!more){CL.sel=null;CL.link=null}renderCloud();
   try{if(CL.svc==='dbx'){let r;const at=CL.stack.length?CL.stack[CL.stack.length-1]:null;
-      if(!at&&!CL.q){CL.items=dbxRoots().map(p=>({name:p.split('/').filter(Boolean).slice(-2).join(' › '),path:p,disp:p,folder:true}));CL.cursor=null}
+      if(!at&&!CL.q){CL.items=(await dbxRootsA()).map(p=>({name:p.split('/').filter(Boolean).slice(-2).join(' › '),path:p,disp:p,folder:true}));CL.cursor=null}
       else{if(more&&CL.cursor)r=await tool('Dropbox',CL.q?'search':'list_folder',{cursor:CL.cursor});
         else if(CL.q)r=await tool('Dropbox','search',{query:CL.q,max_results:60,include_folders:true,...(at?{path:at.path}:{})});
         else r=await tool('Dropbox','list_folder',{path:at.path,recursive:false,max_results:400});
@@ -1062,12 +1069,12 @@ function renderCloud(){const el=$('#cloud');if(el.hidden)return;const dbx=CL.svc
   const folders=CL.items.filter(x=>x.folder).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
   const files=CL.items.filter(x=>!x.folder&&isPdfImg(x.name)).sort((a,b)=>String(b.mod).localeCompare(String(a.mod)));
   const hid=CL.items.filter(x=>!x.folder&&!isPdfImg(x.name)).length;const s=CL.sel;
-  el.innerHTML=`<header><div style="flex:1;display:grid;gap:6px"><div class="row" style="gap:6px"><button class="chip" type="button" data-csvc="dbx" aria-pressed="${dbx}">Dropbox</button><button class="chip" type="button" data-csvc="gd" aria-pressed="${!dbx}">${esc(tt('My Drive','Mi Drive'))}</button></div>
+  el.innerHTML=`<header><div style="flex:1;display:grid;gap:6px"><div class="row" style="gap:6px"><button class="chip" type="button" data-csvc="dbx" aria-pressed="${dbx}">Dropbox</button>${mcp?`<button class="chip" type="button" data-csvc="gd" aria-pressed="${!dbx}">${esc(tt('My Drive','Mi Drive'))}</button>`:''}</div>
     <span class="small muted">${esc(dbx?tt('Studio Dropbox: read and download only. Nothing can be uploaded, moved or deleted from here.','Dropbox del estudio: solo lectura y descarga. Desde aquí no se puede subir, mover ni borrar nada.'):tt('Your own Google Drive.','Tu propio Google Drive.'))}</span></div><button class="btn sm ghost" type="button" id="cloudClose">${esc(tt('Close','Cerrar'))}</button></header>
   <div class="body"><form id="cloudQ" class="row"><input class="inp" id="cq" style="flex:1" type="search" value="${esc(CL.q)}" placeholder="${esc(dbx?tt('Search in this folder','Buscar en esta carpeta'):tt('Search PDFs by name','Buscar PDFs por nombre'))}"><button class="btn sm">${esc(tt('Search','Buscar'))}</button></form>
   ${dbx?`<div class="crumb"><button type="button" data-cup="-1">Dropbox</button>${CL.stack.map((c,i)=>`<span>›</span><button type="button" data-cup="${i}">${esc(c.name)}</button>`).join('')}</div>`:''}
   ${s?selHTML(s):''}
-  ${CL.err?`<p class="err">${esc(CL.err)}</p>`:''}
+  ${CL.err?`<p class="err">${esc(CL.err)}</p>${dbx?dbxConnBtn():''}`:''}
   ${dbx&&CL.stack.length?`<button class="btn sm" type="button" data-dbxsets="browse">${esc(tt('Current sets in this project…','Sets vigentes de este proyecto…'))}</button>`:''}
   <div class="fl">${folders.map(f=>`<button type="button" data-cdir="${esc(f.path)}" data-cname="${esc(f.name)}"><span class="ic">▸</span><span class="nm">${esc(f.name)}</span></button>`).join('')}
   ${files.map((f,i)=>`<button type="button" data-cfile="${CL.items.indexOf(f)}" ${s===f?'style="border-color:var(--accent)"':''}><span class="ic">${/\.pdf$/i.test(f.name)?'PDF':'IMG'}</span><span class="nm">${esc(f.name)}<br><span class="small muted">${esc([fmtDay(f.mod),fmtSize(f.size),CL.q&&dbx?f.disp.split('/').slice(-3,-1).join(' › '):''].filter(Boolean).join(' · '))}</span></span></button>`).join('')}</div>
@@ -1078,7 +1085,7 @@ function selHTML(f){const dbx=CL.svc==='dbx';
   return `<div class="sec" style="padding:12px;gap:8px;border-color:var(--accent)"><b style="overflow-wrap:anywhere">${esc(f.name)}</b>${dbx?`<span class="small muted" style="overflow-wrap:anywhere">${esc(f.disp)}</span>`:''}
    <div class="row">${dbx?(CL.link?`<a class="btn pri" href="${esc(CL.link)}" target="_blank" rel="noopener noreferrer" id="dlA">${esc(tt('Download','Descargar'))} ↗</a>`:`<button class="btn pri" type="button" id="cLink">${esc(tt('Get download link','Obtener enlace de descarga'))}</button>`)
      :`${CL.field?`<button class="btn pri" type="button" id="cOpen">${esc(tt('Use this file','Usar este archivo'))}</button>`:''}${okUrl(f.view)?`<a class="btn" href="${esc(f.view)}" target="_blank" rel="noopener noreferrer">${esc(tt('Open in Drive','Abrir en Drive'))} ↗</a>`:''}`}
-   ${dbx&&CL.field?`<button class="btn" type="button" id="cUse">${esc(tt('Use in this review','Usar en esta revisión'))}</button>`:''}</div>
+   ${dbx&&CL.field&&window.__crDbx?`<button class="btn pri" type="button" id="cBring">${esc(tt('Use this file','Usar este archivo'))}</button>`:''}${dbx&&CL.field&&!window.__crDbx?`<button class="btn" type="button" id="cUse">${esc(tt('Use in this review','Usar en esta revisión'))}</button>`:''}</div>
    <span class="small muted">${esc(dbx?(CL.field?tt('“Use in this review” links the file to the review. Each person then opens it from their synced Dropbox folder or downloads it once with the link.','“Usar en esta revisión” enlaza el archivo a la revisión. Cada persona lo abre desde su carpeta de Dropbox sincronizada o lo descarga una vez con el enlace.'):tt('The link works once and expires in 10 minutes.','El enlace sirve una vez y vence en 10 minutos.')):tt('Small and medium files open directly. If Drive refuses a large one, download it and choose it from your computer.','Los archivos pequeños y medianos se abren directo. Si Drive no deja traer uno grande, descárgalo y elígelo desde tu computadora.'))}</span></div>`}
 function setSrc(field,src,file){const f=$(`#mForm [name="src_${field}"]`);if(!f)return false;f.value=JSON.stringify(src);const info=$(`[data-srcinfo="${field}"]`);if(info)info.textContent=(src.k==='dbx'?'Dropbox: ':'Drive: ')+(src.p||src.n);
   if(file){const inp=$(`#mForm input[type=file][name="${field}"]`);try{const dt=new DataTransfer();dt.items.add(file);inp.files=dt.files}catch(e){}}
@@ -1101,7 +1108,7 @@ async function dbxScan(path){let r=await tool('Dropbox','list_folder',{path,recu
   if(E.length&&!E[0].disp.startsWith('/')){}return E}
 let SETS=null;
 async function dbxSets(mode){const at=CL.stack.length?CL.stack[CL.stack.length-1]:null;SETS={mode,busy:true,proj:at,list:[],err:'',projects:[]};renderSets();
-  try{if(!at||dbxRoots().includes(at.path)){SETS.proj=null;let P=[];for(const root of dbxRoots()){try{const r=await tool('Dropbox','list_folder',{path:root,recursive:false,max_results:400});P=P.concat(((r&&r.entries)||[]).map(dbxEntry).filter(x=>x.folder&&!/^archiv/i.test(x.name)).map(x=>({...x,root})))}catch(e){}}SETS.projects=P.sort((a,b)=>a.name.localeCompare(b.name));SETS.busy=false;renderSets();return}
+  try{if(!at||dbxRoots().includes(at.path)){SETS.proj=null;let P=[];for(const root of await dbxRootsA()){try{const r=await tool('Dropbox','list_folder',{path:root,recursive:false,max_results:400});P=P.concat(((r&&r.entries)||[]).map(dbxEntry).filter(x=>x.folder&&!/^archiv/i.test(x.name)).map(x=>({...x,root})))}catch(e){}}SETS.projects=P.sort((a,b)=>a.name.localeCompare(b.name));SETS.busy=false;renderSets();return}
     await loadSets(at)}catch(e){SETS.err=mcpErr(e,'Dropbox');SETS.busy=false;renderSets()}}
 async function loadSets(at){SETS.proj=at;SETS.busy=true;renderSets();try{const E=await dbxScan(at.path);const base=(E.find(x=>x.disp)||{}).disp||'';const pre=base.slice(0,base.toLowerCase().indexOf('/'+at.name.toLowerCase()+'/')+at.name.length+1)||'';SETS.list=parseSets(E,pre);SETS.err=SETS.list.length?'':tt('No current PDF sets found in this project (folders named 30% review, 60% review…).','No encontré sets PDF vigentes en este proyecto (carpetas 30% review, 60% review…).')}catch(e){SETS.err=mcpErr(e,'Dropbox')}SETS.busy=false;renderSets()}
 function renderSets(){const S=SETS;if(!S)return;let el=$('#setsBox');if(!el){$('#cloud').hidden=false;el=document.createElement('div');el.id='setsBox';el.className='sec';el.style.cssText='margin:0 16px 16px;gap:10px';$('#cloud .body')?$('#cloud .body').prepend(el):$('#cloud').append(el)}
@@ -1306,6 +1313,7 @@ document.addEventListener('change',async e=>{const T=e.target;
   if((T.id==='attIn'||T.id==='attEdit')&&T.files[0]){if(T.id==='attIn')V.compose=($('#compose')||{}).value??V.compose;attachBlob(T.files[0]);return}
 });
 document.addEventListener('input',e=>{const T=e.target;
+  if(T.id==='tsR'){tsSet(+T.value/100,e.type==='change');return}
   if(T.id==='traceR'){V.trace=+T.value/100;applyTrace();const o=$('#traceV');if(o)o.textContent=T.value+'%';return}
   if(T.id==='compose'){V.compose=T.value;return}if(T.id==='condT'){V.cond=T.value;return}
   if(T.id==='hq'){V.q=T.value;const p=T.selectionStart;renderHome();const n=$('#hq');n.focus();n.setSelectionRange(p,p);return}
@@ -1359,7 +1367,7 @@ async function init(){
   try{db=await c.use('db')}catch(e){}
   if(!db){clearTimeout(tm);goLocal();return}
   try{assets=await c.use('assets')}catch(e){}
-  c.use('sample').then(s=>{sample=s;if(V.view==='review'){renderPanel();renderLabels()}}).catch(()=>{});
+  c.use('sample').then(s=>{sample=s;if(V.view==='review'){renderPanel();renderLabels()}else render()}).catch(()=>{});
   c.use('downloads').then(d=>{downloads=d}).catch(()=>{});
   c.use('mcp').then(m=>{mcp=m;if(V.view==='review'){renderPanel();renderLabels()}else render()}).catch(()=>{});
   if(user){try{ME=(await user.id())||'anon'}catch(e){}try{OWNER=!!(await user.isOwner())}catch(e){}try{EDITOR=!!(await user.canEdit())}catch(e){}try{if((await user.can('data.write'))===false)RO=true}catch(e){}}
@@ -1796,8 +1804,8 @@ async function drvBytes(id){return offDrv()?offDrv().bytes(id):gdBytes(id)}
 const fileOf=(u,name)=>new File([u],name,{type:/\.pdf$/i.test(name)?'application/pdf':'image/'+((name.split('.').pop()||'png').toLowerCase().replace('jpg','jpeg'))});
 
 /* state */
-const PJ={open:false,step:'list',projs:null,proj:null,sub:null,who:null,files:[],busy:false,err:'',sel:null,dbx:null};
-function pjOpen(name){Object.assign(PJ,{open:true,step:name?'proj':'list',proj:null,sub:null,who:null,files:[],err:'',sel:null,dbx:null});$('#projs').hidden=false;pjRender();pjLoad(name)}
+const PJ={field:null,open:false,step:'list',projs:null,proj:null,sub:null,who:null,files:[],busy:false,err:'',sel:null,dbx:null};
+function pjOpen(name,field){Object.assign(PJ,{field:field||null,open:true,step:name?'proj':'list',proj:null,sub:null,who:null,files:[],err:'',sel:null,dbx:null});const el=$('#projs');el.style.zIndex=field?'57':'';el.hidden=false;pjRender();pjLoad(name)}
 async function pjLoad(name){
   if(!PJ.projs){PJ.busy=true;pjRender();try{const all=await drvChildren(PJ_DRIVE,true);const want=pjNames();PJ.projs=want.map(n=>all.find(f=>f.name.toLowerCase()===n.toLowerCase())).filter(Boolean)}catch(e){PJ.err=pjErr(e)}PJ.busy=false}
   if(name){PJ.proj=(PJ.projs||[]).find(p=>p.name===name)||null;if(PJ.proj)await pjEnter()}
@@ -1812,9 +1820,9 @@ async function pjFiles(who){PJ.step='files';PJ.who=who;PJ.busy=true;PJ.files=[];
   catch(e){PJ.err=pjErr(e)}
   PJ.busy=false;pjRender()}
 async function pjDropbox(){
-  if(!mcp){PJ.dbx={err:tt('Dropbox only works in the Claude version of the app.','Dropbox solo funciona en la versión de Claude de la app.')};pjRender();return}
+  if(!mcp&&!window.__crDbx){PJ.dbx={err:tt('Dropbox is not set up in this version yet.','Dropbox todavía no está activado en esta versión.')};pjRender();return}
   PJ.dbx={busy:true,list:[]};pjRender();const k=pjKey(PJ.proj.name);const words=k.split(' ').filter(w=>w.length>2&&w!=='casita');
-  try{for(const root of dbxRoots()){const r=await tool('Dropbox','list_folder',{path:root,recursive:false,object_types:['folder']});((r&&r.entries)||[]).map(dbxEntry).forEach(x=>{const n=pjKey(x.name);if(n===k||n.startsWith(k)||k.startsWith(n)&&n.length>3||words.some(w=>n.split(' ').includes(w)))PJ.dbx.list.push(x)})}}
+  try{for(const root of await dbxRootsA()){const r=await tool('Dropbox','list_folder',{path:root,recursive:false,object_types:['folder']});((r&&r.entries)||[]).map(dbxEntry).forEach(x=>{const n=pjKey(x.name);if(n===k||n.startsWith(k)||k.startsWith(n)&&n.length>3||words.some(w=>n.split(' ').includes(w)))PJ.dbx.list.push(x)})}}
   catch(e){PJ.dbx.err=mcpErr(e,'Dropbox')}
   PJ.dbx.busy=false;pjRender()}
 function pjRender(){const el=$('#projs');if(!el||el.hidden)return;const P=PJ;
@@ -1825,11 +1833,12 @@ function pjRender(){const el=$('#projs');if(!el||el.hidden)return;const P=PJ;
     const row=(who,label,dirs,hint)=>`<div class="pjrow"><div><b>${esc(label)}</b><br><span class="small muted">${esc(dirs.length?'Drive: '+dirs.map(d=>d.name).join(', '):hint)}</span></div><div class="row"><button class="btn sm pri" type="button" data-pjf="${who}" ${dirs.length?'':'disabled'}>Google Drive</button><button class="btn sm" type="button" data-pjdbx="${who}">Dropbox</button></div></div>`;
     body=`${row('cr','Cieloroto',cr,tt('No PDF folder in Drive.','No hay carpeta PDF en Drive.'))}${row('sj','Studio Jencquel',sj,tt('No Studio Jencquel folder in Drive.','No hay carpeta de Studio Jencquel en Drive.'))}
      <button class="btn sm ghost" type="button" data-pjf="all">${esc(tt('All PDFs in the project (Drive)','Todos los PDF del proyecto (Drive)'))}</button>
-     ${P.dbx?(P.dbx.busy?`<p class="small muted">${esc(tt('Looking in Dropbox…','Buscando en Dropbox…'))}</p>`:P.dbx.err?`<p class="err">${esc(P.dbx.err)}</p>`:`<div class="fl">${P.dbx.list.map((x,i)=>`<button type="button" data-pjdbxgo="${i}"><span class="ic">▸</span><span class="nm">${esc(x.disp||x.name)}</span></button>`).join('')||`<p class="small muted">${esc(tt('No matching Dropbox folder.','No hay carpeta de Dropbox que coincida.'))}</p>`}</div>`):''}`}
+     ${P.dbx?(P.dbx.busy?`<p class="small muted">${esc(tt('Looking in Dropbox…','Buscando en Dropbox…'))}</p>`:P.dbx.err?`<p class="err">${esc(P.dbx.err)}</p>${dbxConnBtn()}`:`<div class="fl">${P.dbx.list.map((x,i)=>`<button type="button" data-pjdbxgo="${i}"><span class="ic">▸</span><span class="nm">${esc(x.disp||x.name)}</span></button>`).join('')||`<p class="small muted">${esc(tt('No matching Dropbox folder.','No hay carpeta de Dropbox que coincida.'))}</p>`}</div>`):''}`}
   else{const s=P.sel;
     body=`${s?`<div class="pjsel"><b>${esc(s.name)}</b><span class="small muted">${esc([fmtDay(s.mod),fmtSize(s.size)].filter(Boolean).join(' · '))}</span>
+      ${P.field?`<div class="row"><button class="btn pri sm" type="button" id="pjUse">${esc(tt('Use this file','Usar este archivo'))}</button></div>`:`
       <div class="row"><button class="btn pri sm" type="button" data-pjnew="shop">${esc(tt('Review this plan','Revisar este plano'))}</button><button class="btn sm" type="button" data-pjnew="cmp">${esc(tt('Compare it','Compararlo'))}</button>${isAdmin()?`<button class="btn sm" type="button" data-pjnew="sub">Submittal</button>`:''}</div>
-      <div class="row"><button class="btn sm" type="button" data-pjsend="1">📨 ${esc(tt('Send for review…','Mandar a revisión…'))}</button>${okUrl(s.view)?`<a class="btn sm ghost" href="${esc(s.view)}" target="_blank" rel="noopener noreferrer">${esc(tt('Open in Drive','Abrir en Drive'))} ↗</a>`:''}</div></div>`:''}
+      <div class="row"><button class="btn sm" type="button" data-pjsend="1">📨 ${esc(tt('Send for review…','Mandar a revisión…'))}</button>${okUrl(s.view)?`<a class="btn sm ghost" href="${esc(s.view)}" target="_blank" rel="noopener noreferrer">${esc(tt('Open in Drive','Abrir en Drive'))} ↗</a>`:''}</div>`}</div>`:''}
       <div class="fl">${P.files.map((f,i)=>`<button type="button" data-pjfile="${i}" ${s===f?'style="border-color:var(--accent)"':''}><span class="ic">${/\.pdf$/i.test(f.name)?'PDF':'IMG'}</span><span class="nm">${esc(f.name)}<br><span class="small muted">${esc([fmtDay(f.mod),fmtSize(f.size)].filter(Boolean).join(' · '))}</span></span></button>`).join('')}</div>
       ${!P.busy&&!P.files.length&&!P.err?`<p class="small muted">${esc(tt('No PDFs here yet.','Todavía no hay PDF aquí.'))}</p>`:''}`}
   el.innerHTML=`<header><div style="flex:1;display:grid;gap:4px"><b>${esc(tt('Project files','Archivos por proyecto'))}</b><span class="small muted">${esc(P.step==='files'?tt('Newest first, whatever the name.','Los más recientes primero, sin importar el nombre.'):tt('RANCHO CIELO shared drive. Dropbox stays read-only.','Drive compartido de RANCHO CIELO. Dropbox sigue siendo solo lectura.'))}</span></div><button class="btn sm ghost" type="button" id="pjClose">${esc(tt('Close','Cerrar'))}</button></header>
@@ -1877,6 +1886,7 @@ function hoNotify(){const L=myInbox().filter(h=>h.st==='new');const ids=L.map(h=
   const h=fresh[0];toast(`📥 ${nm(h.by)} ${tt('sent you a plan to review','te mandó un plano por revisar')}: ${h.f.name}`);
   try{if('Notification' in window&&Notification.permission==='granted'&&document.visibilityState!=='visible')new Notification(tt('Plan to review','Plano por revisar'),{body:`${nm(h.by)}: ${h.f.name}`})}catch(e){}}
 
+document.addEventListener('change',e=>{const i=e.target;if(!(i instanceof HTMLInputElement)||i.type!=='file')return;const ff=i.closest('[data-ff]');if(!ff)return;const f=i.files&&i.files[0];const info=ff.querySelector('[data-srcinfo]');const src=ff.querySelector('input[type=hidden]');if(f){if(src)src.value='';if(info)info.textContent='📁 '+f.name}});
 document.addEventListener('click',async e=>{const T=e.target;let b;
   if(b=T.closest('[data-pjopen]')){pjOpen(b.dataset.pjopen);return}
   if(T.closest('#pjClose')){$('#projs').hidden=true;return}
@@ -1884,9 +1894,17 @@ document.addEventListener('click',async e=>{const T=e.target;let b;
   if(b=T.closest('[data-pj]')){PJ.proj=PJ.projs.find(p=>p.name===b.dataset.pj);PJ.dbx=null;pjEnter();return}
   if(b=T.closest('[data-pjf]')){pjFiles(b.dataset.pjf);return}
   if(b=T.closest('[data-pjdbx]')){pjDropbox();return}
-  if(b=T.closest('[data-pjdbxgo]')){const x=PJ.dbx.list[+b.dataset.pjdbxgo];$('#projs').hidden=true;openCloud('dbx',null);CL.stack=[{path:x.path,name:x.name}];cloudLoad();return}
+  if(b=T.closest('[data-pjdbxgo]')){const x=PJ.dbx.list[+b.dataset.pjdbxgo];$('#projs').hidden=true;openCloud('dbx',PJ.field);CL.stack=[{path:x.path,name:x.name}];cloudLoad();return}
   if(b=T.closest('[data-pjfile]')){PJ.sel=PJ.files[+b.dataset.pjfile];pjRender();$('#projs .body').scrollTop=0;return}
   if(b=T.closest('[data-pjnew]')){const f=PJ.sel;b.disabled=true;try{const file=await pjBring(f);$('#projs').hidden=true;startReview(b.dataset.pjnew,f,file,pjLabel(PJ.proj.name))}catch(err){b.disabled=false;toast(pjErr(err))}return}
+  if(T.closest('#pjUse')){const f=PJ.sel,n=PJ.field;const bt=T.closest('#pjUse');bt.disabled=true;bt.textContent=tt('Bringing it in…','Trayendo…');
+    try{const file=await pjBring(f);const lab=PJ.who==='sj'?'Studio Jencquel':PJ.who==='cr'?'Cieloroto':'';setSrc(n,{k:'gd',id:f.id,n:f.name,s:f.size,p:f.name,u:okUrl(f.view)?f.view:'',lab},file);
+      const pi=$('#mForm [name=project]');if(pi&&!pi.value)pi.value=pjLabel(PJ.proj.name);$('#projs').hidden=true;toast(tt('File ready in the form.','Archivo listo en el formulario.'))}
+    catch(err){bt.disabled=false;bt.textContent=tt('Use this file','Usar este archivo');toast(pjErr(err))}return}
+  if(b=T.closest('[data-pjpick]')){const n=b.dataset.pjpick;const pv=String(($('#mForm [name=project]')||{}).value||'').trim().toLowerCase();
+    const hit=pv?pjNames().find(x=>x.toLowerCase()===pv||pjLabel(x).toLowerCase()===pv||pjKey(x)===pjKey(pv)):null;pjOpen(hit||null,n);
+    if(hit&&b.dataset.dbx){const w=setInterval(()=>{if(PJ.step==='proj'&&!PJ.busy){clearInterval(w);pjDropbox()}},200);setTimeout(()=>clearInterval(w),15000)}return}
+  if(b=T.closest('[data-pjlocal]')){const i=$(`#mForm input[type=file][name="${b.dataset.pjlocal}"]`);if(i)i.click();return}
   if(T.closest('[data-pjsend]')){sendModal(PJ.sel,pjLabel(PJ.proj.name));return}
   if(b=T.closest('[data-ho]')){const [type,id]=b.dataset.ho.split(':');const h=D.handoffs.find(x=>x.id===id);if(!h)return;b.disabled=true;
     try{const file=await pjBring(h.f);startReview(type,h.f,file,h.project,h.id)}catch(err){b.disabled=false;toast(pjErr(err))}return}
@@ -1894,6 +1912,157 @@ document.addEventListener('click',async e=>{const T=e.target;let b;
   if(T.closest('#sendRv')){sendReview();return}
   if(b=T.closest('[data-hodone]')){const h=D.handoffs.find(x=>x.id===b.dataset.hodone);if(h)put('handoffs',h.id,{...strip(h),st:'done',up:Date.now()});return}
 });
+
+const dbxConnBtn=()=>window.__crDbx&&!__crDbx.ok()?`<button class="btn sm pri" type="button" data-dbxconnect="1">${esc(tt('Connect studio Dropbox','Conectar Dropbox del estudio'))}</button><span class="small muted">${esc(tt('Sign in with the studio’s shared Dropbox account. Read only: nothing can be uploaded or deleted.','Entra con la cuenta compartida de Dropbox del estudio. Solo lectura: no se puede subir ni borrar nada.'))}</span>`:'';
+document.addEventListener('click',async e=>{const T=e.target;
+  if(T.closest('[data-dbxconnect]')){__crDbx.connect();return}
+  if(T.closest('#cBring')){const b=T.closest('#cBring');const f=CL.sel;b.disabled=true;b.textContent=tt('Bringing it in…','Trayendo…');
+    try{const u=await __crDbx.bytes(f.id||f.path);const file=new File([u],f.name,{type:/\.pdf$/i.test(f.name)?'application/pdf':'image/'+(f.name.split('.').pop()||'png')});setSrc(CL.field,{k:'dbx',id:f.id,path:f.path,p:f.disp,n:f.name,s:f.size,lab:/jencquel|\bSJ\b/i.test(f.disp||'')?'Studio Jencquel':''},file);$('#cloud').hidden=true;toast(tt('File ready in the form.','Archivo listo en el formulario.'))}
+    catch(err){toast(mcpErr(err,'Dropbox'));b.disabled=false;b.textContent=tt('Use this file','Usar este archivo')}}});
+let tsT=null;function tsSet(v,save){const rv=curRv();if(!rv)return;v=Math.max(.2,Math.min(2,Math.round(v*20)/20));rv.ts=v;const r=$('#tsR'),o=$('#tsV');if(r&&+r.value!==Math.round(v*100))r.value=Math.round(v*100);if(o)o.textContent=Math.round(v*100)+'%';renderMarks();
+  clearTimeout(tsT);if(canWork()&&rv.id!=='demo')tsT=setTimeout(()=>putRv(rv,{ts:v}).catch(()=>{}),save?50:700)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ts]');if(b)tsSet(TSc()*(+b.dataset.ts>0?1.15:1/1.15),true)});
+// arrow: the comment box sits at the tail of the arrow, so the arrow itself is the leader
+const arrowAuto=m=>m.kind==='arrow'&&m.aoff!==0&&!m.ext;
+function arrowBox(m,W,H,bw,bh){const P=(m.pts||[]).map(p=>[p[0]*W,p[1]*H]);const a=P[0],b=P[1]||a;const ux=a[0]-b[0],uy=a[1]-b[1];
+  if(Math.abs(ux)>=Math.abs(uy))return [ux<0?a[0]-bw:a[0],a[1]-bh/2];return [a[0]-bw/2,uy<0?a[1]-bh:a[1]]}
+/*CHG*//* ================= AI change report: previous set (with or without comments) vs updated set ================= */
+const CH={busy:false,prog:'',auto:null};
+const CHST={done:['Addressed','Atendido','#2E7D4F','✅'],partial:['Partly addressed','Parcial','#B7791F','🟡'],pending:['Pending','Pendiente','#B23B3B','🔴'],unclear:['Check by eye','Revisar a ojo','#5F6B70','❔']};
+const chgSt=s=>CHST[s]||CHST.unclear;
+function chgCardHTML(){if(!sample)return '';
+  return `<div class="mode"><svg class="deco" aria-hidden="true"><use href="#drop"/></svg><span class="cap" style="color:var(--mist)">✦ ${esc(tt('AI','IA'))}</span><h2>${esc(tt('Change report','Reporte de cambios'))}</h2><p>${esc(tt('Upload the previous set (with Studio Jencquel’s or anyone’s comments, or without) and our updated set. The AI lists what changed sheet by sheet and which comments were addressed.','Sube el juego anterior (con comentarios de Studio Jencquel o de quien sea, o sin comentarios) y nuestro juego actualizado. La IA lista qué cambió lámina por lámina y qué comentarios se atendieron.'))}</p>${canWork()?`<button class="btn pri" type="button" id="chgNew">+ ${esc(tt('New report','Nuevo reporte'))}</button>`:''}</div>`}
+function chgNewModal(){const projs=projList();
+  modal(tt('Change report (AI)','Reporte de cambios (IA)'),`<label class="fld">${esc(tt('Project','Proyecto'))}<input class="inp" name="project" list="projL"><datalist id="projL">${projs.map(p=>`<option value="${esc(p)}">`).join('')}</datalist></label>
+   ${fileFld('f0',tt('1 · Previous version (with or without comments)','1 · Versión anterior (con o sin comentarios)'))}
+   <label class="fld">${esc(tt('Whose comments are on it?','¿De quién son los comentarios?'))}<input class="inp" name="who" list="whoL" placeholder="Studio Jencquel"><datalist id="whoL">${['Studio Jencquel','Cieloroto','ONP',tt('Structural','Estructural'),'LOOP',tt('No comments','Sin comentarios')].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>
+   ${fileFld('f1',tt('2 · Updated version (ours)','2 · Versión actualizada (la nuestra)'))}
+   <label class="fld">${esc(tt('Name','Nombre'))}<input class="inp" name="name" placeholder="${esc(tt('Uses the file name if empty','Usa el nombre del archivo si se deja vacío'))}"></label>
+   <span class="small muted">${esc(tt('Both must be PDF. The app pairs sheets by number, finds every change and the comments of the previous version (typed in the PDF or drawn in colour), and Claude writes the report. It takes about 10 to 20 seconds per sheet.','Los dos tienen que ser PDF. La app empareja las láminas por número, busca cada cambio y los comentarios de la versión anterior (escritos en el PDF o dibujados a color), y Claude redacta el reporte. Tarda unos 10 a 20 segundos por lámina.'))}</span>`,async fd=>{
+    const f0=fd.get('f0'),s0=srcOfFd(fd,'f0'),f1=fd.get('f1'),s1=srcOfFd(fd,'f1');const has=(f,s)=>(f&&f.size)||s;
+    if(!has(f0,s0)||!has(f1,s1)){mErr(tt('Choose both PDFs: the previous and the updated one.','Elige los dos PDF: el anterior y el actualizado.'));return false}
+    $('#mOk').textContent=tt('Uploading…','Subiendo…');const ok=x=>x&&x.size?x:null;
+    const main=await fileMeta(ok(f1),s1,false),prev=await fileMeta(ok(f0),s0,false);
+    if(main.type!=='pdf'||prev.type!=='pdf'){mErr(tt('Both files must be PDF.','Los dos archivos tienen que ser PDF.'));$('#mOk').textContent=tt('Create and analyse','Crear y analizar');return false}
+    let who=String(fd.get('who')||'').trim();if(/^(sin|no)\b/i.test(who))who='';
+    const rid=uid(),id=uid(),now=Date.now();
+    const r={type:'cmp',project:String(fd.get('project')||'').trim(),name:String(fd.get('name')||'').trim()||tt('Changes','Cambios')+' · '+baseName(main.name),main,refs:[{id:rid,...prev,label:tt('Previous','Anterior')+(who?' · '+who:'')}],status:'open',by:ME,at:now,up:now,archived:false,chgAuto:{ref:rid,who}};
+    await put('reviews',id,r);hoLink(id);location.hash='r-'+id;
+  },tt('Create and analyse','Crear y analizar'))}
+
+async function chgPairs(cur,prev){await Promise.all([sheetIdx(cur),sheetIdx(prev)]).catch(()=>{});const dn=await pdfDoc(cur),dO=await pdfDoc(prev);
+  const mp={};for(let i=1;i<=dO.numPages;i++){const k=sheetNo(prev,i);if(k&&!mp[k])mp[k]=i}
+  let pairs=[],added=[];const used=new Set();
+  for(let i=1;i<=dn.numPages;i++){const k=sheetNo(cur,i);if(k&&mp[k]&&!used.has(mp[k])){pairs.push([i,mp[k],k]);used.add(mp[k])}else added.push([i,k||String(i)])}
+  if(!pairs.length){added=[];const n=Math.min(dn.numPages,dO.numPages);for(let i=1;i<=n;i++){pairs.push([i,i,sheetNo(cur,i)||String(i)]);used.add(i)}for(let i=n+1;i<=dn.numPages;i++)added.push([i,sheetNo(cur,i)||String(i)])}
+  const removed=[];for(let i=1;i<=dO.numPages;i++)if(!used.has(i))removed.push([i,sheetNo(prev,i)||String(i)]);
+  return {pairs,added,removed}}
+const boxU=(a,b)=>[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
+const boxPad=(b,p)=>[Math.max(0,b[0]-p),Math.max(0,b[1]-p),Math.min(1,b[2]+p),Math.min(1,b[3]+p)];
+const boxHit=(a,b)=>a[0]<=b[2]&&b[0]<=a[2]&&a[1]<=b[3]&&b[1]<=a[3];
+async function chgComments(prev,po,cur,pn,useColor){const out=[];
+  try{(await annScan(prev)).filter(x=>x.page===po).forEach(x=>{const t=[x.tgt[0]-.03,x.tgt[1]-.025,x.tgt[0]+.03,x.tgt[1]+.025];const u=boxU(x.r,t);const b=(u[2]-u[0])<.35&&(u[3]-u[1])<.3?u:t;out.push({t:x.t,au:x.au||'',b:boxPad(b,.01),k:'pdf'})})}catch(e){}
+  if(useColor){try{const r=await colorMarks(cur,pn,prev,po);r.regions.filter(g=>(g.b[2]-g.b[0])*(g.b[3]-g.b[1])<.12).slice(0,14).forEach(g=>out.push({t:g.text||'',au:'',b:boxPad(g.b,.01),k:'color'}))}catch(e){console.warn('chg color',e)}}
+  return out}
+async function chgAI(o,who,imgs){const es=LANG==='es';
+  const prompt=`You compare two versions of the same architectural drawing sheet for Cieloroto, an architecture studio in Costa Rica.
+Sheet: ${o.k}${o.t?' · '+o.t:''}
+The PREVIOUS version ${who?`carries review comments by ${who}`:'has no review comments'}; the UPDATED version is the studio's new issue.
+Differences found automatically (previous → updated; may include noise such as dates, revision clouds or title-block stamps):
+${o.dd.length?o.dd.map((d,i)=>`${i+1}. ${d}`).join('\n'):'(none found)'}
+${o.cm.length?`\nReview comments on the PREVIOUS version:\n${o.cm.map((c,i)=>`C${i+1}. ${c.t?`"${c.t}"`:'(comment drawn by hand, see images)'}${c.au?` — ${c.au}`:''}${c.near.length?`\n   changes detected near it: ${c.near.join(' | ')}`:'\n   no change detected near it'}${c.img!=null?`\n   images #${c.img+1} (previous, with the comment) and #${c.img+2} (updated, same area)`:''}`).join('\n')}`:''}
+
+Decide for each comment whether the updated version addresses it: "done" (clearly addressed), "partial", "pending" (not addressed) or "unclear" (cannot tell from the evidence). Base it on the images when given, otherwise on the detected changes.
+Reply ONLY with JSON: {"summary":"1-2 sentences about what changed on this sheet","changes":["one short line per meaningful change; merge related ones; leave out pure noise like dates or revision numbers"],"comments":[{"i":1,"st":"done|partial|pending|unclear","note":"max 18 words: why"}]}
+Write in ${es?'Spanish (Costa Rica)':'English'}. Keep dimensions, codes and sheet numbers exact.`;
+  const opt={modelTier:'default',cache:false};if(imgs&&imgs.length)opt.images=imgs;
+  const r=await sample.json(prompt,opt);return r&&typeof r==='object'?r:null}
+async function chgRun(refId,who){const rv=curRv();if(!rv||CH.busy||!sample)return;const ref=refsOf(rv).find(r=>r.id===refId)||refsOf(rv)[refsOf(rv).length-1];if(!ref||ref.type!=='pdf'||rv.main.type!=='pdf'){toast(tt('The change report needs two PDFs.','El reporte de cambios necesita dos PDF.'));return}
+  for(const a of [rv.main.asset,ref.asset])if(String(a).startsWith('loc:')&&!LOCALA.has(a)){toast(tt('Open both PDFs on this device first.','Primero abre los dos PDF en este aparato.'));return}
+  who=who==null?((rv.chgAuto&&rv.chgAuto.who)||''):who;
+  CH.busy=true;CH.prog=tt('Reading sheet names…','Leyendo nombres de láminas…');renderPanel();
+  try{const cur=rv.main.asset,prev=ref.asset;const {pairs,added,removed}=await chgPairs(cur,prev);
+    let nAnn=0;try{nAnn=(await annScan(prev)).length}catch(e){}const useColor=!nAnn&&!!who;const IMG=await imgOk();
+    const sheets=[],jobs=[];let running=0;const queue=[];const pool=f=>new Promise(ok=>{const go=()=>{running++;f().finally(()=>{running--;ok();const n=queue.shift();n&&n()})};running<3?go():queue.push(go)});
+    for(let k=0;k<pairs.length&&k<80;k++){const [pn,po,lab]=pairs[k];CH.prog=tt(`Comparing ${lab} (${k+1}/${pairs.length})…`,`Comparando ${lab} (${k+1}/${pairs.length})…`);renderPanel();
+      let D_=[];try{D_=await diffPages(cur,pn,prev,po)}catch(e){console.warn('chg diff',e)}
+      const cm=await chgComments(prev,po,cur,pn,useColor);
+      const t=(SHEETR.get(cur)||[])[pn-1];const o={pn,po,k:lab,t:(t&&t.t)||'',dd:D_.slice(0,30).map(d=>d.desc),cm:cm.map(c=>({...c,near:D_.filter(d=>boxHit(boxPad(c.b,.03),d.b)).slice(0,4).map(d=>d.desc)})),db:D_.slice(0,30).map(d=>d.b.map(v=>+v.toFixed(4)))};
+      let imgs=[];if(IMG&&o.cm.length){try{const [P,C]=await Promise.all([pageRGB(prev,po,1600),pageRGB(cur,pn,1600)]);for(const c of o.cm.slice(0,8)){const a=await cropBlob(P.c,c.b),b=await cropBlob(C.c,c.b);if(a&&b){c.img=imgs.length;imgs.push(a,b)}}}catch(e){console.warn('chg img',e)}}
+      sheets.push(o);
+      if(!o.dd.length&&!o.cm.length){o.summary=tt('No changes found.','Sin cambios.');o.changes=[];continue}
+      jobs.push(pool(async()=>{try{const r=await chgAI(o,who,imgs);if(r){o.summary=String(r.summary||'');o.changes=(Array.isArray(r.changes)?r.changes:[]).map(String).slice(0,25);(Array.isArray(r.comments)?r.comments:[]).forEach(x=>{const c=o.cm[(+x.i||0)-1];if(c){c.st=CHST[x.st]?x.st:'unclear';c.note=String(x.note||'')}})}}catch(e){console.warn('chg ai',e)}
+        if(!o.summary){o.summary=tt(`${o.dd.length} changes found.`,`${o.dd.length} cambios encontrados.`);o.changes=o.dd.slice(0,12)}
+        const done=sheets.filter(s=>s.summary).length;CH.prog=tt(`Claude is writing (${done}/${pairs.length})…`,`Claude está redactando (${done}/${pairs.length})…`);renderPanel()}))}
+    CH.prog=tt('Claude is writing…','Claude está redactando…');renderPanel();await Promise.all(jobs);
+    sheets.forEach(s=>s.cm.forEach(c=>{c.st=c.st||'unclear';delete c.img;delete c.near}));
+    const cnt={done:0,partial:0,pending:0,unclear:0};sheets.forEach(s=>s.cm.forEach(c=>cnt[c.st]++));
+    let overall='',next=[];try{CH.prog=tt('Writing the summary…','Escribiendo el resumen…');renderPanel();
+      const r=await sample.json(`Summarise this sheet-by-sheet comparison of two versions of an architectural drawing set for the studio's project manager.${who?` The previous version had review comments by ${who}: ${cnt.done} addressed, ${cnt.partial} partly, ${cnt.pending} pending, ${cnt.unclear} unclear.`:''}
+Sheets added in the new version: ${added.map(a=>a[1]).join(', ')||'none'}. Sheets no longer in it: ${removed.map(a=>a[1]).join(', ')||'none'}.
+${sheets.filter(s=>s.dd.length||s.cm.length).map(s=>`${s.k}: ${s.summary}${s.cm.filter(c=>c.st!=='done').length?` | open comments: ${s.cm.filter(c=>c.st!=='done').map(c=>`${c.t||'drawn comment'} (${c.st})`).join('; ')}`:''}`).join('\n').slice(0,60000)}
+Reply ONLY with JSON {"overall":"3-5 sentences","next":["up to 6 concrete next actions, most important first"]} in ${LANG==='es'?'Spanish (Costa Rica)':'English'}.`,{modelTier:'default',cache:false});
+      if(r){overall=String(r.overall||'');next=(Array.isArray(r.next)?r.next:[]).map(String).slice(0,6)}}catch(e){console.warn('chg sum',e)}
+    const chg={at:Date.now(),by:ME,ref:ref.id,who,cur:rv.main.name,prev:ref.name,overall,next,cnt,added,removed,sheets:sheets.map(s=>({pn:s.pn,po:s.po,k:s.k,t:s.t,summary:s.summary||'',changes:s.changes||[],n:s.dd.length,cm:s.cm}))};
+    await putRv(rv,{chg});if(MODE!=='live')rv.chg=chg;
+    toast(tt('Change report ready.','Reporte de cambios listo.'))
+  }catch(e){console.error(e);toast(tt('The change report could not be made.','No se pudo hacer el reporte de cambios.'))}
+  finally{CH.busy=false;CH.prog='';renderPanel()}}
+function chgKick(rv){if(rv&&rv.chgAuto&&!rv.chg&&sample&&rv.by===ME&&CH.auto!==rv.id&&!CH.busy){CH.auto=rv.id;setTimeout(()=>{if(curRv()&&curRv().id===rv.id)chgRun(rv.chgAuto.ref,rv.chgAuto.who)},600)}}
+function chgHTML(rv){if(rv.type!=='cmp'||!rv.main||rv.main.type!=='pdf')return '';const refs=refsOf(rv).filter(r=>r.type==='pdf');const c=rv.chg;if(!refs.length||(!c&&!sample))return '';chgKick(rv);
+  const defRef=(c&&c.ref)||(rv.chgAuto&&rv.chgAuto.ref)||refs[refs.length-1].id;const who=c?c.who:(rv.chgAuto&&rv.chgAuto.who)||'';
+  const pill=(s,n)=>n?`<span class="pill" style="background:${chgSt(s)[2]}22;color:${chgSt(s)[2]}">${chgSt(s)[3]} ${n} ${esc(tt(chgSt(s)[0],chgSt(s)[1]).toLowerCase())}</span>`:'';
+  return `<div class="box" id="chgBox" style="border-color:#8F4F3B"><span class="cap">✦ ${esc(tt('Change report (AI)','Reporte de cambios (IA)'))}</span>
+  ${sample&&canWork()?`<div class="row"><select class="sel" id="chgRef" style="max-width:220px" aria-label="${esc(tt('Previous version','Versión anterior'))}">${refs.map(r=>`<option value="${esc(r.id)}" ${r.id===defRef?'selected':''}>${esc(refLab(rv,r))}</option>`).join('')}</select><input class="inp" id="chgWho" style="max-width:150px" placeholder="${esc(tt('Comments by (optional)','Comentarios de (opcional)'))}" value="${esc(who)}"></div>
+  <button class="btn sm pri" type="button" id="chgGo" ${CH.busy?'disabled':''}>${esc(CH.busy?CH.prog:c?tt('Generate again','Volver a generar'):tt('Generate change report','Generar reporte de cambios'))}</button>`:''}
+  ${CH.busy&&!(sample&&canWork())?`<p class="small" style="margin:0">⏳ ${esc(CH.prog)}</p>`:''}
+  ${c?`<p class="small muted" style="margin:0">${esc(nm(c.by))} · ${esc(fmtTime(c.at))} · ${esc(c.prev)} → ${esc(c.cur)}</p>
+   ${c.overall?`<p style="margin:0">${esc(c.overall)}</p>`:''}
+   <div class="row" style="gap:6px">${['done','partial','pending','unclear'].map(s=>pill(s,c.cnt&&c.cnt[s])).join('')}</div>
+   ${c.next&&c.next.length?`<b class="small">${esc(tt('Next steps','Próximos pasos'))}</b><ol class="small" style="margin:0;padding-left:18px">${c.next.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
+   ${c.added.length||c.removed.length?`<p class="small" style="margin:0">${c.added.length?esc(tt('New sheets: ','Láminas nuevas: ')+c.added.map(a=>a[1]).join(', ')):''}${c.added.length&&c.removed.length?'<br>':''}${c.removed.length?esc(tt('Sheets no longer included: ','Láminas que ya no están: ')+c.removed.map(a=>a[1]).join(', ')):''}</p>`:''}
+   <div class="row"><button class="btn sm pri" type="button" id="chgPdf">📄 ${esc(tt('Export PDF','Exportar PDF'))}</button>${canWork()&&!c.tasks&&c.sheets.some(s=>s.cm.some(x=>x.st!=='done'))?`<button class="btn sm" type="button" id="chgTasks">${esc(tt('Open comments → to-do list','Comentarios abiertos → lista de cambios'))}</button>`:''}</div>
+   <div style="display:grid;gap:6px">${c.sheets.map((s,i)=>!s.n&&!s.cm.length?'':`<details class="sec" style="padding:8px 10px;gap:6px"><summary style="cursor:pointer"><b>${esc(s.k)}</b>${s.t?` <span class="small muted">${esc(s.t.slice(0,50))}</span>`:''} ${s.cm.map(x=>chgSt(x.st)[3]).join('')}<br><span class="small">${esc(s.summary)}</span></summary>
+     <button class="lnk small" type="button" data-chggo="${i}">${esc(tt('Show on the plans','Ver en los planos'))} →</button>
+     ${s.changes.length?`<ul class="small" style="margin:0;padding-left:18px">${s.changes.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+     ${s.cm.map((x,j)=>`<div class="small" style="border-left:3px solid ${chgSt(x.st)[2]};padding-left:8px"><b style="color:${chgSt(x.st)[2]}">${chgSt(x.st)[3]} ${esc(tt(chgSt(x.st)[0],chgSt(x.st)[1]))}</b> · ${esc(x.t||tt('Drawn comment','Comentario dibujado'))}${x.au?` <span class="muted">(${esc(x.au)})</span>`:''}${x.note?`<br><span class="muted">${esc(x.note)}</span>`:''} <button class="lnk small" type="button" data-chggo="${i}:${j}">${esc(tt('see','ver'))}</button></div>`).join('')}</details>`).join('')}</div>`:''}</div>`}
+async function chgGo(i,j){const rv=curRv();const c=rv&&rv.chg;const s=c&&c.sheets[i];if(!s||!A||!B)return;if(V.refId!==c.ref){V.refId=c.ref;B.key=''}
+  await goPage(A,s.pn);await goPage(B,s.po);const x=j!=null?s.cm[j]:null;if(x){zoomBox(A,x.b);zoomBox(B,x.b)}else{A.fit();B.fit()}}
+async function chgTasks(){const rv=curRv();const c=rv&&rv.chg;if(!c||c.tasks)return;let n=0;const t0=Date.now();
+  for(const s of c.sheets)for(const x of s.cm){if(x.st==='done')continue;const id=uid();
+    const m={rv:rv.id,page:s.pn,kind:'cloud',pts:[[+x.b[0].toFixed(5),+x.b[1].toFixed(5)],[+x.b[2].toFixed(5),+x.b[3].toFixed(5)]],text:`${tt(chgSt(x.st)[0],chgSt(x.st)[1])} · ${c.who?c.who+': ':''}${x.t||tt('drawn comment','comentario dibujado')}${x.note?`\n→ ${x.note}`:''}`,shots:[],color:chgSt(x.st)[2],off:[2,-6],by:ME,at:t0+n,src:'chg',ext:c.who||''};
+    await put('marks',id,m).catch(()=>{});if(MODE==='live'&&!D.marks.some(z=>z.id===id))D.marks.push({...m,id});n++}
+  await putRv(rv,{chg:{...c,tasks:Date.now()}}).catch(()=>{});if(MODE!=='live')c.tasks=Date.now();renderMarks();renderPanel();
+  toast(tt(`${n} open comments added to the to-do list. Assign them and tick them off as you apply them.`,`${n} comentarios abiertos agregados a la lista de cambios. Asígnalos y márcalos conforme los apliquen.`))}
+async function chgPdf(){const rv=curRv();const c=rv&&rv.chg;if(!c||V.busy)return;const ref=refsOf(rv).find(r=>r.id===c.ref);V.busy=true;toast(tt('Preparing report…','Preparando reporte…'));
+  try{const lib=await pdflib();const {PDFDocument,StandardFonts,rgb}=lib;const doc=await PDFDocument.create();const font=await doc.embedFont(StandardFonts.Helvetica),bold=await doc.embedFont(StandardFonts.HelveticaBold);
+    const PW=842,PH=595,M=36,ink=rgb(.043,.122,.161),mist=rgb(.42,.48,.5),terra=hex(lib,'#8F4F3B');const WMD=$('#wm path').getAttribute('d');
+    let pg,y,pn=0;const newPage=()=>{pg=doc.addPage([PW,PH]);pn++;pg.drawSvgPath(WMD,{x:M,y:PH-M+4,scale:.042,color:ink});pg.drawText(clean(`${tt('Change report','Reporte de cambios')} · ${rv.name}`).slice(0,110),{x:M+140,y:PH-M-6,size:9,font,color:ink});pg.drawText(clean(dmy()),{x:PW-M-50,y:PH-M-6,size:9,font,color:ink});pg.drawText(String(pn),{x:PW-M-6,y:M-18,size:8,font,color:mist});y=PH-M-24};
+    const para=(t,sz,f,col,x0=M,w=PW-2*M)=>{for(const l of wrap(f,t,sz,w)){if(y-sz-4<M)newPage();pg.drawText(l,{x:x0,y:y-sz,size:sz,font:f,color:col||ink});y-=sz+4}};
+    newPage();pg.drawText(clean(tt('Change report','Reporte de cambios')),{x:M,y:y-20,size:22,font:bold,color:ink});y-=44;
+    for(const l of [`${tt('Project','Proyecto')}: ${rv.project||'—'}`,`${tt('Previous version','Versión anterior')}: ${c.prev}${c.who?` (${tt('comments by','comentarios de')} ${c.who})`:''}`,`${tt('Updated version','Versión actualizada')}: ${c.cur}`,`${tt('Prepared by','Preparado por')}: ${nm(c.by)} · ${dmy(c.at)} · ${tt('analysis with AI (Claude), check before sending','análisis con IA (Claude), revisar antes de enviar')}`])para(l,10,font);
+    y-=6;const cnt=c.cnt||{};let x=M;for(const s of ['done','partial','pending','unclear']){if(!cnt[s])continue;const t=clean(`${cnt[s]} ${tt(chgSt(s)[0],chgSt(s)[1]).toLowerCase()}`);pg.drawCircle({x:x+5,y:y-6,size:5,color:hex(lib,chgSt(s)[2])});pg.drawText(t,{x:x+14,y:y-10,size:10,font:bold,color:ink});x+=bold.widthOfTextAtSize(t,10)+34}if(x>M)y-=22;
+    if(c.overall){para(tt('Summary','Resumen'),13,bold,terra);para(c.overall,10.5,font);y-=6}
+    if(c.next&&c.next.length){para(tt('Next steps','Próximos pasos'),13,bold,terra);c.next.forEach((s,i)=>para(`${i+1}. ${s}`,10.5,font));y-=6}
+    if(c.added.length)para(`${tt('New sheets','Láminas nuevas')}: ${c.added.map(a=>a[1]).join(', ')}`,10,font);
+    if(c.removed.length)para(`${tt('Sheets no longer included','Láminas que ya no están')}: ${c.removed.map(a=>a[1]).join(', ')}`,10,font);
+    const S=c.sheets.filter(s=>s.n||s.cm.length);const same=c.sheets.length-S.length;if(same)para(tt(`${same} sheets without changes.`,`${same} láminas sin cambios.`),10,font,mist);
+    for(const s of S){if(y-80<M)newPage();y-=10;para(`${s.k}${s.t?' · '+s.t:''}`,14,bold,ink);para(s.summary,10.5,font);
+      s.changes.forEach(ch=>para('- '+ch,10,font,ink,M+10,PW-2*M-10));
+      if(s.cm.length){let P=null,C=null;const prevA=ref&&ref.asset;const canImg=prevA&&!(String(prevA).startsWith('loc:')&&!LOCALA.has(prevA))&&!(String(rv.main.asset).startsWith('loc:')&&!LOCALA.has(rv.main.asset));
+        if(canImg){try{[P,C]=await Promise.all([pageRGB(prevA,s.po,1400),pageRGB(rv.main.asset,s.pn,1400)])}catch(e){}}
+        for(const cm of s.cm){const st=chgSt(cm.st);const imH=150;const lines=wrap(font,`${cm.t||tt('Drawn comment','Comentario dibujado')}${cm.au?` (${cm.au})`:''}`,10,PW-2*M-30);if(y-(lines.length*13+40+(P?imH+16:0))<M)newPage();
+          y-=6;pg.drawCircle({x:M+6,y:y-6,size:6,color:hex(lib,st[2])});pg.drawText(clean(tt(st[0],st[1])),{x:M+18,y:y-10,size:10,font:bold,color:hex(lib,st[2])});y-=16;
+          lines.forEach(l=>{pg.drawText(l,{x:M+18,y:y-10,size:10,font,color:ink});y-=13});if(cm.note){wrap(font,'-> '+cm.note,9,PW-2*M-30).forEach(l=>{pg.drawText(l,{x:M+18,y:y-9,size:9,font,color:mist});y-=12})}
+          if(P&&C){const iw=(PW-2*M-30)/2;let xx=M+18;for(const [cv,lab] of [[P,tt('Before','Antes')],[C,tt('Now','Ahora')]]){try{const bl=await cropBlob(cv.c,cm.b);const im=await doc.embedJpg(new Uint8Array(await bl.arrayBuffer()));const h=Math.min(imH,iw*im.height/im.width),w=h*im.width/im.height;pg.drawImage(im,{x:xx,y:y-4-h,width:w,height:h});pg.drawRectangle({x:xx,y:y-4-h,width:w,height:h,borderColor:mist,borderWidth:.5});pg.drawText(clean(lab),{x:xx,y:y-h-15,size:8,font,color:mist});xx+=iw+12}catch(e){}}y-=imH+20}}}}
+    await saveFile(`${ymd()}_${tt('Change report','Reporte de cambios')}_${baseName(rv.name)}.pdf`,await doc.save(),rv.project);
+  }catch(e){console.error(e);toast(tt('The report could not be made.','No se pudo crear el reporte.'))}finally{V.busy=false}}
+document.addEventListener('click',e=>{const T=e.target;let b;
+  if(T.closest('#chgNew')){chgNewModal();return}
+  if(T.closest('#chgGo')){chgRun($('#chgRef')&&$('#chgRef').value,($('#chgWho')&&$('#chgWho').value||'').trim());return}
+  if(T.closest('#chgPdf')){chgPdf();return}
+  if(T.closest('#chgTasks')){chgTasks();return}
+  if(b=T.closest('[data-chggo]')){const [i,j]=b.dataset.chggo.split(':');chgGo(+i,j==null?null:+j);return}});
 
 /*TUT*//* ================= user chip, view-as, tutorial ================= */
 const firstName=()=>String((V.viewAs&&V.viewAs.name)||nm(ME)||'').split(/\s+/)[0]||tt('friend','crack');
@@ -1954,11 +2123,12 @@ const TUT=[
  {id:'taller',go:'demo',sel:'#paneB',t:['Shop drawings with our plan','Planos de taller con nuestro plano'],b:['Put our plan beside the shop drawing. With “Clip to comment” you grab a piece of our plan and it lands as a comment on the shop drawing.','Pon nuestro plano al lado del plano de taller. Con “Recortar a comentario” agarras un pedazo de nuestro plano y cae como comentario en el plano de taller.'],k:'taller nuestro plano recortar clip comentario lado a lado'},
  {id:'monitor',go:'demo',sel:'#refWinBtn',t:['Two monitors','Dos monitores'],b:['1) Open the app link in a second browser window (drag the tab out or Ctrl+N) and move it to the other monitor. 2) Open the same review there and press “🖥 Second monitor”. 3) That window shows only the reference; clips you make there arrive as comments in the main window.','1) Abre el link de la app en una segunda ventana (arrastra la pestaña afuera o Ctrl+N) y llévala al otro monitor. 2) Abre ahí la misma revisión y toca “🖥 Segundo monitor”. 3) Esa ventana queda solo con la referencia, y lo que recortes ahí cae como comentario en la ventana principal. Productividad nivel dios.'],k:'dos monitores segundo monitor ventana pantalla arrastrar'},
  {id:'ia',go:'demo',sel:'#aiAll',t:['AI help ✦','Ayuda de IA ✦'],b:['“✦ Tidy” cleans up how a comment is written, and the AI can also help match sheets between sets.','“✦ Mejorar” deja tus comentarios bien redactados, y la IA también ayuda a emparejar láminas entre juegos.'],k:'ia mejorar redactar emparejar'},
+ {id:'iaCambios',go:'home',sel:'#chgNew',t:['Change report ✦','Reporte de cambios ✦'],b:['Upload the previous set (with Studio Jencquel’s comments, or anyone’s, or none) and our updated set. Claude goes sheet by sheet: what changed, which comments were addressed, which are still pending, and a PDF with before/after crops. Then turn the pending ones into the to-do list.','Subes el juego anterior (con comentarios de Studio Jencquel, de quien sea, o sin comentarios) y nuestro juego actualizado. Claude va lámina por lámina: qué cambió, qué comentarios se atendieron, cuáles siguen pendientes, y un PDF con recortes de antes y ahora. Luego conviertes los pendientes en lista de cambios.'],k:'reporte cambios ia comparar versiones comentarios atendidos pendientes studio jencquel'},
  {id:'correo',go:'demo',sel:'#mailBtn',t:['Email text','Texto para correo'],b:['“✉️ Email text” writes the summary of changes in our usual email style (English or Spanish), using the applied comments. Edit it if you want, Copy, paste in Gmail. Bye-bye writing emails at 8 pm.','“✉️ Texto para correo” redacta el resumen de cambios con el estilo de nuestros correos (inglés o español), usando los comentarios aplicados. Lo editas si quieres, Copiar y lo pegas en Gmail. Adiós a redactar correos a las 8 de la noche.'],k:'correo email texto resumen cambios copiar pegar gmail redactar'},
  {id:'reporte',go:'demo',sel:'#expRep',t:['The report','El reporte'],b:['“Export report” makes a PDF with every comment (with a crop of the plan), comparison notes and measurements. A copy goes to your Drive.','“Exportar reporte” arma un PDF con cada comentario (con recorte del plano), notas de comparación y medidas. Una copia se va a tu Drive.'],k:'reporte pdf exportar drive'},
  {id:'fin',t:['Done, {n}! 🎉','¡Listo, {n}! 🎉'],b:['Now go review plans. If you forget something, click your name › “Watch tutorial” or ask me “how do I…?”.','Ahora sí, a revisar planos se ha dicho. Si se te olvida algo, clic en tu nombre › “Ver tutorial” o pregúntame “¿cómo hago…?”. Pura vida.'],k:'fin'}
 ];
-const tutSteps=()=>{const off=!!(window.claude&&window.claude.offline);return TUT.filter(s=>(!s.role||myRole()===s.role)&&!(window.__crNoDemo&&s.go==='demo')&&(off?!['dropbox','ticktick','ia'].includes(s.id):!s.off))};
+const tutSteps=()=>{const off=!!(window.claude&&window.claude.offline);return TUT.filter(s=>(!s.role||myRole()===s.role)&&!(window.__crNoDemo&&s.go==='demo')&&(off?![...(window.__crDbx?[]:['dropbox']),'ticktick','ia','iaCambios'].includes(s.id):!s.off))};
 const TS={on:false,i:0,ans:'',busy:false};
 const tutKey=()=>'cr-tut-'+(ME||'x');
 const tutDone=()=>{try{if(localStorage.getItem(tutKey())==='1')return true}catch(e){}return !!(D.profile&&D.profile.tutDone)};

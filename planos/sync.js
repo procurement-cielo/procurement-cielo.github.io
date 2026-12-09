@@ -149,9 +149,10 @@ function menu(){
   const who=O().who();
   m.innerHTML=`${configured()?`<button data-a="sync">☁︎ Sincronizar ahora</button>`:`<p>La sincronización con el equipo todavía no está activada. Todo queda guardado en este aparato.</p>`}
   <button data-a="user">👤 Cambiar usuario (${who})</button>
+  ${self.__crDbx?(__crDbx.ok()?`<p>📦 Dropbox del estudio conectado (solo lectura)</p>`:`<button data-a="dbx">📦 Conectar Dropbox del estudio</button>`):''}
   <p>${last?'Última sincronización: '+new Date(last).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'}):''}${err&&err!=='nocfg'?'<br>Error: '+err.replace(/[<>&]/g,''):''}</p>`;
   root.append(m);
-  m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;m.remove();if(a.dataset.a==='sync')sync(true);if(a.dataset.a==='user')O().switchUser()};
+  m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;m.remove();if(a.dataset.a==='sync')sync(true);if(a.dataset.a==='user')O().switchUser();if(a.dataset.a==='dbx')self.__crDbx.connect()};
 }
 
 addEventListener('cr-dirty',()=>{paint();clearTimeout(self.__crSyncT);self.__crSyncT=setTimeout(()=>{if(localStorage.getItem('cr-off-google'))sync(false)},4000)});
