@@ -158,5 +158,14 @@ addEventListener('cr-dirty',()=>{paint();clearTimeout(self.__crSyncT);self.__crS
 addEventListener('online',()=>{paint();if(localStorage.getItem('cr-off-google'))sync(false)});
 addEventListener('offline',paint);
 addEventListener('load',()=>{paint();if(localStorage.getItem('cr-off-google'))setTimeout(()=>sync(false),1500);setInterval(()=>{if(localStorage.getItem('cr-off-google')&&document.visibilityState==='visible')sync(false)},120000)});
-self.__crSync={sync,CFG};
+/* Drive browsing for the project menu */
+const FIELDS='files(id,name,mimeType,modifiedTime,size,webViewLink)';
+const mapF=f=>({id:f.id,name:f.name,folder:f.mimeType==='application/vnd.google-apps.folder',mod:f.modifiedTime||'',size:+f.size||0,view:f.webViewLink||''});
+const drv={
+  children:async(id,fo)=>{if(!navigator.onLine)throw new Error('offline');await getToken(false);markG();return (await list(`'${id}' in parents and trashed=false${fo?" and mimeType='application/vnd.google-apps.folder'":''}`,FIELDS)).map(mapF)},
+  recent:async id=>{if(!navigator.onLine)throw new Error('offline');await getToken(false);markG();const out=[];let lvl=[id];for(let d=0;d<5&&lvl.length;d++){const nx=[];for(const p of lvl){for(const f of (await list(`'${p}' in parents and trashed=false`,FIELDS)).map(mapF)){if(f.folder)nx.push(f.id);else if(/\.(pdf|png|jpe?g)$/i.test(f.name))out.push(f)}}lvl=nx.slice(0,60)}return out.sort((a,b)=>String(b.mod).localeCompare(String(a.mod))).slice(0,80)},
+  bytes:async id=>new Uint8Array(await (await g(`${API}/files/${id}?${qs({alt:'media'})}`)).arrayBuffer())
+};
+function markG(){if(!localStorage.getItem('cr-off-google')){localStorage.setItem('cr-off-google','1');paint()}}
+self.__crSync={sync,CFG,drv};
 })();

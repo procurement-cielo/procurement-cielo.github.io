@@ -39,6 +39,12 @@ h1{font-size:clamp(26px,3vw,36px)}h2{font-size:19px}h3{font-size:15px}
 .nav a{color:var(--mist);text-decoration:none;font-weight:600;font-size:14px;padding:10px 12px;border-radius:8px}
 .nav a[aria-current=page]{color:var(--bone);background:#ffffff14}
 .sp{flex:1}
+#projs{z-index:45}.fl .ic{width:auto!important;min-width:30px;font-size:11px}.pjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pjc{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:16px 12px;text-align:left;cursor:pointer;font:inherit;color:inherit}.pjc:hover{border-color:var(--accent)}
+.pjrow{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.pjsel{display:grid;gap:8px;border:1px solid var(--accent);border-radius:12px;padding:12px;background:var(--card)}
+.pjhome{display:grid;gap:10px}.inbox{border-left-color:var(--terra)!important}
+.hoit{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
 .inspv{padding:18px max(2vw,14px) 60px;display:grid;gap:16px;max-width:1100px;margin:0 auto}
 .ihead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.iblds{display:grid;gap:14px}
 .ibld{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:10px}.ibld.empty{opacity:.75}
@@ -243,6 +249,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 <button class="sugbtn" id="sugBtn" type="button"></button>
 <aside class="drawer" id="sug" hidden></aside>
 <aside class="drawer" id="cloud" hidden></aside>
+<aside class="drawer" id="projs" hidden></aside>
 <div class="modal" id="modal" hidden><form class="mbox" id="mForm" novalidate><h2 id="mTitle"></h2><div id="mBody" style="display:grid;gap:12px"></div><p class="err" id="mErr" hidden></p><div class="mact"><button class="btn ghost" type="button" id="mCancel"></button><button class="btn pri" id="mOk"></button></div></form></div>
 <canvas id="loupe" width="420" height="420" hidden></canvas>
 <div id="meMenu" class="memenu" hidden></div><svg id="tutLine" class="tutline" hidden aria-hidden="true"><line/><circle r="5"/></svg><aside id="tut" class="tut" hidden aria-live="polite"></aside><div id="toast" hidden></div>
@@ -275,7 +282,7 @@ const ROLES={admin:['Admin','Administrador'],rev:['Reviewer','Revisor'],read:['R
 
 /* ================= state ================= */
 let mcp=null,db=null,assets=null,user=null,sample=null,downloads=null,MODE='connecting',ME='local',OWNER=false,EDITOR=false,RO=false;
-const D={reviews:[],marks:[],items:[],notes:[],sugs:[],insp:[],obs:[],config:null,profile:null};
+const D={reviews:[],marks:[],items:[],notes:[],sugs:[],insp:[],obs:[],handoffs:[],config:null,profile:null};
 const NAMES={},ASKED=new Set(),LOCALA=new Map();
 const V={loupeOn:(()=>{try{return localStorage.getItem('cr-loupe')!=='0'}catch(e){return true}})(),showRef:true,refWin:false,clipShot:null,clipSeen:Date.now(),snap:true,refId:null,trace:0,penSeen:false,view:'home',rid:null,tool:'pan',color:COLORS[0],draft:null,compose:'',shots:[],selId:null,filter:'all',q:'',sync:false,alignPts:null,undo:[],busy:false};
 let rvUnsub=[],A=null,B=null;
@@ -306,7 +313,7 @@ async function remove(coll,id){
   if(MODE==='local'){D[coll]=D[coll].filter(x=>x.id!==id);render();return}
   try{await db.collection(coll).doc(id).delete()}catch(e){fail(e);throw e}
 }
-const LMAP={reviews:'reviews',marks:'marks',items:'items',notes:'notes',suggestions:'sugs',insp:'insp',obs:'obs'};
+const LMAP={reviews:'reviews',marks:'marks',items:'items',notes:'notes',suggestions:'sugs',insp:'insp',obs:'obs',handoffs:'handoffs'};
 const coll=n=>MODE==='local'?LMAP[n]:n;
 const put=(n,id,d)=>save(coll(n),id,d),del=(n,id)=>remove(coll(n),id);
 function fail(e){const c=e&&e.code;if(c==='invalid_argument'){RO=true;toast(tt('Your access lets you view but not change this workspace.','Tu acceso te permite ver pero no cambiar este espacio.'));render()}else if(c==='quota_exceeded')toast(tt('Storage is full.','El almacenamiento está lleno.'));else toast(tt('That didn’t save. Try again.','No se guardó. Intenta de nuevo.'))}
@@ -638,7 +645,7 @@ function renderHome(){
    ${card('cmp','Compare two plan sets','Comparar dos juegos de planos','Our plan beside structural, electromechanical or Studio Jencquel, with synced zoom and a screenshot report.','Nuestro plano junto al estructural, electromecánico o de Studio Jencquel, con zoom sincronizado y reporte con capturas.')}
    ${inspCardHTML()}
   </div>
-  ${MODE!=='connecting'?todosHTML():''}
+  ${MODE!=='connecting'?inboxHTML()+todosHTML()+projectsHTML():''}
   <section style="display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h2>${esc(tt('Reviews','Revisiones'))}</h2><span class="row">${mcp?`<button class="btn sm" type="button" data-cloud=":dbx">${esc(tt('Project files (Dropbox · Drive)','Archivos del proyecto (Dropbox · Drive)'))}</button>`:''}<input class="inp" id="hq" type="search" style="max-width:320px" placeholder="${esc(tt('Search by name or project','Buscar por nombre o proyecto'))}" value="${esc(V.q)}"></span></div>
   <div class="row">${[['all','All','Todas'],...(isAdmin()?[['sub',...TYPES.sub]]:[]),['shop',...TYPES.shop],['cmp',...TYPES.cmp],['done','Finished','Terminadas']].map(([k,en,es])=>`<button class="chip" type="button" data-hf="${k}" aria-pressed="${V.filter===k}">${esc(tt(en,es))}</button>`).join('')}</div>
   <div class="scroll"><table><thead><tr><th>${esc(tt('Name','Nombre'))}</th><th>${esc(tt('Type','Tipo'))}</th><th>${esc(tt('Project','Proyecto'))}</th><th>${esc(tt('Status','Estado'))}</th><th>${esc(tt('Updated','Actualizada'))}</th></tr></thead><tbody>
@@ -674,7 +681,7 @@ function renderHead(){
   const rv=curRv();if(!rv)return;
   $('#rhead').innerHTML=`<a class="btn sm ghost" href="#">← ${esc(tt('Back','Volver'))}</a>
   <div style="flex:1 1 240px"><div class="row"><h2>${esc(rv.name)}</h2>${statusPill(rv)}</div><div class="small muted">${esc(tyl(rv.type))}${rv.project?' · '+esc(rv.project):''}</div></div>
-  ${rv.type!=='sub'?`<button class="btn" type="button" id="expRep">${esc(tt('Export report','Exportar reporte'))}</button><button class="btn" type="button" id="mailBtn">✉️ ${esc(tt('Email text','Texto para correo'))}</button>`:''}
+  ${rv.type!=='sub'?`<button class="btn" type="button" id="expRep">${esc(tt('Export report','Exportar reporte'))}</button><button class="btn" type="button" id="mailBtn">✉️ ${esc(tt('Email text','Texto para correo'))}</button>${curRv()&&!curRv().demo?`<button class="btn" type="button" id="sendRv">📨 ${esc(tt('Send for review','Mandar a revisión'))}</button>`:''}`:''}
   <button class="btn ${rv.type==='sub'?'':'pri'}" type="button" id="expPdf">${esc(tt('Export PDF','Exportar PDF'))}</button>
   ${canWork()&&rv.type!=='sub'?`<button class="btn sm ghost" type="button" id="doneBtn">${esc(rv.status==='done'?tt('Reopen','Reabrir'):tt('Mark finished','Marcar terminada'))}</button>`:''}`;
 }
@@ -1011,7 +1018,7 @@ function newModal(type){
     const ok=x=>x&&x.size?x:null;const main=await fileMeta(ok(f1),s1,keep);
     const id=uid(),now=Date.now();const r={type,project:String(fd.get('project')||'').trim(),name:String(fd.get('name')||'').trim()||baseName(main.name),main,status:'open',by:ME,at:now,up:now,archived:false};
     if(type!=='sub'&&rows.length){r.refs=[];for(const x of rows){const m=await fileMeta(ok(x.f),x.s,keep);r.refs.push({id:uid(),...m,label:x.l||(x.s&&x.s.lab)||''})}}
-    await put('reviews',id,r);location.hash='r-'+id;
+    await put('reviews',id,r);hoLink(id);location.hash='r-'+id;
   },tt('Create','Crear'));
 }
 function addRefModal(){const rv=curRv();if(!rv)return;RROW=0;
@@ -1181,7 +1188,7 @@ function renderSug(){
 
 /* ---------- people ---------- */
 async function names(){
-  if(!user||!user.profiles)return;const ids=new Set([ME]);cfg().members.forEach(m=>ids.add(m.id));
+  if(!user||!user.profiles)return;const ids=new Set([ME]);cfg().members.forEach(m=>ids.add(m.id));(D.handoffs||[]).forEach(h=>{ids.add(h.by);ids.add(h.to)});
   for(const k of ['reviews','marks','items','notes','sugs'])D[k].forEach(x=>ids.add(x.by));
   const need=[...ids].filter(i=>i&&!ASKED.has(i));if(!need.length)return;need.forEach(i=>ASKED.add(i));
   try{const ps=await user.profiles(need);let ch=false;for(const i of need){const n=ps&&ps[i]&&ps[i].name;if(n){NAMES[i]=n;ch=true}}if(ch&&V.view!=='review')render()}catch(e){}
@@ -1361,6 +1368,7 @@ async function init(){
   const soft=()=>{renderMe();if(V.view==='review'){renderHead();renderPanel();renderLabels();if(curRv()&&builtFor!==V.rid)renderReview()}else render()};
   sub('reviews',db.collection('reviews'),()=>{if(V.view==='review'){if(builtFor!==V.rid)renderReview();else{renderHead();renderTools();renderPanel();renderMarks();renderLabels()}}else render()});
   sub('notes',db.collection('notes'),soft);subMine();
+  sub('handoffs',db.collection('handoffs'),()=>{hoNotify();if(V.view==='home')render()});
   sub('insp',db.collection('insp'),()=>{if(V.view==='insp'||V.view==='home')render()});sub('obs',db.collection('obs'),()=>{if(V.view==='insp')renderInsp()});
   sub('sugs',db.collection('suggestions'),()=>{if(!$('#sug').hidden)renderSug()});
   db.doc('config/team').onSnapshot(s=>{D.config=s.exists?s.data():null;names();soft()},()=>{});
@@ -1769,6 +1777,124 @@ document.addEventListener('click',async e=>{const T=e.target;
   if(T.closest('#oUndo')){const f=$('#mForm');const u=OE.undo;if(!u)return;f.querySelector('[name=t]').value=u.t;f.querySelector('[name=d]').value=u.d;f.querySelector('[name=z]').value=u.z;$('#oAiSt').textContent=tt('Restored.','Restaurado.');return}
 });
 
+/*PROJ*//* ================= projects (RANCHO CIELO shared drive) + "send for review" ================= */
+const PJ_DRIVE='0AFRaxL6Da6WhUk9PVA';
+const PJ_DEF=['RANCHO','WANTILAN','CASITA 6','ADA','GARAGE-BARN','SHOOTING STARS','SS_RESIDENCE','SS_Casita 0','SS_Caretaker','SS_YOGA','SS_BOH'];
+const pjNames=()=>(cfg().projFolders&&cfg().projFolders.length)?cfg().projFolders:PJ_DEF;
+const pjLabel=n=>/^SS_/i.test(n)?'Shooting Stars · '+n.slice(3).replace(/^./,c=>c.toUpperCase()):(n.length<=3?n:n.toLowerCase().replace(/(^|[\s-])\S/g,c=>c.toUpperCase()));
+const pjKey=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/^ss_/,'').replace(/shooting stars/,'site').replace(/[^a-z0-9]+/g,' ').trim();
+const offDrv=()=>window.__crSync&&window.__crSync.drv;
+const canDrive=()=>!!(offDrv()||mcp);
+const gdFiles=r=>((r&&r.files)||[]).map(f=>({id:f.id,name:f.title||f.name||'',folder:(f.mimeType||'')==='application/vnd.google-apps.folder',mod:f.modifiedTime||'',size:+f.fileSize||+f.size||0,view:f.viewUrl||f.webViewLink||''}));
+async function drvChildren(id,foldersOnly){
+  if(offDrv())return offDrv().children(id,foldersOnly);
+  const r=await tool('Google Drive','search_files',{query:`parentId = '${id}'${foldersOnly?" and mimeType = 'application/vnd.google-apps.folder'":''} and trashed = false`,pageSize:100,excludeContentSnippets:true});return gdFiles(r)}
+async function drvRecent(id){
+  if(offDrv())return offDrv().recent(id);
+  const r=await tool('Google Drive','search_files',{query:`'${id}' in ancestors and (mimeType = 'application/pdf' or mimeType contains 'image/') and trashed = false`,orderBy:'modifiedTime desc',pageSize:60,excludeContentSnippets:true});return gdFiles(r)}
+async function drvBytes(id){return offDrv()?offDrv().bytes(id):gdBytes(id)}
+const fileOf=(u,name)=>new File([u],name,{type:/\.pdf$/i.test(name)?'application/pdf':'image/'+((name.split('.').pop()||'png').toLowerCase().replace('jpg','jpeg'))});
+
+/* state */
+const PJ={open:false,step:'list',projs:null,proj:null,sub:null,who:null,files:[],busy:false,err:'',sel:null,dbx:null};
+function pjOpen(name){Object.assign(PJ,{open:true,step:name?'proj':'list',proj:null,sub:null,who:null,files:[],err:'',sel:null,dbx:null});$('#projs').hidden=false;pjRender();pjLoad(name)}
+async function pjLoad(name){
+  if(!PJ.projs){PJ.busy=true;pjRender();try{const all=await drvChildren(PJ_DRIVE,true);const want=pjNames();PJ.projs=want.map(n=>all.find(f=>f.name.toLowerCase()===n.toLowerCase())).filter(Boolean)}catch(e){PJ.err=pjErr(e)}PJ.busy=false}
+  if(name){PJ.proj=(PJ.projs||[]).find(p=>p.name===name)||null;if(PJ.proj)await pjEnter()}
+  pjRender()}
+const pjErr=e=>offDrv()?tt('Could not reach Google Drive. Sign in from the sync pill and try again.','No se pudo llegar a Google Drive. Entra con Google desde la pastilla de sincronización y prueba otra vez.'):mcpErr(e,'Google Drive');
+async function pjEnter(){PJ.step='proj';PJ.busy=true;pjRender();try{PJ.sub=await drvChildren(PJ.proj.id,true)}catch(e){PJ.err=pjErr(e);PJ.sub=[]}PJ.busy=false;pjRender()}
+const pjCrDirs=()=>(PJ.sub||[]).filter(f=>/(^|[\s.])pdf$/i.test(f.name.trim()));
+const pjSjDirs=()=>(PJ.sub||[]).filter(f=>/\bSJ\b|jencquel|dropbox/i.test(f.name));
+async function pjFiles(who){PJ.step='files';PJ.who=who;PJ.busy=true;PJ.files=[];PJ.sel=null;PJ.err='';pjRender();
+  const dirs=who==='cr'?pjCrDirs():who==='sj'?pjSjDirs():[PJ.proj];
+  try{const L=[];for(const d of dirs){(await drvRecent(d.id)).forEach(f=>{if(!f.folder&&isPdfImg(f.name))L.push(f)})}L.sort((a,b)=>String(b.mod).localeCompare(String(a.mod)));PJ.files=L}
+  catch(e){PJ.err=pjErr(e)}
+  PJ.busy=false;pjRender()}
+async function pjDropbox(){
+  if(!mcp){PJ.dbx={err:tt('Dropbox only works in the Claude version of the app.','Dropbox solo funciona en la versión de Claude de la app.')};pjRender();return}
+  PJ.dbx={busy:true,list:[]};pjRender();const k=pjKey(PJ.proj.name);const words=k.split(' ').filter(w=>w.length>2&&w!=='casita');
+  try{for(const root of dbxRoots()){const r=await tool('Dropbox','list_folder',{path:root,recursive:false,object_types:['folder']});((r&&r.entries)||[]).map(dbxEntry).forEach(x=>{const n=pjKey(x.name);if(n===k||n.startsWith(k)||k.startsWith(n)&&n.length>3||words.some(w=>n.split(' ').includes(w)))PJ.dbx.list.push(x)})}}
+  catch(e){PJ.dbx.err=mcpErr(e,'Dropbox')}
+  PJ.dbx.busy=false;pjRender()}
+function pjRender(){const el=$('#projs');if(!el||el.hidden)return;const P=PJ;
+  const crumb=`<div class="crumb"><button type="button" data-pjgo="list">${esc(tt('Projects','Proyectos'))}</button>${P.proj?`<span>›</span><button type="button" data-pjgo="proj">${esc(pjLabel(P.proj.name))}</button>`:''}${P.step==='files'?`<span>›</span><span>${esc(P.who==='cr'?'Cieloroto':P.who==='sj'?'Studio Jencquel':tt('Whole project','Todo el proyecto'))} · Drive</span>`:''}</div>`;
+  let body='';
+  if(P.step==='list')body=(P.projs||[]).length?`<div class="pjgrid">${P.projs.map(p=>`<button type="button" class="pjc" data-pj="${esc(p.name)}"><b>${esc(pjLabel(p.name))}</b></button>`).join('')}</div>`:(P.busy?'':`<p class="small muted">${esc(tt('No project folders found.','No se encontraron carpetas de proyecto.'))}</p>`);
+  else if(P.step==='proj'){const cr=pjCrDirs(),sj=pjSjDirs();
+    const row=(who,label,dirs,hint)=>`<div class="pjrow"><div><b>${esc(label)}</b><br><span class="small muted">${esc(dirs.length?'Drive: '+dirs.map(d=>d.name).join(', '):hint)}</span></div><div class="row"><button class="btn sm pri" type="button" data-pjf="${who}" ${dirs.length?'':'disabled'}>Google Drive</button><button class="btn sm" type="button" data-pjdbx="${who}">Dropbox</button></div></div>`;
+    body=`${row('cr','Cieloroto',cr,tt('No PDF folder in Drive.','No hay carpeta PDF en Drive.'))}${row('sj','Studio Jencquel',sj,tt('No Studio Jencquel folder in Drive.','No hay carpeta de Studio Jencquel en Drive.'))}
+     <button class="btn sm ghost" type="button" data-pjf="all">${esc(tt('All PDFs in the project (Drive)','Todos los PDF del proyecto (Drive)'))}</button>
+     ${P.dbx?(P.dbx.busy?`<p class="small muted">${esc(tt('Looking in Dropbox…','Buscando en Dropbox…'))}</p>`:P.dbx.err?`<p class="err">${esc(P.dbx.err)}</p>`:`<div class="fl">${P.dbx.list.map((x,i)=>`<button type="button" data-pjdbxgo="${i}"><span class="ic">▸</span><span class="nm">${esc(x.disp||x.name)}</span></button>`).join('')||`<p class="small muted">${esc(tt('No matching Dropbox folder.','No hay carpeta de Dropbox que coincida.'))}</p>`}</div>`):''}`}
+  else{const s=P.sel;
+    body=`${s?`<div class="pjsel"><b>${esc(s.name)}</b><span class="small muted">${esc([fmtDay(s.mod),fmtSize(s.size)].filter(Boolean).join(' · '))}</span>
+      <div class="row"><button class="btn pri sm" type="button" data-pjnew="shop">${esc(tt('Review this plan','Revisar este plano'))}</button><button class="btn sm" type="button" data-pjnew="cmp">${esc(tt('Compare it','Compararlo'))}</button>${isAdmin()?`<button class="btn sm" type="button" data-pjnew="sub">Submittal</button>`:''}</div>
+      <div class="row"><button class="btn sm" type="button" data-pjsend="1">📨 ${esc(tt('Send for review…','Mandar a revisión…'))}</button>${okUrl(s.view)?`<a class="btn sm ghost" href="${esc(s.view)}" target="_blank" rel="noopener noreferrer">${esc(tt('Open in Drive','Abrir en Drive'))} ↗</a>`:''}</div></div>`:''}
+      <div class="fl">${P.files.map((f,i)=>`<button type="button" data-pjfile="${i}" ${s===f?'style="border-color:var(--accent)"':''}><span class="ic">${/\.pdf$/i.test(f.name)?'PDF':'IMG'}</span><span class="nm">${esc(f.name)}<br><span class="small muted">${esc([fmtDay(f.mod),fmtSize(f.size)].filter(Boolean).join(' · '))}</span></span></button>`).join('')}</div>
+      ${!P.busy&&!P.files.length&&!P.err?`<p class="small muted">${esc(tt('No PDFs here yet.','Todavía no hay PDF aquí.'))}</p>`:''}`}
+  el.innerHTML=`<header><div style="flex:1;display:grid;gap:4px"><b>${esc(tt('Project files','Archivos por proyecto'))}</b><span class="small muted">${esc(P.step==='files'?tt('Newest first, whatever the name.','Los más recientes primero, sin importar el nombre.'):tt('RANCHO CIELO shared drive. Dropbox stays read-only.','Drive compartido de RANCHO CIELO. Dropbox sigue siendo solo lectura.'))}</span></div><button class="btn sm ghost" type="button" id="pjClose">${esc(tt('Close','Cerrar'))}</button></header>
+  <div class="body">${crumb}${P.err?`<p class="err">${esc(P.err)}</p>`:''}${P.busy?`<p class="small muted">${esc(tt('Loading…','Cargando…'))}</p>`:''}${body}</div>`}
+
+/* open a Drive file into a new review */
+let HO_PENDING=null;
+async function pjBring(f){toast(tt('Bringing it in…','Trayendo el archivo…'));const u=await drvBytes(f.id);return fileOf(u,f.name)}
+async function startReview(type,f,file,project,hoId){
+  HO_PENDING=hoId||null;newModal(type);
+  const pi=$('#mForm [name=project]');if(pi&&project)pi.value=project;
+  setSrc('f1',{k:'gd',id:f.id,n:f.name,s:f.size,p:f.name,u:okUrl(f.view)?f.view:''},file);
+  toast(type==='cmp'?tt('Plan ready. Now add the reference to compare with.','Plano listo. Ahora agrega la referencia para comparar.'):tt('File ready. Check and save.','Archivo listo. Revisa y guarda.'))}
+function hoLink(rid){if(!HO_PENDING)return;const h=D.handoffs.find(x=>x.id===HO_PENDING);HO_PENDING=null;if(h)put('handoffs',h.id,{...strip(h),st:'open',rid,up:Date.now()})}
+
+/* send for review: to one, several or everyone (one entry per person, each ticks it off on their own) */
+function sendModal(f,project,rid){
+  (window.__crTeam||[]).forEach(t=>{if(!NAMES[t.id])NAMES[t.id]=t.name});
+  const ppl=[...new Set([...peopleIds(),...(window.__crTeam||[]).map(t=>t.id)])].filter(i=>i!==ME&&i!=='local');
+  modal(tt('Send for review','Mandar a revisión'),`<p class="small"><b>${esc(f.name)}</b><br><span class="muted">${esc(project||'')}</span></p>
+   <div class="fld"><span>${esc(tt('Who should review it?','¿Quién lo revisa?'))}</span>
+   <label class="row small" style="gap:8px;font-weight:700"><input type="checkbox" id="hoAll">${esc(tt('Everyone','Todos'))}</label>
+   ${ppl.map(i=>`<label class="row small" style="gap:8px"><input type="checkbox" name="to" value="${esc(i)}">${esc(nm(i))}</label>`).join('')}</div>
+   <label class="fld">${esc(tt('Note (optional)','Nota (opcional)'))}<textarea class="inp" name="note" rows="3" placeholder="${esc(tt('e.g. Kitchen elevations updated, check the island.','ej. Actualicé las elevaciones de cocina, revisen la isla.'))}"></textarea></label>`,async fd=>{
+    const to=fd.getAll('to').map(String).filter(Boolean);if(!to.length){mErr(tt('Choose at least one person.','Elige al menos una persona.'));return false}
+    const grp=uid(),now=Date.now(),note=String(fd.get('note')||'').trim();
+    for(const t of to)await put('handoffs',uid(),{to:t,by:ME,grp,at:now,up:now,st:rid?'open':'new',rid:rid||null,project:project||'',note,f:{id:f.id||'',name:f.name,size:f.size||0,mod:f.mod||'',view:f.view||''}});
+    toast(tt('Sent to ','Enviado a ')+to.map(nm).join(', '))},tt('Send','Mandar'));
+  const all=$('#hoAll');if(all)all.onchange=()=>$$('#mForm input[name=to]').forEach(c=>c.checked=all.checked);
+}
+function sendReview(){const rv=curRv();if(!rv||rv.demo)return;sendModal({name:rv.name},rv.project,rv.id)}
+
+/* inbox: "plans to review" */
+const myInbox=()=>(D.handoffs||[]).filter(h=>h.to===ME&&h.st!=='done').sort((a,b)=>b.at-a.at);
+function inboxHTML(){(window.__crTeam||[]).forEach(t=>{if(!NAMES[t.id])NAMES[t.id]=t.name});const L=myInbox();if(!L.length)return '';
+  return `<section class="todo inbox"><h2>📥 ${esc(tt('Plans to review','Planos por revisar'))} <span class="pill">${L.length}</span></h2>
+  ${L.map(h=>`<div class="hoit"><div><b>${esc(h.f.name)}</b><br><span class="small muted">${esc(nm(h.by))} ${esc(tt('sent it','te lo mandó'))} · ${esc(fmtTime(h.at))}${h.project?' · '+esc(h.project):''}</span>${h.note?`<p class="small" style="margin:4px 0 0">“${esc(h.note)}”</p>`:''}</div>
+   <div class="row">${h.rid?`<a class="btn sm pri" href="#r-${esc(h.rid)}" data-hoseen="${esc(h.id)}">${esc(h.st==='new'||!h.f.id?tt('Open review','Abrir revisión'):tt('Continue','Seguir revisando'))}</a>`:`<button class="btn sm pri" type="button" data-ho="shop:${esc(h.id)}">${esc(tt('Review this plan','Revisar este plano'))}</button><button class="btn sm" type="button" data-ho="cmp:${esc(h.id)}">${esc(tt('Compare it','Compararlo'))}</button>`}<button class="btn sm ghost" type="button" data-hodone="${esc(h.id)}">✓ ${esc(tt('Done','Listo'))}</button></div></div>`).join('')}</section>`}
+function projectsHTML(){if(!canDrive())return '';
+  return `<section class="pjhome"><div class="row" style="justify-content:space-between"><h2>${esc(tt('Projects','Proyectos'))}</h2><span class="small muted">${esc(tt('Latest PDFs from Drive','Últimos PDF del Drive'))}</span></div>
+   <div class="row">${pjNames().map(n=>`<button class="chip" type="button" data-pjopen="${esc(n)}">${esc(pjLabel(n))}</button>`).join('')}</div></section>`}
+let HO_SEEN=null;
+function hoNotify(){const L=myInbox().filter(h=>h.st==='new');const ids=L.map(h=>h.id);if(HO_SEEN===null){HO_SEEN=new Set(ids);return}
+  const fresh=L.filter(h=>!HO_SEEN.has(h.id));ids.forEach(i=>HO_SEEN.add(i));if(!fresh.length)return;
+  const h=fresh[0];toast(`📥 ${nm(h.by)} ${tt('sent you a plan to review','te mandó un plano por revisar')}: ${h.f.name}`);
+  try{if('Notification' in window&&Notification.permission==='granted'&&document.visibilityState!=='visible')new Notification(tt('Plan to review','Plano por revisar'),{body:`${nm(h.by)}: ${h.f.name}`})}catch(e){}}
+
+document.addEventListener('click',async e=>{const T=e.target;let b;
+  if(b=T.closest('[data-pjopen]')){pjOpen(b.dataset.pjopen);return}
+  if(T.closest('#pjClose')){$('#projs').hidden=true;return}
+  if(b=T.closest('[data-pjgo]')){if(b.dataset.pjgo==='list'){PJ.step='list';PJ.proj=null;PJ.dbx=null;pjRender();if(!PJ.projs)pjLoad()}else{PJ.step='proj';PJ.sel=null;pjRender()}return}
+  if(b=T.closest('[data-pj]')){PJ.proj=PJ.projs.find(p=>p.name===b.dataset.pj);PJ.dbx=null;pjEnter();return}
+  if(b=T.closest('[data-pjf]')){pjFiles(b.dataset.pjf);return}
+  if(b=T.closest('[data-pjdbx]')){pjDropbox();return}
+  if(b=T.closest('[data-pjdbxgo]')){const x=PJ.dbx.list[+b.dataset.pjdbxgo];$('#projs').hidden=true;openCloud('dbx',null);CL.stack=[{path:x.path,name:x.name}];cloudLoad();return}
+  if(b=T.closest('[data-pjfile]')){PJ.sel=PJ.files[+b.dataset.pjfile];pjRender();$('#projs .body').scrollTop=0;return}
+  if(b=T.closest('[data-pjnew]')){const f=PJ.sel;b.disabled=true;try{const file=await pjBring(f);$('#projs').hidden=true;startReview(b.dataset.pjnew,f,file,pjLabel(PJ.proj.name))}catch(err){b.disabled=false;toast(pjErr(err))}return}
+  if(T.closest('[data-pjsend]')){sendModal(PJ.sel,pjLabel(PJ.proj.name));return}
+  if(b=T.closest('[data-ho]')){const [type,id]=b.dataset.ho.split(':');const h=D.handoffs.find(x=>x.id===id);if(!h)return;b.disabled=true;
+    try{const file=await pjBring(h.f);startReview(type,h.f,file,h.project,h.id)}catch(err){b.disabled=false;toast(pjErr(err))}return}
+  if(b=T.closest('[data-hoseen]')){const h=D.handoffs.find(x=>x.id===b.dataset.hoseen);if(h&&h.st==='new')put('handoffs',h.id,{...strip(h),st:'open',up:Date.now()});return}
+  if(T.closest('#sendRv')){sendReview();return}
+  if(b=T.closest('[data-hodone]')){const h=D.handoffs.find(x=>x.id===b.dataset.hodone);if(h)put('handoffs',h.id,{...strip(h),st:'done',up:Date.now()});return}
+});
+
 /*TUT*//* ================= user chip, view-as, tutorial ================= */
 const firstName=()=>String((V.viewAs&&V.viewAs.name)||nm(ME)||'').split(/\s+/)[0]||tt('friend','crack');
 const initials=s=>String(s||'?').split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'?';
@@ -1803,7 +1929,9 @@ const TUT=[
  {id:'nueva',sel:'[data-new=shop]',go:'home',t:['Start a review','Arrancar una revisión'],b:['Pick the file to review and, if you want, our plan or the references (30%, 60% part 1, 60% part 2… as many as you need, in order). Files can come from your computer, Google Drive or Dropbox.','Eliges el archivo a revisar y, si quieres, nuestro plano o las referencias (30%, 60% parte 1, 60% parte 2… las que ocupes, en orden). Pueden venir de tu compu, de Google Drive o de Dropbox.'],k:'nueva crear archivo subir pdf referencias agregar'},
  {id:'offArchivos',off:true,sel:'[data-new=shop]',go:'home',t:['Files from your iPad','Archivos de tu iPad'],b:['No signal on site? No problem. Download the sets before you go (Dropbox app, Drive, email) and when you start a review pick them from Files. Everything you do is saved on the device.','¿Sin señal en la obra? Tranqui. Descarga los juegos antes de salir (app de Dropbox, Drive, correo) y al crear una revisión los escoges desde Archivos. Todo lo que hagas se guarda en el aparato.'],k:'offline sin internet sin señal archivos ipad descargar local'},{id:'offSync',off:true,sel:'#syncPill',go:'home',t:['Team sync','Sincronizar con el equipo'],b:['This pill tells you what is waiting to go up. When there is signal, the app syncs on its own through the RANCHO CIELO Drive; tap it to sync now or switch user.','Esta pastillita te dice qué está pendiente de subir. Cuando hay señal, la app sincroniza sola por el Drive de RANCHO CIELO; tócala para sincronizar ya o cambiar de usuario.'],k:'sincronizar sync señal pendiente subir equipo drive cambiar usuario'},{id:'dropbox',sel:'[data-cloud]',go:'home',t:['Project files','Archivos del proyecto'],b:['Browse the studio Dropbox and pull the latest Studio Jencquel sets. Dropbox is read-only: from here nobody uploads or deletes anything there, relax. Your reports go to your Google Drive in REVISIONES.','Aquí navegas el Dropbox del estudio y traes los últimos juegos de Studio Jencquel. Ojo: Dropbox es solo lectura, desde aquí nadie sube ni borra nada, tranqui. Tus reportes se guardan en tu Google Drive, en REVISIONES.'],k:'dropbox drive archivos studio jencquel descargar ultimo juego'},
  {id:'lista',sel:'#hq',go:'home',t:['Find your reviews','Encontrar tus revisiones'],b:['Search by name or project and filter by type. Everything syncs with the team in real time.','Busca por nombre o proyecto y filtra por tipo. Todo se sincroniza con el equipo en tiempo real.'],k:'buscar revision lista filtro proyecto'},
- {id:'pendientes',sel:'.todo',go:'home',t:['My to-dos','Mis pendientes'],b:['On the home screen you see everything assigned to you across all reviews, as a checklist. Tick it from there too.','En el inicio ves todo lo que te asignaron en todas las revisiones, como checklist. Lo puedes marcar desde ahí mismo.'],k:'mis pendientes checklist inicio asignado'},
+ {id:'proyectos',sel:'.pjhome',go:'home',t:['Files by project','Archivos por proyecto'],b:['Pick a project, then Cieloroto or Studio Jencquel, then Drive or Dropbox. You get the latest PDFs first, whatever their name, and open them straight into a review.','Escoge un proyecto, luego Cieloroto o Studio Jencquel, y luego Drive o Dropbox. Te salen los PDF más recientes primero, sin importar el nombre, y los abres directo en una revisión.'],k:'proyectos drive dropbox carpeta pdf ultimo reciente abrir archivo'},
+ {id:'mandar',sel:'#home .modes',go:'home',t:['Send for review 📨','Mandar a revisión 📨'],b:['Plan ready? Use “Send for review” (inside a review, or on a project file) and tick who should check it, or Everyone. They get it in “Plans to review” on their home screen and choose to review it alone or compare it.','¿Plano listo? Usa “Mandar a revisión” (dentro de una revisión o en un archivo del proyecto) y marca quién lo revisa, o Todos. Les llega en “Planos por revisar” en su inicio y escogen revisarlo solo o compararlo.'],k:'mandar enviar revision revisar planos por revisar notificacion compañero todos'},
+ {id:'pendientes',sel:'.todo:not(.inbox)',go:'home',t:['My to-dos','Mis pendientes'],b:['On the home screen you see everything assigned to you across all reviews, as a checklist. Tick it from there too.','En el inicio ves todo lo que te asignaron en todas las revisiones, como checklist. Lo puedes marcar desde ahí mismo.'],k:'mis pendientes checklist inicio asignado'},
  {id:'ticktick',go:'home',sel:'#navSet',t:['TickTick','TickTick'],b:['Put your TickTick email in Settings and send any comment as a task.','Pon tu correo de TickTick en Ajustes y mandas cualquier comentario como tarea.'],k:'ticktick tarea correo'},
  {id:'sug',sel:'#sugBtn',t:['Ideas welcome','Se aceptan ideas'],b:['Something annoying or missing? Drop it in Suggestions. Complaining is allowed here 😄','¿Algo te molesta o falta algo? Escríbelo en Sugerencias. Aquí quejarse está permitido 😄'],k:'sugerencias ideas quejas'},
  {id:'insp',go:'home',sel:'#inspNew',t:['Site inspections 📷','Inspecciones en sitio 📷'],b:['From your phone or iPad: create an inspection, add observations per building with title, zone, responsible and whether you talked on site. Take photos (in any order), draw on them with your finger or Apple Pencil, and generate the PDF with our format. Buildings without observations don’t show up. Then “Email” leaves a Gmail draft with the PDF attached.','Desde el celular o el iPad: creas una inspección y agregas observaciones por edificio con título, zona, responsable y si se conversó en sitio. Tomas fotos (en el orden que sea), dibujas encima con el dedo o el Apple Pencil, y generas el PDF con nuestro formato. Los edificios sin observaciones no salen. Luego “Correo” te deja un borrador en Gmail con el PDF adjunto.'],k:'inspeccion sitio fotos celular ipad reporte edificios dibujar foto correo'},
