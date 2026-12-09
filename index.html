@@ -219,6 +219,15 @@ var google={script:{run:rcRun()}};
   .chip.on { background:var(--green); color:#F2EFE9; border-color:var(--green); }
   .chip b { margin-left:5px; font-weight:600; }
   .tc { color:#8F4F3B; font-weight:600; font-size:12px; }
+  .stH { margin:18px 0 4px; font-size:15px; } .stH .sub { font-weight:400; margin-left:6px; }
+  .stk { display:grid; grid-template-columns:64px 1fr auto; gap:10px; align-items:start; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px; margin-bottom:6px; }
+  .stk img { width:64px; height:64px; object-fit:cover; border-radius:6px; cursor:zoom-in; }
+  .stk .stNo { display:flex; width:64px; height:64px; align-items:center; justify-content:center; border:1px dashed var(--line); border-radius:6px; font-size:22px; cursor:pointer; }
+  .stk .stA { display:flex; flex-direction:column; gap:6px; align-items:flex-end; } .stk .stA select { max-width:150px; font:inherit; font-size:12.5px; }
+  .stk.stF { grid-template-columns:0 1fr 0; } .stk.stF input:not([type=hidden]):not(.osQ) { font:inherit; padding:6px; border:1px solid var(--line); border-radius:6px; }
+  .stLog { background:#FCFBF8; border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:8px; font-size:13px; line-height:1.5; }
+  .btn.sm { padding:4px 10px; font-size:12.5px; } label.file { cursor:pointer; }
+  @media (max-width:600px){ .stk { grid-template-columns:56px 1fr; } .stk .stA { grid-column:1 / -1; flex-direction:row; justify-content:flex-end; } .stk img, .stk .stNo { width:56px; height:56px; } }
   .iss { margin:4px 0; padding:6px 8px; border-radius:6px; font-size:12.5px; }
   .iss.HIGH { background:#F6E2DC; } .iss.MEDIUM { background:#FBF0DC; } .iss.LOW { background:#EEF0EE; }
   .ditem { border:1px solid #F1ECE3; border-radius:8px; padding:8px; margin-top:8px; }
@@ -361,6 +370,7 @@ function call(fn){ var args=[].slice.call(arguments,1); return new Promise(funct
 function load(){
   call('apiLoad').then(function(d){
     S.data=d;
+    if(d.user.role!=='receiver') d.tickets.forEach(function(t){ t._alerts=(t._alerts||[]).filter(function(a){ return a.code!=='receipt'; }); });
     $('who').textContent=d.user.name+' · '+({admin:'Administrator',payments:'Payments',logistics:'Logistics',requester:'Requests',viewer:'Read only',receiver:'Receiving'}[d.user.role]||d.user.role);
     if(d.user.role==='viewer' && S.view==='mine') S.view='open';
     if(d.user.role==='receiver' && S.view==='mine' && !S.rcvInit){ S.view='tome'; S.rcvInit=1; }
@@ -383,6 +393,10 @@ function myBall(t){
   if(!b) return false;
   return names.some(function(n){ n=String(n).toLowerCase(); return n && (b===n || b.indexOf(n)>=0); });
 }
+/* v1.16 (Stephan 9 Dec 2026): receiving, photos and inspection are an optional extra, never a pending step in My turn
+   (only for the receiver, whose job it is; a report with damage still counts). */
+function extraOnly(t){ var na=String(t['Next action']||''); return /^(Inspect the goods|Review receipt report|Receipt check|Take photos)/i.test(na) && !/\d+ (damaged|broken)/i.test(na); }
+function myTurn(t){ return isOpen(t) && myBall(t) && !(S.data.user.role!=='receiver' && extraOnly(t)); }
 function bldList(t){ return String(t['Building / area']||'').split(/[;,]/).map(function(x){return x.trim();}).filter(String); }
 function passes(t){
   if(S.stage && t['Stage']!==S.stage) return false;
@@ -468,7 +482,7 @@ function views(){
   var d=S.data, T=d.tickets, admin=d.user.role==='admin';
   var v=[];
   if(d.user.role==='receiver') v.push(['tome','Coming to you',comingToMe()]);
-  if(d.user.role!=='viewer') v.push(['mine','My turn',T.filter(function(t){return isOpen(t)&&myBall(t);})]);
+  if(d.user.role!=='viewer') v.push(['mine','My turn',T.filter(myTurn)]);
   if(admin) v.push(['wait','Waiting on others',T.filter(function(t){return isOpen(t)&&t['Ball in court']&&t['Ball in court']!=='Stephan';})]);
   v.push(['alerts','With alerts',T.filter(function(t){return isOpen(t)&&t._alerts.length;})]);
   if(d.user.role==='payments'||admin) v.push(['pay','Payments',payLists().toPay.concat(payLists().taxes)]);
@@ -476,7 +490,8 @@ function views(){
   v.push(['cal','Calendar',calEvents().filter(function(e){ return e.date>=d.today && e.date<=addDays(d.today,14); })]);
   v.push(['closed','Closed',T.filter(function(t){return !isOpen(t);})]);
   if(admin) v.push(['email','Emails to check',S.emails||[]]);
-  if(admin) v.push(['where','Where is it',T.filter(function(t){ return t._loc && (t._loc.loc==='Not sure' || (!t._loc.confirmed && stageN(t)>=7)); })]);
+  if(admin) v.push(['where','Where is it',T.filter(function(t){ return STORES.some(function(l){ return inLoc(t,l); }); }).concat((S.stock||[]).filter(function(x){ return STORES.indexOf(x.place)>=0; }))]);
+  if(admin) v.push(['lost','Location unknown',T.filter(lostLoc)]);
   if(admin) v.push(['catch','Catch up',(S.cu&&S.cu.topics)||[]]);
   if(admin) v.push(['users','Users',(S.users&&S.users.users)||[]]);
   return v;
@@ -484,7 +499,7 @@ function views(){
 
 function hello(){
   var d=S.data, T=d.tickets.filter(isOpen), first=String(d.user.name||'').split(' ')[0];
-  var mine=T.filter(myBall).length;
+  var mine=T.filter(myTurn).length;
   var red=T.filter(function(t){return t._alerts.some(function(a){return a.level==='red';});}).length;
   var bits=[T.length+' open'];
   if(d.user.role!=='viewer') bits.push(mine+' in your court');
@@ -513,7 +528,7 @@ function render(){
   $('tabs').innerHTML=vs.map(function(x){ return '<button class="tab'+(x[0]===S.view?' on':'')+'" data-v="'+x[0]+'">'+esc(x[1])+'<b>'+x[2].length+'</b></button>'; }).join('');
   if(S.view==='email'){ renderEmails(cur[2]); return; }
   if(S.view==='catch'){ renderCatch(); return; }
-  if(S.view==='where'){ renderWhere(); return; }
+  if(S.view==='where'||S.view==='lost'){ renderWhere(); return; }
   if(S.view==='users'){ renderUsers(); return; }
   var searching=!!(S.q||S.stage||S.vendor||S.bld);
   $('clrF').hidden=!searching;
@@ -975,7 +990,7 @@ function carShow(){
 /* ---- Receipt checks (admin and Operations) ---- */
 var RC_PLACES=['Ricardo (Cartago)','Delivered to site','Winmovers','Mr.B Escazu','San Jose (other)'];
 var RC_WHO={'Ricardo (Cartago)':'Ricardo','Delivered to site':'Eugenia'};
-function rcGroup(){ return canReceipts() ? '<div class="group"><h3>Receipt check</h3><div id="rcBox" class="sub">Loading...</div></div>' : ''; }
+function rcGroup(){ return canReceipts() ? '<div class="group"><h3>Receipt check <span class="sub" style="font-weight:400">(optional extra, only when we decide to do it)</span></h3><div id="rcBox" class="sub">Loading...</div></div>' : ''; }
 function loadRc(id){ call('apiReceipts',id).then(function(l){ if(!S.open||S.open['ID']!==id) return; S.rc=l; renderRc(); }).catch(function(e){ var b=$('rcBox'); if(b) b.textContent=e.message||e; }); }
 function rcMsg(r){ return 'Hi '+(r.receiver||'')+'! '+S.open['ID']+' · '+S.open['Vendor']+(r.place?' arrives at '+r.place:' is arriving')+'. When it arrives, please open this link, take photos of every box and item and mark how it arrived: '+r.url; }
 function renderRc(){
@@ -1205,31 +1220,133 @@ function cuClick(e){
   return false;
 }
 
-// ---------- Where is it (admin) ----------
+// ---------- Where is it + Location unknown (admin), v1.16 (Stephan 9 Dec 2026) ----------
+// "Where is it": one chip per place (Winmovers, Mr.B, Ricardo...), what is there now.
+// "Location unknown": open shipments nobody has confirmed a place for (arrived, delivery date passed, or "Not sure").
+var STORES=['Winmovers','Mr.B Escazu','Ricardo (Cartago)','San Jose (other)'];
 function whereOf(t){ return t._loc; }
-function inLoc(t, loc){ var l=t._loc; if(!l) return false; return loc==='Not sure' ? (l.loc==='Not sure' || (!l.confirmed && stageN(t)>=7)) : l.loc===loc; }
+function lostLoc(t){ var l=t._loc; if(!l || !isOpen(t)) return false;
+  return l.loc==='Not sure' || (!l.confirmed && stageN(t)>=7) || (!l.confirmed && /^Confirm delivery/i.test(t['Next action']||'')); }
+function inLoc(t, loc){ var l=t._loc; if(!l) return false; if(loc==='Not sure') return lostLoc(t);
+  if(l.loc!==loc) return false;
+  // delivered to site: only show the last 60 days, the rest is history
+  if(loc==='Delivered to site'){ var d=String(l.since||t['Confirmed delivery date']||'').slice(0,10); return !!d && d>=addDays(S.data.today,-60); }
+  return loc==='With vendor' || loc==='In transit' ? isOpen(t) : true; }
+function whereChips(){ return S.data.locations.filter(function(l){ return l!=='Not sure'; }); }
+function whereRows(){ var T=S.data.tickets; return S.view==='lost' ? T.filter(lostLoc) : T.filter(function(t){ return inLoc(t,S.loc); }); }
 function renderWhere(){
-  var T=S.data.tickets, L=S.data.locations; S.loc=S.loc||'Winmovers';
-  var rows=T.filter(function(t){ return inLoc(t,S.loc); });
-  var h='<div class="cu"><h2>Where is it</h2><div class="sub" style="margin-bottom:10px">One line per shipment. "to confirm" = taken from the stage, not confirmed yet. Set the real place in the ticket (Where it is &gt; Location).</div><div class="chips">'+
-    L.map(function(l){ var n=T.filter(function(t){return inLoc(t,l);}).length; return '<button class="chip'+(l===S.loc?' on':'')+'" data-loc="'+esc(l)+'">'+esc(l)+'<b>'+n+'</b></button>'; }).join('')+'</div>'+
-    (rows.length ? rows.map(function(t){ var l=t._loc;
+  var T=S.data.tickets, lost=S.view==='lost', L=whereChips();
+  if(!S.loc || L.indexOf(S.loc)<0) S.loc='Winmovers';
+  var rows=whereRows();
+  var h='<div class="cu"><h2>'+(lost?'Location unknown':'Where is it')+'</h2><div class="sub" style="margin-bottom:10px">'+
+    (lost?'Open shipments with no confirmed place: arrived or past their delivery date, or marked "Not sure". Open one and tap where it is (Delivered? buttons).'
+         :'Pick a place to see what is there. "to confirm" = taken from the stage, not confirmed yet. Set the real place in the ticket (Delivered? or Where it is &gt; Location).')+'</div>';
+  if(!lost && !S.stock && !S.stockLoading){ S.stockLoading=1; call('apiStock').then(function(l){ S.stock=l; S.stockLoading=0; if(S.view==='where') renderWhere(); }).catch(function(x){ S.stockLoading=0; S.stock=[]; toast('Inventory: '+(x.message||x)); }); }
+  if(!lost) h+='<div class="chips">'+L.map(function(l){ var n=T.filter(function(t){return inLoc(t,l);}).length+stockAt(l).length; return '<button class="chip'+(l===S.loc?' on':'')+'" data-loc="'+esc(l)+'">'+esc(l)+'<b>'+n+'</b></button>'; }).join('')+'</div>';
+  h+=(rows.length ? rows.map(function(t){ var l=t._loc, sug=t._sug||{};
+      var right = lost ? '<span class="tc">'+esc(l.confirmed?l.loc:'unknown')+'</span>'+(sug.loc&&sug.loc!=='Not sure'?'<br>maybe '+esc(sug.loc):'')+(t['Confirmed delivery date']||t['ETA']?'<br>due '+esc(String(t['Confirmed delivery date']||t['ETA']).slice(0,10)):'')
+                       : (l.confirmed?'since '+esc(l.since||'-'):'<span class="tc">to confirm</span>');
       return '<div class="card" data-id="'+esc(t['ID'])+'"><div></div>'+
-        '<div><div class="title">'+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div>'+(t['AWB / BL']?'<div class="sub">AWB / BL: '+esc(t['AWB / BL'])+'</div>':'')+'<div class="sub">'+esc(t['Building / area']||'no building')+' · '+esc(t['Number of packages']||'?')+' package(s)'+(t['Dimensions and weight of each package']?' · '+esc(String(t['Dimensions and weight of each package']).slice(0,80)):'')+'</div></div>'+
-        '<div class="sub">'+(l.confirmed?'since '+esc(l.since||'-'):'<span class="tc">to confirm</span>'+(S.loc==='Not sure'?'<br>'+esc(l.loc):''))+'</div></div>'; }).join('')
-      : '<div class="empty">Nothing here.</div>')+
+        '<div><div class="title">'+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div>'+(t['AWB / BL']?'<div class="sub">AWB / BL: '+esc(t['AWB / BL'])+'</div>':'')+'<div class="sub">'+esc(t['Building / area']||'no building')+' · '+esc(t['Number of packages']||'?')+' package(s)'+(t['Dimensions and weight of each package']?' · '+esc(String(t['Dimensions and weight of each package']).slice(0,80)):'')+'</div>'+
+        (lost&&sug.why?'<div class="sub">Suggested: '+esc(sug.loc)+' ('+esc(sug.why)+')</div>':'')+'</div>'+
+        '<div class="sub">'+right+'</div></div>'; }).join('')
+      : '<div class="empty">'+(lost?'<b>Everything is accounted for</b>No shipment with an unknown place.':'No shipments here.')+'</div>')+
+    (lost?'':stockHtml())+
     '<div class="row"><button class="btn" id="locPdf">Create PDF report</button><button class="btn ghost" id="locTxt">Copy as text</button><span class="sub" id="locMsg"></span></div></div>';
   $('list').innerHTML=h;
 }
 function whereClick(e){
-  var c=e.target.closest('[data-loc]'); if(c){ S.loc=c.dataset.loc; renderWhere(); return true; }
+  var c=e.target.closest('[data-loc]'); if(c){ S.loc=c.dataset.loc; S.stEdit=null; renderWhere(); return true; }
+  if(stockClick(e)) return true;
+  var lost=S.view==='lost', loc=lost?'Not sure':S.loc;
   if(e.target.id==='locPdf'){ var b=e.target; b.disabled=true; $('locMsg').textContent='Creating the PDF...';
-    call('apiLocationReport', S.loc).then(function(r){ $('locMsg').innerHTML='<a href="'+esc(r.url)+'" target="_blank">'+esc(r.name)+'</a> ('+r.count+')'; })
+    call('apiLocationReport', loc).then(function(r){ $('locMsg').innerHTML='<a href="'+esc(r.url)+'" target="_blank">'+esc(r.name)+'</a> ('+r.count+')'; })
       .catch(function(x){ $('locMsg').textContent=x.message||String(x); }).then(function(){ b.disabled=false; }); return true; }
-  if(e.target.id==='locTxt'){ var rows=S.data.tickets.filter(function(t){ return inLoc(t,S.loc); });
-    copyText((S.loc==='Not sure'?'Location not confirmed':'At '+S.loc)+' ('+S.data.today+')\n'+rows.map(function(t){ return '- '+t['Vendor']+' · '+t['Description']+(t['Number of packages']?' · '+t['Number of packages']+' pkg':'')+(t['Building / area']?' · '+t['Building / area']:'')+(t._loc.confirmed?'':' (to confirm)'); }).join('\n')); return true; }
+  if(e.target.id==='locTxt'){ var rows=whereRows();
+    var st=lost?[]:stockAt(loc);
+    copyText((lost?'Location unknown':'At '+loc)+' ('+S.data.today+')\n'+(rows.length?'Shipments:\n':'')+rows.map(function(t){ return '- '+t['Vendor']+' · '+t['Description']+(t['Number of packages']?' · '+t['Number of packages']+' pkg':'')+(t['Building / area']?' · '+t['Building / area']:'')+(t._loc.confirmed||lost?'':' (to confirm)'); }).join('\n')+
+      (st.length?'\nItems stored here:\n'+st.map(function(x){ return '- '+x.item+' x'+x.qty+(stockOrder(x)?' · '+stockOrder(x):''); }).join('\n'):'')); return true; }
   return false;
 }
+
+// ---------- Inventory per place (v1.16, Stephan 9 Dec 2026) ----------
+// Loose things stored in a warehouse, with or without an order (e.g. the Winmovers paper list).
+var STOCK_PLACES=['Winmovers','Mr.B Escazu','Ricardo (Cartago)','San Jose (other)','Miami warehouse','Customs / LaLogistika','Delivered to site'];
+function stockAt(l){ return (S.stock||[]).filter(function(x){ return x.place===l; }); }
+function stockOrder(x){ var t=x.ticket&&S.data.tickets.filter(function(t){ return t['ID']===x.ticket; })[0]; return t?t['Vendor']+' · '+String(t['Description']||'').slice(0,60):''; }
+function stockOL(){ return S.data.tickets.filter(function(t){ return !/^(y|s)/i.test(t['Cancelled']||'') && stageN(t)>=3; })
+  .map(function(t){ return {id:t['ID'], vendor:t['Vendor']||'', desc:String(t['Description']||''), extra:t['AWB / BL']||'', key:t['AWB / BL']||''}; }); }
+function stockHtml(){
+  if(STOCK_PLACES.indexOf(S.loc)<0) return '';
+  if(!S.stock) return '<h3 class="stH">Items stored here</h3><div class="sub">Loading the inventory...</div>';
+  var L=stockAt(S.loc), n=0; L.forEach(function(x){ n+=(+x.qty||1); });
+  var h='<h3 class="stH">Items stored here <span class="sub">'+L.length+' line'+(L.length===1?'':'s')+' · '+n+' piece'+(n===1?'':'s')+'</span></h3>'+
+    '<div class="sub" style="margin-bottom:8px">Things in this place, with or without an order. Walk the place and take one photo per thing: Claude matches it to the list or adds it.</div>'+
+    '<div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><label class="btn file">&#128247; Photo walk<input type="file" accept="image/*" capture="environment" multiple id="stWalk" hidden></label>'+
+    '<label class="btn ghost file">From gallery<input type="file" accept="image/*" multiple id="stWalkG" hidden></label><button class="btn ghost" id="stAdd">+ Add item</button></div>';
+  if(S.stLog&&S.stLog.length) h+='<div class="stLog">'+S.stLog.map(function(m){ return '<div>'+m+'</div>'; }).join('')+'</div>';
+  if(S.stEdit==='new') h+=stockForm({place:S.loc,qty:1});
+  h+=L.map(function(x){
+    if(S.stEdit===x.id) return stockForm(x);
+    var o=stockOrder(x);
+    return '<div class="stk"><div>'+(x.thumb?'<img src="data:image/jpeg;base64,'+x.thumb+'" data-stz="'+esc(x.id)+'">':'<label class="stNo file" title="Add a photo">&#128247;<input type="file" accept="image/*" capture="environment" data-stph="'+esc(x.id)+'" hidden></label>')+'</div>'+
+      '<div><div class="title">'+esc(x.item)+' <span class="sub">× '+esc(x.qty)+'</span></div>'+(o?'<div class="sub">Order: '+esc(o)+'</div>':'')+(x.notes?'<div class="sub">'+esc(x.notes)+'</div>':'')+'<div class="sub">since '+esc(x.since||'-')+'</div></div>'+
+      '<div class="stA"><button class="btn ghost sm" data-sted="'+esc(x.id)+'">Edit</button><select data-stmv="'+esc(x.id)+'"><option value="">Move to...</option>'+
+        STOCK_PLACES.filter(function(p){ return p!==x.place; }).map(function(p){ return '<option>'+esc(p)+'</option>'; }).join('')+'<option value="Removed">Remove from list</option></select></div></div>';
+  }).join('');
+  if(!L.length && S.stEdit!=='new') h+='<div class="sub" style="margin:6px 0 10px">No loose items recorded here.</div>';
+  return h;
+}
+function stockForm(x){
+  var OL=stockOL();
+  return '<div class="stk stF"><div></div><div>'+
+    '<input id="stItem" placeholder="What is it" value="'+esc(x.item||'')+'"> <input id="stQty" type="number" min="1" value="'+esc(x.qty||1)+'" style="width:70px">'+
+    '<div style="margin:6px 0">'+osPicker('stT', OL, x.ticket||'', [], false, true)+'</div>'+
+    '<input id="stNotes" placeholder="Notes (optional)" value="'+esc(x.notes||'')+'" style="width:100%;box-sizing:border-box">'+
+    '<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><select id="stPlace">'+STOCK_PLACES.map(function(p){ return '<option'+(p===(x.place||S.loc)?' selected':'')+'>'+esc(p)+'</option>'; }).join('')+'</select>'+
+    '<label class="btn ghost file">&#128247; '+(x.thumb?'Change photo':'Photo')+'<input type="file" accept="image/*" capture="environment" id="stPh" hidden></label><span class="sub" id="stPhMsg"></span></div>'+
+    '<div class="row" style="gap:6px;margin-top:8px"><button class="btn" data-stsave="'+esc(x.id||'')+'">Save</button><button class="btn ghost" id="stCancel">Cancel</button><span class="sub" id="stMsg"></span></div></div><div></div></div>';
+}
+function stockPhoto(file){ return Promise.all([shrink(file,1400,0.8),shrink(file,200,0.6)]).then(function(r){ return {full:r[0],thumb:r[1]}; }); }
+function stockPut(v){ var L=S.stock||[], i=-1; L.forEach(function(x,j){ if(x.id===v.id) i=j; }); if(i>=0) L[i]=v; else L.push(v); S.stock=L; }
+function stockClick(e){
+  var x=e.target;
+  if(x.id==='stAdd'){ S.stEdit='new'; S.stPh=null; renderWhere(); return true; }
+  if(x.id==='stCancel'){ S.stEdit=null; S.stPh=null; renderWhere(); return true; }
+  if(x.dataset.sted){ S.stEdit=x.dataset.sted; S.stPh=null; renderWhere(); return true; }
+  if(x.dataset.stz){ var id=x.dataset.stz, o=$('car'); if(!o){ o=document.createElement('div'); o.id='car'; o.className='car'; document.body.appendChild(o); o.addEventListener('click',function(ev){ if(ev.target===o||ev.target.dataset.cx!==undefined) o.classList.remove('on'); }); }
+    o.innerHTML='<img src="'+x.src+'"><div class="cc">'+esc(x.closest('.stk').querySelector('.title').textContent)+'<small>Loading full size...</small></div>'; o.classList.add('on');
+    call('apiStockPhoto',id).then(function(r){ var im=o.querySelector('img'); if(im) im.src='data:'+r.mime+';base64,'+r.b64; var sm=o.querySelector('small'); if(sm) sm.textContent='Tap outside to close'; }).catch(function(){}); return true; }
+  if(x.dataset.stsave!==undefined){
+    var item=$('stItem').value.trim(); if(!item){ $('stMsg').textContent='Write what it is.'; return true; }
+    var d={id:x.dataset.stsave||'', place:$('stPlace').value, item:item, qty:Math.max(1,+$('stQty').value||1), ticket:($('stT')||{}).value||'', notes:$('stNotes').value.trim(), photo:S.stPh||null};
+    x.disabled=true; $('stMsg').textContent='Saving...';
+    call('apiStockSave',d).then(function(v){ stockPut(v); S.stEdit=null; S.stPh=null; renderWhere(); toast('Saved.'); }).catch(function(er){ x.disabled=false; $('stMsg').textContent=er.message||er; });
+    return true; }
+  return false;
+}
+function stockWalk(files){
+  var fs=[].slice.call(files||[]), place=S.loc; if(!fs.length) return;
+  S.stLog=S.stLog||[]; var done=0;
+  function say(m){ S.stLog.unshift(m); S.stLog=S.stLog.slice(0,12); if(S.view==='where') renderWhere(); }
+  say('<b>'+fs.length+' photo(s)</b>: Claude is looking at them, one by one...');
+  fs.reduce(function(p,f){ return p.then(function(){ return stockPhoto(f).then(function(ph){ return call('apiStockPhotoAi',place,ph); }).then(function(r){
+      stockPut(r.line); done++;
+      say((r.action==='matched'?'✓ ':r.action==='extra'?'＋ ':'＋ New: ')+esc(r.said||r.line.item)+' <span class="sub">('+done+'/'+fs.length+')</span>'); })
+    .catch(function(er){ say('⚠ '+esc(er.message||er)); }); }); }, Promise.resolve())
+  .then(function(){ say('<b>Done.</b> Check new lines and fix names with Edit.'); });
+}
+document.addEventListener('change', function(e){ var t=e.target;
+  if(t.id==='stWalk'||t.id==='stWalkG'){ stockWalk(t.files); t.value=''; return; }
+  if(t.id==='stPh' && t.files[0]){ $('stPhMsg').textContent='Preparing...'; stockPhoto(t.files[0]).then(function(ph){ S.stPh=ph; $('stPhMsg').textContent='Photo ready (saved with Save)'; }); return; }
+  if(t.dataset && t.dataset.stph && t.files[0]){ var id=t.dataset.stph, x=(S.stock||[]).filter(function(y){ return y.id===id; })[0]; if(!x) return; toast('Saving the photo...');
+    stockPhoto(t.files[0]).then(function(ph){ return call('apiStockSave',{id:x.id,place:x.place,item:x.item,qty:x.qty,ticket:x.ticket,notes:x.notes,photo:ph}); })
+      .then(function(v){ stockPut(v); renderWhere(); toast('Photo saved.'); }).catch(function(er){ toast(er.message||er); }); return; }
+  if(t.dataset && t.dataset.stmv && t.value){ var mid=t.dataset.stmv, to=t.value;
+    call('apiStockMove',mid,to).then(function(){ var x=(S.stock||[]).filter(function(y){ return y.id===mid; })[0];
+      if(x){ if(to==='Removed'||to==='Delivered to site') S.stock=S.stock.filter(function(y){ return y!==x; }); else { x.place=to; x.since=S.data.today; } }
+      renderWhere(); toast(to==='Removed'?'Removed from the list.':'Moved to '+to+'.'); }).catch(function(er){ toast(er.message||er); }); return; }
+});
 
 // ---------- Payments view (Noelia, Yoselin; also admin), v1.9 ----------
 function ourPay(t){ return !/diarsa|jencquel/i.test(t['Payment handled by']||''); }
@@ -1595,7 +1712,7 @@ document.addEventListener('click', function(e){
   var cm=e.target.closest('[data-cal]'); if(cm){ var k=+cm.dataset.cal, base=S.calM||S.data.today.slice(0,7); if(!k) S.calM=S.data.today.slice(0,7); else { var dt=new Date(+base.slice(0,4), +base.slice(5,7)-1+k, 1, 12); S.calM=dt.getFullYear()+'-'+('0'+(dt.getMonth()+1)).slice(-2); } renderCal(); return; }
   var dv=e.target.closest('.dlv'); if(dv){ markDelivered(dv.dataset.loc); return; }
   if(S.view==='catch' && e.target.closest('.cu') && cuClick(e)) return;
-  if(S.view==='where' && e.target.closest('.cu') && !e.target.closest('.card') && whereClick(e)) return;
+  if((S.view==='where'||S.view==='lost') && e.target.closest('.cu') && !e.target.closest('.card') && whereClick(e)) return;
   if(S.view==='users' && e.target.closest('.cu') && usersClick(e)) return;
   if(e.target.id==='rcvGo'){ var sv=$('rcvSel').value, tt=S.data.tickets.filter(function(x){return x['ID']===sv;})[0];
     capOpen(tt?{ticket:tt['ID'],item:0,label:tt['Vendor']+' · '+String(tt['Description']||'').slice(0,50)}:null,true); return; }
