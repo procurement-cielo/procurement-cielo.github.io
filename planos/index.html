@@ -43,7 +43,7 @@ h1{font-size:clamp(26px,3vw,36px)}h2{font-size:19px}h3{font-size:15px}
 .pjc{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:16px 12px;text-align:left;cursor:pointer;font:inherit;color:inherit}.pjc:hover{border-color:var(--accent)}
 .pjrow{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
 .pjsel{display:grid;gap:8px;border:1px solid var(--accent);border-radius:12px;padding:12px;background:var(--card)}
-.pjhome{display:grid;gap:10px}.inbox{border-left-color:var(--terra)!important}
+.pjhome{display:grid;gap:10px}.pjgrp{display:grid;gap:6px}.pjgrp .cap{color:var(--mist);margin:4px 0 0}.inbox{border-left-color:var(--terra)!important}
 .hoit{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
 .inspv{padding:18px max(2vw,14px) 60px;display:grid;gap:16px;max-width:1100px;margin:0 auto}
 .ihead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.iblds{display:grid;gap:14px}
@@ -108,9 +108,9 @@ h1{font-size:clamp(26px,3vw,36px)}h2{font-size:19px}h3{font-size:15px}
 /* home */
 .home{padding:clamp(20px,3vw,40px) max(3vw,16px);max-width:1240px;margin:0 auto;display:grid;gap:26px}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
-.mode{background:var(--jungle);color:var(--bone);border-radius:16px;padding:22px;display:grid;gap:10px;align-content:start;position:relative;overflow:hidden}
+.mode{background:var(--jungle);color:var(--bone);border-radius:16px;padding:22px;display:flex;flex-direction:column;align-items:stretch;gap:10px;position:relative;overflow:hidden}
 .mode h2{font-size:21px}.mode p{margin:0;color:var(--mist);font-size:14px}
-.mode .btn{justify-self:start;margin-top:6px}
+.mode .btn{align-self:flex-start;margin-top:auto}.mode .n{margin-top:auto}.mode .n+.btn{margin-top:6px}.mode .lnk{align-self:stretch}
 .mode svg.deco{position:absolute;right:-26px;bottom:-30px;width:130px;height:104px;color:#ffffff0f}
 .mode .n{font-size:13px;color:var(--mist)}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -1897,7 +1897,11 @@ function inboxHTML(){(window.__crTeam||[]).forEach(t=>{if(!NAMES[t.id])NAMES[t.i
    <div class="row">${h.rid?`<a class="btn sm pri" href="#r-${esc(h.rid)}" data-hoseen="${esc(h.id)}">${esc(h.st==='new'||!h.f.id?tt('Open review','Abrir revisión'):tt('Continue','Seguir revisando'))}</a>`:`<button class="btn sm pri" type="button" data-ho="shop:${esc(h.id)}">${esc(tt('Review this plan','Revisar este plano'))}</button><button class="btn sm" type="button" data-ho="cmp:${esc(h.id)}">${esc(tt('Compare it','Compararlo'))}</button>`}<button class="btn sm ghost" type="button" data-hodone="${esc(h.id)}">✓ ${esc(tt('Done','Listo'))}</button></div></div>`).join('')}</section>`}
 function projectsHTML(){if(!canDrive())return '';
   return `<section class="pjhome"><div class="row" style="justify-content:space-between"><h2>${esc(tt('Projects','Proyectos'))}</h2><span class="small muted">${esc(tt('Latest PDFs from Drive','Últimos PDF del Drive'))}</span></div>
-   <div class="row">${pjNames().map(n=>`<button class="chip" type="button" data-pjopen="${esc(n)}">${esc(pjLabel(n))}</button>`).join('')}</div></section>`}
+   ${pjGroups().map(g=>`<div class="pjgrp"><span class="cap">${esc(g.t)}</span><div class="row">${g.L.map(n=>`<button class="chip" type="button" data-pjopen="${esc(n)}">${esc(g.ss?pjShort(n):pjLabel(n))}</button>`).join('')}</div></div>`).join('')}</section>`}
+const pjIsSS=n=>/^SS_|^SHOOTING STARS$/i.test(n);
+const pjShort=n=>/^SHOOTING STARS$/i.test(n)?tt('General','General'):pjLabel(n).replace(/^Shooting Stars · /,'');
+function pjGroups(){const A=pjNames(),ss=A.filter(pjIsSS),e2=A.filter(n=>!pjIsSS(n));
+  return [{t:tt('Stage 2','Etapa 2'),L:e2},{t:'Shooting Stars',L:ss,ss:1}].filter(g=>g.L.length)}
 let HO_SEEN=null;
 function hoNotify(){const L=myInbox().filter(h=>h.st==='new');const ids=L.map(h=>h.id);if(HO_SEEN===null){HO_SEEN=new Set(ids);return}
   const fresh=L.filter(h=>!HO_SEEN.has(h.id));ids.forEach(i=>HO_SEEN.add(i));if(!fresh.length)return;
