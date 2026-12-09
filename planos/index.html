@@ -221,6 +221,11 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 }
 @media (prefers-reduced-motion:no-preference){.sheet.anim{transition:transform .25s ease}}
 .xdel{all:unset;cursor:pointer;width:30px;height:30px;display:inline-grid;place-items:center;border-radius:8px;font-size:20px;line-height:1;color:var(--mist,#8a9);opacity:.7}.xdel:hover,.xdel:focus-visible{opacity:1;background:#B23B3B22;color:#d9584a;outline:none}
+.mrow{display:flex;align-items:center;gap:6px}.mrow[hidden]{display:none}.mrow>button{flex:1;min-width:0}
+.mchk{position:relative;display:grid;place-items:center;width:36px;height:44px;flex:none;cursor:pointer}.mchk input{width:20px;height:20px;margin:0;accent-color:var(--terra);cursor:pointer}
+.mchk span{position:absolute;top:2px;right:0;font-size:10px;font-weight:800;color:var(--terra)}
+.mlist{margin:0;padding-left:22px;display:grid;gap:4px}.mlist li{display:flex;align-items:center;gap:8px;justify-content:space-between}.mlist .nm{overflow-wrap:anywhere;font-size:13px}
+.btn.xs{min-height:30px;padding:2px 9px;font-size:13px}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="wm" viewBox="0 0 3000 316.25"><path fill="currentColor" d="M309,227.02c-1.6,3.45-2.57,6.85-4.54,9.56-12.16,16.74-23.78,33.87-41.42,46.18-7.88,5.5-15.6,11.01-24.19,15.52-40.19,21.09-89.81,23.05-132.4,8.82-47.81-15.97-84.62-48.38-97.45-98.58-.29-1.13-.88-2.96-1.3-4.05C-.63,183.17-1.28,161.07,1.43,138.9,6.2,99.88,26.08,62.98,55.3,36.81,89.36,6.29,138.6-2.59,183.45.62c27.98,2,53.18,10.8,76.62,25.73,6.25,3.98,10.78,9.11,16.61,13.3,10.75,7.74,19.72,17.01,26.77,28.03,3.9,6.1,3.76,8.65-1.56,13.3-8.86,7.74-24.54,21.95-34.2,30.23-4,3.43-10.08,2.72-13.17-1.55-4.57-6.31-12.48-13.85-17.1-17.7-18.02-15.02-33.17-24.72-57.31-28.17-98.76-14.12-146.97,94.34-91.71,156.29,10.73,12.03,21.81,20.41,36.73,26.55,29.8,12.25,58.77,10.75,87.87-2.62,14.38-6.61,24.9-19.66,34.25-31.85,2.37-3.08,4.71-6.18,7.13-9.22,2.52-3.16,5.84-3.76,9.44-2.1,12.34,5.71,23.37,10.06,35.57,16.04,3.94,1.93,7.18,4.95,9.6,10.13Z M446.95,6.86c2.5,0,4.29,3.54,4.33,4.71.41,12.86,1.68,27.32.9,39.31-.54,8.36-.22,16.78-.15,25.17.05,6.31,1.03,12.69.34,18.9-1.71,15.55-1.46,31.11-1.42,46.68.06,23.59-1.37,44.67-.98,68.25.24,14.29,1.44,28.57,1.69,42.86.27,15.15-.06,30.32-.16,45.48,0,1.26-.06,2.54-.29,3.77-.81,4.33,0,9.23-4.51,9.01-13.02-.63-37.27,0-50.65,0-1.26-.06-2.53-.07-3.78-.24-3.91-.53-6.14-2.79-6.42-6.54-.09-1.26,0-2.52,0-3.79-.05-26.95,1.07-168.12.98-209.8-.04-20.63-.26-41.27-.39-61.91-.02-3.79-.12-7.59.04-11.37.24-6.03,3.14-9.3,9.02-10.19,2.07-.32,4.19-.28,6.3-.29,10.11-.03,24.86-.05,34.97,0,2.52,0,8.09-.04,10.18-.04Z M608.27,180.78c-2.31,11.55-.93,58.13,2.25,73.33.73.35,1.44.99,2.17,1.01,24.83.78,47.31.25,72.21-.26,21.91-.45,41.52-.04,63.44-.03,14.75,0,29.63,2.35,44.32.4,4.43-.59,6.55,1.22,6.77,5.36.62,11.7-.42,16.73.05,28.44.09,2.04-.1,5.36-.4,7.38-1.14,7.73,3.36,14.16-4.34,14.24-10.96.12-197.04-.24-213.88.2-10.06.26-20.14-.12-28.96-.2-4.17-2.73-4.06-5.78-4.07-8.72-.03-12.65.27-25.31-.08-37.95-.79-28.22-2-58.54-2.82-86.76-.29-9.67.06-19.36.14-29.03.01-1.69.19-3.37.19-5.06.02-25.29.2-50.59-.03-75.88-.15-16.43-.93-32.85-1.33-49.28-.19-7.92,3.59-11.2,11.65-11.44,13.48-.39,26.99-.32,40.48-.3,32.04.03,145.31.63,170.17,1.01,7.16.11,11.14-.85,18.3-.73,2.01.03,5.9-.22,9.17-.2,1.99,0,3.64,1.52,3.85,3.51.67,6.74-.22,28.71.57,32.87,1.37,7.25,0,11.71-1.98,17.96-3.79,3.16-7.71,2.52-11.45,2.51-13.91-.05-27.82-.58-41.72-.24-33.75.82-67.4-.16-101.13.41-10.1.17-22.52.42-32.65.63-.77,1.33-1.9,2.38-1.9,3.43-.11,18.49-.08,39.31-.08,57.09,2.33,3.19,5.01,2.67,7.45,2.63,21.08-.4,118.66,1.02,145.18-.56,1.66-.1,3.4.04,4.99.46,3.07.81,5.16,2.8,5.79,6.02.24,1.23.36,2.51.37,3.76.03,11.69.05,14.13,0,25.78,0,1.46-.09,2.95-.26,4.4-.91,7.49-3.19,12.36-9.89,12.42-19.81.18-39.63.34-59.44.43-27.83.13-55.66.18-83.48.33-3.27.02-6.54.43-9.59.64Z M882.72,11.92c.07-3.21,2.8-5.73,6-5.48,1.78.14,3.4.34,5.06.34,8.01,0,16.01.42,24.01.38,6.54-.04,15.4-.32,22.34-.56,2.82-.1,5.29,1.9,5.77,4.68.1.6.17,1.2.18,1.81.15,10.11-.47,24.86-.32,34.97.2,14.1-3.02,198.68-1.55,205.64,2.81.31,29.1-.46,39.8-.36,5.35.05,78.16.97,120.56-.13,7.56.4,19.25.52,26.78,1.29,1.23.13,2.44.6,3.62,1.05,3.05,1.15,4.49,3.52,4.19,6.94-.38,4.19-1.11,8.36-1.22,12.56-.2,7.58,0,15.16-.06,22.74-.02,2.93-.15,5.88-.55,8.78-.32,2.34-2.2,3.5-4.36,3.95-1.21.25-2.51.11-3.78.11-19.81.05-39.62.4-59.42.06-18.12-.3-134.58-.17-173.5-.12-8.05,0-14.48-6.68-14.2-14.73.02-.42.02-.81.02-1.16-.11-34.14-.14-72.18-.17-106.32-.05-45.94-.11-91.89-.09-137.83,0-10.61.61-25.76.89-38.6Z M1511.95,157.78c.25,10.81-.71,21.83-3.02,33.05-3.81,18.53-13.89,40.45-25.63,55.66-33.16,42.95-78.32,70.87-136.03,69.58-29.06-.65-53.97-8.48-79.53-20.91-15.51-7.54-31.09-20.33-42.71-32.75-2.65-2.84-5.41-5.67-7.55-8.86-21.38-31.8-33.19-67.9-29.82-106.03,4.81-54.49,38.18-105.09,88.64-129.86,6.62-3.25,13.52-6.02,20.48-8.55,5.32-1.94,10.96-3,16.38-4.7,14.1-4.43,30.94-3.96,45.34-3,11.77.79,23.65,2.07,35.09,4.71,32.76,7.53,61.95,24.16,81.45,51.3,21.85,30.42,36.08,64.19,36.9,100.36ZM1350.44,257.63c25.45-1.6,48.99-7.94,67.34-26.46,18.68-18.85,34.2-47.77,31.71-74.64-.84-9.09-2.46-18.06-5.1-26.82-12.65-41.94-61.23-78.63-107.82-68.92-15.86,3.31-31.16,7.73-44.67,17.29-50.43,35.69-56.5,115.03-7.24,154.31,18.89,15.07,40.39,26.84,65.79,25.24Z M1901.89,310.68c-6.31-.09-15.5.26-21.8,0-13.37,0-15.26.53-27.85,0-1.81-.08-4.79-.08-6.6-.01-5.19.19-9.45-1.62-12.5-5.79-6.46-8.83-13.11-19.83-19.58-28.65-16.41-22.39-30.48-44.81-46.81-67.26-4.9-6.75-9.71-13.56-14.49-20.4-13.76-.33-26.9-.94-38.31-.82-4.77.05-36.65.17-51.91.21-4.18.01-7.56,3.38-7.57,7.56-.05,22.59.55,88.12.98,94.11.34,4.62.68,9.26.64,13.89-.05,5.94.06,7.17-4.28,7.17-3.29.55-44.19-.54-48.89,0-7.38.85-10.03-1.86-10.01-9.24.07-20.24-.14-166.3.19-189.5.16-10.98-.48-21.87-1.42-32.83-1.01-11.72-.47-23.58-.61-35.38-.11-9.27-.36-18.54-.31-27.81.03-6.25,1.59-9.65,7.85-9.5,4.66.11,37.73.11,52.81.11,18.47,1.08,110.86,0,141.66,0,20.92,0,43.15,5.16,59.77,18.44,18.68,14.92,25.94,41.39,28.63,64.26,2.18,18.55-2.66,34.05-9.14,51.09-8.94,23.49-27.02,35.81-48.76,42.14,8.83,13.59,18.6,26.52,28.42,39.45,11.43,15.05,19.12,31.19,29.82,46.81,6.65,9.71,13.4,19.36,20.1,29.04,1.43,2.06,3.01,4.05,4.2,6.25,1.89,3.5-.36,6.74-4.25,6.68ZM1761.42,132.15c11.33-.33,22.62,1.64,33.92-.26,14.63-2.46,23.11-8.6,28.07-21.77,2.7-7.17,2.04-21.09-1.58-27.67-6.33-11.51-14.8-15.8-28.61-17.86-4.15-.62-8.28-1.59-12.45-1.77-10.09-.44-20.2-.69-30.3-.68-24,.02-47.99.24-71.99.39-5.9.04-11.8,0-17.68.27-2.38.11-4.72.97-7.53,1.59-.07,23.16.4,43.47.68,66.9,2.81.47,4.04.82,5.28.86,13.45.44,26.91.86,40.36,1.21,2.94.08,5.9-.03,8.84-.15,7.14-.3,14.27-.84,21.41-.95,10.53-.17,21.07.2,31.58-.11Z M2284.04,157.78c.25,10.81-.71,21.83-3.02,33.05-3.81,18.53-13.89,40.45-25.63,55.66-33.16,42.95-78.32,70.87-136.03,69.58-29.06-.65-53.96-8.48-79.53-20.91-15.51-7.54-31.09-20.33-42.71-32.75-2.65-2.84-5.41-5.67-7.55-8.86-21.38-31.8-33.19-67.9-29.82-106.03,4.81-54.49,38.18-105.09,88.64-129.86,6.62-3.25,13.52-6.02,20.48-8.55,5.32-1.94,10.96-3,16.38-4.7,14.1-4.43,30.94-3.96,45.34-3,11.77.79,23.65,2.07,35.09,4.71,32.76,7.53,61.95,24.16,81.45,51.3,21.85,30.42,36.08,64.19,36.9,100.36ZM2122.53,257.63c25.45-1.6,48.99-7.94,67.34-26.46,18.68-18.85,34.2-47.77,31.71-74.64-.84-9.09-2.46-18.06-5.1-26.82-12.65-41.94-61.23-78.63-107.82-68.92-15.86,3.31-31.16,7.73-44.67,17.29-50.43,35.69-56.5,115.03-7.24,154.31,18.89,15.07,40.39,26.84,65.79,25.24Z M2627.32,59.65c.37,2.14-1.14,4.12-3.3,4.27-4.61.33-72.09-.38-79.25-.07-8.32.35-18.03.56-26.81.8-3.03.08-5.45,2.51-5.5,5.54-.38,22.17-1.8,111.7-1.95,152.68-.05,14.33.6,28.67.67,43,.06,12.65-.12,26.55-.43,39.19-.11,4.49-2.37,6.04-6.75,5.95-13.59-.28-36.04.35-50.6-.03-3.97-.1-7.15-3.32-7.19-7.29-.29-30.7,1.81-135.03,1.6-165.96-.12-17.71-.47-40.06-.91-57.76-.09-3.61.09-7.88.06-11.68,0-1.65-1.35-2.97-3-2.97-16.16.04-83.14-.85-103.45-.49-1.66-.28-3.38-.43-4.95-.97-2.49-.87-4.37-2.51-4.77-5.33-.36-2.54,0-48.17.6-50.75,2.22-.36,4.6-1.14,6.96-1.06,10.1.33,234.19.41,252.74.27,7.59-.06,15.18-.12,22.76-.12,2.52,0,5.06-.04,7.54.32,2.87.41,5.48,5.14,5.66,8.06.39,6.31-1.31,35.32.27,44.42Z M2999.96,157.78c.25,10.81-.71,21.83-3.02,33.05-3.81,18.53-13.89,40.45-25.63,55.66-33.16,42.95-78.32,70.87-136.03,69.58-29.06-.65-53.97-8.48-79.53-20.91-15.51-7.54-31.09-20.33-42.71-32.75-2.65-2.84-5.41-5.67-7.55-8.86-21.38-31.8-33.19-67.9-29.82-106.03,4.81-54.49,38.18-105.09,88.64-129.86,6.62-3.25,13.52-6.02,20.48-8.55,5.32-1.94,10.96-3,16.38-4.7,14.1-4.43,30.94-3.96,45.34-3,11.77.79,23.65,2.07,35.09,4.71,32.76,7.53,61.95,24.16,81.45,51.3,21.85,30.42,36.08,64.19,36.9,100.36ZM2838.45,257.63c25.45-1.6,48.99-7.94,67.34-26.46,18.68-18.85,34.2-47.77,31.71-74.64-.84-9.09-2.46-18.06-5.1-26.82-12.65-41.94-61.23-78.63-107.82-68.92-15.86,3.31-31.16,7.73-44.67,17.29-50.43,35.69-56.5,115.03-7.24,154.31,18.89,15.07,40.39,26.84,65.79,25.24Z"/></symbol>
@@ -1051,7 +1056,7 @@ let DBXR=null;async function dbxRootsA(){const L=dbxRoots();if(L.length)return L
 const isPdfImg=n=>/\.(pdf|png|jpe?g)$/i.test(n||'');
 const dbxEntry=x=>({id:x.file_id?(String(x.file_id).startsWith('id:')?x.file_id:'id:'+x.file_id):(x.id||''),name:x.name||x.title||'',path:x.path||'',disp:x.path_display||(x.path||'').replace(/^ns:\d+\/\//,'/'),folder:x.object_type==='folder'||x.object_type==='mount',size:(x.file&&x.file.size)||x.size||0,mod:x.client_modified||x.modified_time||x.last_modified||''});
 const CL={svc:'dbx',field:null,stack:[],items:[],cursor:null,q:'',busy:false,err:'',sel:null,link:null,hidden:0};
-function openCloud(svc,field){Object.assign(CL,{svc,field,stack:[],items:[],cursor:null,q:'',err:'',sel:null,link:null});$('#cloud').hidden=false;cloudLoad()}
+function openCloud(svc,field){Object.assign(CL,{multi:[],svc,field,stack:[],items:[],cursor:null,q:'',err:'',sel:null,link:null});$('#cloud').hidden=false;cloudLoad()}
 async function cloudLoad(more){CL.busy=true;CL.err='';if(!more){CL.sel=null;CL.link=null}renderCloud();
   try{if(CL.svc==='dbx'){let r;const at=CL.stack.length?CL.stack[CL.stack.length-1]:null;
       if(!at&&!CL.q){CL.items=(await dbxRootsA()).map(p=>({name:p.split('/').filter(Boolean).slice(-2).join(' › '),path:p,disp:p,folder:true}));CL.cursor=null}
@@ -1074,11 +1079,11 @@ function renderCloud(){const el=$('#cloud');if(el.hidden)return;const dbx=CL.svc
     <span class="small muted">${esc(dbx?tt('Studio Dropbox: read and download only. Nothing can be uploaded, moved or deleted from here.','Dropbox del estudio: solo lectura y descarga. Desde aquí no se puede subir, mover ni borrar nada.'):tt('Your own Google Drive.','Tu propio Google Drive.'))}</span></div><button class="btn sm ghost" type="button" id="cloudClose">${esc(tt('Close','Cerrar'))}</button></header>
   <div class="body"><form id="cloudQ" class="row"><input class="inp" id="cq" style="flex:1" type="search" value="${esc(CL.q)}" placeholder="${esc(dbx?tt('Search in this folder','Buscar en esta carpeta'):tt('Search PDFs by name','Buscar PDFs por nombre'))}"><button class="btn sm">${esc(tt('Search','Buscar'))}</button></form>
   ${dbx?`<div class="crumb"><button type="button" data-cup="-1">Dropbox</button>${CL.stack.map((c,i)=>`<span>›</span><button type="button" data-cup="${i}">${esc(c.name)}</button>`).join('')}</div>`:''}
-  ${s?selHTML(s):''}
+  ${multiHTML('cl',CL.field)}${s?selHTML(s):''}
   ${CL.err?`<p class="err">${esc(CL.err)}</p>${dbx?dbxConnBtn():''}`:''}
   ${dbx&&CL.stack.length?`<button class="btn sm" type="button" data-dbxsets="browse">${esc(tt('Current sets in this project…','Sets vigentes de este proyecto…'))}</button>`:''}
   <div class="fl">${folders.map(f=>`<button type="button" data-cdir="${esc(f.path)}" data-cname="${esc(f.name)}"><span class="ic">▸</span><span class="nm">${esc(f.name)}</span></button>`).join('')}
-  ${files.map((f,i)=>`<button type="button" data-cfile="${CL.items.indexOf(f)}" ${s===f?'style="border-color:var(--accent)"':''}><span class="ic">${/\.pdf$/i.test(f.name)?'PDF':'IMG'}</span><span class="nm">${esc(f.name)}<br><span class="small muted">${esc([fmtDay(f.mod),fmtSize(f.size),CL.q&&dbx?f.disp.split('/').slice(-3,-1).join(' › '):''].filter(Boolean).join(' · '))}</span></span></button>`).join('')}</div>
+  ${files.map((f,i)=>`<div class="mrow" data-nm="${esc(f.name)}">${mChk('cl',f,CL.items.indexOf(f))}<button type="button" data-cfile="${CL.items.indexOf(f)}" ${s===f?'style="border-color:var(--accent)"':''}><span class="ic">${/\.pdf$/i.test(f.name)?'PDF':'IMG'}</span><span class="nm">${esc(f.name)}<br><span class="small muted">${esc([fmtDay(f.mod),fmtSize(f.size),CL.q&&dbx?f.disp.split('/').slice(-3,-1).join(' › '):''].filter(Boolean).join(' · '))}</span></span></button></div>`).join('')}</div>
   ${CL.busy?`<p class="small muted">${esc(tt('Loading…','Cargando…'))}</p>`:(!folders.length&&!files.length&&!CL.err?`<p class="small muted">${esc(tt('Nothing here.','No hay nada aquí.'))}</p>`:'')}
   ${hid?`<p class="small muted" style="margin:0">${hid} ${esc(tt('other files hidden (only PDF and images are shown).','archivos más ocultos (solo se muestran PDF e imágenes).'))}</p>`:''}
   ${CL.cursor&&!CL.busy?`<button class="btn sm" type="button" id="cMore">${esc(tt('Load more','Cargar más'))}</button>`:''}</div>`;if(SETS)renderSets()}
@@ -1090,7 +1095,7 @@ function selHTML(f){const dbx=CL.svc==='dbx';
      :`${CL.field?`<button class="btn pri" type="button" id="cOpen">${esc(tt('Use this file','Usar este archivo'))}</button>`:''}${okUrl(f.view)?`<a class="btn" href="${esc(f.view)}" target="_blank" rel="noopener noreferrer">${esc(tt('Open in Drive','Abrir en Drive'))} ↗</a>`:''}`}
    ${dbx&&CL.field&&window.__crDbx?`<button class="btn pri" type="button" id="cBring">${esc(tt('Use this file','Usar este archivo'))}</button>`:''}${dbx&&CL.field&&!window.__crDbx?`<button class="btn" type="button" id="cUse">${esc(tt('Use in this review','Usar en esta revisión'))}</button>`:''}</div>
    <span class="small muted">${esc(dbx?(CL.field?tt('“Use in this review” links the file to the review. Each person then opens it from their synced Dropbox folder or downloads it once with the link.','“Usar en esta revisión” enlaza el archivo a la revisión. Cada persona lo abre desde su carpeta de Dropbox sincronizada o lo descarga una vez con el enlace.'):tt('The link works once and expires in 10 minutes.','El enlace sirve una vez y vence en 10 minutos.')):tt('Small and medium files open directly. If Drive refuses a large one, download it and choose it from your computer.','Los archivos pequeños y medianos se abren directo. Si Drive no deja traer uno grande, descárgalo y elígelo desde tu computadora.'))}</span></div>`}
-function setSrc(field,src,file){const f=$(`#mForm [name="src_${field}"]`);if(!f)return false;f.value=JSON.stringify(src);const info=$(`[data-srcinfo="${field}"]`);if(info)info.textContent=(src.k==='dbx'?'Dropbox: ':'Drive: ')+(src.p||src.n);
+function setSrc(field,src,file){const f=$(`#mForm [name="src_${field}"]`);if(!f)return false;f.value=JSON.stringify(src);const info=$(`[data-srcinfo="${field}"]`);if(info)info.textContent=(src.k==='dbx'?'Dropbox: ':src.k==='multi'?'📚 ':'Drive: ')+(src.p||src.n);
   if(file){const inp=$(`#mForm input[type=file][name="${field}"]`);try{const dt=new DataTransfer();dt.items.add(file);inp.files=dt.files}catch(e){}}
   const lab=$(`#mForm [name="rl_${field}"]`);if(lab&&!lab.value&&src.lab)lab.value=src.lab;return true}
 function b64ToBytes(b){const s=atob(b.replace(/[\s]/g,'').replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
@@ -1808,7 +1813,7 @@ const fileOf=(u,name)=>new File([u],name,{type:/\.pdf$/i.test(name)?'application
 
 /* state */
 const PJ={field:null,open:false,step:'list',projs:null,proj:null,sub:null,who:null,files:[],busy:false,err:'',sel:null,dbx:null};
-function pjOpen(name,field){Object.assign(PJ,{field:field||null,open:true,step:name?'proj':'list',proj:null,sub:null,who:null,files:[],err:'',sel:null,dbx:null});const el=$('#projs');el.style.zIndex=field?'57':'';el.hidden=false;pjRender();pjLoad(name)}
+function pjOpen(name,field){Object.assign(PJ,{multi:[],q:'',field:field||null,open:true,step:name?'proj':'list',proj:null,sub:null,who:null,files:[],err:'',sel:null,dbx:null});const el=$('#projs');el.style.zIndex=field?'57':'';el.hidden=false;pjRender();pjLoad(name)}
 async function pjLoad(name){
   if(!PJ.projs){PJ.busy=true;pjRender();try{const all=await drvChildren(PJ_DRIVE,true);const want=pjNames();PJ.projs=want.map(n=>all.find(f=>f.name.toLowerCase()===n.toLowerCase())).filter(Boolean)}catch(e){PJ.err=pjErr(e)}PJ.busy=false}
   if(name){PJ.proj=(PJ.projs||[]).find(p=>p.name===name)||null;if(PJ.proj)await pjEnter()}
@@ -1817,39 +1822,39 @@ const pjErr=e=>offDrv()?tt('Could not reach Google Drive. Sign in from the sync 
 async function pjEnter(){PJ.step='proj';PJ.busy=true;pjRender();try{PJ.sub=await drvChildren(PJ.proj.id,true)}catch(e){PJ.err=pjErr(e);PJ.sub=[]}PJ.busy=false;pjRender()}
 const pjCrDirs=()=>(PJ.sub||[]).filter(f=>/(^|[\s.])pdf$/i.test(f.name.trim()));
 const pjSjDirs=()=>(PJ.sub||[]).filter(f=>/\bSJ\b|jencquel|dropbox/i.test(f.name));
-async function pjFiles(who){PJ.step='files';PJ.who=who;PJ.busy=true;PJ.files=[];PJ.sel=null;PJ.err='';pjRender();
+async function pjFiles(who){PJ.multi=[];PJ.q='';PJ.step='files';PJ.who=who;PJ.busy=true;PJ.files=[];PJ.sel=null;PJ.err='';pjRender();
   const dirs=who==='cr'?pjCrDirs():who==='sj'?pjSjDirs():[PJ.proj];
   try{const L=[];for(const d of dirs){(await drvRecent(d.id)).forEach(f=>{if(!f.folder&&isPdfImg(f.name))L.push(f)})}L.sort((a,b)=>String(b.mod).localeCompare(String(a.mod)));PJ.files=L}
   catch(e){PJ.err=pjErr(e)}
   PJ.busy=false;pjRender()}
-async function pjDropbox(){
+async function pjDropboxOld(){
   if(!mcp&&!window.__crDbx){PJ.dbx={err:tt('Dropbox is not set up in this version yet.','Dropbox todavía no está activado en esta versión.')};pjRender();return}
   PJ.dbx={busy:true,list:[]};pjRender();const k=pjKey(PJ.proj.name);const words=k.split(' ').filter(w=>w.length>2&&w!=='casita');
   try{for(const root of await dbxRootsA()){const r=await tool('Dropbox','list_folder',{path:root,recursive:false,object_types:['folder']});((r&&r.entries)||[]).map(dbxEntry).forEach(x=>{const n=pjKey(x.name);if(n===k||n.startsWith(k)||k.startsWith(n)&&n.length>3||words.some(w=>n.split(' ').includes(w)))PJ.dbx.list.push(x)})}}
   catch(e){PJ.dbx.err=mcpErr(e,'Dropbox')}
   PJ.dbx.busy=false;pjRender()}
 function pjRender(){const el=$('#projs');if(!el||el.hidden)return;const P=PJ;
-  const crumb=`<div class="crumb"><button type="button" data-pjgo="list">${esc(tt('Projects','Proyectos'))}</button>${P.proj?`<span>›</span><button type="button" data-pjgo="proj">${esc(pjLabel(P.proj.name))}</button>`:''}${P.step==='files'?`<span>›</span><span>${esc(P.who==='cr'?'Cieloroto':P.who==='sj'?'Studio Jencquel':tt('Whole project','Todo el proyecto'))} · Drive</span>`:''}</div>`;
+  const crumb=`<div class="crumb"><button type="button" data-pjgo="list">${esc(tt('Projects','Proyectos'))}</button>${P.proj?`<span>›</span><button type="button" data-pjgo="proj">${esc(pjLabel(P.proj.name))}</button>`:''}${P.step==='files'?`<span>›</span><span>${esc(P.who==='dbx'?dbxCrumb():P.who==='cr'?'Cieloroto':P.who==='sj'?'Studio Jencquel':tt('Whole project','Todo el proyecto'))}${P.who==='dbx'?'':' · Drive'}</span>`:''}</div>`;
   let body='';
   if(P.step==='list')body=(P.projs||[]).length?`<div class="pjgrid">${P.projs.map(p=>`<button type="button" class="pjc" data-pj="${esc(p.name)}"><b>${esc(pjLabel(p.name))}</b></button>`).join('')}</div>`:(P.busy?'':`<p class="small muted">${esc(tt('No project folders found.','No se encontraron carpetas de proyecto.'))}</p>`);
   else if(P.step==='proj'){const cr=pjCrDirs(),sj=pjSjDirs();
     const row=(who,label,dirs,hint)=>`<div class="pjrow"><div><b>${esc(label)}</b><br><span class="small muted">${esc(dirs.length?'Drive: '+dirs.map(d=>d.name).join(', '):hint)}</span></div><div class="row"><button class="btn sm pri" type="button" data-pjf="${who}" ${dirs.length?'':'disabled'}>Google Drive</button><button class="btn sm" type="button" data-pjdbx="${who}">Dropbox</button></div></div>`;
     body=`${row('cr','Cieloroto',cr,tt('No PDF folder in Drive.','No hay carpeta PDF en Drive.'))}${row('sj','Studio Jencquel',sj,tt('No Studio Jencquel folder in Drive.','No hay carpeta de Studio Jencquel en Drive.'))}
      <button class="btn sm ghost" type="button" data-pjf="all">${esc(tt('All PDFs in the project (Drive)','Todos los PDF del proyecto (Drive)'))}</button>
-     ${P.dbx?(P.dbx.busy?`<p class="small muted">${esc(tt('Looking in Dropbox…','Buscando en Dropbox…'))}</p>`:P.dbx.err?`<p class="err">${esc(P.dbx.err)}</p>${dbxConnBtn()}`:`<div class="fl">${P.dbx.list.map((x,i)=>`<button type="button" data-pjdbxgo="${i}"><span class="ic">▸</span><span class="nm">${esc(x.disp||x.name)}</span></button>`).join('')||`<p class="small muted">${esc(tt('No matching Dropbox folder.','No hay carpeta de Dropbox que coincida.'))}</p>`}</div>`):''}`}
+     ${dbxHTML()}`}
   else{const s=P.sel;
-    body=`${s?`<div class="pjsel"><b>${esc(s.name)}</b><span class="small muted">${esc([fmtDay(s.mod),fmtSize(s.size)].filter(Boolean).join(' · '))}</span>
+    body=`${P.files.length>5?mSearch('pj',PJ.q):''}${multiHTML('pj',P.field)}${s?`<div class="pjsel"><b>${esc(s.name)}</b><span class="small muted">${esc([fmtDay(s.mod),fmtSize(s.size)].filter(Boolean).join(' · '))}</span>
       ${P.field?`<div class="row"><button class="btn pri sm" type="button" id="pjUse">${esc(tt('Use this file','Usar este archivo'))}</button></div>`:`
       <div class="row"><button class="btn pri sm" type="button" data-pjnew="shop">${esc(tt('Review this plan','Revisar este plano'))}</button><button class="btn sm" type="button" data-pjnew="cmp">${esc(tt('Compare it','Compararlo'))}</button>${isAdmin()?`<button class="btn sm" type="button" data-pjnew="sub">Submittal</button>`:''}</div>
-      <div class="row"><button class="btn sm" type="button" data-pjsend="1">📨 ${esc(tt('Send for review…','Mandar a revisión…'))}</button>${okUrl(s.view)?`<a class="btn sm ghost" href="${esc(s.view)}" target="_blank" rel="noopener noreferrer">${esc(tt('Open in Drive','Abrir en Drive'))} ↗</a>`:''}</div>`}</div>`:''}
-      <div class="fl">${P.files.map((f,i)=>`<button type="button" data-pjfile="${i}" ${s===f?'style="border-color:var(--accent)"':''}><span class="ic">${/\.pdf$/i.test(f.name)?'PDF':'IMG'}</span><span class="nm">${esc(f.name)}<br><span class="small muted">${esc([fmtDay(f.mod),fmtSize(f.size)].filter(Boolean).join(' · '))}</span></span></button>`).join('')}</div>
+      <div class="row">${s.dbx?'':`<button class="btn sm" type="button" data-pjsend="1">📨 ${esc(tt('Send for review…','Mandar a revisión…'))}</button>`}${okUrl(s.view)?`<a class="btn sm ghost" href="${esc(s.view)}" target="_blank" rel="noopener noreferrer">${esc(tt('Open in Drive','Abrir en Drive'))} ↗</a>`:''}</div>`}</div>`:''}
+      <div class="fl">${P.files.map((f,i)=>`<div class="mrow" data-nm="${esc(f.name)}" ${PJ.q&&!pjKey(f.name).includes(pjKey(PJ.q))?'hidden':''}>${mChk('pj',f,i)}<button type="button" data-pjfile="${i}" ${s===f?'style="border-color:var(--accent)"':''}><span class="ic">${/\.pdf$/i.test(f.name)?'PDF':'IMG'}</span><span class="nm">${esc(f.name)}<br><span class="small muted">${esc([fmtDay(f.mod),fmtSize(f.size)].filter(Boolean).join(' · '))}</span></span></button></div>`).join('')}</div>
       ${!P.busy&&!P.files.length&&!P.err?`<p class="small muted">${esc(tt('No PDFs here yet.','Todavía no hay PDF aquí.'))}</p>`:''}`}
   el.innerHTML=`<header><div style="flex:1;display:grid;gap:4px"><b>${esc(tt('Project files','Archivos por proyecto'))}</b><span class="small muted">${esc(P.step==='files'?tt('Newest first, whatever the name.','Los más recientes primero, sin importar el nombre.'):tt('RANCHO CIELO shared drive. Dropbox stays read-only.','Drive compartido de RANCHO CIELO. Dropbox sigue siendo solo lectura.'))}</span></div><button class="btn sm ghost" type="button" id="pjClose">${esc(tt('Close','Cerrar'))}</button></header>
   <div class="body">${crumb}${P.err?`<p class="err">${esc(P.err)}</p>`:''}${P.busy?`<p class="small muted">${esc(tt('Loading…','Cargando…'))}</p>`:''}${body}</div>`}
 
 /* open a Drive file into a new review */
 let HO_PENDING=null;
-async function pjBring(f){toast(tt('Bringing it in…','Trayendo el archivo…'));const u=await drvBytes(f.id);return fileOf(u,f.name)}
+async function pjBring(f){if(f&&f.dbx&&!window.__crDbx)throw {code:'dbx_link'};toast(tt('Bringing it in…','Trayendo el archivo…'));const u=f&&f.dbx?await __crDbx.bytes(f.id||f.path):await drvBytes(f.id);return fileOf(u,f.name)}
 async function startReview(type,f,file,project,hoId){
   HO_PENDING=hoId||null;newModal(type);
   const pi=$('#mForm [name=project]');if(pi&&project)pi.value=project;
@@ -1896,14 +1901,14 @@ document.addEventListener('click',async e=>{const T=e.target;let b;
   if(b=T.closest('[data-pjgo]')){if(b.dataset.pjgo==='list'){PJ.step='list';PJ.proj=null;PJ.dbx=null;pjRender();if(!PJ.projs)pjLoad()}else{PJ.step='proj';PJ.sel=null;pjRender()}return}
   if(b=T.closest('[data-pj]')){PJ.proj=PJ.projs.find(p=>p.name===b.dataset.pj);PJ.dbx=null;pjEnter();return}
   if(b=T.closest('[data-pjf]')){pjFiles(b.dataset.pjf);return}
-  if(b=T.closest('[data-pjdbx]')){pjDropbox();return}
+  if(b=T.closest('[data-pjdbx]')){pjDropbox(b.dataset.pjdbx);return}
   if(b=T.closest('[data-pjdbxgo]')){const x=PJ.dbx.list[+b.dataset.pjdbxgo];$('#projs').hidden=true;openCloud('dbx',PJ.field);CL.stack=[{path:x.path,name:x.name}];cloudLoad();return}
   if(b=T.closest('[data-pjfile]')){PJ.sel=PJ.files[+b.dataset.pjfile];pjRender();$('#projs .body').scrollTop=0;return}
-  if(b=T.closest('[data-pjnew]')){const f=PJ.sel;b.disabled=true;try{const file=await pjBring(f);$('#projs').hidden=true;startReview(b.dataset.pjnew,f,file,pjLabel(PJ.proj.name))}catch(err){b.disabled=false;toast(pjErr(err))}return}
+  if(b=T.closest('[data-pjnew]')){const f=PJ.sel;b.disabled=true;try{const file=await pjBring(f);$('#projs').hidden=true;startReview(b.dataset.pjnew,f,file,pjLabel(PJ.proj.name));if(f.dbx)setSrc('f1',dbxSrc(f),file)}catch(err){if(err&&err.code==='dbx_link'){$('#projs').hidden=true;startReview(b.dataset.pjnew,f,null,pjLabel(PJ.proj.name));setSrc('f1',dbxSrc(f));return}b.disabled=false;toast(f.dbx?mcpErr(err,'Dropbox'):pjErr(err))}return}
   if(T.closest('#pjUse')){const f=PJ.sel,n=PJ.field;const bt=T.closest('#pjUse');bt.disabled=true;bt.textContent=tt('Bringing it in…','Trayendo…');
-    try{const file=await pjBring(f);const lab=PJ.who==='sj'?'Studio Jencquel':PJ.who==='cr'?'Cieloroto':'';setSrc(n,{k:'gd',id:f.id,n:f.name,s:f.size,p:f.name,u:okUrl(f.view)?f.view:'',lab},file);
+    try{const file=await pjBring(f);const lab=PJ.who==='dbx'?dbxLab():PJ.who==='sj'?'Studio Jencquel':PJ.who==='cr'?'Cieloroto':'';setSrc(n,f.dbx?{...dbxSrc(f),lab}:{k:'gd',id:f.id,n:f.name,s:f.size,p:f.name,u:okUrl(f.view)?f.view:'',lab},file);
       const pi=$('#mForm [name=project]');if(pi&&!pi.value)pi.value=pjLabel(PJ.proj.name);$('#projs').hidden=true;toast(tt('File ready in the form.','Archivo listo en el formulario.'))}
-    catch(err){bt.disabled=false;bt.textContent=tt('Use this file','Usar este archivo');toast(pjErr(err))}return}
+    catch(err){if(err&&err.code==='dbx_link'){setSrc(n,dbxSrc(f));const pi=$('#mForm [name=project]');if(pi&&!pi.value)pi.value=pjLabel(PJ.proj.name);$('#projs').hidden=true;toast(tt('Linked from Dropbox. Each person opens it from their synced Dropbox folder.','Enlazado desde Dropbox. Cada persona lo abre desde su carpeta de Dropbox sincronizada.'));return}bt.disabled=false;bt.textContent=tt('Use this file','Usar este archivo');toast(f.dbx?mcpErr(err,'Dropbox'):pjErr(err))}return}
   if(b=T.closest('[data-pjpick]')){const n=b.dataset.pjpick;const pv=String(($('#mForm [name=project]')||{}).value||'').trim().toLowerCase();
     const hit=pv?pjNames().find(x=>x.toLowerCase()===pv||pjLabel(x).toLowerCase()===pv||pjKey(x)===pjKey(pv)):null;pjOpen(hit||null,n);
     if(hit&&b.dataset.dbx){const w=setInterval(()=>{if(PJ.step==='proj'&&!PJ.busy){clearInterval(w);pjDropbox()}},200);setTimeout(()=>clearInterval(w),15000)}return}
@@ -1942,6 +1947,105 @@ async function delRv(id){const r=D.reviews.find(x=>x.id===id);if(!r)return;
       for(const x of [...new Set(L)])await remove(c,x).catch(()=>{})}
     await remove('reviews',id);D.reviews=D.reviews.filter(x=>x.id!==id);render();toast(tt('Review deleted.','Revisión borrada.'))},tt('Delete','Borrar'))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rvdel]');if(!b)return;e.preventDefault();e.stopPropagation();delRv(b.dataset.rvdel)},true);
+/*DBXPROJ*//* ===== Dropbox by project: provider (Cieloroto, Studio Jencquel, LOOP, Atelier…) › stage (30/60/90/100%) › newest PDFs ===== */
+const DBX_ST=n=>{const m=String(n).match(/(\d{1,3})\s*%/);return m?+m[1]:(/permi/i.test(n)?101:-1)};
+const dbxProvKey=n=>{const k=pjKey(n);if(/cielo ?roto/.test(k))return 'cr';if(/jencquel|^sj$/.test(k))return 'sj';if(/qualified|qlfd/.test(k))return 'qlfd';if(/atelier/.test(k))return 'atelier';return k};
+const dbxProvLabel=(k,n)=>({cr:'Cieloroto',sj:'Studio Jencquel',qlfd:'QLFD',atelier:'Atelier','_':tt('Loose files','Archivos sueltos')}[k]||(String(n).length<=5?String(n).toUpperCase():String(n).replace(/\b\w/g,c=>c.toUpperCase())));
+async function dbxLs(path,rec){let r=await tool('Dropbox','list_folder',{path,recursive:!!rec,max_results:rec?600:400});let E=((r&&r.entries)||[]).map(dbxEntry);let n=0;
+  while(r&&r.has_more&&r.cursor&&n++<(rec?12:4)){r=await tool('Dropbox','list_folder',{cursor:r.cursor});E=E.concat(((r&&r.entries)||[]).map(dbxEntry))}return E}
+const dbxCur=()=>{const X=PJ.dbx;if(!X)return {};const s=(X.stages||[]).find(z=>z.path===X.stage);return {X,s,p:s&&s.provs.find(z=>z.key===X.prov)}};
+const dbxLab=()=>{const {X,s,p}=dbxCur();return p&&p.key!=='_'?`${dbxProvLabel(p.key,p.name)}${s&&s.pct>=0&&s.pct<=100?' '+s.pct+'%':''}`:''};
+const dbxCrumb=()=>{const {X,s,p}=dbxCur();return [p?dbxProvLabel(p.key,p.name):'',s?s.name:'','Dropbox'].filter(Boolean).join(' · ')};
+const dbxSrc=f=>({k:'dbx',id:f.id,path:f.path,p:f.disp,n:f.name,s:f.size,lab:dbxLab()});
+function dbxProvs(X){const m=new Map();(X.stages||[]).forEach(s=>s.provs.forEach(p=>{if(!m.has(p.key))m.set(p.key,{key:p.key,name:p.name,n:0});m.get(p.key).n++}));
+  const o={cr:0,sj:1};return [...m.values()].sort((a,b)=>(o[a.key]??(a.key==='_'?9:2))-(o[b.key]??(b.key==='_'?9:2))||a.name.localeCompare(b.name))}
+function dbxDefaults(X){const P=dbxProvs(X);if(!P.some(p=>p.key===X.prov))X.prov=P.length===1?P[0].key:null;
+  const st=X.prov?X.stages.filter(s=>s.provs.some(p=>p.key===X.prov)):[];if(!st.some(s=>s.path===X.stage))X.stage=st.length?st[0].path:null}
+async function pjDropbox(who){
+  if(!mcp&&!window.__crDbx){PJ.dbx={err:tt('Dropbox is not set up in this version yet.','Dropbox todavía no está activado en esta versión.')};pjRender();return}
+  if(!who&&PJ.field)who=/^f1$/.test(PJ.field)?'cr':/^rf/.test(PJ.field)?'sj':null;
+  const X0=PJ.dbx&&PJ.dbx.proj===PJ.proj.name&&!PJ.dbx.err&&!PJ.dbx.busy?PJ.dbx:null;
+  if(X0){if(who){X0.prov=who;X0.want=who}dbxDefaults(X0);pjRender();return}
+  const X=PJ.dbx={proj:PJ.proj.name,busy:true,list:[],fi:0,stages:[],prov:who||null,want:who||null,stage:null};pjRender();
+  const k=pjKey(PJ.proj.name);const words=k.split(' ').filter(w=>w.length>2&&w!=='casita');
+  try{for(const root of await dbxRootsA()){const r=await tool('Dropbox','list_folder',{path:root,recursive:false,object_types:['folder']});((r&&r.entries)||[]).map(dbxEntry).forEach(x=>{const n=pjKey(x.name);if(n===k||n.startsWith(k)||k.startsWith(n)&&n.length>3||words.some(w=>n.split(' ').includes(w)))X.list.push(x)})}
+    if(X.list.length)await dbxFolder(0)}
+  catch(e){X.err=mcpErr(e,'Dropbox')}
+  X.busy=false;pjRender()}
+async function dbxFolder(i){const X=PJ.dbx;X.fi=i;X.stages=[];const f=X.list[i];if(!f)return;
+  const top=(await dbxLs(f.path)).filter(x=>x.folder&&DBX_ST(x.name)>=0);
+  await Promise.all(top.map(async s=>{let E=[];try{E=await dbxLs(s.path)}catch(e){}
+    const provs=E.filter(x=>x.folder&&!/^(dwg|cad|archiv)/i.test(x.name)).map(x=>({key:dbxProvKey(x.name),name:x.name,path:x.path}));
+    if(E.some(x=>!x.folder&&isPdfImg(x.name)))provs.push({key:'_',name:'_',path:s.path,flat:true});
+    X.stages.push({name:s.name,path:s.path,pct:DBX_ST(s.name),provs})}));
+  X.stages.sort((a,b)=>b.pct-a.pct);if(X.want)X.prov=X.want;dbxDefaults(X)}
+async function dbxOpenFiles(){const {X,s,p}=dbxCur();if(!p)return;PJ.multi=[];PJ.q='';PJ.step='files';PJ.who='dbx';PJ.busy=true;PJ.files=[];PJ.sel=null;PJ.err='';pjRender();
+  try{const E=await dbxLs(p.path,!p.flat);PJ.files=E.filter(x=>!x.folder&&isPdfImg(x.name)&&!/\/(dwg|cad)\//i.test(x.disp||'')).sort((a,b)=>String(b.mod).localeCompare(String(a.mod))).slice(0,100).map(x=>({...x,dbx:true,view:''}))}
+  catch(e){PJ.err=mcpErr(e,'Dropbox')}
+  PJ.busy=false;pjRender()}
+function dbxHTML(){const X=PJ.dbx;if(!X)return '';
+  if(X.busy)return `<p class="small muted">${esc(tt('Reading the project in Dropbox…','Leyendo el proyecto en Dropbox…'))}</p>`;
+  if(X.err)return `<p class="err">${esc(X.err)}</p>${dbxConnBtn()}`;
+  if(!X.list.length)return `<p class="small muted">${esc(tt('No matching Dropbox folder.','No hay carpeta de Dropbox que coincida.'))}</p>`;
+  const P=dbxProvs(X);const st=X.prov?X.stages.filter(s=>s.provs.some(p=>p.key===X.prov)):[];
+  const miss=X.want&&!P.some(p=>p.key===X.want);
+  return `<div class="sec" style="padding:12px;gap:10px"><b>Dropbox</b>
+   ${X.list.length>1?`<div class="row" style="gap:6px">${X.list.map((f,i)=>`<button class="chip" type="button" data-dbxf="${i}" aria-pressed="${i===X.fi}">${esc((f.disp||f.name).split('/').filter(Boolean).slice(-2).join(' › '))}</button>`).join('')}</div>`:''}
+   ${miss?`<p class="small" style="margin:0">${esc(tt(`There is no ${dbxProvLabel(X.want,X.want)} folder in Dropbox for this project. Pick another one:`,`No hay carpeta de ${dbxProvLabel(X.want,X.want)} en Dropbox para este proyecto. Escoge otra:`))}</p>`:''}
+   <span class="small muted">1 · ${esc(tt('Who','De quién'))}</span>
+   <div class="row" style="gap:6px"><button class="chip" type="button" data-dbxall="1">📂 ${esc(tt('See everything (folders)','Ver todo (carpetas)'))}</button>${P.map(p=>`<button class="chip" type="button" data-dbxp="${esc(p.key)}" aria-pressed="${p.key===X.prov}">${esc(dbxProvLabel(p.key,p.name))}</button>`).join('')||`<span class="small muted">${esc(tt('No stage folders (30%, 60%…) here.','No hay carpetas de etapa (30%, 60%…) aquí.'))}</span>`}</div>
+   ${X.prov?`<span class="small muted">2 · ${esc(tt('Stage','Etapa'))}</span><div class="row" style="gap:6px">${st.map(s=>`<button class="chip" type="button" data-dbxs="${esc(s.path)}" aria-pressed="${s.path===X.stage}">${esc(s.name)}</button>`).join('')}</div>
+   <div class="row"><button class="btn sm pri" type="button" data-dbxgo="1" ${X.stage?'':'disabled'}>${esc(tt('See newest PDFs','Ver los PDF más recientes'))} →</button><button class="btn sm ghost" type="button" data-dbxbrowse="1" ${X.stage?'':'disabled'}>${esc(tt('Browse the folder','Navegar la carpeta'))}</button></div>`:''}</div>`}
+document.addEventListener('click',e=>{const T=e.target;let b;
+  if(b=T.closest('[data-dbxf]')){const X=PJ.dbx;X.busy=true;pjRender();dbxFolder(+b.dataset.dbxf).catch(err=>{X.err=mcpErr(err,'Dropbox')}).finally(()=>{X.busy=false;pjRender()});return}
+  if(b=T.closest('[data-dbxp]')){const X=PJ.dbx;X.prov=b.dataset.dbxp;X.want=null;X.stage=null;dbxDefaults(X);pjRender();return}
+  if(b=T.closest('[data-dbxs]')){PJ.dbx.stage=b.dataset.dbxs;dbxOpenFiles();return}
+  if(T.closest('[data-dbxgo]')){dbxOpenFiles();return}
+  if(T.closest('[data-dbxbrowse]')){const {p}=dbxCur();if(!p)return;$('#projs').hidden=true;openCloud('dbx',PJ.field);CL.stack=[{path:p.path,name:dbxCrumb()}];cloudLoad();return}});
+/*DBXPROJ*/
+
+/*MULTI*//* ===== pick several PDFs in order and open them as one ===== */
+async function mergePdfs(files,name){const lib=await pdflib();const out=await lib.PDFDocument.create();
+  for(const f of files){const b=new Uint8Array(await f.arrayBuffer());
+    if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){const d=await lib.PDFDocument.load(b,{ignoreEncryption:true});(await out.copyPages(d,d.getPageIndices())).forEach(p=>out.addPage(p))}
+    else{const im=(b[0]===0x89)?await out.embedPng(b):await out.embedJpg(b);const pg=out.addPage([im.width,im.height]);pg.drawImage(im,{x:0,y:0,width:im.width,height:im.height})}}
+  return new File([await out.save()],name,{type:'application/pdf'})}
+const MS={pj:()=>PJ.multi||(PJ.multi=[]),cl:()=>CL.multi||(CL.multi=[])};
+function mChk(pfx,f,i){const L=MS[pfx]();const k=L.indexOf(f);const ok=pfx==='pj'?(!f.dbx||window.__crDbx):(CL.svc!=='dbx'||window.__crDbx);if(!ok)return '';
+  return `<label class="mchk" title="${esc(tt('Select to join several PDFs in order','Marca para unir varios PDF en orden'))}"><input type="checkbox" data-mchk="${pfx}:${i}" ${k>=0?'checked':''}><span>${k>=0?k+1:''}</span></label>`}
+function multiHTML(pfx,field){const L=MS[pfx]();if(!L.length)return '';
+  return `<div class="sec mpanel" style="padding:10px 12px;gap:8px;border-color:var(--accent)"><b>${esc(tt(`${L.length} selected, in this order`,`${L.length} seleccionados, en este orden`))}</b>
+  <ol class="mlist">${L.map((f,i)=>`<li><span class="nm">${esc(f.name)}</span><span class="row" style="gap:2px;flex:none"><button type="button" class="btn xs ghost" data-mmv="${pfx}:${i}:-1" ${i?'':'disabled'} aria-label="${esc(tt('Up','Subir'))}">↑</button><button type="button" class="btn xs ghost" data-mmv="${pfx}:${i}:1" ${i<L.length-1?'':'disabled'} aria-label="${esc(tt('Down','Bajar'))}">↓</button><button type="button" class="btn xs ghost" data-mrm="${pfx}:${i}" aria-label="${esc(tt('Remove','Quitar'))}">×</button></span></li>`).join('')}</ol>
+  <div class="row">${field?`<button class="btn pri sm" type="button" data-mgo="${pfx}:use">${esc(L.length>1?tt(`Use the ${L.length} as one PDF`,`Usar los ${L.length} como un solo PDF`):tt('Use this file','Usar este archivo'))}</button>`:`<button class="btn pri sm" type="button" data-mgo="${pfx}:shop">${esc(tt('Review','Revisar'))}${L.length>1?' ('+L.length+tt(' in one PDF',' en un PDF')+')':''}</button><button class="btn sm" type="button" data-mgo="${pfx}:cmp">${esc(tt('Compare it','Compararlo'))}</button>${isAdmin()?`<button class="btn sm" type="button" data-mgo="${pfx}:sub">Submittal</button>`:''}`}<button class="btn sm ghost" type="button" data-mclr="${pfx}">${esc(tt('Clear','Limpiar'))}</button></div>
+  <span class="small muted">${esc(tt('They are joined into a single PDF in this order: sheet 1 of the first file comes first.','Se unen en un solo PDF en este orden: primero van las láminas del primer archivo.'))}</span></div>`}
+const mFilter=(q,sel)=>{const k=pjKey(q);$$(sel).forEach(r=>{r.hidden=!!k&&!pjKey(r.dataset.nm||'').includes(k)})};
+function mSearch(pfx,q){return `<input class="inp" type="search" data-msearch="${pfx}" value="${esc(q||'')}" placeholder="${esc(tt('Search in this list','Buscar en esta lista'))}" style="width:100%">`}
+async function mBring(pfx,f){if(pfx==='pj')return pjBring(f);
+  if(CL.svc==='dbx'){const u=await __crDbx.bytes(f.id||f.path);return fileOf(u,f.name)}return fileOf(await gdBytes(f.id),f.name)}
+async function mGo(pfx,act,btn){const L=MS[pfx]().slice();if(!L.length)return;const field=pfx==='pj'?PJ.field:CL.field;$$('[data-mgo]').forEach(b=>b.disabled=true);
+  try{const F=[];for(let i=0;i<L.length;i++){btn.textContent=tt(`Bringing ${i+1} of ${L.length}…`,`Trayendo ${i+1} de ${L.length}…`);F.push(await mBring(pfx,L[i]))}
+    let file=F[0],src;
+    if(F.length>1){btn.textContent=tt('Joining…','Uniendo…');file=await mergePdfs(F,`${baseName(L[0].name)} + ${L.length-1}.pdf`);src={k:'multi',n:file.name,s:file.size,p:L.map(f=>f.name).join(' + ')}}
+    else{const f=L[0];src=f.dbx||pfx==='cl'&&CL.svc==='dbx'?{k:'dbx',id:f.id,path:f.path,p:f.disp,n:f.name,s:f.size}:{k:'gd',id:f.id,n:f.name,s:f.size,p:f.name,u:okUrl(f.view)?f.view:''}}
+    const lab=pfx==='pj'?(PJ.who==='dbx'?dbxLab():PJ.who==='sj'?'Studio Jencquel':PJ.who==='cr'?'Cieloroto':''):'';if(lab)src.lab=lab;
+    const proj=pfx==='pj'&&PJ.proj?pjLabel(PJ.proj.name):'';
+    $('#projs').hidden=true;$('#cloud').hidden=true;
+    if(act==='use'){setSrc(field,src,file);const pi=$('#mForm [name=project]');if(pi&&!pi.value&&proj)pi.value=proj;toast(tt('File ready in the form.','Archivo listo en el formulario.'))}
+    else{startReview(act,{id:src.id||'',name:file.name,size:file.size,view:''},file,proj);setSrc('f1',src,file)}
+    MS[pfx]().length=0}
+  catch(err){console.error(err);toast(err&&err.code?mcpErr(err,CL.svc==='dbx'||L.some(f=>f.dbx)?'Dropbox':'Google Drive'):tt('Could not join the files. Is one of them damaged or protected?','No se pudieron unir los archivos. ¿Alguno está dañado o protegido?'))}
+  finally{$$('[data-mgo]').forEach(b=>b.disabled=false);pfx==='pj'?pjRender():renderCloud()}}
+const mRender=pfx=>{if(pfx==='pj'){pjRender();const q=$('[data-msearch=pj]');if(q&&PJ.q)mFilter(PJ.q,'#projs [data-nm]')}else{renderCloud()}};
+document.addEventListener('change',e=>{const T=e.target;if(!T.dataset||!T.dataset.mchk)return;const [pfx,i]=T.dataset.mchk.split(':');const f=pfx==='pj'?PJ.files[+i]:CL.items[+i];if(!f)return;const L=MS[pfx]();const k=L.indexOf(f);k>=0?L.splice(k,1):L.push(f);mRender(pfx)});
+document.addEventListener('input',e=>{const T=e.target;if(!T.dataset||!T.dataset.msearch)return;if(T.dataset.msearch==='pj'){PJ.q=T.value;mFilter(T.value,'#projs [data-nm]')}});
+document.addEventListener('click',e=>{const T=e.target;let b;
+  if(b=T.closest('[data-mmv]')){const [pfx,i,d]=b.dataset.mmv.split(':');const L=MS[pfx]();const a=+i,c=a+(+d);if(c<0||c>=L.length)return;[L[a],L[c]]=[L[c],L[a]];mRender(pfx);return}
+  if(b=T.closest('[data-mrm]')){const [pfx,i]=b.dataset.mrm.split(':');MS[pfx]().splice(+i,1);mRender(pfx);return}
+  if(b=T.closest('[data-mclr]')){MS[b.dataset.mclr]().length=0;mRender(b.dataset.mclr);return}
+  if(b=T.closest('[data-mgo]')){const [pfx,act]=b.dataset.mgo.split(':');mGo(pfx,act,b);return}
+  if(T.closest('[data-dbxall]')){const X=PJ.dbx;const f=X&&X.list[X.fi||0];if(!f)return;$('#projs').hidden=true;openCloud('dbx',PJ.field);CL.stack=[{path:f.path,name:f.name}];cloudLoad();return}});
+/*MULTI*/
+
 /*CHG*//* ================= AI change report: previous set (with or without comments) vs updated set ================= */
 const CH={busy:false,prog:'',auto:null};
 const CHST={done:['Addressed','Atendido','#2E7D4F','✅'],partial:['Partly addressed','Parcial','#B7791F','🟡'],pending:['Pending','Pendiente','#B23B3B','🔴'],unclear:['Check by eye','Revisar a ojo','#5F6B70','❔']};
