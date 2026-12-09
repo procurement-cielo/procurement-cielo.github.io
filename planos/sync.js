@@ -118,12 +118,20 @@ async function sync(interactive){
 }
 
 /* ---------- little status pill ---------- */
-let pill=null,pend=0;
+let host=null,root=null,pill=null,pend=0;
+const CSS=`:host{all:initial}
+.pill{all:unset;box-sizing:border-box;display:inline-block;padding:8px 12px;border-radius:999px;border:1px solid #0D1F1C22;background:#F2EFE9;color:#0D1F1C;font:600 12px Montserrat,system-ui,sans-serif;box-shadow:0 2px 10px #0002;cursor:pointer;white-space:nowrap}
+.pill.warn{background:#B5533C;color:#fff}
+.menu{position:absolute;left:0;bottom:44px;background:#fff;color:#0D1F1C;border-radius:12px;box-shadow:0 6px 24px #0003;padding:6px;font:13px Montserrat,system-ui,sans-serif;min-width:240px}
+.menu button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px;border-radius:8px;cursor:pointer;color:#0D1F1C;font:500 14px Montserrat,system-ui,sans-serif}
+.menu button:hover{background:#0D1F1C12}
+.menu p{margin:6px 10px;color:#555;font-size:12px}`;
 async function count(){try{pend=(await O().getAll('outbox')).length+(await O().getAll('blobs')).filter(([,v])=>v&&!v.synced).length}catch(e){}}
 async function paint(){
-  if(!pill){pill=document.createElement('button');pill.id='syncPill';pill.type='button';
-    const st=document.createElement('style');st.textContent='#syncPill{position:fixed;left:12px;bottom:12px;z-index:9000;padding:8px 12px;border-radius:999px;border:1px solid #0D1F1C22;background:#F2EFE9;color:#0D1F1C;font:600 12px Montserrat,system-ui,sans-serif;box-shadow:0 2px 10px #0002;cursor:pointer}body:has(#qbar:not([hidden])) #syncPill{bottom:80px}#syncPill.warn{background:#B5533C;color:#fff}#syncMenu{position:fixed;left:12px;bottom:52px;z-index:9001;background:#fff;color:#0D1F1C;border-radius:12px;box-shadow:0 6px 24px #0003;padding:6px;font:13px Montserrat,system-ui,sans-serif;min-width:230px}#syncMenu button{color:#0D1F1C!important;opacity:1!important;display:block;width:100%;text-align:left;padding:10px;border:0;background:none;font:inherit;cursor:pointer;border-radius:8px}#syncMenu button:hover{background:#0D1F1C0d}#syncMenu p{margin:6px 10px;color:#555!important;font-size:12px}';
-    document.head.append(st);document.body.append(pill);pill.onclick=menu}
+  if(!host){host=document.createElement('div');host.id='syncPill';
+    const st=document.createElement('style');st.textContent='#syncPill{position:fixed;left:12px;bottom:12px;z-index:9000}body:has(#qbar:not([hidden])) #syncPill{bottom:80px}';document.head.append(st);
+    root=host.attachShadow({mode:'open'});root.innerHTML=`<style>${CSS}</style><button class="pill" type="button"></button>`;pill=root.querySelector('.pill');
+    document.body.append(host);pill.onclick=menu}
   await count();
   const on=navigator.onLine;
   let t,w=false;
@@ -136,13 +144,13 @@ async function paint(){
   pill.textContent=t;pill.classList.toggle('warn',w);
 }
 function menu(){
-  let m=document.getElementById('syncMenu');if(m){m.remove();return}
-  m=document.createElement('div');m.id='syncMenu';
+  let m=root.querySelector('.menu');if(m){m.remove();return}
+  m=document.createElement('div');m.className='menu';
   const who=O().who();
   m.innerHTML=`${configured()?`<button data-a="sync">☁︎ Sincronizar ahora</button>`:`<p>La sincronización con el equipo todavía no está activada. Todo queda guardado en este aparato.</p>`}
   <button data-a="user">👤 Cambiar usuario (${who})</button>
   <p>${last?'Última sincronización: '+new Date(last).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'}):''}${err&&err!=='nocfg'?'<br>Error: '+err.replace(/[<>&]/g,''):''}</p>`;
-  document.body.append(m);
+  root.append(m);
   m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;m.remove();if(a.dataset.a==='sync')sync(true);if(a.dataset.a==='user')O().switchUser()};
 }
 
