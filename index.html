@@ -219,6 +219,8 @@ var google={script:{run:rcRun()}};
   .chip.on { background:var(--green); color:#F2EFE9; border-color:var(--green); }
   .chip b { margin-left:5px; font-weight:600; }
   .tc { color:#8F4F3B; font-weight:600; font-size:12px; }
+  .what { font-size:18px; font-weight:600; color:var(--green); margin:0 0 4px; } .ibh { font-weight:600; font-size:13px; margin:6px 0 4px; color:var(--green); }
+  .wchip { display:inline-block; background:#E8E2D6; color:var(--green); border-radius:999px; padding:1px 8px; font-size:11.5px; font-weight:600; margin-right:6px; vertical-align:1px; }
   .stH { margin:18px 0 4px; font-size:15px; } .stH .sub { font-weight:400; margin-left:6px; }
   .stk { display:grid; grid-template-columns:64px 1fr auto; gap:10px; align-items:start; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px; margin-bottom:6px; }
   .stk img { width:64px; height:64px; object-fit:cover; border-radius:6px; cursor:zoom-in; }
@@ -331,7 +333,7 @@ var S = { data:null, view:'mine', q:'', stage:'', vendor:'', bld:'', calM:'', op
 
 var GROUPS = [
   ['Tracking', ['Stage','Ball in court','Next action','Next action date','Last update']],
-  ['Order', ['Vendor','Description','Building / area','FF&E code','Phase','Requested by','Created','Created by']],
+  ['Order', ['Vendor','Description','What it is','Building / area','FF&E code','Phase','Requested by','Created','Created by']],
   ['Payment', ['Payment handled by','Amount','Currency','Invoice(s)','Vendor verified','Payment proof']],
   ['Shipping', ['Incoterm','Route','Carrier','AWB / BL','Origin (country)','Air / ocean','Number of packages','Dimensions and weight of each package','Max weight per package (kg)','Stackable','Fragile','Destination','ETA','Confirmed delivery date']],
   ['Where it is', ['Location','Location since']],
@@ -370,7 +372,7 @@ function call(fn){ var args=[].slice.call(arguments,1); return new Promise(funct
 function load(){
   call('apiLoad').then(function(d){
     S.data=d;
-    if(d.user.role!=='receiver') d.tickets.forEach(function(t){ t._alerts=(t._alerts||[]).filter(function(a){ return a.code!=='receipt'; }); });
+    if(d.user.role!=='receiver') d.tickets.forEach(function(t){ t._alerts=(t._alerts||[]).filter(function(a){ return a.code!=='receipt' && a.code!=='inspection'; }); });
     $('who').textContent=d.user.name+' · '+({admin:'Administrator',payments:'Payments',logistics:'Logistics',requester:'Requests',viewer:'Read only',receiver:'Receiving'}[d.user.role]||d.user.role);
     if(d.user.role==='viewer' && S.view==='mine') S.view='open';
     if(d.user.role==='receiver' && S.view==='mine' && !S.rcvInit){ S.view='tome'; S.rcvInit=1; }
@@ -396,7 +398,10 @@ function myBall(t){
 /* v1.16 (Stephan 9 Dec 2026): receiving, photos and inspection are an optional extra, never a pending step in My turn
    (only for the receiver, whose job it is; a report with damage still counts). */
 function extraOnly(t){ var na=String(t['Next action']||''); return /^(Inspect the goods|Review receipt report|Receipt check|Take photos)/i.test(na) && !/\d+ (damaged|broken)/i.test(na); }
-function myTurn(t){ return isOpen(t) && myBall(t) && !(S.data.user.role!=='receiver' && extraOnly(t)); }
+function askWhere(t){ return (t._alerts||[]).some(function(a){ return a.code==='whereto'; }); }
+function myTurn(t){ if(!isOpen(t)) return false;
+  if(S.data.user.role==='requester' && askWhere(t) && (S.data.user.ball||[]).some(function(n){ return /diarsa|lindenberg/i.test(n); })) return true; // Diarsa: tell us where it goes
+  return myBall(t) && !(S.data.user.role!=='receiver' && extraOnly(t)); }
 function bldList(t){ return String(t['Building / area']||'').split(/[;,]/).map(function(x){return x.trim();}).filter(String); }
 function passes(t){
   if(S.stage && t['Stage']!==S.stage) return false;
@@ -545,7 +550,7 @@ function render(){
     var al=t._alerts.map(function(a){return '<span class="al '+a.level+'">'+esc(a.text)+'</span>';}).join('');
     return '<div class="card" data-id="'+esc(t['ID'])+'">'+
       '<div><div class="id">'+esc(t['ID'])+'</div><div class="sub">'+esc(t['AWB / BL']||'')+'</div></div>'+
-      '<div><div class="title">'+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div>'+
+      '<div><div class="title">'+wchip(t)+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div>'+
       '<div class="sub">'+(t['Next action']&&S.data.user.role!=='admin'?'<b>Next step:</b> ':'')+esc(t['Next action']||'')+(t['Next action date']?' · '+esc(t['Next action date']):'')+'</div>'+
       (t['AWB / BL']?'<div class="sub">AWB / BL: '+esc(t['AWB / BL'])+'</div>':'')+
       (ball?'<span class="ball'+(myBall(t)?' me':'')+'">Ball: '+esc(ball)+'</span>':'')+
@@ -723,7 +728,7 @@ function openTicket(id){
   $('pTitle').textContent=t['Vendor']+(t['Description']?' · '+String(t['Description']).slice(0,60):'');
   var ed=S.data.editable, cols=S.data.cols, h='';
   if(t._alerts.length) h+='<div class="group"><h3>Alerts</h3>'+t._alerts.map(function(a){return '<div class="al '+a.level+'" style="margin:4px 0;display:block">'+esc(a.text)+'</div>';}).join('')+'</div>';
-  h+=itemsGroup();
+  h+=itemsGroup(t);
   if(S.data.user.role==='admin') h+=deliveredBlock(t)+suggestBlock(t)+waBlock(t)+docBlock(t);
   if(S.data.user.role==='admin' || ed.indexOf('Invoice(s)')>=0) h+=uploadBlock(true);
   h+=(S.data.user.role==='receiver'?'':docsGroup())+rcGroup();
@@ -800,7 +805,12 @@ function docOpen(i){
 }
 
 /* ---- Items and photos ---- */
-function itemsGroup(){ return '<div class="group"><h3>Items and photos</h3><div id="itemsBox" class="sub">Loading...</div><div id="itemsTools"></div></div>'; }
+/* v1.17 (Stephan 9 Dec 2026): every order shows "What it is": short label + the detailed list item by item */
+function itemsGroup(t){ t=t||S.open||{}; var w=String(t['What it is']||'').trim();
+  return '<div class="group"><h3>What it is</h3><div class="what">'+(w?esc(w):'<span class="sub">Not classified yet (filled automatically within the hour, or type it in Order &gt; What it is)</span>')+'</div>'+
+    (t['Description']?'<div class="sub" style="margin-bottom:8px">'+esc(t['Description'])+'</div>':'')+
+    '<div class="ibh">Item by item</div><div id="itemsBox" class="sub">Loading...</div><div id="itemsTools"></div></div>'; }
+function wchip(t){ var w=String(t['What it is']||'').trim(); return w?'<span class="wchip">'+esc(w)+'</span>':''; }
 function loadItems(id){
   call('apiItems',id).then(function(list){ if(!S.open||S.open['ID']!==id) return; S.items=list; renderItems(); })
     .catch(function(e){ var b=$('itemsBox'); if(b) b.textContent=e.message||e; });
@@ -808,14 +818,14 @@ function loadItems(id){
 function renderItems(){
   var b=$('itemsBox'); if(!b) return; var L=S.items||[], ph=L.filter(function(x){return x.thumb;});
   var h='';
-  if(!L.length) h='No items yet.'+(S.data.user.role==='admin'?' Use "From invoice" to list them with their photos.':'');
+  if(!L.length) h='No item list yet. It is filled from the invoice automatically when the order has one'+(S.data.user.role==='admin'?', or use "From invoice".':'.');
   else {
     var lu=L.reduce(function(m,x){ return x.updated&&x.updated>m?x.updated:m; },'');
     h+=(lu?'<div class="sub upd" style="margin-bottom:4px">Last updated '+esc(fmtUpd(lu))+' · '+ph.length+' of '+L.length+' with photo</div>':'');
     h+='<div class="gal">'+L.map(function(x){ var i=ph.indexOf(x);
       return '<figure'+(i>=0?' data-car="'+i+'"':'')+'>'+(x.thumb?'<img src="data:image/jpeg;base64,'+x.thumb+'" data-car="'+i+'" alt="'+esc(x.name||x.desc)+'">':'<div class="noimg">&#9643;</div>')+
         '<figcaption'+(i>=0?' data-car="'+i+'"':'')+'>'+esc(x.name||x.desc)+(x.qty?'<small>qty '+esc(x.qty)+'</small>':'')+'</figcaption></figure>'; }).join('')+'</div>';
-    h+='<details><summary>'+L.length+' item(s), details</summary><div class="ilist">'+L.map(function(x){ return '<div>#'+x.n+' '+esc(x.desc)+(x.qty?' · qty '+esc(x.qty):'')+(x.thumb?'':' · <i>no photo</i>')+(x.updated?' <span class="sub">· updated '+esc(fmtUpd(x.updated))+(x.source?' from '+esc(String(x.source).replace(/ · .*/,'')):'')+'</span>':'')+sjLine(x.sj)+
+    h+='<details open><summary>'+L.length+' item(s), details</summary><div class="ilist">'+L.map(function(x){ return '<div>#'+x.n+' '+esc(x.desc)+(x.qty?' · qty '+esc(x.qty):'')+(x.thumb?'':' · <i>no photo</i>')+(x.updated?' <span class="sub">· updated '+esc(fmtUpd(x.updated))+(x.source?' from '+esc(String(x.source).replace(/ · .*/,'')):'')+'</span>':'')+sjLine(x.sj)+
       (canCapture()?' <a href="#" class="icam" data-icam="'+x.n+'" title="Photo check of this item">&#128247;</a>':'')+
       (S.data.user.role==='admin'?' <a href="#" data-idel="'+x.n+'">remove</a>':'')+'</div>'; }).join('')+'</div></details>';
   }
@@ -1247,7 +1257,7 @@ function renderWhere(){
       var right = lost ? '<span class="tc">'+esc(l.confirmed?l.loc:'unknown')+'</span>'+(sug.loc&&sug.loc!=='Not sure'?'<br>maybe '+esc(sug.loc):'')+(t['Confirmed delivery date']||t['ETA']?'<br>due '+esc(String(t['Confirmed delivery date']||t['ETA']).slice(0,10)):'')
                        : (l.confirmed?'since '+esc(l.since||'-'):'<span class="tc">to confirm</span>');
       return '<div class="card" data-id="'+esc(t['ID'])+'"><div></div>'+
-        '<div><div class="title">'+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div>'+(t['AWB / BL']?'<div class="sub">AWB / BL: '+esc(t['AWB / BL'])+'</div>':'')+'<div class="sub">'+esc(t['Building / area']||'no building')+' · '+esc(t['Number of packages']||'?')+' package(s)'+(t['Dimensions and weight of each package']?' · '+esc(String(t['Dimensions and weight of each package']).slice(0,80)):'')+'</div>'+
+        '<div><div class="title">'+wchip(t)+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div>'+(t['AWB / BL']?'<div class="sub">AWB / BL: '+esc(t['AWB / BL'])+'</div>':'')+'<div class="sub">'+esc(t['Building / area']||'no building')+' · '+esc(t['Number of packages']||'?')+' package(s)'+(t['Dimensions and weight of each package']?' · '+esc(String(t['Dimensions and weight of each package']).slice(0,80)):'')+'</div>'+
         (lost&&sug.why?'<div class="sub">Suggested: '+esc(sug.loc)+' ('+esc(sug.why)+')</div>':'')+'</div>'+
         '<div class="sub">'+right+'</div></div>'; }).join('')
       : '<div class="empty">'+(lost?'<b>Everything is accounted for</b>No shipment with an unknown place.':'No shipments here.')+'</div>')+
