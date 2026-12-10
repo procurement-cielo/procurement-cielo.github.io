@@ -2400,16 +2400,17 @@ const sheetNo=(asset,p)=>{const s=sheetName(asset,p);return s?s.split(/\s+/)[0].
 async function runDiff(scope){const rv=curRv();const r=curRef();if(!rv||!r||!A||!B)return;if(rv.main.type!=='pdf'||r.type!=='pdf'){toast(tt('Version comparison needs two PDFs.','La comparación de versiones necesita dos PDF.'));return}
   DF.busy=true;DF.list=null;DF.sel=new Set();DF.scope=scope;renderPanel();const pairs=[];
   try{
-    if(scope==='all'){DF.prog=tt('Reading sheet names…','Leyendo nombres de láminas…');renderPanel();await Promise.all([sheetIdx(rv.main.asset),sheetIdx(r.asset)]).catch(()=>{});
+    if(scope==='all'&&rv.sheetMap&&r.sheetMap){const map={};Object.entries(r.sheetMap).forEach(([pg,k])=>{map[String(k).toUpperCase()]=+pg});Object.entries(rv.sheetMap).forEach(([pg,k])=>{k=String(k).toUpperCase();if(map[k])pairs.push([+pg,map[k],k])});pairs.sort((a,b)=>a[0]-b[0])}
+    if(scope==='all'&&!pairs.length){DF.prog=tt('Reading sheet names…','Leyendo nombres de láminas…');renderPanel();await Promise.all([sheetIdx(rv.main.asset),sheetIdx(r.asset)]).catch(()=>{});
       const dn=await pdfDoc(rv.main.asset),dO=await pdfDoc(r.asset);const map={};for(let i=1;i<=dO.numPages;i++){const k=sheetNo(r.asset,i);if(k)map[k]=i}
       for(let i=1;i<=dn.numPages;i++){const k=sheetNo(rv.main.asset,i);if(k&&map[k])pairs.push([i,map[k],k])}
       if(!pairs.length&&dn.numPages===dO.numPages)for(let i=1;i<=dn.numPages;i++)pairs.push([i,i,String(i)])}
-    else pairs.push([A.page,B.page,sheetNo(rv.main.asset,A.page)||String(A.page)]);
+    else if(scope!=='all')pairs.push([A.page,B.page,sheetNo(rv.main.asset,A.page)||String(A.page)]);
     const L=[];for(let k=0;k<pairs.length;k++){const [pn,po,lab]=pairs[k];DF.prog=tt(`Comparing ${lab} (${k+1}/${pairs.length})…`,`Comparando ${lab} (${k+1}/${pairs.length})…`);renderPanel();
       try{(await diffPages(rv.main.asset,pn,r.asset,po)).forEach((o,i)=>{o.id=pn+'-'+i;o.pn=pn;o.po=po;o.lab=lab;L.push(o)})}catch(e){console.warn('diff',e)}}
     DF.list=L;L.forEach(o=>{if(o.mods.length||o.adds.length||o.dels.length||o.w>.0004)DF.sel.add(o.id)});
   }finally{DF.busy=false;DF.prog='';renderPanel()}}
-function diffHTML(rv){if(rv.type!=='cmp'||!canWork())return '';const L=DF.list;
+function diffHTML(rv){if((rv.type!=='cmp'&&!rv.autoDiff)||!canWork())return '';diffKick(rv);const L=DF.list;
   return `<div class="box" id="diffBox"><span class="cap">🔍 ${esc(tt('Version changes','Cambios entre versiones'))}</span>
   <p class="small muted" style="margin:0">${esc(tt('Left = new version, right = previous version. The app finds changed dimensions, texts and drawing.','Izquierda = versión nueva, derecha = versión anterior. La app busca cotas, textos y dibujo que cambiaron.'))}</p>
   <div class="row"><button class="btn sm pri" type="button" data-diff="page" ${DF.busy?'disabled':''}>${esc(tt('This sheet','Esta lámina'))}</button><button class="btn sm" type="button" data-diff="all" ${DF.busy?'disabled':''}>${esc(tt('All sheets (by number)','Todas las láminas (por número)'))}</button></div>
@@ -2417,6 +2418,16 @@ function diffHTML(rv){if(rv.type!=='cmp'||!canWork())return '';const L=DF.list;
   ${L?`<div class="row" style="justify-content:space-between"><b>${L.length} ${esc(tt('changes found','cambios encontrados'))}</b>${L.length?`<span class="row"><button class="lnk" type="button" id="dfAll">${esc(tt('All','Todos'))}</button><button class="lnk" type="button" id="dfNone">${esc(tt('None','Ninguno'))}</button></span>`:''}</div>
   <div class="dflist">${L.map(o=>`<div class="dfi"><label class="row"><input type="checkbox" data-dfs="${esc(o.id)}" ${DF.sel.has(o.id)?'checked':''}><span class="small"><b>${esc(o.lab)}</b> · ${esc(o.desc)}</span></label><button type="button" class="dft" data-dfgo="${esc(o.id)}" title="${esc(tt('Show','Ver'))}"><img src="${o.thumbO}" alt="${esc(tt('before','antes'))}"><span>→</span><img src="${o.thumbN}" alt="${esc(tt('after','después'))}"></button></div>`).join('')||`<p class="small muted" style="margin:0">${esc(tt('No differences found. 🎉','No encontré diferencias. 🎉'))}</p>`}</div>
   ${L.length?`<button class="btn sm pri" type="button" id="dfAdd" ${DF.sel.size?'':'disabled'}>${esc(tt(`Add ${DF.sel.size} as comments (to-do list)`,`Agregar ${DF.sel.size} como comentarios (lista de cambios)`))}</button>`:''}`:''}</div>`}
+function diffKick(rv){const ad=rv&&rv.autoDiff;if(!ad||ad.done||DF.busy||DF.auto===rv.id||!canWork()||!rv.main||rv.main.type!=='pdf'||MODE==='connecting')return;
+  const ref=refsOf(rv).find(r=>r.id===ad.ref);if(!ref||ref.type!=='pdf')return;DF.auto=rv.id;
+  setTimeout(async()=>{const cur=curRv();if(!cur||cur.id!==rv.id||(cur.autoDiff&&cur.autoDiff.done))return;
+    if(V.refId!==ref.id){V.refId=ref.id;try{if(B)loadB()}catch(e){}}
+    let t=0;while((!A||!B||!A.key||!B.key)&&t++<80)await new Promise(r=>setTimeout(r,250));
+    if(!A||!B||!A.key||!B.key||!curRv()||curRv().id!==rv.id)return;
+    try{await putRv(curRv(),{autoDiff:{...curRv().autoDiff,done:Date.now(),by:ME}})}catch(e){return}
+    toast(tt('Comparing with the previous issue…','Comparando con la emisión anterior…'));
+    await runDiff('all');const L=DF.list||[];if(!L.length){toast(tt('No changes against the previous issue.','Sin cambios contra la emisión anterior.'));return}
+    DF.sel=new Set(L.map(o=>o.id));await diffAdd()},900)}
 async function diffAdd(){const rv=curRv();const L=(DF.list||[]).filter(o=>DF.sel.has(o.id));let n=0;
   for(const o of L){const id=uid();const m={rv:rv.id,page:o.pn,kind:'cloud',pts:[[+o.b[0].toFixed(5),+o.b[1].toFixed(5)],[+o.b[2].toFixed(5),+o.b[3].toFixed(5)]],text:'Δ '+o.desc,shots:[],color:'#E07B1A',off:[2,-6],by:ME,at:Date.now()+n,src:'diff'};await put('marks',id,m).catch(()=>{});if(MODE==='live'&&!D.marks.some(x=>x.id===id))D.marks.push({...m,id});n++}
   putRv(rv,{}).catch(()=>{});DF.list=null;DF.sel=new Set();renderMarks();renderPanel();toast(tt(`${n} changes added as comments. Assign them and tick them off as you go.`,`${n} cambios agregados como comentarios. Asígnalos y márcalos conforme avancen.`))}
