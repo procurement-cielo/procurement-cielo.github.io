@@ -125,7 +125,7 @@ Si es tarea: escribe un título corto en español que empiece con un verbo (máx
 Correos (JSON):
 ${JSON.stringify(mails)}`;
   const schema = { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
-    id: { type: 'STRING' }, accion: { type: 'BOOLEAN' }, tarea: { type: 'STRING' }, para: { type: 'STRING', enum: [...ids, ''] },
+    id: { type: 'STRING' }, accion: { type: 'BOOLEAN' }, tarea: { type: 'STRING' }, para: { type: 'STRING', description: 'id de la persona del equipo, o vacío' },
     fecha: { type: 'STRING' }, proyecto: { type: 'STRING' }, motivo: { type: 'STRING' } }, required: ['id', 'accion', 'tarea', 'para', 'fecha', 'proyecto', 'motivo'] } } }, required: ['items'] };
   const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
@@ -136,7 +136,7 @@ ${JSON.stringify(mails)}`;
   const g = await r.json();
   let out; try { out = JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')); } catch (e) { return { error: 'parse' }; }
   const ok = new Set(mails.map(m => m.id));
-  return { items: (out.items || []).filter(x => x && ok.has(x.id)).map(x => ({ id: x.id, accion: !!x.accion, tarea: clip(x.tarea, 120), para: ids.includes(x.para) ? x.para : '', fecha: /^\d{4}-\d{2}-\d{2}$/.test(x.fecha || '') ? x.fecha : '', proyecto: clip(x.proyecto, 80), motivo: clip(x.motivo, 200) })) };
+  return { items: (out.items || []).filter(x => x && ok.has(x.id)).map(x => ({ id: x.id, accion: !!x.accion, tarea: clip(x.tarea, 120), para: ids.includes(String(x.para || '').toLowerCase().trim()) ? String(x.para).toLowerCase().trim() : '', fecha: /^\d{4}-\d{2}-\d{2}$/.test(x.fecha || '') ? x.fecha : '', proyecto: clip(x.proyecto, 80), motivo: clip(x.motivo, 200) })) };
 }
 
 // ---------- Revisión en vivo: una sala por revisión ----------
