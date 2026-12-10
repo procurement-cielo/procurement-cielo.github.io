@@ -145,7 +145,10 @@ async function paint(){
   if(!host){host=document.createElement('div');host.id='syncPill';
     const st=document.createElement('style');st.textContent='#syncPill{position:fixed;left:12px;bottom:12px;z-index:9000}body:has(#qbar:not([hidden])) #syncPill{bottom:80px}';document.head.append(st);
     root=host.attachShadow({mode:'open'});root.innerHTML=`<style>${CSS}</style><button class="pill" type="button"></button>`;pill=root.querySelector('.pill');
-    document.body.append(host);pill.onclick=menu}
+    document.body.append(host);pill.onclick=menu;
+    // tap or click anywhere else closes the cloud menu
+    const shut=e=>{const m=root.querySelector('.menu');if(m&&!(e.composedPath&&e.composedPath().includes(host)))m.remove()};
+    document.addEventListener('pointerdown',shut,true);document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=root.querySelector('.menu');if(m)m.remove()}})}
   await count();
   const on=navigator.onLine;
   let t,w=false;
