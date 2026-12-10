@@ -138,7 +138,10 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 .panes{flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-height:0;background:#000}
 .panes.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .pane{position:relative;min-height:0;display:flex}
-.stage{position:relative;flex:1;overflow:hidden;background:var(--night);background-image:radial-gradient(#ffffff14 1px,transparent 1px);background-size:22px 22px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.stage{position:relative;flex:1;overflow:hidden;background:var(--night);background-image:radial-gradient(#ffffff14 1px,transparent 1px);background-size:22px 22px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:default}
+.stage.panning{cursor:grabbing}
+.selband{position:absolute;pointer-events:none;z-index:6;border:1.5px solid #2563C9;background:#2563C914}
+.selband.cross{border-style:dashed;border-color:#3FA66B;background:#3FA66B14}
 .stage.draw{cursor:crosshair}
 .sheet{position:absolute;left:0;top:0;transform-origin:0 0;box-shadow:0 10px 40px #0008;background:#fff}
 .sheet canvas.base{display:block;width:100%;height:100%}
@@ -589,15 +592,15 @@ const numbers=()=>{const m={};let i=0;for(const x of rvMarks())if(hasBox(x))m[x.
 const pageMarks=()=>A&&!V.refWin?rvMarks().filter(m=>(m.page||1)===A.page):[];
 function renderMarks(){
   if(!A)return;const W=A.W,H=A.H,fs=Math.min(W,H)*FS*TSc(),sw=Math.min(W,H)*SWR,nums=numbers();
-  let svg='',bx='';
-  for(const m0 of pageMarks()){const m=V.editMark&&V.editMark.id===m0.id?V.editMark:m0;const on=m.id===V.selId;if(on)for(const p of prims(m,W,H,fs,sw))svg+=primSvg({...p,stroke:'#F2EFE9',w:(p.w||sw)*3,fill:p.fill?'#F2EFE9':null,dash:null});
+  let svg='',bx='';const SELS=selSet();
+  for(const m0 of pageMarks()){const m=V.editMark&&V.editMark.id===m0.id?V.editMark:V.mv&&V.mv[m0.id]?{...m0,pts:V.mv[m0.id]}:m0;const on=m.id===V.selId||SELS.has(m.id);if(on)for(const p of prims(m,W,H,fs,sw))svg+=primSvg({...p,stroke:'#F2EFE9',w:(p.w||sw)*3,fill:p.fill?'#F2EFE9':null,dash:null});
     svg+=prims(m,W,H,fs,sw).map(primSvg).join('');
     if(hasBox(m)&&m.ext&&!on){const a=anchorOf(m,W,H);bx+=`<div class="gbox pin" data-m="${esc(m.id)}" title="${esc(m.text||'')}" style="left:${a[0]}px;top:${a[1]}px;font-size:${fs}px;--c:${esc(m.color||COLORS[0])}"><b>${nums[m.id]}</b>${m.done?' ✓':''}</div>`}else if(hasBox(m)){const a=anchorOf(m,W,H),off=m.off||[2,-6];bx+=`<div class="gbox ${on?'on':''}" data-m="${esc(m.id)}" style="left:${a[0]+off[0]*fs}px;top:${a[1]+off[1]*fs}px;font-size:${fs}px;--c:${esc(m.color||COLORS[0])}"><b>${nums[m.id]}.</b> ${esc(m.text||'')}${(m.shots||[]).map(s=>`<img src="${esc(urlOf(s))}" alt="">`).join('')}</div>`}}
   const d=V.draft;if(d&&d.pts&&d.pts.length)svg+=prims({...d,color:V.color},W,H,fs,sw).map(primSvg).join('');
   const sm=V.selId&&canWork()&&!V.refWin&&(V.editMark&&V.editMark.id===V.selId?V.editMark:pageMarks().find(m=>m.id===V.selId));if(sm&&['dist','area','line','arrow','al','note','check','xmark'].includes(sm.kind))bx+=sm.pts.map((p,i)=>`<div class="hdl" data-h="${i}" style="left:${p[0]*W}px;top:${p[1]*H}px"></div>`).join('');
   if(sm){const xs=sm.pts.map(p=>p[0]*W),ys=sm.pts.map(p=>p[1]*H);bx+=`<button type="button" class="hdel" id="hdel" style="left:${Math.max(...xs)}px;top:${Math.min(...ys)}px" aria-label="${esc(tt('Delete','Eliminar'))}">${esc(tt('Delete','Eliminar'))}</button>`}
-  A.svg.setAttribute('viewBox',`0 0 ${W} ${H}`);A.svg.innerHTML=svg;A.bx.innerHTML=bx+stampHTML(fs);
-  let lead='';for(const b of $$('.gbox:not(.pin)',A.bx)){let m=D.marks.find(x=>x.id===b.dataset.m);if(!m)continue;if(V.editMark&&V.editMark.id===m.id)m=V.editMark;const a=anchorOf(m,W,H);if(arrowAuto(m)){const q=arrowBox(m,W,H,b.offsetWidth,b.offsetHeight);b.style.left=q[0]+'px';b.style.top=q[1]+'px';continue}const p=closest(a,b.offsetLeft,b.offsetTop,b.offsetWidth,b.offsetHeight);lead+=`<line x1="${a[0]}" y1="${a[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${esc(m.color||COLORS[0])}" stroke-width="${sw*.8}"/>`}
+  bx+=multiDelHTML(W,H);A.svg.setAttribute('viewBox',`0 0 ${W} ${H}`);A.svg.innerHTML=svg;A.bx.innerHTML=bx+stampHTML(fs);
+  let lead='';for(const b of $$('.gbox:not(.pin)',A.bx)){let m=D.marks.find(x=>x.id===b.dataset.m);if(!m)continue;if(V.editMark&&V.editMark.id===m.id)m=V.editMark;else if(V.mv&&V.mv[m.id])m={...m,pts:V.mv[m.id]};const a=anchorOf(m,W,H);if(arrowAuto(m)){const q=arrowBox(m,W,H,b.offsetWidth,b.offsetHeight);b.style.left=q[0]+'px';b.style.top=q[1]+'px';continue}const p=closest(a,b.offsetLeft,b.offsetTop,b.offsetWidth,b.offsetHeight);lead+=`<line x1="${a[0]}" y1="${a[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${esc(m.color||COLORS[0])}" stroke-width="${sw*.8}"/>`}
   A.svg.insertAdjacentHTML('afterbegin',lead);
 }
 function stampHTML(fs){
@@ -607,7 +610,7 @@ function stampHTML(fs){
 }
 
 /* ================= pointer and tools ================= */
-const TOOLS=[['pan','Pan','Mover','<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'],
+const TOOLS=[['pan','Select','Seleccionar','<path d="M6 3l12 9-5.2 1.1L15.5 19l-2.4 1.2-2.7-5.9L6 18z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>'],
  ['note','Note','Nota','<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5" stroke="currentColor" stroke-width="1.8"/>'],
  ['check','Check','Check','<path d="M4 13l5 5L20 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'],
  ['xmark','X','X','<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>'],
@@ -698,7 +701,7 @@ function bindViewer(v){
   const st=v.stage;
   st.addEventListener('pointerdown',e=>onDown(v,e));
   st.addEventListener('pointermove',e=>onMove(v,e));st.addEventListener('pointerleave',()=>{if(!drag){loupe(null);showSnap(null)}});
-  const up=e=>onUp(v,e);st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
+  const up=e=>onUp(v,e);st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);st.addEventListener('contextmenu',e=>e.preventDefault());
 }
 function onDown(v,e){
   const rv=curRv();if(!rv)return;
@@ -708,18 +711,20 @@ function onDown(v,e){
   if(e.pointerType==='pen')V.penSeen=true;
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];drag={t:'pinch',v,d:Math.hypot(a.x-b.x,a.y-b.y)};return}
+  {const ae=document.activeElement;if(ae&&ae.id==='editT')ae.blur()}
+  if(v===A&&e.button===0&&V.tool!=='clip'&&ptrs.size===1)flushNote();
   if(V.alignPts&&e.button===0){const want=V.alignPts.length%2===0?A:B;if(v===want){const p=v.rel(e);V.alignPts.push([p[0]*v.W,p[1]*v.H]);if(V.alignPts.length===4)finishAlign();else renderTools();return}}
   const hd=e.target.closest('.hdl');if(hd&&v===A&&canWork()){const m=D.marks.find(x=>x.id===V.selId);if(m){drag={t:'hdl',v,m:clone(m),i:+hd.dataset.h};V.editMark=drag.m;return}}
   if(box&&v===A&&e.button===0){const m=D.marks.find(x=>x.id===box.dataset.m);V.selId=m&&m.id;drag={t:'box',v,m,x:e.clientX,y:e.clientY,off:arrowAuto(m)?(()=>{const f=Math.min(A.W,A.H)*FS*TSc(),a=anchorOf(m,A.W,A.H);return [(box.offsetLeft-a[0])/f,(box.offsetTop-a[1])/f]})():[...(m.off||[2,-6])],moved:false};renderPanel();renderMarks();return}
   if(stamp&&v===A&&canWork()){const r=curRv();drag={t:'stamp',v,x:e.clientX,y:e.clientY,s:{...r.stamp}};return}
   if(V.tool==='clip'&&(v===B||V.refWin)&&e.button===0&&canWork()&&!(e.pointerType==='touch'&&V.penSeen)){const p=v.rel(e);drag={t:'clip',v,p0:p,p1:p};clipBox(v,p,p);return}
-  if(V.tool==='pan'&&v===A&&!V.refWin&&e.button===0&&!SPACE){const hm=hitMark(e);if(hm){V.selId=hm.id;V.draft=null;renderPanel();renderMarks();ptrs.delete(e.pointerId);return}}
-  if(V.tool==='pan'||v!==A||V.refWin||e.button===1||SPACE||(e.pointerType==='touch'&&V.penSeen)){drag={t:'pan',v,x:e.clientX,y:e.clientY,tx:v.tx,ty:v.ty,moved:false};return}
+  if(V.tool==='pan'&&v===A&&!V.refWin&&e.button===0&&!SPACE){if(selDown(v,e))return}
+  if(V.tool==='pan'||v!==A||V.refWin||e.button===1||e.button===2||SPACE||(e.pointerType==='touch'&&V.penSeen)){v.stage.classList.add('panning');drag={t:'pan',v,x:e.clientX,y:e.clientY,tx:v.tx,ty:v.ty,moved:false};return}
   if(V.tool==='stamp'){const p=v.rel(e);placeStamp(p);return}
   if(!canWork())return;
   if(V.tool==='area'){areaClick(v,e);return}
   const dw=V.draft;if(dw&&dw.wait&&dw.kind===V.tool&&(dw.kind==='dist'||dw.kind==='cal')){dw.pts[1]=measPoint(v,e,dw.pts[0]);dw.wait=false;dw.done=true;showSnap(null);clearAcq();if(dw.kind==='dist')saveMeasure();else calModal(dw);ptrs.delete(e.pointerId);return}
-  let p=v.rel(e);if(MEAS.includes(V.tool))p=snapP(p).p;V.selId=null;
+  let p=v.rel(e);if(MEAS.includes(V.tool))p=snapP(p).p;V.selId=null;V.msel=[];
   if(V.tool==='check'||V.tool==='xmark'){symPlace(V.tool,p);return}
   if(V.tool==='note'){const sn=snapP(p);drag={t:'note',v,p:sn.p};loupe(v,sn.p,e,{kind:'note',pts:[sn.p],color:V.color});return}
   V.draft={kind:V.tool,pts:V.tool==='pen'?[p]:[p,p],page:A.page,dim:dimNow()};drag={t:'draw',v};renderMarks();
@@ -730,6 +735,8 @@ function onMove(v,e){
   if(!ptrs.has(e.pointerId)||!drag)return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(drag.t==='pinch'&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const r=drag.v.rect();drag.v.zoomAt(d/drag.d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);drag.d=d;return}
   if(drag.t==='clip'){drag.p1=drag.v.rel(e);clipBox(drag.v,drag.p0,drag.p1);return}
+  if(drag.t==='mv'){if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>3)drag.moved=true;if(!drag.moved)return;const p=drag.v.rel(e);const dx=p[0]-drag.p0[0],dy=p[1]-drag.p0[1];V.mv={};for(const id in drag.o)V.mv[id]=drag.o[id].map(q=>[q[0]+dx,q[1]+dy]);renderMarks();return}
+  if(drag.t==='band'){drag.cx=e.clientX;drag.cy=e.clientY;if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4)drag.moved=true;selBand(drag);return}
   if(drag.t==='pan'){if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4)drag.moved=true;drag.v.tx=drag.tx+e.clientX-drag.x;drag.v.ty=drag.ty+e.clientY-drag.y;drag.v.fitMode=false;drag.v.apply();return}
   if(drag.t==='box'){const fs=Math.min(A.W,A.H)*FS*TSc()*A.s;const dx=(e.clientX-drag.x)/fs,dy=(e.clientY-drag.y)/fs;if(Math.abs(dx)+Math.abs(dy)>.3)drag.moved=true;drag.m={...drag.m,aoff:0,off:[drag.off[0]+dx,drag.off[1]+dy]};const el=$(`.gbox[data-m="${CSS.escape(drag.m.id)}"]`,A.bx);if(el){const a=anchorOf(drag.m,A.W,A.H),f=fs/A.s;el.style.left=a[0]+drag.m.off[0]*f+'px';el.style.top=a[1]+drag.m.off[1]*f+'px'}return}
   if(drag.t==='stamp'){const nx=drag.s.x+(e.clientX-drag.x)/A.s/A.W,ny=drag.s.y+(e.clientY-drag.y)/A.s/A.H;const el=$('#stampEl');if(el){el.style.left=nx*A.W+'px';el.style.top=ny*A.H+'px'}drag.nx=nx;drag.ny=ny;return}
@@ -740,8 +747,10 @@ function onMove(v,e){
 }
 async function onUp(v,e){
   ptrs.delete(e.pointerId);if(!drag)return;const d=drag;if(ptrs.size===0)drag=null;else return;
-  loupe(null);
-  if(d.t==='pan'&&!d.moved&&d.v===A&&V.selId&&V.tool==='pan'){V.selId=null;renderPanel();renderMarks();return}
+  loupe(null);$$('.stage').forEach(s=>s.classList.remove('panning'));
+  if(d.t==='mv'){const mv=V.mv;V.mv=null;if(!d.moved||!mv){renderMarks();return}for(const id in mv){const m=D.marks.find(x=>x.id===id);if(!m)continue;const pts=mv[id].map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);if(MODE==='live')m.pts=pts;await put('marks',id,{...strip(m),pts}).catch(()=>{})}renderMarks();return}
+  if(d.t==='band'){selBand(null);if(!d.moved){if(!d.add){setSel([]);renderPanel();renderMarks()}return}const ids=bandHits(d.p0,d.v.rel(e));setSel(d.add?[...new Set([...curSel(),...ids])]:ids);renderPanel();renderMarks();return}
+  if(d.t==='pan'&&!d.moved&&d.v===A&&curSel().length&&V.tool==='pan'){setSel([]);renderPanel();renderMarks();return}
   if(d.t==='note'){showSnap(null);V.selId=null;V.draft={kind:'note',pts:[d.p],done:true};afterDraft();return}
   if(d.t==='hdl'){V.editMark=null;showSnap(null);clearAcq();if(d.moved){const m=D.marks.find(x=>x.id===d.m.id);if(m){const pts=d.m.pts.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);if(MODE==='live')m.pts=pts;await put('marks',m.id,{...strip(m),pts}).catch(()=>{})}}renderMarks();return}
   if(d.t==='clip'){clipBox(d.v,null);doClip(d.v,d.p0,d.p1);return}
@@ -749,7 +758,7 @@ async function onUp(v,e){
   if(d.t==='stamp'&&d.nx!=null){const rv=curRv();await putRv(rv,{stamp:{...rv.stamp,x:d.nx,y:d.ny}}).catch(()=>{});return}
   if(d.t==='draw'){const dr=V.draft;const P=dr.pts;const tiny=P.length<2||Math.hypot((P[P.length-1][0]-P[0][0])*A.W,(P[P.length-1][1]-P[0][1])*A.H)<A.W*.004;if(tiny&&(dr.kind==='dist'||dr.kind==='cal')){dr.wait=true;dr.pts[1]=dr.pts[0];renderMarks();renderTools();return}if(tiny&&dr.kind!=='pen'){V.draft=null;renderMarks();toast(tt('Drag on the sheet to draw.','Arrastra sobre la lámina para dibujar.'));return}dr.done=true;showSnap(null);if(dr.kind==='dist'){saveMeasure();return}if(dr.kind==='cal'){calModal(dr);return}afterDraft()}
 }
-function afterDraft(){V.compose=V.draft.kind==='al'?tt('Verify alignment','Verificar alineamiento'):'';V.shots=[];renderPanel();renderMarks();const c=$('#compose');if(c){c.focus();c.select();if(innerWidth<=820)c.scrollIntoView({block:'center',behavior:'smooth'})}}
+function afterDraft(){V.compose=V.draft.kind==='al'?tt('Verify alignment','Verificar alineamiento'):'';V.shots=[];if(V.draft.kind!=='note'){autoSaveDraft();return}renderPanel();renderMarks();const c=$('#compose');if(c){c.focus();c.select();if(innerWidth<=820)c.scrollIntoView({block:'center',behavior:'smooth'})}}
 
 /* ================= render ================= */
 function render(){
@@ -788,7 +797,7 @@ function statusPill(r){if(r.type==='sub'&&r.decision){const d=DEC[r.decision.d];
 let builtFor=null;
 function enterReview(id){
   rvUnsub.forEach(f=>{try{f()}catch(e){}});rvUnsub=[];
-  tabAdd(id);V.rid=id;V.draft=null;V.selId=null;V.alignPts=null;V.tool='pan';V.undo=[];builtFor=null;V.sync=false;V.refId=null;SNAP=null;V.showRef=true;V.refWin=false;
+  tabAdd(id);V.rid=id;V.draft=null;V.selId=null;V.msel=[];V.mv=null;V.alignPts=null;V.tool='pan';V.undo=[];builtFor=null;V.sync=false;V.refId=null;SNAP=null;V.showRef=true;V.refWin=false;
   if(MODE==='live'&&id!=='demo'){
     const sub=(name,q)=>rvUnsub.push(q.onSnapshot(s=>{const other=D[name].filter(x=>x.rv!==id);D[name]=other.concat(s.docs.map(d=>({...d.data(),id:d.id})));names();if(V.view==='review'){if(name==='marks'){renderMarks();renderPanel()}else renderPanel()}},()=>{}));
     sub('marks',db.collection('marks').where('rv','==',id));sub('items',db.collection('items').where('rv','==',id));
@@ -823,7 +832,7 @@ function renderTools(){
     <span class="note" style="flex-basis:100%">${esc(V.tool==='clip'?tt('Drag a box: the clip goes to the comment you are writing in your other window.','Arrastra un recuadro: el recorte va al comentario que estás escribiendo en tu otra ventana.'):tt('Reference window: keep it on your second monitor.','Ventana de referencia: déjala en tu segundo monitor.'))}</span>`;$$('.stage').forEach(s=>s.classList.toggle('draw',V.tool!=='pan'));return}
   if(!w&&V.tool!=='pan')V.tool='pan';
   const note=V.alignPts?tt(['Click a point on OUR plan','Now the same point on the REFERENCE','Click a second point on OUR plan, far from the first','Now that second point on the REFERENCE'][V.alignPts.length],['Haz clic en un punto de NUESTRO plano','Ahora el mismo punto en la REFERENCIA','Haz clic en un segundo punto de NUESTRO plano, lejos del primero','Ahora ese segundo punto en la REFERENCIA'][V.alignPts.length]):V.tool==='al'?tt('Drag along the alignment. It stays horizontal or vertical; hold Shift for any angle.','Arrastra a lo largo del alineamiento. Queda horizontal o vertical; mantén Shift para cualquier ángulo.'):V.tool==='stamp'?tt('Click where the stamp goes.','Haz clic donde va el sello.'):V.tool==='note'?tt('Press and drag to place the note precisely (a magnifier appears). To move a note later, select it and drag its point.','Presiona y arrastra para colocar la nota con precisión (aparece una lupa). Para moverla después, selecciónala y arrastra su punto.'):V.tool==='clip'?tt('Drag a box on the reference plan. The clip goes into a comment on the drawing.','Arrastra un recuadro en el plano de referencia. El recorte va a un comentario en el plano.'):V.tool==='dist'?(V.draft&&V.draft.wait?tt('Click the end point. Shift: horizontal, vertical or 45°. Rest on a point for a moment (blue cross) and press Shift to project the measure to it.','Haz clic en el punto final. Shift: horizontal, vertical o 45°. Detente un momento sobre un punto (cruz azul) y oprime Shift para proyectar la cota hasta él.'):tt('Click the start and then the end (or drag). It snaps to corners and line ends (orange square). Select a measure to move its ends.','Clic en el inicio y luego en el final (o arrastra). Se pega a esquinas y extremos (cuadro naranja). Selecciona una cota para mover sus extremos.')):V.tool==='area'?tt('Click each corner. Double click, Enter or click the first point to close.','Haz clic en cada esquina. Doble clic, Enter o clic en el primer punto para cerrar.'):V.tool==='cal'?tt('Drag along a dimension you know (a wall, a grid spacing, a dimension line).','Arrastra sobre una medida que conozcas (un muro, un eje, una cota).'):'';
-  $('#tools').innerHTML=`<div class="seg" role="group">${TOOLS.map(([k,en,es,ic])=>`<button type="button" data-tool="${k}" aria-pressed="${V.tool===k}" ${k==='pan'||w?'':'disabled'} title="${esc(tt(en,es))}"><svg viewBox="0 0 24 24" aria-hidden="true"${k==="check"?' style="color:#3FA66B"':k==="xmark"?' style="color:#E0533F"':""}>${ic}</svg>${k==="check"||k==="xmark"?"":`<span class="lbl">${esc(tt(en,es))}</span>`}</button>`).join('')}</div>
+  $('#tools').innerHTML=`<div class="seg" role="group">${TOOLS.map(([k,en,es,ic])=>`<button type="button" data-tool="${k}" aria-pressed="${V.tool===k}" ${k==='pan'||w?'':'disabled'} title="${esc(k==='pan'?tt('Select (V or Esc). Click selects, Shift+click adds. Box left to right: only what is fully inside. Right to left: anything it touches. Drag to move. Pan with the wheel button, right button or Space.','Seleccionar (V o Esc). Clic selecciona, Shift+clic suma. Recuadro de izquierda a derecha: solo lo que queda completamente adentro. De derecha a izquierda: todo lo que toque. Arrastra para mover. Desplázate con la rueda presionada, clic derecho o Espacio.'):tt(en,es))}"><svg viewBox="0 0 24 24" aria-hidden="true"${k==="check"?' style="color:#3FA66B"':k==="xmark"?' style="color:#E0533F"':""}>${ic}</svg>${k==="check"||k==="xmark"?"":`<span class="lbl">${esc(tt(en,es))}</span>`}</button>`).join('')}</div>
   <div class="row" style="gap:5px">${COLORS.map(c=>`<button class="sw" type="button" data-color="${c}" style="background:${c}" aria-pressed="${V.color===c}" aria-label="${c}"></button>`).join('')}</div>
   <button class="ib" type="button" data-z="-1" aria-label="${esc(tt('Zoom out','Alejar'))}">−</button><span id="zoomPct" class="small" style="min-width:46px;text-align:center">${Math.round((A?A.s:1)*100)}%</span><button class="ib" type="button" data-z="1" aria-label="${esc(tt('Zoom in','Acercar'))}">+</button><button class="btn sm" type="button" data-z="0">${esc(tt('Fit','Ajustar'))}</button>
   <button class="btn sm ${V.loupeOn?'':'ghost'}" type="button" id="loupeBtn" aria-pressed="${V.loupeOn}" title="${esc(tt('Magnifier while measuring or placing notes','Lupa al medir o colocar notas'))}">${esc(tt('Magnifier','Lupa'))} ${V.loupeOn?'✓':''}</button>
@@ -933,6 +942,7 @@ function renderPanel(){
   if(V.refWin){$('#panel').innerHTML=`<div class="box"><span class="cap">${esc(tt('Reference window','Ventana de referencia'))}</span><a class="btn pri" href="#r-${esc(V.rid)}">↩ ${esc(tt('Back to one window','Volver a una sola ventana'))}</a><p class="small" style="margin:0">${esc(tt('Leave this window on your second monitor. Choose “Clip to comment” and drag a box: the clip appears in the comment you are writing in the main window (or waits there until you click the drawing).','Deja esta ventana en tu segundo monitor. Elige “Recortar a comentario” y arrastra un recuadro: el recorte aparece en el comentario que estás escribiendo en la ventana principal (o espera ahí hasta que hagas clic en el plano).'))}</p></div>`+refsHTML(rv);return}
   if(V.draft&&V.draft.done)h+=composerHTML();
   else if(V.selId&&D.marks.find(m=>m.id===V.selId))h+=editorHTML(D.marks.find(m=>m.id===V.selId));
+  else if(multiSel().length>1)h+=selMultiHTML(multiSel());
   if(rv.type==='sub')h+=decisionHTML(rv);
   h+=chgHTML(rv);h+=annHTML(rv);h+=cmHTML(rv);h+=diffHTML(rv);
   if(rv.type==='cmp')h+=reportHTML(rv);
@@ -950,7 +960,7 @@ function composerHTML(){const d=V.draft;const k=TOOLS.find(t=>t[0]===d.kind);
   <div class="row"><button class="btn pri" type="button" id="postC">${esc(tt('Save','Guardar'))}</button><button class="btn ghost" type="button" id="cancelC">${esc(tt('Cancel','Cancelar'))}</button>${sample?`<button class="lnk ai" type="button" data-ai="compose">✦ ${esc(tt('Tidy wording','Mejorar redacción'))}</button>`:''}<label class="lnk" style="cursor:pointer">${esc(tt('Attach image','Adjuntar imagen'))}<input type="file" accept="image/*" id="attIn" hidden></label><button class="lnk" type="button" id="saveLib">${esc(tt('Save as frequent note','Guardar como nota frecuente'))}</button></div></div>${libHTML(true)}`}
 function editorHTML(m){const own=canWork();
   return `<div class="box" style="border-color:var(--accent)"><span class="cap">${esc(tt('Selected markup','Marca seleccionada'))}</span>
-  <textarea id="editT" ${own?'':'readonly'}>${esc(m.text||'')}</textarea>
+  <textarea id="editT" data-mid="${esc(m.id)}" placeholder="${esc(tt('Comment on what you drew (saves by itself)','Comenta lo que dibujaste (se guarda solo)'))}" ${own?'':'readonly'}>${esc(m.text||'')}</textarea>
   <div class="att">${(m.shots||[]).map((s,i)=>`<span style="position:relative"><img src="${esc(urlOf(s))}" alt="">${own?`<button class="lnk" type="button" data-rmshot="${i}" style="position:absolute;top:-6px;right:-6px;background:var(--card);border-radius:50%;padding:0 6px">×</button>`:''}</span>`).join('')}</div>
   ${own?`<div class="row">${COLORS.map(c=>`<button class="sw" type="button" data-mcolor="${c}" style="background:${c}" aria-pressed="${(m.color||COLORS[0])===c}" aria-label="${c}"></button>`).join('')}</div>
   <div class="row"><button class="btn pri sm" type="button" id="saveEdit">${esc(tt('Save','Guardar'))}</button>${sample?`<button class="lnk ai" type="button" data-ai="edit">✦ ${esc(tt('Tidy wording','Mejorar redacción'))}</button>`:''}<label class="lnk" style="cursor:pointer">${esc(tt('Attach image','Adjuntar imagen'))}<input type="file" accept="image/*" id="attEdit" hidden></label><button class="lnk" type="button" id="delMark">${esc(tt('Delete','Eliminar'))}</button><button class="lnk" type="button" id="deselect">${esc(tt('Close','Cerrar'))}</button></div><span class="small muted">${esc(tt('Drag the note box on the sheet to move it. Ctrl+V pastes a screenshot here.','Arrastra el recuadro en la lámina para moverlo. Ctrl+V pega una captura aquí.'))}</span>`:''}</div>`}
@@ -979,6 +989,7 @@ async function saveMark(){
   V.draft=null;V.compose='';V.shots=[];V.undo.push(id);
   await put('marks',id,m).catch(()=>{});putRv(rv,{}).catch(()=>{});
   if(MODE==='live'&&!D.marks.some(x=>x.id===id)){D.marks.push({...m,id});renderMarks();renderPanel()}
+  return id
 }
 async function attachBlob(blob){
   if(!blob)return;if(!assets&&MODE!=='local'){toast(tt('Images can’t be uploaded with your access.','Tu acceso no permite subir imágenes.'));return}
@@ -1416,7 +1427,7 @@ document.addEventListener('click',async e=>{
   if(b=T.closest('[data-ai]')){const ta=b.dataset.ai==='compose'?$('#compose'):$('#editT');if(!ta||!ta.value.trim())return;b.disabled=true;const old=b.textContent;b.textContent='✦ …';try{const r=await aiTidy(ta.value);ta.dataset.prev=ta.value;ta.value=r;if(b.dataset.ai==='compose')V.compose=r;toast(tt('Wording tidied. Ctrl+Z in the box undoes it.','Redacción mejorada. Ctrl+Z en el cuadro lo deshace.'))}catch(err){aiErr(err)}finally{b.disabled=false;b.textContent=old}return}
   if(b=T.closest('[data-sel]')){const m=D.marks.find(x=>x.id===b.dataset.sel);if(!m)return;V.selId=m.id;V.draft=null;const rv=curRv();if((m.page||1)!==A.page){await A.load(rv.main.asset,rv.main.type,m.page||1);renderLabels()}const a=anchorOf(m,1,1);A.centerOn(a[0],a[1]);renderPanel();renderMarks();return}
   if(T.closest('#hdel')){const id=V.selId;if(!id||!canWork())return;V.selId=null;await del('marks',id).catch(()=>{});if(MODE==='live'){D.marks=D.marks.filter(x=>x.id!==id)}renderMarks();renderPanel();toast(tt('Deleted','Eliminado'));return}
-  if(T.closest('#deselect')){V.selId=null;renderPanel();renderMarks();return}
+  if(T.closest('#deselect')){V.selId=null;V.msel=[];renderPanel();renderMarks();return}
   if(T.closest('#saveEdit')){const m=D.marks.find(x=>x.id===V.selId);if(m)await put('marks',m.id,{...strip(m),text:$('#editT').value.trim()}).catch(()=>{});toast(tt('Saved','Guardado'));return}
   if(b=T.closest('[data-mcolor]')){const m=D.marks.find(x=>x.id===V.selId);if(m)await put('marks',m.id,{...strip(m),color:b.dataset.mcolor}).catch(()=>{});return}
   if(b=T.closest('[data-rmshot]')){const m=D.marks.find(x=>x.id===V.selId);if(m){const s=(m.shots||[]).slice();s.splice(+b.dataset.rmshot,1);await put('marks',m.id,{...strip(m),shots:s}).catch(()=>{})}return}
@@ -1476,8 +1487,9 @@ addEventListener('keydown',e=>{
   if(e.key==='PageDown'||e.key==='PageUp'){const bt=$(`[data-pg="A:${e.key==='PageDown'?1:-1}"]`);if(bt)bt.click();e.preventDefault();return}
   if(k==='+'||k==='=')A.zoomAt(1.25);else if(k==='-')A.zoomAt(.8);else if(k==='0')A.fit();
   else if(e.key==='Enter'&&V.draft&&V.draft.kind==='area'&&!V.draft.done){finishArea()}
-  else if(e.key==='Escape'){showSnap(null);clearAcq();V.draft=null;V.selId=null;V.alignPts=null;V.tool='pan';renderTools();renderPanel();renderMarks()}
+  else if(e.key==='Escape'){flushNote();showSnap(null);clearAcq();V.draft=null;V.selId=null;V.msel=[];V.mv=null;V.alignPts=null;V.tool='pan';renderTools();renderPanel();renderMarks()}
   else if((e.key==='Delete'||e.key==='Backspace')&&V.selId&&canWork()){$('#delMark')&&$('#delMark').click()}
+  else if((e.key==='Delete'||e.key==='Backspace')&&multiSel().length>1&&canWork()){delSel()}
   else{const now=Date.now();let tool={v:'pan',n:'note',l:'line',a:'arrow',r:'rect',c:'cloud',p:'pen',m:'dist'}[k];if(tool==='dist'&&!scaleOf(A.page)){V.afterScale='dist';scaleModal();return}if(k==='l'&&lastKey.k==='a'&&now-lastKey.t<700)tool='al';lastKey={k,t:now};if(tool&&(tool==='pan'||canWork())){V.tool=tool;renderTools()}}
 });
 addEventListener('keyup',e=>{if(e.key===' ')SPACE=false;if(e.key==='Shift'&&LASTP&&A&&MEAS.includes(V.tool))hoverMeasure(A,{...LASTP,shiftKey:false})});
@@ -1485,6 +1497,44 @@ addEventListener('keydown',e=>{if(e.key==='Shift'&&!e.repeat&&LASTP&&A&&V.view==
 /* place preset notes: a note tool click with a preset fills the composer */
 const _afterDraft=afterDraft;
 afterDraft=function(){_afterDraft();if(V.clipShot&&V.draft&&V.draft.kind==='note'){V.shots.push(V.clipShot);V.clipShot=null;renderPanel();const c=$('#compose');if(c)c.focus()}if(V.preset&&V.draft&&V.draft.kind==='note'){const c=$('#compose');if(c){c.value=V.preset;V.compose=V.preset}V.preset=null}};
+
+/* ================= select cursor (Revit style) and autosave of drawings ================= */
+function curSel(){return V.selId?[V.selId]:(V.msel||[]).filter(id=>D.marks.some(m=>m.id===id))}
+function setSel(ids){V.msel=ids.slice();V.selId=ids.length===1?ids[0]:null;V.draft=null}
+function multiSel(){return !V.selId&&V.msel&&V.msel.length>1?V.msel.filter(id=>D.marks.some(m=>m.id===id)):[]}
+function selSet(){const S=new Set(curSel());for(const id of [...S]){const m=D.marks.find(x=>x.id===id);if(m&&Array.isArray(m.of))m.of.forEach(x=>S.add(x))}return S}
+function flushNote(){const d=V.draft;if(!d||!d.done||d.kind!=='note')return;const c=$('#compose');const t=c?c.value:V.compose;if(!(String(t||'').trim()||V.shots.length))return;V.compose=t;saveMark()}
+async function autoSaveDraft(){const id=await saveMark();if(!id)return;if(!V.draft&&!V.selId&&!multiSel().length)setSel([id]);renderPanel();renderMarks()}
+function selDown(v,e){
+  const hm=hitMark(e),add=e.shiftKey||e.ctrlKey||e.metaKey;
+  if(hm){V.draft=null;
+    if(add){const s=curSel(),i=s.indexOf(hm.id);if(i<0)s.push(hm.id);else s.splice(i,1);setSel(s);renderPanel();renderMarks();ptrs.delete(e.pointerId);return true}
+    if(!curSel().includes(hm.id))setSel([hm.id]);renderPanel();renderMarks();
+    if(canWork()){const o={};for(const id of curSel()){const m=pageMarks().find(x=>x.id===id);if(m)o[id]=clone(m.pts)}drag={t:'mv',v,p0:v.rel(e),x:e.clientX,y:e.clientY,o,moved:false}}else ptrs.delete(e.pointerId);
+    return true}
+  if(e.pointerType==='touch')return false;
+  const p=v.rel(e);drag={t:'band',v,p0:p,x:e.clientX,y:e.clientY,cx:e.clientX,cy:e.clientY,add,moved:false};return true}
+function selBand(d){let el=$('#selBand');if(!d){if(el)el.remove();return}if(!d.moved)return;if(!el){el=document.createElement('div');el.id='selBand';el.className='selband';d.v.stage.appendChild(el)}
+  const r=d.v.rect();el.classList.toggle('cross',d.cx<d.x);el.style.left=Math.min(d.x,d.cx)-r.left+'px';el.style.top=Math.min(d.y,d.cy)-r.top+'px';el.style.width=Math.abs(d.cx-d.x)+'px';el.style.height=Math.abs(d.cy-d.y)+'px'}
+function bandHits(p0,p1){const W=A.W,H=A.H;const x0=Math.min(p0[0],p1[0])*W,x1=Math.max(p0[0],p1[0])*W,y0=Math.min(p0[1],p1[1])*H,y1=Math.max(p0[1],p1[1])*H;const cross=p1[0]<p0[0];
+  const inR=q=>q[0]>=x0&&q[0]<=x1&&q[1]>=y0&&q[1]<=y1;
+  const seg=(a,b)=>{let t0=0,t1=1;const dx=b[0]-a[0],dy=b[1]-a[1];for(const [p,q] of [[-dx,a[0]-x0],[dx,x1-a[0]],[-dy,a[1]-y0],[dy,y1-a[1]]]){if(p===0){if(q<0)return false}else{const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}}return true};
+  return pageMarks().filter(m=>{if(!m.pts||!m.pts.length)return false;const P0=m.pts.map(x=>[x[0]*W,x[1]*H]);let P=P0,closed=m.kind==='area';if((m.kind==='rect'||m.kind==='cloud')&&P0.length>1){P=[[P0[0][0],P0[0][1]],[P0[1][0],P0[0][1]],[P0[1][0],P0[1][1]],[P0[0][0],P0[1][1]]];closed=true}
+    if(!cross)return P.every(inR);
+    if(P.some(inR))return true;for(let i=0;i<P.length-1;i++)if(seg(P[i],P[i+1]))return true;return closed&&P.length>2&&seg(P[P.length-1],P[0])}).map(m=>m.id)}
+function multiDelHTML(W,H){const L=multiSel().map(id=>pageMarks().find(m=>m.id===id)).filter(Boolean);if(L.length<2||!canWork()||V.refWin)return '';const P=L.flatMap(m=>(V.mv&&V.mv[m.id])||m.pts);
+  return `<button type="button" class="hdel" id="hdelAll" style="left:${Math.max(...P.map(p=>p[0]))*W}px;top:${Math.min(...P.map(p=>p[1]))*H}px">${esc(tt('Delete','Eliminar'))} (${L.length})</button>`}
+function selMultiHTML(L){const own=canWork();
+  return `<div class="box" style="border-color:var(--accent)"><span class="cap">${esc(tt(`${L.length} items selected`,`${L.length} elementos seleccionados`))}</span>
+  ${own?`<textarea id="grpT" placeholder="${esc(tt('One note for everything selected','Una sola nota para todo lo seleccionado'))}"></textarea>
+  <div class="row"><button class="btn pri sm" type="button" id="grpSave">${esc(tt('Add note','Agregar nota'))}</button><button class="lnk" type="button" id="grpDel">${esc(tt('Delete all','Borrar todos'))}</button><button class="lnk" type="button" id="deselect">${esc(tt('Close','Cerrar'))}</button></div>`:''}
+  <span class="small muted">${esc(tt('Drag any of them to move them together. The Delete key removes them all. Shift+click adds or removes one.','Arrastra cualquiera para moverlos juntos. La tecla Suprimir los borra todos. Shift+clic suma o quita uno.'))}</span></div>`}
+async function delSel(){if(!canWork())return;const ids=multiSel();if(!ids.length)return;setSel([]);for(const id of ids)await del('marks',id).catch(()=>{});if(MODE==='live')D.marks=D.marks.filter(x=>!ids.includes(x.id));renderMarks();renderPanel();toast(tt(`${ids.length} deleted`,`${ids.length} eliminados`))}
+async function grpNote(){const t=(($('#grpT')||{}).value||'').trim();if(!t){toast(tt('Write the note first.','Escribe primero la nota.'));return}const rv=curRv();const ids=multiSel();const L=ids.map(id=>D.marks.find(m=>m.id===id)).filter(Boolean);if(!rv||!L.length)return;
+  const P=L.flatMap(m=>m.pts);const id=uid();const m={rv:rv.id,page:A.page,kind:'note',pts:[[+Math.max(...P.map(p=>p[0])).toFixed(5),+Math.min(...P.map(p=>p[1])).toFixed(5)]],text:t,shots:[],color:V.color,off:[2,-6],by:ME,at:Date.now(),of:ids};
+  V.undo.push(id);await put('marks',id,m).catch(()=>{});putRv(rv,{}).catch(()=>{});if(MODE==='live'&&!D.marks.some(x=>x.id===id))D.marks.push({...m,id});setSel([id]);renderPanel();renderMarks();toast(tt('Note added to the selection','Nota agregada a la selección'))}
+document.addEventListener('click',e=>{const T=e.target;if(!T||!T.closest)return;if(T.closest('#grpSave')){grpNote();return}if(T.closest('#grpDel,#hdelAll')){delSel();return}});
+document.addEventListener('focusout',e=>{const t=e.target;if(!t||t.id!=='editT'||t.readOnly||!canWork())return;const m=D.marks.find(x=>x.id===t.dataset.mid);const v=t.value.trim();if(!m||v===(m.text||''))return;if(MODE==='live')m.text=v;put('marks',m.id,{...strip(m),text:v}).catch(()=>{});setTimeout(()=>{renderMarks();if(!document.activeElement||document.activeElement.id!=='editT')renderPanel()},0)});
 
 /* ================= routing & start ================= */
 function route(){

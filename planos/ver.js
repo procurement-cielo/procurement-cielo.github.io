@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.6", "d": "10 dic 12:00", "n": ["Ordena las pestañas de arriba a tu gusto: toca tu nombre › Ordenar pestañas de arriba.", "Al actualizar, la app te cuenta qué hay de nuevo (esto que estás leyendo)."]};
+self.__crVer={"v": "7.7", "d": "10 dic 12:30", "n": ["Cada trazo que dibujas se guarda solo: ya no desaparece la línea anterior. Puedes comentarle lo que acabas de dibujar en el panel.", "Nuevo cursor Seleccionar (Esc o V): clic selecciona, arrastrar mueve, recuadro de izquierda a derecha toma solo lo que queda adentro y de derecha a izquierda todo lo que toque, como en Revit.", "Con varias cosas seleccionadas puedes ponerles una sola nota o borrarlas todas juntas."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
