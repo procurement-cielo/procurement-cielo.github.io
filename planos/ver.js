@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.8", "d": "10 dic 12:45", "n": ["Los planos que vienen del Dropbox del estudio se abren solos al entrar a una revisión, sin tener que buscarlos en la compu.", "Si todavía no conectaste el Dropbox del estudio, la revisión te ofrece conectarlo para que la próxima vez se abra solo."]};
+self.__crVer={"v": "7.9", "d": "10 dic 12:50", "n": ["Gotero: una tarea puede tener varios responsables (abre la tarea › También asignada a, o escribe @Ricardo @Mariana).", "Si cualquiera de ellos la completa, queda completada para todos y les llega un aviso."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
