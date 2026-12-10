@@ -124,6 +124,7 @@ const CSS=`:host{all:initial}
 .pill svg{width:24px;height:24px;display:block}.pill .bd{position:absolute;right:3px;bottom:4px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 10px/1 system-ui,sans-serif;border:2px solid #F2EFE9}
 .ok .bd{background:#2E7D4F}.bad .bd{background:#C0392B}.busy .bd{background:#0D1F1C;border-top-color:#B5533C;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .menu .st{margin:8px 10px 4px;color:#0D1F1C;font-weight:700;font-size:13px}
+.svc{display:flex;align-items:center;gap:10px;padding:8px 10px}.svc div{flex:1;display:grid}.svc b{font-size:14px}.svc small{font-size:11px;color:#666}.ck{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 11px system-ui}.ck.y{background:#2E7D4F}.ck.n{background:#C0392B}.menu .mini{all:unset;cursor:pointer;font:600 11px Montserrat,system-ui,sans-serif;padding:4px 8px;border-radius:6px;background:#0D1F1C;color:#fff;width:auto;display:inline-block}.menu hr{border:0;border-top:1px solid #0001;margin:4px 6px}
 .menu{position:absolute;left:0;bottom:44px;background:#fff;color:#0D1F1C;border-radius:12px;box-shadow:0 6px 24px #0003;padding:6px;font:13px Montserrat,system-ui,sans-serif;min-width:240px}
 .menu button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px;border-radius:8px;cursor:pointer;color:#0D1F1C;font:500 14px Montserrat,system-ui,sans-serif}
 .menu button:hover{background:#0D1F1C12}
@@ -152,12 +153,16 @@ function menu(){
   let m=root.querySelector('.menu');if(m){m.remove();return}
   m=document.createElement('div');m.className='menu';
   const who=O().who();
-  m.innerHTML=`<div class="st">${STATUS}</div>${configured()?`<button data-a="sync">☁︎ Sincronizar ahora</button>`:`<p>La sincronización con el equipo todavía no está activada. Todo queda guardado en este aparato.</p>`}
+  const gOk=configured()&&!!localStorage.getItem('cr-off-google')&&!err&&navigator.onLine,dOk=!!(self.__crDbx&&__crDbx.ok());
+  const row=(ic,name,ok,sub,act)=>`<div class="svc">${ic}<div><b>${name}</b><small>${sub}</small></div><span class="ck ${ok?'y':'n'}">${ok?'✓':'✕'}</span>${act&&!ok?`<button class="mini" data-a="${act}">Conectar</button>`:''}</div>`;
+  m.innerHTML=`<div class="st">${STATUS}</div>
+  ${row('<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#0F9D58" d="M8 3h8l7 12h-8z"/><path fill="#FBBC04" d="M8 3 1 15l4 7 7-12z"/><path fill="#4285F4" d="M5 22h15l3-7H9z"/></svg>','Google Drive',gOk,gOk?(pend?pend+' cambios por subir':'Al día con el equipo'):!configured()?'No activado':!navigator.onLine?'Sin señal':err?'No se pudo sincronizar':'Sin conectar','g')}
+  ${self.__crDbx?row('<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#0061FF" d="M6 2 0 6l6 4 6-4zm12 0-6 4 6 4 6-4zM0 14l6 4 6-4-6-4zm18-4-6 4 6 4 6-4zM6 19.5l6 4 6-4-6-4z"/></svg>','Dropbox',dOk,dOk?'Conectado (solo lectura)':'Sin conectar','dbx'):''}
+  <hr>${configured()?`<button data-a="sync">☁︎ Sincronizar ahora</button>`:''}
   <button data-a="user">👤 Cambiar usuario (${who})</button>
-  ${self.__crDbx?(__crDbx.ok()?`<p>📦 Dropbox del estudio conectado (solo lectura)</p>`:`<button data-a="dbx">📦 Conectar Dropbox del estudio</button>`):''}
   <p>${last?'Última sincronización: '+new Date(last).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'}):''}${err&&err!=='nocfg'?'<br>Error: '+err.replace(/[<>&]/g,''):''}</p>`;
   root.append(m);
-  m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;m.remove();if(a.dataset.a==='sync')sync(true);if(a.dataset.a==='user')O().switchUser();if(a.dataset.a==='dbx')self.__crDbx.connect()};
+  m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;m.remove();if(a.dataset.a==='sync'||a.dataset.a==='g')sync(true);if(a.dataset.a==='user')O().switchUser();if(a.dataset.a==='dbx')self.__crDbx.connect()};
 }
 
 addEventListener('cr-dirty',()=>{paint();clearTimeout(self.__crSyncT);self.__crSyncT=setTimeout(()=>{if(localStorage.getItem('cr-off-google'))sync(false)},4000)});
