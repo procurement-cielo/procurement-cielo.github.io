@@ -39,7 +39,7 @@ h1{font-size:clamp(26px,3vw,36px)}h2{font-size:19px}h3{font-size:15px}
 .nav a{color:var(--mist);text-decoration:none;font-weight:600;font-size:14px;padding:10px 12px;border-radius:8px}
 .nav a[aria-current=page]{color:var(--bone);background:#ffffff14}
 .sp{flex:1}
-[data-ff]>input[type=file]{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}[data-srcinfo]:not(:empty){font-weight:600}#projs{z-index:45}.fl .ic{width:auto!important;min-width:30px;font-size:11px}.pjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+[data-ff]>input[type=file]{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}[data-ff].dz{outline:2px dashed var(--terra);outline-offset:6px;border-radius:10px;background:#8F4F3B22}[data-srcinfo]:not(:empty){font-weight:600}#projs{z-index:45}.fl .ic{width:auto!important;min-width:30px;font-size:11px}.pjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .pjc{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:16px 12px;text-align:left;cursor:pointer;font:inherit;color:inherit}.pjc:hover{border-color:var(--accent)}
 .pjrow{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
 .pjsel{display:grid;gap:8px;border:1px solid var(--accent);border-radius:12px;padding:12px;background:var(--card)}
@@ -140,7 +140,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 .rbody{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 370px;min-height:0}
 .pcol{display:flex;flex-direction:column;min-height:0}
 .panes{flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-height:0;background:#000}
-.panes.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.panes.two .pane.work::after{content:'';position:absolute;inset:0;border:2px solid var(--terra);pointer-events:none;z-index:4}.panes.two .pane:not(.work) .stage{cursor:pointer}
+.panes.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.panes.two.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.panes.two.n4{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr 1fr}.panes.two .pane.work::after{content:'';position:absolute;inset:0;border:2px solid var(--terra);pointer-events:none;z-index:4}.panes.two .pane:not(.work) .stage{cursor:pointer}
 .pane{position:relative;min-height:0;display:flex}
 .stage{position:relative;flex:1;overflow:hidden;background:var(--night);background-image:radial-gradient(#ffffff14 1px,transparent 1px);background-size:22px 22px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:default}
 .stage.panning{cursor:grabbing}
@@ -221,7 +221,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 @media (max-width:1100px){.rbody{grid-template-columns:minmax(0,1fr) 320px}.brand span{display:none}}
 @media (max-width:820px){
   .rv{height:auto}.rbody{display:flex;flex-direction:column}
-  .panes{height:64vh;flex:none}.panes.two{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1fr;height:90vh}
+  .panes{height:64vh;flex:none}.panes.two{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr 1fr;height:90vh}.panes.two.n3,.panes.two.n4{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:60vh;height:auto}
   .panel{border-left:0;border-top:1px solid var(--line);overflow:visible}
   .tools .lbl{display:none}.nav{order:3;width:100%}
   .sugbtn{top:auto;bottom:90px}
@@ -443,7 +443,7 @@ let mcp=null,db=null,assets=null,user=null,sample=null,downloads=null,MODE='conn
 const D={reviews:[],marks:[],items:[],notes:[],sugs:[],insp:[],obs:[],handoffs:[],tasks:[],mtx:[],mxv:[],mxp:[],sheets:[],shr:[],config:null,profile:null};
 const NAMES={},ASKED=new Set(),LOCALA=new Map();
 const V={loupeOn:(()=>{try{return localStorage.getItem('cr-loupe')!=='0'}catch(e){return true}})(),showRef:true,refWin:false,clipShot:null,clipSeen:Date.now(),snap:true,refId:null,trace:0,penSeen:false,view:'home',rid:null,tool:'pan',color:COLORS[0],draft:null,compose:'',shots:[],selId:null,filter:'all',q:'',sync:false,alignPts:null,undo:[],busy:false};
-let rvUnsub=[],A=null,B=null;
+let rvUnsub=[],A=null,B=null,XP=[];
 
 const cfg=()=>({members:[],...(D.config||{})});
 const myRole=()=>{const r=realRole();return r==='admin'&&V.viewAs?V.viewAs.role:r};
@@ -651,10 +651,25 @@ function renderMarks(){
   A.svg.insertAdjacentHTML('afterbegin',lead);renderMarksB();
 }
 /* marks on the other pane (read only): ours when working on the reference and the other way round */
-function renderMarksB(){if(!B)return;const rv=curRv();if(!rv||!B.key||V.refWin){B.svg.innerHTML='';B.bx.innerHTML='';return}const W=B.W,H=B.H,fs=Math.min(W,H)*FS*TSc(),sw=Math.min(W,H)*SWR,nums=numbers();const rf=curRef();
-  const L=rvMarks().filter(m=>(m.page||1)===B.page&&(V.onRef?!m.rf:(rf&&m.rf===rf.id)));let svg='',bx='';
+/* marks on the other panes (read only). did = 'main' for our plan or a reference id */
+function paintRO(v,did){const rv=curRv();if(!v)return;if(!rv||!v.key||V.refWin||!did){v.svg.innerHTML='';v.bx.innerHTML='';return}const W=v.W,H=v.H,fs=Math.min(W,H)*FS*TSc(),sw=Math.min(W,H)*SWR,nums=numbers();
+  const L=rvMarks().filter(m=>(m.page||1)===v.page&&(did==='main'?!m.rf:m.rf===did));let svg='',bx='';
   for(const m of L){svg+=prims(m,W,H,fs,sw).map(primSvg).join('');if(hasBox(m)){const a=anchorOf(m,W,H);bx+=`<div class="gbox pin" data-m="${esc(m.id)}" title="${esc(m.text||'')}" style="left:${a[0]}px;top:${a[1]}px;font-size:${fs}px;--c:${esc(m.color||COLORS[0])}"><b>${nums[m.id]}</b>${m.done?' ✓':''}</div>`}}
-  B.svg.setAttribute('viewBox',`0 0 ${W} ${H}`);B.svg.innerHTML=svg;B.bx.innerHTML=bx}
+  v.svg.setAttribute('viewBox',`0 0 ${W} ${H}`);v.svg.innerHTML=svg;v.bx.innerHTML=bx}
+function renderMarksB(){if(B)paintRO(B,V.onRef?'main':(curRef()||{}).id);XP.forEach(x=>paintRO(x,x.did))}
+function paneLoaded(v){if(v===A){renderMarks();renderHead();renderLabels();if(B)loadB()}else{renderLabels();renderMarksB();if(V.sync)syncFrom(A)}}
+function panesCls(){const n=(B?2:1)+XP.length;const p=$('#panes');p.classList.toggle('n3',n===3);p.classList.toggle('n4',n>=4)}
+function addPane(did){const rv=curRv();const el=document.createElement('div');el.className='pane px';$('#panes').append(el);const x=new Viewer(el,'X');x.did=did;bindViewer(x);x.onLoad=paneLoaded;x.onView=()=>syncFrom(x);XP.push(x);panesCls();
+  const r=refById(rv,did);if(r)x.load(r.asset,r.type,1)}
+function rmPane(i){const x=XP[i];if(!x)return;try{x.ro.disconnect()}catch(e){}x.host.remove();XP.splice(i,1);V.extra=XP.map(x=>x.did);panesCls();renderTools()}
+function xLabels(rv){const RL=refsOf(rv);XP.forEach((x,i)=>{const r=refById(rv,x.did);
+  x.label.innerHTML=`<select data-xref="${i}" aria-label="${esc(tt('Reference set','Juego de referencia'))}">${RL.map(q=>`<option value="${esc(q.id)}" ${q.id===x.did?'selected':''}>${esc(refLab(rv,q))}</option>`).join('')}</select>${r?pageNav('X'+i,x,r.asset):''}<button type="button" data-xrm="${i}" title="${esc(tt('Remove this plan from the screen','Quitar este plano de la pantalla'))}">✕</button><span class="small" style="opacity:.75;font-weight:400">${esc(tt('click to work here','clic para trabajar aquí'))}</span>`})}
+/* make an extra pane the working one: roles rotate, panes stay where they are */
+function promote(xi){const x=XP[xi];if(!x||!A||!B)return;flushNote();showSnap(null);clearAcq();loupe(null);const cr=(curRef()||{}).id;
+  const oA=A,oB=B;if(!V.onRef){A=x;B=oA;XP[xi]=oB;oB.did=cr}else{A=x;XP[xi]=oA;oA.did=cr}
+  V.refId=x.did;delete x.did;V.onRef=true;V.extra=XP.map(q=>q.did);V.draft=null;V.selId=null;V.msel=[];V.mv=null;V.editMark=null;V.alignPts=null;SNAP=null;if(V.tool==='stamp')V.tool='pan';
+  A.host.classList.add('work');[B,...XP].forEach(q=>q.host.classList.remove('work'));renderTools();renderLabels();renderMarks();renderPanel();
+  toast(tt('Now working on','Ahora trabajas en')+' '+refLab(curRv(),curRef()))}
 function setSide(on){on=!!on;if(!!V.onRef===on)return;if(on&&(!A||!B||!curRef()))return;flushNote();showSnap(null);clearAcq();loupe(null);
   V.onRef=on;const t=A;A=B;B=t;V.draft=null;V.selId=null;V.msel=[];V.mv=null;V.editMark=null;V.alignPts=null;SNAP=null;if(V.tool==='stamp')V.tool='pan';
   A.host.classList.add('work');B.host.classList.remove('work');renderTools();renderLabels();renderMarks();renderPanel();
@@ -762,7 +777,8 @@ function bindViewer(v){
 function onDown(v,e){
   const rv=curRv();if(!rv)return;
   if(e.target.closest('#hdel,button,select,a'))return;
-  if(B&&v===B&&e.button===0&&ptrs.size===0&&!V.refWin&&!V.alignPts&&V.tool!=='clip'&&!SPACE&&B.key&&curRef()&&!(e.pointerType==='touch'&&V.penSeen)){setSide(!V.onRef);v=A}
+  if(XP.includes(v)&&B&&e.button===0&&ptrs.size===0&&!V.refWin&&!V.alignPts&&V.tool!=='clip'&&!SPACE&&v.key&&!(e.pointerType==='touch'&&V.penSeen)){promote(XP.indexOf(v));v=A}
+  else if(B&&v===B&&e.button===0&&ptrs.size===0&&!V.refWin&&!V.alignPts&&V.tool!=='clip'&&!SPACE&&B.key&&curRef()&&!(e.pointerType==='touch'&&V.penSeen)){setSide(!V.onRef);v=A}
   const box=e.target.closest('.gbox'),stamp=e.target.closest('#stampEl');
   try{v.stage.setPointerCapture(e.pointerId)}catch(err){}
   if(e.pointerType==='pen')V.penSeen=true;
@@ -774,7 +790,7 @@ function onDown(v,e){
   const hd=e.target.closest('.hdl');if(hd&&v===A&&canWork()){const m=D.marks.find(x=>x.id===V.selId);if(m){drag={t:'hdl',v,m:clone(m),i:+hd.dataset.h};V.editMark=drag.m;return}}
   if(box&&v===A&&e.button===0){const m=D.marks.find(x=>x.id===box.dataset.m);V.selId=m&&m.id;drag={t:'box',v,m,x:e.clientX,y:e.clientY,off:arrowAuto(m)?(()=>{const f=Math.min(A.W,A.H)*FS*TSc(),a=anchorOf(m,A.W,A.H);return [(box.offsetLeft-a[0])/f,(box.offsetTop-a[1])/f]})():[...(m.off||[2,-6])],moved:false};renderPanel();renderMarks();return}
   if(stamp&&v===A&&canWork()){const r=curRv();drag={t:'stamp',v,x:e.clientX,y:e.clientY,s:{...r.stamp}};return}
-  if(V.tool==='clip'&&(v===B||V.refWin)&&e.button===0&&canWork()&&!(e.pointerType==='touch'&&V.penSeen)){const p=v.rel(e);drag={t:'clip',v,p0:p,p1:p};clipBox(v,p,p);return}
+  if(V.tool==='clip'&&(v===B||XP.includes(v)||V.refWin)&&e.button===0&&canWork()&&!(e.pointerType==='touch'&&V.penSeen)){const p=v.rel(e);drag={t:'clip',v,p0:p,p1:p};clipBox(v,p,p);return}
   if(V.tool==='pan'&&v===A&&!V.refWin&&e.button===0&&!SPACE){if(selDown(v,e))return}
   if(V.tool==='pan'||v!==A||V.refWin||e.button===1||e.button===2||SPACE||(e.pointerType==='touch'&&V.penSeen)){v.stage.classList.add('panning');drag={t:'pan',v,x:e.clientX,y:e.clientY,tx:v.tx,ty:v.ty,moved:false};return}
   if(V.tool==='stamp'){const p=v.rel(e);placeStamp(p);return}
@@ -864,9 +880,10 @@ function renderReview(){
   const rv=curRv();
   if(!rv){$('#rhead').innerHTML=`<a class="btn sm ghost" href="#">← ${esc(tt('Back','Volver'))}</a><span class="muted">${esc(MODE==='connecting'?tt('Loading…','Cargando…'):tt('This review was not found.','No se encontró esta revisión.'))}</span>`;$('#tools').innerHTML='';$('#panel').innerHTML='';return}
   if(builtFor!==rv.id){
-    builtFor=rv.id;A=new Viewer($('#paneA'),'A');bindViewer(A);const two=hasRefPane(rv);V.onRef=false;A.host.classList.add('work');$('#paneB').classList.remove('work');const onL=v=>{if(v===A){renderMarks();renderHead();renderLabels();if(B)loadB()}else{renderLabels();renderMarksB();if(V.sync)syncFrom(A)}};A.onLoad=onL;
+    builtFor=rv.id;A=new Viewer($('#paneA'),'A');bindViewer(A);const two=hasRefPane(rv);V.onRef=false;A.host.classList.add('work');$('#paneB').classList.remove('work');const onL=v=>{if(v===A){renderMarks();renderHead();renderLabels();if(B)loadB()}else{renderLabels();renderMarksB();if(V.sync)syncFrom(A)}};A.onLoad=paneLoaded;
     $('#panes').classList.toggle('two',two);$('#paneB').hidden=!two;$('#qbar').hidden=!(two&&rv.type==='cmp');
-    if(two){B=new Viewer($('#paneB'),'B');bindViewer(B);A.onView=()=>syncFrom(A);B.onView=()=>syncFrom(B);B.onLoad=onL}else{B=null;$('#paneB').innerHTML=''}
+    if(two){B=new Viewer($('#paneB'),'B');bindViewer(B);{const a=A,b=B;a.onView=()=>syncFrom(a);b.onView=()=>syncFrom(b)}B.onLoad=paneLoaded}else{B=null;$('#paneB').innerHTML=''}
+    XP.forEach(x=>{try{x.ro.disconnect()}catch(e){}});$$('#panes .px').forEach(e=>e.remove());XP=[];if(two){const cr=(curRef()||{}).id;V.extra=(V.extra||[]).filter((id,k,L)=>id!==cr&&L.indexOf(id)===k&&refsOf(rv).some(r=>r.id===id)).slice(0,2);V.extra.forEach(addPane)}else V.extra=[];panesCls();
     $('#qtext').placeholder=tt('Quick note: type and press Enter to add it with screenshots to the report','Nota rápida: escribe y da Enter para agregarla con capturas al reporte');$('#qbtn').textContent=tt('Add','Agregar');
   }
   renderHead();renderTools();renderPanel();applyTrace();
@@ -899,14 +916,14 @@ function renderTools(){
   <label class="row small" style="gap:6px" title="${esc(tt('Tracing paper over the sheet','Papel de calco sobre la lámina'))}">${esc(tt('Tracing paper','Papel de calco'))}<input type="range" id="traceR" min="0" max="100" step="5" value="${Math.round(V.trace*100)}" style="width:110px;accent-color:var(--terra)"><output id="traceV" style="min-width:3.2em;font-variant-numeric:tabular-nums">${Math.round(V.trace*100)}%</output></label>
   ${B?`<button type="button" class="btn sm" data-tool="clip" aria-pressed="${V.tool==='clip'}" ${w?'':'disabled'} title="${esc(tt('Drag a box on the reference to paste it into a comment','Arrastra un recuadro en la referencia para pegarlo en un comentario'))}">${esc(tt('Clip reference','Recortar referencia'))}</button>`:''}
   ${(rv.type==='shop'||rv.type==='rev')?(refsOf(rv).length?`<button type="button" class="btn sm ghost" id="refToggle">${esc(V.showRef?tt('Hide our plan','Ocultar nuestro plano'):tt('Show our plan','Mostrar nuestro plano'))}</button>`:(w?`<button type="button" class="btn sm ghost" data-addref="1">+ ${esc(tt('Our plan beside it','Nuestro plano al lado'))}</button>`:'')):''}
-  ${refsOf(rv).length&&rv.type!=='sub'?`${V.refWin?`<a class="btn sm pri" id="oneWin" href="#r-${esc(rv.id)}">↩ ${esc(tt('Back to one window','Volver a una sola ventana'))}</a>`:`<button class="btn sm" type="button" id="refWinBtn">🖥 ${esc(tt('Second monitor','Segundo monitor'))}</button>`}`:''}
+  ${B&&!V.refWin&&rv.type!=='sub'&&XP.length<2?`<button class="btn sm" type="button" id="addPaneBtn" title="${esc(tt('Show one more reference plan beside, to compare 3 or 4 plans at once','Mostrar un plano de referencia más al lado, para comparar 3 o 4 planos a la vez'))}">＋ ${esc(tt('Another plan beside','Otro plano al lado'))}</button>`:''}${refsOf(rv).length&&rv.type!=='sub'?`${V.refWin?`<a class="btn sm pri" id="oneWin" href="#r-${esc(rv.id)}">↩ ${esc(tt('Back to one window','Volver a una sola ventana'))}</a>`:`<button class="btn sm" type="button" id="refWinBtn">🖥 ${esc(tt('Second monitor','Segundo monitor'))}</button>`}`:''}
   ${rv.type==='cmp'?`<label class="row small" style="gap:6px"><input type="checkbox" id="syncChk" ${V.sync?'checked':''}>${esc(tt('Sync zoom (move both together)','Zoom sincronizado (mover ambas juntas)'))}</label><button class="btn sm" type="button" id="alignBtn">${esc(V.alignPts?tt('Cancel aligning','Cancelar alineación'):tt('Align plans','Alinear planos'))}</button>`:''}
   ${note?`<span class="note" style="flex-basis:100%">${esc(note)}</span>`:''}`;
   $$('.stage').forEach(s=>s.classList.toggle('draw',V.tool!=='pan'||!!V.alignPts));
 }
 function applyTrace(){if(A)$('.trace',A.host).style.opacity=V.trace}
 function renderLabels(){
-  const rv=curRv();if(!rv||!A)return;const RL=refsOf(rv);const w=canWork();
+  const rv=curRv();if(!rv||!A)return;xLabels(rv);const RL=refsOf(rv);const w=canWork();
   if(V.onRef&&B){const rf=curRef();const mn=rv.main;
     A.label.innerHTML=`<span title="${esc(tt('You are working on this plan','Estás trabajando en este plano'))}">✎</span>${RL.length>1?`<select id="bRef" aria-label="${esc(tt('Reference set','Juego de referencia'))}">${RL.map(r=>`<option value="${esc(r.id)}" ${r===rf?'selected':''}>${esc(refLab(rv,r))}</option>`).join('')}</select>`:`<span>${esc(refLab(rv,rf))}</span>`}${pageNav('A',A,rf.asset)}<button type="button" data-shfind="1" title="${esc(tt('Find a sheet or view','Buscar lámina o vista'))}">${esc(tt('Find','Buscar'))}</button>`;
     B.label.innerHTML=`<span>${esc(rv.type==='cmp'?tt('Our plan','Nuestro plano'):baseName(mn&&mn.name))}</span>${mn?pageNav('B',B,mn.asset):''}<span class="small" style="opacity:.75;font-weight:400">${esc(tt('click to work here','clic para trabajar aquí'))}</span>`;return}
@@ -931,7 +948,7 @@ function sheetIdx(asset){if(String(asset).startsWith('loc:')&&!LOCALA.has(asset)
 function sheetName(asset,page){const rv=curRv();const fx=rv&&rv.sheetFix&&rv.sheetFix[akey(asset)]&&rv.sheetFix[akey(asset)][page];const r=SHEETR.get(asset);const s=fx||(r&&r[page-1])||null;if(!SHEETR.has(asset))sheetIdx(asset).catch(()=>{});
   return s&&(s.n||s.t)?[s.n,s.t].filter(Boolean).join(' · '):''}
 function pageNav(w,v,asset){if(!v||v.pages<1||!v.key)return '';const opts=Array.from({length:v.pages},(_,i)=>{const nm=sheetName(asset,i+1);return `<option value="${i+1}" ${v.page===i+1?'selected':''}>${i+1}. ${esc(nm?nm.slice(0,60):tt('sheet','lámina'))}</option>`}).join('');
-  return `${v.pages>1?`<button type="button" data-pg="${w}:-1" aria-label="${esc(tt('Previous sheet','Lámina anterior'))}">‹</button>`:''}<select id="${w==='A'?'aPage':'bPage'}" aria-label="${esc(tt('Sheet','Lámina'))}" style="max-width:260px">${opts}</select>${v.pages>1?`<button type="button" data-pg="${w}:1" aria-label="${esc(tt('Next sheet','Lámina siguiente'))}">›</button>`:''}${canWork()?`<button type="button" data-shname="${w}" title="${esc(tt('Edit sheet name','Editar nombre de la lámina'))}">✎</button>`:''}`}
+  return `${v.pages>1?`<button type="button" data-pg="${w}:-1" aria-label="${esc(tt('Previous sheet','Lámina anterior'))}">‹</button>`:''}<select id="${w==='A'?'aPage':w==='B'?'bPage':'xPage'+w.slice(1)}" aria-label="${esc(tt('Sheet','Lámina'))}" style="max-width:260px">${opts}</select>${v.pages>1?`<button type="button" data-pg="${w}:1" aria-label="${esc(tt('Next sheet','Lámina siguiente'))}">›</button>`:''}${canWork()?`<button type="button" data-shname="${w}" title="${esc(tt('Edit sheet name','Editar nombre de la lámina'))}">✎</button>`:''}`}
 const linkFor=()=>{const rv=curRv();return (rv&&A&&rv.links&&rv.links[String(A.page)])||null};
 let SHRES=[];
 const normS=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[._\-\s]+/g,' ').trim();
@@ -951,7 +968,7 @@ async function goSheet(x){const rv=curRv();closeModal();
   V.refId=x.d.id;if(V.refWin){await A.load(x.d.asset,x.d.type,x.page);renderLabels();return}
   if(!B){V.showRef=true;builtFor=null;renderReview();setTimeout(()=>B&&B.load(x.d.asset,x.d.type,x.page).then(renderLabels),300);return}
   await B.load(x.d.asset,x.d.type,x.page);renderLabels();if(V.sync)syncFrom(A)}
-function sheetNameModal(w){const rv=curRv();const v=w==='A'?A:B;const d=w==='A'?aDoc():bDoc();if(!v||!d)return;const k=akey(d.asset);const cur=(rv.sheetFix&&rv.sheetFix[k]&&rv.sheetFix[k][v.page])||(SHEETR.get(d.asset)||[])[v.page-1]||{};
+function sheetNameModal(w){const rv=curRv();const xi=w[0]==='X'?+w.slice(1):-1;const v=xi>=0?XP[xi]:w==='A'?A:B;const d=xi>=0?(v&&refById(rv,v.did)):w==='A'?aDoc():bDoc();if(!v||!d)return;const k=akey(d.asset);const cur=(rv.sheetFix&&rv.sheetFix[k]&&rv.sheetFix[k][v.page])||(SHEETR.get(d.asset)||[])[v.page-1]||{};
   modal(tt('Sheet name','Nombre de la lámina')+` · ${v.page}`,`<label class="fld">${esc(tt('Sheet number','Número de lámina'))}<input class="inp" name="n" value="${esc(cur.n||'')}" placeholder="A-101B"></label><label class="fld">${esc(tt('Title','Título'))}<input class="inp" name="t" value="${esc(cur.t||'')}" placeholder="${esc(tt('Basement floor plan','Planta arquitectónica NPT sótano'))}"></label><p class="small muted" style="margin:0">${esc(tt('Read automatically from the title block. Correct it here if it’s wrong; the whole team sees the change.','Se lee automático del cajetín. Corrígelo aquí si está mal; todo el equipo ve el cambio.'))}</p>`,
    async fd=>{const fx={...(rv.sheetFix||{})};fx[k]={...(fx[k]||{}),[v.page]:{n:String(fd.get('n')||'').trim(),t:String(fd.get('t')||'').trim()}};await putRv(rv,{sheetFix:fx});setTimeout(renderLabels,100);setTimeout(()=>saveSheetMap(d.asset),400)})}
 function alignFor(){const rv=curRv();return (rv&&rv.align&&rv.align[String(A.page)])||null}
@@ -959,10 +976,11 @@ function loadB(){if(V.onRef)return;const rv=curRv();const lk=linkFor();if(lk&&re
 function bLoad(p){const d=bDoc();if(B&&d)return B.load(d.asset,d.type,p)}
 let syncing=false;
 function syncFrom(src){
-  if(!V.sync||syncing||!A||!B||!B.key||!A.key)return;syncing=true;
-  const al0=alignFor();const rf=curRef();const al=!V.onRef&&al0&&al0.rp===B.page&&rf&&(al0.rid||'r0')===rf.id?al0:null;const k=al?al.k:B.W/A.W;const t0=al?[al.tx,al.ty]:[0,0];
-  if(src===A){const s=A.s/k;B.setView(s,A.tx-t0[0]*s,A.ty-t0[1]*s)}else{A.setView(B.s*k,B.tx+t0[0]*B.s,B.ty+t0[1]*B.s);renderMarksSoon()}
-  syncing=false;
+  if(!V.sync||syncing||!A||!A.key)return;syncing=true;
+  try{if(XP.includes(src)&&src.key){const k=src.W/A.W;A.setView(src.s*k,src.tx,src.ty);renderMarksSoon();src=A}
+  if(B&&B.key){const al0=alignFor();const rf=curRef();const al=!V.onRef&&al0&&al0.rp===B.page&&rf&&(al0.rid||'r0')===rf.id?al0:null;const k=al?al.k:B.W/A.W;const t0=al?[al.tx,al.ty]:[0,0];
+  if(src===A){const s=A.s/k;B.setView(s,A.tx-t0[0]*s,A.ty-t0[1]*s)}else if(src===B){A.setView(B.s*k,B.tx+t0[0]*B.s,B.ty+t0[1]*B.s);renderMarksSoon()}}
+  for(const x of XP)if(x!==src&&x.key){const k=x.W/A.W;x.setView(A.s/k,A.tx,A.ty)}}finally{syncing=false}
 }
 let rmT;function renderMarksSoon(){clearTimeout(rmT);rmT=setTimeout(renderMarks,50)}
 async function finishAlign(){const [m1,r1,m2,r2]=V.alignPts;V.alignPts=null;const dm=Math.hypot(m2[0]-m1[0],m2[1]-m1[1]),dr=Math.hypot(r2[0]-r1[0],r2[1]-r1[1]);if(dm<5||dr<5){toast(tt('Pick two points farther apart.','Elige dos puntos más separados.'));renderTools();return}
@@ -1295,7 +1313,7 @@ async function exportReport(){
 }
 
 /* ---------- new review ---------- */
-function fileFld(n,l,extra=''){return `<div class="fld" data-ff="${n}"><span>${esc(l)}</span><input class="inp" type="file" name="${n}" accept="application/pdf,image/png,image/jpeg,.dwg,.dxf"><input type="hidden" name="src_${n}">${extra}<span class="row pick" style="gap:6px"><button type="button" class="btn sm" data-pjlocal="${n}">📁 ${esc(tt('From this device','Del aparato'))}</button>${(window.__crSync||mcp)?`<button type="button" class="btn sm" data-pjpick="${n}">${esc(tt('Project · Drive','Proyecto · Drive'))}</button><button type="button" class="btn sm" data-pjpick="${n}" data-dbx="1">${esc(tt('Project · Dropbox','Proyecto · Dropbox'))}</button>`:''}${gmOK()?`<button type="button" class="btn sm" data-gmpick="${n}">📧 Gmail</button>`:''}${mcp?`<button type="button" class="lnk small" data-cloud="${n}:gd">${esc(tt('Search my Drive','Buscar en mi Drive'))}</button>`:''}</span><span class="small" data-srcinfo="${n}"></span></div>`}
+function fileFld(n,l,extra=''){return `<div class="fld" data-ff="${n}"><span>${esc(l)} <span class="small muted" style="font-weight:400">· ${esc(tt('or drag the file here','o arrastra el archivo aquí'))}</span></span><input class="inp" type="file" name="${n}" accept="application/pdf,image/png,image/jpeg,.dwg,.dxf"><input type="hidden" name="src_${n}">${extra}<span class="row pick" style="gap:6px"><button type="button" class="btn sm" data-pjlocal="${n}">📁 ${esc(tt('From this device','Del aparato'))}</button>${(window.__crSync||mcp)?`<button type="button" class="btn sm" data-pjpick="${n}">${esc(tt('Project · Drive','Proyecto · Drive'))}</button><button type="button" class="btn sm" data-pjpick="${n}" data-dbx="1">${esc(tt('Project · Dropbox','Proyecto · Dropbox'))}</button>`:''}${gmOK()?`<button type="button" class="btn sm" data-gmpick="${n}">📧 Gmail</button>`:''}${mcp?`<button type="button" class="lnk small" data-cloud="${n}:gd">${esc(tt('Search my Drive','Buscar en mi Drive'))}</button>`:''}</span><span class="small" data-srcinfo="${n}"></span></div>`}
 let RROW=0;
 function refRow(){const n='rf'+(++RROW);return `<div class="sec" style="padding:10px;gap:6px" data-rrow="${n}">${fileFld(n,tt('Reference PDF','PDF de referencia'))}<label class="fld">${esc(tt('Label','Etiqueta'))}<input class="inp" name="rl_${n}" list="refL" placeholder="${esc(tt('e.g. Studio Jencquel 60% (1-10)','ej. Studio Jencquel 60% (1-10)'))}"></label></div>`}
 const REFSUG=()=>['Studio Jencquel 30%','Studio Jencquel 60%','Studio Jencquel 90%',tt('Structural','Estructural')+' (Atelier)',tt('Electromechanical','Electromecánico'),'LOOP'];
@@ -1560,6 +1578,9 @@ document.addEventListener('click',async e=>{
   if(b=T.closest('[data-mdel]')){const id=b.dataset.mdel;if(V.selId===id)V.selId=null;await del('marks',id).catch(()=>{});if(MODE==='live'){D.marks=D.marks.filter(x=>x.id!==id);renderMarks();renderPanel()}return}
   if(b=T.closest('[data-color]')){V.color=b.dataset.color;renderTools();if(V.draft)renderMarks();return}
   if(b=T.closest('[data-z]')){const z=+b.dataset.z;z===0?A&&A.fit():A&&A.zoomAt(z>0?1.25:.8);return}
+  if(T.closest('#addPaneBtn')){const rv=curRv();const used=new Set([(curRef()||{}).id,...XP.map(x=>x.did)]);const free=refsOf(rv).find(r=>!used.has(r.id));if(!free){toast(tt('Add another reference PDF first.','Primero agrega otro PDF de referencia.'));addRefModal();return}addPane(free.id);V.extra=XP.map(x=>x.did);renderTools();renderLabels();return}
+  if(b=T.closest('[data-xrm]')){rmPane(+b.dataset.xrm);renderLabels();return}
+  if((b=T.closest('[data-pg]'))&&b.dataset.pg[0]==='X'){const [w,dir]=b.dataset.pg.split(':');const x=XP[+w.slice(1)];const r=x&&refById(curRv(),x.did);if(!r)return;const np=Math.max(1,Math.min(x.pages,x.page+ +dir));if(np!==x.page)await x.load(r.asset,r.type,np);renderLabels();renderMarksB();return}
   if(b=T.closest('[data-pg]')){const [w,dir]=b.dataset.pg.split(':');const v=w==='A'?A:B;const rv=curRv();const np=Math.max(1,Math.min(v.pages,v.page+ +dir));if(np===v.page)return;V.draft=null;V.selId=null;await (w==='A'?v.load(aDoc().asset,aDoc().type,np):bLoad(np));renderLabels();renderMarks();if(w==='A'&&B&&(alignFor()||linkFor()))loadB();return}
   if(b=T.closest('[data-pickloc]')){if(curRv()&&[curRv().main,...refsOf(curRv())].filter(x=>x&&String(x.asset).startsWith('loc:')&&!LOCALA.has(x.asset)).length>1){openLocMany();return}const want=b.dataset.pickloc;const inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,image/*';inp.onchange=()=>{const f=inp.files[0];if(!f)return;const sz=+want.split(':')[1];if(f.size!==sz)toast(tt('Heads up: this file is not identical to the original (different size). Markups may not line up.','Ojo: este archivo no es idéntico al original (tamaño distinto). Las marcas podrían no coincidir.'));LOCALA.set(want,URL.createObjectURL(f));BYTES.delete(want);DOCS.delete(want);if(A)A.key='';if(B)B.key='';renderReview()};inp.click();return}
   if(b=T.closest('[data-ref]')){V.refId=b.dataset.ref;if(B)B.key='';loadB();renderLabels();renderPanel();return}
@@ -1598,7 +1619,7 @@ document.addEventListener('click',async e=>{
   if(b=T.closest('[data-libuse]')){if(!canWork())return;V.tool='note';V.preset=b.dataset.libuse;renderTools();toast(tt('Click the sheet where the note goes.','Haz clic en la lámina donde va la nota.'));return}
   if(T.closest('#saveLib')){const t=($('#compose').value||'').trim();if(!t)return;if(D.notes.some(n=>n.text===t)){toast(tt('Already saved.','Ya está guardada.'));return}await put('notes',uid(),{text:t,by:ME,at:Date.now()}).catch(()=>{});toast(tt('Saved for the whole team','Guardada para todo el equipo'));return}
   if(b=T.closest('[data-ai]')){const ta=b.dataset.ai==='compose'?$('#compose'):$('#editT');if(!ta||!ta.value.trim())return;b.disabled=true;const old=b.textContent;b.textContent='✦ …';try{const r=await aiTidy(ta.value);ta.dataset.prev=ta.value;ta.value=r;if(b.dataset.ai==='compose')V.compose=r;toast(tt('Wording tidied. Ctrl+Z in the box undoes it.','Redacción mejorada. Ctrl+Z en el cuadro lo deshace.'))}catch(err){aiErr(err)}finally{b.disabled=false;b.textContent=old}return}
-  if(b=T.closest('[data-sel]')){const m=D.marks.find(x=>x.id===b.dataset.sel);if(!m)return;const rv=curRv();if(m.rf&&!B){toast(tt('This comment is on the reference plan: show it beside ours to see it.','Este comentario está en el plano de referencia: muéstralo al lado del nuestro para verlo.'));return}if(m.rf)V.refId=m.rf;if(!!m.rf!==!!V.onRef)setSide(!!m.rf);V.selId=m.id;V.draft=null;{const d=aDoc();if((m.page||1)!==A.page||!A.key.startsWith(d.asset+':')){await A.load(d.asset,d.type,m.page||1);renderLabels()}}const a=anchorOf(m,1,1);A.centerOn(a[0],a[1]);renderPanel();renderMarks();return}
+  if(b=T.closest('[data-sel]')){const m=D.marks.find(x=>x.id===b.dataset.sel);if(!m)return;const rv=curRv();if(m.rf&&!B){toast(tt('This comment is on the reference plan: show it beside ours to see it.','Este comentario está en el plano de referencia: muéstralo al lado del nuestro para verlo.'));return}{const xi=m.rf?XP.findIndex(x=>x.did===m.rf):-1;if(xi>=0)promote(xi);else{if(m.rf)V.refId=m.rf;if(!!m.rf!==!!V.onRef)setSide(!!m.rf)}}V.selId=m.id;V.draft=null;{const d=aDoc();if((m.page||1)!==A.page||!A.key.startsWith(d.asset+':')){await A.load(d.asset,d.type,m.page||1);renderLabels()}}const a=anchorOf(m,1,1);A.centerOn(a[0],a[1]);renderPanel();renderMarks();return}
   if(T.closest('#hdel')){const id=V.selId;if(!id||!canWork())return;V.selId=null;await del('marks',id).catch(()=>{});if(MODE==='live'){D.marks=D.marks.filter(x=>x.id!==id)}renderMarks();renderPanel();toast(tt('Deleted','Eliminado'));return}
   if(T.closest('#deselect')){V.selId=null;V.msel=[];renderPanel();renderMarks();return}
   if(T.closest('#saveEdit')){const m=D.marks.find(x=>x.id===V.selId);if(m)await put('marks',m.id,{...strip(m),text:$('#editT').value.trim()}).catch(()=>{});toast(tt('Saved','Guardado'));return}
@@ -1624,6 +1645,8 @@ document.addEventListener('change',async e=>{const T=e.target;
   if(T.id==='snapChk'){V.snap=T.checked;if(!V.snap)showSnap(null);return}
   if(T.id==='syncChk'){V.sync=T.checked;if(V.sync)syncFrom(A);return}
   if(T.id==='aPage'){V.draft=null;V.selId=null;const d=aDoc();await A.load(d.asset,d.type,+T.value);renderLabels();renderMarks();if(B&&(alignFor()||linkFor()))loadB();return}
+  if(T.id&&T.id.startsWith('xPage')){const x=XP[+T.id.slice(5)];const r=x&&refById(curRv(),x.did);if(r){await x.load(r.asset,r.type,+T.value);renderLabels();renderMarksB()}return}
+  if(T.dataset&&T.dataset.xref!=null){const x=XP[+T.dataset.xref];const r=x&&refById(curRv(),T.value);if(x&&r){x.did=r.id;V.extra=XP.map(q=>q.did);await x.load(r.asset,r.type,1);renderLabels();renderMarksB()}return}
   if(T.id==='bPage'){await bLoad(+T.value);renderLabels();if(V.sync)syncFrom(A);return}
   if(T.id==='bRef'){V.refId=T.value;if(V.onRef){const r=curRef();V.selId=null;V.draft=null;A.load(r.asset,r.type,1).then(()=>{renderLabels();renderMarks()});renderPanel();return}if(V.refWin){A.key='';renderReview();return}B.key='';loadB();renderLabels();renderPanel();return}
   if(T.dataset.mrole){if(!isBoss())return;const c=cfg();await saveCfg({...c,members:c.members.map(m=>m.id===T.dataset.mrole?{...m,role:T.value}:m)}).catch(()=>{});return}
@@ -2830,6 +2853,15 @@ function hoNotify(){const L=myInbox().filter(h=>h.st==='new');const ids=L.map(h=
   const h=fresh[0];toast(`📥 ${nm(h.by)} ${tt('sent you a plan to review','te mandó un plano por revisar')}: ${h.f.name}`);
   try{if('Notification' in window&&Notification.permission==='granted'&&document.visibilityState!=='visible')new Notification(tt('Plan to review','Plano por revisar'),{body:`${nm(h.by)}: ${h.f.name}`})}catch(e){}}
 
+/* drag and drop onto plan fields in forms; several files fill the next empty fields and add reference rows */
+{const isF=e=>e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');const formFF=e=>{if($('#modal').hidden||!isF(e))return null;const f=e.target.closest&&e.target.closest('#mForm');return f&&f.querySelector('[data-ff]')?f:null};
+  const empty=ff=>{const i=ff.querySelector('input[type=file]'),h=ff.querySelector('input[type=hidden]');return !(i&&i.files&&i.files.length)&&!(h&&h.value)};
+  const setF=(ff,f)=>{const i=ff.querySelector('input[type=file]');if(!i)return;const dt=new DataTransfer();dt.items.add(f);i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));const lab=ff.closest('[data-rrow]');const li=lab&&lab.querySelector('input[name^="rl_"]');if(li&&!li.value)li.placeholder=baseName(f.name)};
+  document.addEventListener('dragover',e=>{const f=formFF(e);if(!f)return;e.preventDefault();e.dataTransfer.dropEffect='copy';const ff=e.target.closest('[data-ff]');$$('#mForm [data-ff]').forEach(x=>x.classList.toggle('dz',x===ff))});
+  document.addEventListener('dragleave',e=>{if(e.target&&e.target.id==='mForm'||!e.relatedTarget)$$('#mForm [data-ff].dz').forEach(x=>x.classList.remove('dz'))});
+  document.addEventListener('drop',e=>{const f=formFF(e);if(!f)return;e.preventDefault();e.stopPropagation();$$('#mForm [data-ff].dz').forEach(x=>x.classList.remove('dz'));
+    const files=[...e.dataTransfer.files].filter(x=>/\.(pdf|png|jpe?g|dwg|dxf)$/i.test(x.name)||/pdf|image/.test(x.type));if(!files.length){toast(tt('Only PDF, image or DWG files.','Solo archivos PDF, imagen o DWG.'));return}
+    let first=e.target.closest('[data-ff]');for(const file of files){let ff=first;first=null;if(!ff)ff=$$('#mForm [data-ff]').find(empty);if(!ff&&$('#addRow')&&$('#refsBox')){$('#refsBox').insertAdjacentHTML('beforeend',refRow());const R=$$('#refsBox [data-ff]');ff=R[R.length-1]}if(!ff)break;setF(ff,file)}}, true);}
 document.addEventListener('change',e=>{const i=e.target;if(!(i instanceof HTMLInputElement)||i.type!=='file')return;const ff=i.closest('[data-ff]');if(!ff)return;const f=i.files&&i.files[0];const info=ff.querySelector('[data-srcinfo]');const src=ff.querySelector('input[type=hidden]');if(f){if(src)src.value='';if(info)info.textContent='📁 '+f.name}});
 document.addEventListener('click',async e=>{const T=e.target;let b;
   if(b=T.closest('[data-pjopen]')){pjOpen(b.dataset.pjopen);return}
