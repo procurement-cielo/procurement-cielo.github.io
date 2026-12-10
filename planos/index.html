@@ -1238,6 +1238,7 @@ function renderSettings(){
    <div class="row" style="align-items:flex-start;gap:16px"><div style="max-width:320px">${sigStampHTML(prof.sig?urlOf(prof.sig):'')}</div>${prof.sig?'':`<span class="small muted">${esc(tt('No signature yet','Aún sin firma'))}</span>`}</div>
    <div class="row"><label class="btn" style="cursor:pointer">${esc(prof.sig?tt('Replace signature','Cambiar firma'):tt('Upload signature','Subir firma'))}<input type="file" id="sigIn" accept="image/png,image/jpeg,image/webp" hidden></label>${prof.sig?`<button type="button" class="btn ghost" id="sigCrop">✂️ ${esc(tt('Crop it','Recortarla'))}</button>`:''}</div>
    <div class="row" style="gap:8px;align-items:center"><span class="small muted">${esc(tt('Language','Idioma'))}:</span><button type="button" class="btn sm ${LANG==='es'?'pri':''}" data-lang="es">Español</button><button type="button" class="btn sm ${LANG==='en'?'pri':''}" data-lang="en">English</button></div>
+   <label class="row small" style="gap:8px;align-items:center"><input type="checkbox" id="tkSound" ${localStorage.getItem('cr-tk-sound')==='0'?'':'checked'}> 💧 ${esc(tt('Drop sound when I complete a task','Sonido de gota al completar una tarea'))}</label>
    <label class="fld" style="max-width:420px">${esc(tt('My name in the app','Mi nombre en la app'))}<input class="inp" id="stampName" value="${esc(prof.name||NAMES[ME]||'')}"></label></section>
   <section class="sec"><h2>${esc(tt('Cloud files and TickTick','Archivos en la nube y TickTick'))}</h2>
    <p class="small muted">${esc(tt('Dropbox is the studio’s shared account: the app can only browse, open and download. It has no way to upload, move or delete anything there.','Dropbox es la cuenta compartida del estudio: la app solo puede explorar, abrir y descargar. No tiene forma de subir, mover ni borrar nada ahí.'))}</p>
@@ -2434,7 +2435,8 @@ document.addEventListener('input',e=>{const T=e.target;
   if(T.dataset.tkf==='title'||T.dataset.tkf==='notes'){T.style.height='auto';T.style.height=T.scrollHeight+'px';const t=tkGet(TK.sel);if(!t)return;clearTimeout(tkTmr);const f=T.dataset.tkf,v=T.value;tkTmr=setTimeout(()=>tkPut(t,{[f]:v}).then(()=>{if(f==='title'){const r=$(`.tkrow[data-tkopen="${CSS.escape(t.id)}"] .tkt`);if(r)r.textContent=v}}),500)}
 });
 document.addEventListener('change',async e=>{const T=e.target;
-  if(T.dataset.tkdone){const t=tkGet(T.dataset.tkdone);if(!t)return;const on=T.checked;await tkPut(t,on?{done:true,doneBy:ME,doneAt:Date.now()}:{done:false,doneBy:null,doneAt:null});
+  if(T.id==='tkSound'){localStorage.setItem('cr-tk-sound',T.checked?'1':'0');if(T.checked)tkDrop();return}
+  if(T.dataset.tkdone){const t=tkGet(T.dataset.tkdone);if(!t)return;const on=T.checked;if(on)tkDrop();await tkPut(t,on?{done:true,doneBy:ME,doneAt:Date.now()}:{done:false,doneBy:null,doneAt:null});
     if(on&&t.rep&&!t.nextMade){const nx=repNext(t.due||today(),t.rep);const o=strip(t);['done','doneBy','doneAt','tt','nextMade'].forEach(k=>delete o[k]);await tkNew({...o,due:nx,subs:(t.subs||[]).map(x=>({...x,done:false})),cm:[],at:Date.now()});await tkPut(t,{nextMade:true});toast(tt('Next one: ','Siguiente: ')+dueLabel({due:nx}))}
     if(on)toast(tt('Done ✓','Hecha ✓'));setTimeout(()=>{if(V.view==='tasks')tkR();else render()},on?350:0);return}
   const f=T.dataset.tkf;if(f&&f!=='title'&&f!=='notes'){const t=tkGet(TK.sel);if(!t)return;const v=T.value;const patch={[f]:f==='project'?v.trim():v};if(f==='to'){patch.toBy=ME;patch.toAt=Date.now()}
@@ -2492,6 +2494,18 @@ async function pushTo(uid,title,body,tag,url){if(!pushOK()||!uid||uid===ME)retur
   try{const snap=await db.doc('data/users/'+uid+'/perfil').get();const pr=snap&&snap.exists?snap.data():null;const subs=pr&&pr.push?Object.values(pr.push):[];if(!subs.length)return;
     await __crPush.send(subs,{title,body,tag,url})}catch(e){}}
 setTimeout(pushMine,4000);
+
+/* a soft water-drop sound when a task is completed (made on the fly, no audio file) */
+let tkAC=null;
+function tkDrop(){try{if(localStorage.getItem('cr-tk-sound')==='0')return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;tkAC=tkAC||new AC();const ac=tkAC;if(ac.state==='suspended')ac.resume();
+  const t0=ac.currentTime+.01,out=ac.createGain();out.gain.value=.55;out.connect(ac.destination);
+  // little room echo
+  const dl=ac.createDelay(),fb=ac.createGain(),wet=ac.createGain();dl.delayTime.value=.085;fb.gain.value=.28;wet.gain.value=.32;dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(out);
+  const plip=(t,f0,f1,dur,vol)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.6);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(out);g.connect(dl);o.start(t);o.stop(t+dur+.05)};
+  plip(t0,480,1350,.16,.9);      // the drop
+  plip(t0+.11,900,1700,.09,.22); // the tiny splash after
+}catch(e){}}
 
 /* ---- files shared into the app (Android share sheet, "Open with" on desktop) ---- */
 async function shareTake(){const out=[];try{if(!('caches' in window))return out;const c=await caches.open('cr-share');for(const req of await c.keys()){const r=await c.match(req);if(r){const b=await r.blob();const n=decodeURIComponent(r.headers.get('x-name')||'archivo.pdf');out.push(new File([b],n,{type:b.type||'application/pdf'}))}await c.delete(req)}}catch(e){}return out}
