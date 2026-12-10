@@ -407,7 +407,7 @@ const tyl=k=>tt(...TYPES[k]);
 const DEC={ok:['APPROVED','APROBADO','#1E6B45','ok'],cond:['APPROVED WITH CONDITIONS','APROBADO CON CONDICIONES','#9A6A00','cond'],rej:['REJECTED','RECHAZADO','#A32A1F','rej']};
 const BUILTIN_NOTES=()=>[tt('Verify dimensions on site','Verificar medidas en sitio'),tt('Verify alignment','Verificar alineamiento'),tt('Ensure alignment','Asegurar alineamiento'),tt('Coordinate with structural drawings','Coordinar con planos estructurales')];
 const REFL=[['Structural','Estructural'],['Electromechanical','Electromecánico'],['Studio Jencquel','Studio Jencquel'],['Other','Otro']];
-const ROLES={admin:['Admin','Administrador'],rev:['Reviewer','Revisor'],read:['Read only','Solo lectura']};
+const ROLES={admin:['Admin','Administrador'],rev:['Reviewer','Revisor'],read:['Read only','Solo lectura'],draw:['Drafter','Dibujante']};
 
 /* ================= state ================= */
 let mcp=null,db=null,assets=null,user=null,sample=null,downloads=null,MODE='connecting',ME='local',OWNER=false,EDITOR=false,RO=false;
@@ -423,7 +423,16 @@ const canWork=()=>!RO&&MODE!=='connecting'&&(myRole()==='admin'||myRole()==='rev
 const canViewAs=()=>window.__crBoss?ME===window.__crBoss:realRole()==='admin';
 const vaMe=()=>(V.viewAs&&V.viewAs.id)||ME;
 const isAdmin=()=>!RO&&(myRole()==='admin'||myRole()==='rev');const isBoss=()=>!RO&&myRole()==='admin';
-const nm=id=>id===ME?(D.profile&&D.profile.name)||NAMES[id]||tt('You','Tú'):(NAMES[id]||tt('Teammate','Compañero'));
+const nm=id=>id===ME?(D.profile&&D.profile.name)||NAMES[id]||tt('You','Tú'):(NAMES[id]||((cfg().members||[]).find(x=>x.id===id)||{}).name||tt('Teammate','Compañero'));
+/* drafter profile (v7.13): a person whose plans we review, used to assign work; V.fTo filters what is shown/exported */
+const isDraw=id=>!!id&&(cfg().members||[]).some(x=>x.id===id&&x.role==='draw');const drawIds=()=>(cfg().members||[]).filter(x=>x.role==='draw').map(x=>x.id);
+const fWho=x=>V.fTo==='draw'?isDraw(x.to):x.to===V.fTo;
+function fKeep(L){if(!V.fTo)return L;const K=new Set(L.filter(m=>hasBox(m)&&fWho(m)).map(m=>m.id));L.forEach(m=>{if(K.has(m.id)&&Array.isArray(m.of))m.of.forEach(i=>K.add(i))});return L.filter(m=>K.has(m.id))}
+const fLab=()=>V.fTo==='draw'?(drawIds().length===1?nm(drawIds()[0]):tt('Drafter','Dibujante')):nm(V.fTo);
+function fSelHTML(){const rv=curRv();const ids=new Set(drawIds());D.marks.forEach(m=>{if(m.rv===V.rid&&m.to)ids.add(m.to)});D.items.forEach(i=>{if(rv&&i.rv===rv.id&&i.to)ids.add(i.to)});if(V.fTo&&V.fTo!=='draw')ids.add(V.fTo);if(!ids.size&&!V.fTo)return '';
+  const dw=drawIds();return `<label class="row small" style="gap:6px;${V.fTo?'border:2px solid var(--accent);border-radius:8px;padding:4px 8px;font-weight:600':''}">${esc(tt('Show','Mostrar'))}<select class="sel" id="fTo" style="flex:1"><option value="">${esc(tt('Everything','Todo'))}</option>${dw.length>1?`<option value="draw" ${V.fTo==='draw'?'selected':''}>${esc(tt('Only what goes to the drafters','Solo lo que va a los dibujantes'))}</option>`:''}${[...ids].sort((a,b)=>isDraw(b)-isDraw(a)).map(i=>`<option value="${esc(i)}" ${V.fTo===i?'selected':''}>${esc((isDraw(i)?tt('Only for drafter ','Solo para el dibujante '):tt('Only assigned to ','Solo lo asignado a '))+nm(i))}</option>`).join('')}</select></label>${V.fTo?`<span class="small muted">${esc(tt('The plan, Export PDF, Export report and By sheet only show this.','El plano, Exportar PDF, Exportar reporte y Por lámina solo muestran esto.'))}</span>`:''}`}
+document.addEventListener('change',e=>{if(e.target.id==='fTo'){V.fTo=e.target.value||'';V.selId=null;renderPanel();renderMarks()}});
+const fSuf=()=>V.fTo?'_'+baseName(fLab()).replace(/[\\/:*?"<>|\s]+/g,'-'):'';
 const DEMO={id:'demo',demo:true,type:'cmp',status:'open',name:'Ejemplo · Rancho Interiorismo',project:'Rancho Cielo (ejemplo)',main:{asset:'url:demo/ours.pdf',type:'pdf',name:'20260831_Rancho_Interiorismo (ID101, ID111, ID110).pdf'},refs:[{id:'sjo',asset:'url:demo/sjorig.pdf',type:'pdf',name:'260206_RAN_DES_PHIII_G_Rancho_ID_Elevations.pdf',label:'Studio Jencquel · elevaciones originales'},{id:'sjc',asset:'url:demo/sj.pdf',type:'pdf',name:'20260831_Rancho_Interiorismo-SJ Comments 03092026.pdf',label:'Studio Jencquel · comentarios'},{id:'onp',asset:'url:demo/onp.pdf',type:'pdf',name:'20260831_Rancho_Interiorismo_260904 ONP.pdf',label:'ONP · iluminación (azul)'}],links:{1:{rid:'sjo',rp:1},3:{rid:'sjo',rp:3}},by:'demo',at:Date.now()};
 const curRv=()=>V.rid==='demo'?DEMO:D.reviews.find(r=>r.id===V.rid);
 const refsOf=rv=>rv?(rv.refs||(rv.ref?[{id:'r0',...rv.ref}]:[])):[];
@@ -593,7 +602,7 @@ const closest=(a,x,y,w,h)=>[Math.max(x,Math.min(a[0],x+w)),Math.max(y,Math.min(a
 /* ================= marks on screen ================= */
 const rvMarks=()=>D.marks.filter(m=>m.rv===V.rid).sort((a,b)=>a.at-b.at);
 const numbers=()=>{const m={};let i=0;for(const x of rvMarks())if(hasBox(x))m[x.id]=++i;return m};
-const pageMarks=()=>A&&!V.refWin?rvMarks().filter(m=>(m.page||1)===A.page):[];
+const pageMarks=()=>A&&!V.refWin?fKeep(rvMarks()).filter(m=>(m.page||1)===A.page):[];
 function renderMarks(){
   if(!A)return;const W=A.W,H=A.H,fs=Math.min(W,H)*FS*TSc(),sw=Math.min(W,H)*SWR,nums=numbers();
   let svg='',bx='';const SELS=selSet();
@@ -968,8 +977,8 @@ function editorHTML(m){const own=canWork();
   <div class="att">${(m.shots||[]).map((s,i)=>`<span style="position:relative"><img src="${esc(urlOf(s))}" alt="">${own?`<button class="lnk" type="button" data-rmshot="${i}" style="position:absolute;top:-6px;right:-6px;background:var(--card);border-radius:50%;padding:0 6px">×</button>`:''}</span>`).join('')}</div>
   ${own?`<div class="row">${COLORS.map(c=>`<button class="sw" type="button" data-mcolor="${c}" style="background:${c}" aria-pressed="${(m.color||COLORS[0])===c}" aria-label="${c}"></button>`).join('')}</div>
   <div class="row"><button class="btn pri sm" type="button" id="saveEdit">${esc(tt('Save','Guardar'))}</button>${sample?`<button class="lnk ai" type="button" data-ai="edit">✦ ${esc(tt('Tidy wording','Mejorar redacción'))}</button>`:''}<label class="lnk" style="cursor:pointer">${esc(tt('Attach image','Adjuntar imagen'))}<input type="file" accept="image/*" id="attEdit" hidden></label><button class="lnk" type="button" id="delMark">${esc(tt('Delete','Eliminar'))}</button><button class="lnk" type="button" id="deselect">${esc(tt('Close','Cerrar'))}</button></div><span class="small muted">${esc(tt('Drag the note box on the sheet to move it. Ctrl+V pastes a screenshot here.','Arrastra el recuadro en la lámina para moverlo. Ctrl+V pega una captura aquí.'))}</span>`:''}</div>`}
-function listHTML(){const nums=numbers();const L=rvMarks().filter(hasBox);
-  return `<div style="display:grid;gap:8px"><div class="row" style="justify-content:space-between"><span class="cap">${esc(tt('Comments on the plan','Comentarios en el plano'))} (${L.length})</span>${L.length?`<button class="lnk" type="button" id="bySheet" title="${esc(tt('Comments grouped by sheet number, to work them in Revit','Comentarios agrupados por número de lámina, para trabajarlos en Revit'))}">▤ ${esc(tt('By sheet','Por lámina'))}</button>`:''}</div>${L.map(m=>`<article class="mk-item ${m.id===V.selId?'on':''}" data-sel="${esc(m.id)}" style="--c:${esc(m.color||COLORS[0])}"><div class="row"><span class="num">${nums[m.id]}</span><span class="small muted">${esc(nm(m.by))} · ${esc(markSh(m)||tt('p.','lám.')+' '+(m.page||1))} · ${esc(fmtTime(m.at))}</span></div><p>${esc(m.text||'')}</p>${(m.shots||[]).length?`<div class="att">${m.shots.map(s=>`<img src="${esc(urlOf(s))}" alt="">`).join('')}</div>`:''}${taskRow('marks',m)}${mcp&&D.profile&&D.profile.tt?`<div class="row"><button class="lnk" type="button" data-tick="${esc(m.id)}">${esc(tt('Send to TickTick','Enviar a TickTick'))}</button></div>`:''}</article>`).join('')||`<p class="small muted" style="margin:0">${esc(tt('No comments yet. Pick a tool and click or drag on the sheet.','Aún no hay comentarios. Elige una herramienta y haz clic o arrastra sobre la lámina.'))}</p>`}</div>`}
+function listHTML(){const nums=numbers();const L=fKeep(rvMarks()).filter(hasBox);
+  return `<div style="display:grid;gap:8px">${fSelHTML()}<div class="row" style="justify-content:space-between"><span class="cap">${esc(tt('Comments on the plan','Comentarios en el plano'))} (${L.length})</span>${L.length?`<button class="lnk" type="button" id="bySheet" title="${esc(tt('Comments grouped by sheet number, to work them in Revit','Comentarios agrupados por número de lámina, para trabajarlos en Revit'))}">▤ ${esc(tt('By sheet','Por lámina'))}</button>`:''}</div>${L.map(m=>`<article class="mk-item ${m.id===V.selId?'on':''}" data-sel="${esc(m.id)}" style="--c:${esc(m.color||COLORS[0])}"><div class="row"><span class="num">${nums[m.id]}</span><span class="small muted">${esc(nm(m.by))} · ${esc(markSh(m)||tt('p.','lám.')+' '+(m.page||1))} · ${esc(fmtTime(m.at))}</span></div><p>${esc(m.text||'')}</p>${(m.shots||[]).length?`<div class="att">${m.shots.map(s=>`<img src="${esc(urlOf(s))}" alt="">`).join('')}</div>`:''}${taskRow('marks',m)}${mcp&&D.profile&&D.profile.tt?`<div class="row"><button class="lnk" type="button" data-tick="${esc(m.id)}">${esc(tt('Send to TickTick','Enviar a TickTick'))}</button></div>`:''}</article>`).join('')||`<p class="small muted" style="margin:0">${esc(tt('No comments yet. Pick a tool and click or drag on the sheet.','Aún no hay comentarios. Elige una herramienta y haz clic o arrastra sobre la lámina.'))}</p>`}</div>`}
 function measHTML(){const L=rvMarks().filter(m=>m.kind==='dist'||m.kind==='area');if(!L.length)return '';
   return `<div style="display:grid;gap:6px"><span class="cap">${esc(tt('Measurements','Medidas'))} (${L.length})</span>${L.map(m=>{const t=measTxt(m);return `<div class="mk-item ${m.id===V.selId?'on':''}" data-sel="${esc(m.id)}" style="--c:${esc(m.color||COLORS[0])};grid-template-columns:minmax(0,1fr) auto;align-items:center"><span><b style="font-family:${esc(HANDF)};font-size:18px;color:var(--c)">${t?esc(t.str)+(t.sup?'²':''):'—'}</b> <span class="small muted">${esc(m.kind==='area'?tt('area','área'):tt('distance','distancia'))} · ${esc(tt('p.','lám.'))} ${m.page||1}</span></span>${canWork()?`<button class="lnk" type="button" data-mdel="${esc(m.id)}" aria-label="${esc(tt('Delete','Eliminar'))}">×</button>`:''}</div>`}).join('')}</div>`}
 function decisionHTML(rv){const d=rv.decision;const w=canWork();const sel=V.dec||(d&&d.d)||'';
@@ -1067,7 +1076,7 @@ document.addEventListener('click',e=>{const T=e.target;if(T.closest('.reps')){e.
   if(T.closest('#bsPdf')){e.stopPropagation();bySheetPdf();return}
   if(T.closest('#mBody .bsl [data-sel]'))closeModal()},true);
 function bySheetData(){const rv=curRv();const nums=numbers();const G=new Map();
-  for(const m of rvMarks().filter(hasBox)){const p=m.page||1;const sh=markSh(m)||'';const k=sh||('#'+p);if(!G.has(k))G.set(k,{sh,page:p,title:shTitle(p),L:[]});G.get(k).L.push(m)}
+  for(const m of fKeep(rvMarks()).filter(hasBox)){const p=m.page||1;const sh=markSh(m)||'';const k=sh||('#'+p);if(!G.has(k))G.set(k,{sh,page:p,title:shTitle(p),L:[]});G.get(k).L.push(m)}
   const groups=[...G.values()].sort((a,b)=>a.page-b.page||String(a.sh).localeCompare(String(b.sh)));return {rv,nums,groups}}
 const bsLab=g=>g.sh||(tt('p.','lám.')+' '+g.page);
 const bsState=m=>m.done?tt('Applied','Aplicado')+(m.doneBy?' · '+nm(m.doneBy):'')+(m.doneSrc==='revit'?' (Revit)':''):tt('Pending','Pendiente');
@@ -1102,7 +1111,7 @@ function xlsxBytes(head,rows,widths,sheetName){const x=s=>String(s??'').replace(
 async function bySheetXlsx(){const {rv,R}=bsRows();if(!rv||!R.length)return;
   const head=[tt('Sheet','Lámina'),tt('Title','Título'),tt('PDF page','Página PDF'),'N°',tt('Comment','Comentario'),tt('By','Autor'),tt('Date','Fecha'),tt('Assigned to','Asignado a'),tt('Status','Estado'),tt('Applied by','Aplicado por'),tt('Replies','Respuestas')];
   const bytes=xlsxBytes(head,R,[10,30,8,5,60,14,16,14,11,16,40],tt('Comments','Comentarios'));
-  await saveFile(`${ymd()}_${tt('Comments by sheet','Comentarios por lamina')}_${baseName(rv.main.name||rv.name)}.xlsx`,bytes)}
+  await saveFile(`${ymd()}_${tt('Comments by sheet','Comentarios por lamina')}_${baseName(rv.main.name||rv.name)}${fSuf()}.xlsx`,bytes)}
 async function bySheetPdf(){const {rv,nums,groups}=bySheetData();if(!rv||!groups.length)return;const btn=$('#bsPdf');if(btn){btn.disabled=true;btn.textContent=tt('Preparing…','Preparando…')}
   try{const lib=await pdflib();const doc=await lib.PDFDocument.create();const f=await doc.embedFont(lib.StandardFonts.Helvetica),fb=await doc.embedFont(lib.StandardFonts.HelveticaBold);
     const W=612,H=792,M=40,terra=hex(lib,'#8F4F3B'),night=hex(lib,'#0D1F1C'),grey=hex(lib,'#6B6F6C');let pg,y;
@@ -1121,7 +1130,7 @@ async function bySheetPdf(){const {rv,nums,groups}=bySheetData();if(!rv||!groups
         reps.forEach((l,i)=>pg.drawText(l,{x:M+40,y:y-8-i*12,size:9,font:f,color:grey}));y-=reps.length*12+6}
       y-=6}
     const n=doc.getPageCount();doc.getPages().forEach((p,i)=>p.drawText(`${i+1} / ${n}`,{x:W-M-30,y:20,size:8,font:f,color:grey}));
-    await saveFile(`${ymd()}_${tt('Comments by sheet','Comentarios por lamina')}_${baseName(rv.main.name||rv.name)}.pdf`,await doc.save())}
+    await saveFile(`${ymd()}_${tt('Comments by sheet','Comentarios por lamina')}_${baseName(rv.main.name||rv.name)}${fSuf()}.pdf`,await doc.save())}
   catch(e){console.error(e);toast(tt('The PDF could not be made.','No se pudo hacer el PDF.'))}finally{if(btn){btn.disabled=false;btn.textContent=tt('Download PDF','Descargar PDF')}}}
 
 /* ---------- PDF export ---------- */
@@ -1145,7 +1154,7 @@ async function exportPlan(){
     const lib=await pdflib();const {PDFDocument,StandardFonts,rgb,pushGraphicsState,popGraphicsState,concatTransformationMatrix}=lib;
     let doc;if(rv.main.type==='pdf')doc=await PDFDocument.load(await bytesOf(rv.main.asset),{ignoreEncryption:true});else{doc=await PDFDocument.create();const im=await embedImg(doc,rv.main.asset);const pg=doc.addPage([im.width*.75,im.height*.75]);pg.drawImage(im,{x:0,y:0,width:im.width*.75,height:im.height*.75})}
     const font=await doc.embedFont(StandardFonts.Helvetica),bold=await doc.embedFont(StandardFonts.HelveticaBold);
-    const nums=numbers();const marks=rvMarks();const pages=doc.getPages();let hand=null;
+    const nums=numbers();const marks=fKeep(rvMarks());const pages=doc.getPages();let hand=null;
     if(marks.some(m=>m.kind==='dist'||m.kind==='area')){try{const [fk,fb]=await handFont();doc.registerFontkit(fk);hand=await doc.embedFont(fb,{subset:false})}catch(e){console.warn('hand font',e)}}
     for(let i=0;i<pages.length;i++){
       const list=marks.filter(m=>(m.page||1)===i+1);const st=rv.type==='sub'&&rv.decision&&rv.stamp&&rv.stamp.page===i+1;if(!list.length&&!st&&!(V.trace>0))continue;
@@ -1171,7 +1180,7 @@ async function exportPlan(){
       if(st)await drawStampPdf(lib,doc,pg,rv,Wd,Hd,fs,font,bold);
       pg.pushOperators(popGraphicsState());
     }
-    const bytes=await doc.save();await saveFile(`${ymd()}_${baseName(rv.main.name)}.pdf`,bytes);
+    const bytes=await doc.save();await saveFile(`${ymd()}_${baseName(rv.main.name)}${fSuf()}.pdf`,bytes);
   }catch(e){console.error(e);toast(tt('The PDF could not be made. If the file is protected, try another copy.','No se pudo crear el PDF. Si el archivo está protegido, prueba otra copia.'))}finally{V.busy=false}
 }
 async function drawStampPdf(lib,doc,pg,rv,Wd,Hd,fs,font,bold){fs=fs/TSc()*(rv.stamp.k||1);const SK=rv.stamp.sk||1;
@@ -1198,7 +1207,7 @@ async function cropMark(rv,m){if(rv.main.type!=='pdf')return null;const doc=awai
   x.setTransform(k,0,0,k,-x0*k,-y0*k);const fs=Math.min(W,H)*FS*TSc(),sw=Math.max(Math.min(W,H)*SWR,1.6/k);for(const p of prims(m,W,H,fs,sw))drawPrimCanvas(x,p);
   return new Promise(ok=>c.toBlob(ok,'image/jpeg',.88))}
 async function exportReport(){
-  const rv=curRv();if(!rv||V.busy)return;const L=D.items.filter(i=>i.rv===rv.id).sort((a,b)=>a.at-b.at);const nums=numbers();const C=rvMarks().filter(hasBox);const MS=rvMarks().filter(m=>m.kind==='dist'||m.kind==='area');
+  const rv=curRv();if(!rv||V.busy)return;const L=D.items.filter(i=>i.rv===rv.id&&(!V.fTo||fWho(i))).sort((a,b)=>a.at-b.at);const nums=numbers();const C=fKeep(rvMarks()).filter(hasBox);const MS=V.fTo?[]:rvMarks().filter(m=>m.kind==='dist'||m.kind==='area');
   if(!L.length&&!C.length&&!MS.length){toast(tt('Nothing to report yet: add comments on the plan or quick notes.','Aún no hay nada para el reporte: agrega comentarios en el plano o notas rápidas.'));return}
   if(rv.main.type==='pdf'&&String(rv.main.asset).startsWith('loc:')&&!LOCALA.has(rv.main.asset)&&C.length){toast(tt('Open the plan from your computer first.','Primero abre el plano desde tu computadora.'));return}
   V.busy=true;toast(tt('Preparing report…','Preparando reporte…'));
@@ -1210,7 +1219,7 @@ async function exportReport(){
     const shName=(a,p)=>{const s=sheetName(a,p);return `${tt('sheet','lám.')} ${p}${s?' ('+s.slice(0,60)+')':''}`};
     newPage();
     pg.drawText(clean(rv.type==='cmp'?tt('Comparison report','Reporte de comparación'):rv.type==='shop'?tt('Shop drawing review report','Reporte de revisión de planos de taller'):rv.type==='rev'?tt('Plan review report','Reporte de revisión de planos'):tt('Review report','Reporte de revisión')),{x:M,y:y-18,size:20,font:bold,color:ink});y-=40;
-    for(const line of [`${tt('Project','Proyecto')}: ${rv.project||'—'}`,`${rv.type==='shop'?tt('Shop drawing','Plano de taller'):rv.type==='rev'?tt('Plan','Plano'):tt('Our plan','Nuestro plano')}: ${rv.main.name}`,...refsOf(rv).map((r,i)=>`${tt('Reference','Referencia')} ${refsOf(rv).length>1?(i+1)+' ':''}(${r.label||''}): ${r.name}`),`${tt('Prepared by','Preparado por')}: ${nm(ME)} · ${dmy()}`,[C.length?`${C.length} ${tt('comments on the plan','comentarios en el plano')}`:'',L.length?`${L.length} ${tt('comparison notes','notas de comparación')}`:'',MS.length?`${MS.length} ${tt('measurements','medidas')}`:''].filter(Boolean).join(' · ')]){pg.drawText(clean(line),{x:M,y,size:10,font,color:ink});y-=15}
+    for(const line of [`${tt('Project','Proyecto')}: ${rv.project||'—'}`,`${rv.type==='shop'?tt('Shop drawing','Plano de taller'):rv.type==='rev'?tt('Plan','Plano'):tt('Our plan','Nuestro plano')}: ${rv.main.name}`,...refsOf(rv).map((r,i)=>`${tt('Reference','Referencia')} ${refsOf(rv).length>1?(i+1)+' ':''}(${r.label||''}): ${r.name}`),`${tt('Prepared by','Preparado por')}: ${nm(ME)} · ${dmy()}`,...(V.fTo?[`${isDraw(V.fTo)||V.fTo==='draw'?tt('For the drafter','Para el dibujante'):tt('Only assigned to','Solo lo asignado a')}: ${fLab()}`]:[]),[C.length?`${C.length} ${tt('comments on the plan','comentarios en el plano')}`:'',L.length?`${L.length} ${tt('comparison notes','notas de comparación')}`:'',MS.length?`${MS.length} ${tt('measurements','medidas')}`:''].filter(Boolean).join(' · ')]){pg.drawText(clean(line),{x:M,y,size:10,font,color:ink});y-=15}
     y-=8;
     if(C.length){pg.drawText(clean(tt('Comments on the plan','Comentarios en el plano')),{x:M,y:y-12,size:13,font:bold,color:ink});y-=28;
       for(const m of C){const lines=wrap(font,m.text||'',10,PW-2*M-30);const imH=230;const need=lines.length*13+imH+44;if(y-need<M)newPage();
@@ -1227,7 +1236,7 @@ async function exportReport(){
         y-=imH+26}}
     if(MS.length){if(y-60<M)newPage();pg.drawText(clean(tt('Measurements','Medidas')),{x:M,y:y-12,size:13,font:bold,color:ink});y-=28;
       for(const m of MS){if(y-16<M)newPage();const t=measTxt(m);pg.drawText(clean(`${t?t.str+(t.sup?'2':''):'—'}  ·  ${m.kind==='area'?tt('area','área'):tt('distance','distancia')} · ${shName(rv.main.asset,m.page||1)}${m.text?' · '+m.text:''}`).slice(0,140),{x:M+10,y:y-10,size:10,font,color:ink});y-=16}}
-    await saveFile(`${ymd()}_${tt('Report','Reporte')}_${baseName(rv.name)}.pdf`,await doc.save());
+    await saveFile(`${ymd()}_${tt('Report','Reporte')}_${baseName(rv.name)}${fSuf()}.pdf`,await doc.save());
   }catch(e){console.error(e);toast(tt('The report could not be made.','No se pudo crear el reporte.'))}finally{V.busy=false}
 }
 
@@ -1428,7 +1437,7 @@ function renderSettings(){
    ${OWNER||MODE==='local'?`<tr><td><b>${esc(nm(ME))}</b> <span class="small muted">${esc(tt('(owner)','(propietario)'))}</span></td><td>${esc(tt(...ROLES.admin))}</td><td></td></tr>`:''}
    ${c.members.map(m=>`<tr><td>${esc(nm(m.id))}</td><td><select class="sel" data-mrole="${esc(m.id)}" ${boss?'':'disabled'}>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${m.role===k?'selected':''}>${esc(tt(...v))}</option>`).join('')}</select></td><td>${boss?`<button class="lnk" type="button" data-mrm="${esc(m.id)}">${esc(tt('Remove','Quitar'))}</button>`:''}</td></tr>`).join('')}
    ${Object.keys(NAMES).filter(id=>id!==ME&&!c.members.some(m=>m.id===id)).map(id=>`<tr><td>${esc(nm(id))} <span class="small muted">${esc(tt('(not listed)','(sin asignar)'))}</span></td><td><select class="sel" data-mnew="${esc(id)}" ${boss?'':'disabled'}>${Object.entries(ROLES).map(([k,v])=>`<option value="${k}" ${(c.newRole||'rev')===k?'selected':''}>${esc(tt(...v))}</option>`).join('')}</select></td><td></td></tr>`).join('')}
-   </tbody></table></div>${boss?`<div><button class="btn" type="button" id="addMem">+ ${esc(tt('Add member','Agregar miembro'))}</button></div>`:''}</section>
+   </tbody></table></div>${boss?`<div class="row"><button class="btn" type="button" id="addMem">+ ${esc(tt('Add member','Agregar miembro'))}</button><button class="btn" type="button" id="addDraw">✏️ + ${esc(tt('Add drafter','Agregar dibujante'))}</button></div><p class="small muted" style="margin:0">${esc(tt('A drafter is the person whose plans you review. They don’t need to use the app: they only show up in “Assign to” so you can give them comments, and in the review you can show and export only what goes to them. If they do open the app with this role, they can only read and tick off what is assigned to them.','El dibujante es la persona a la que le revisamos los planos. No necesita usar la app: solo aparece en “Asignar a” para darle comentarios, y en la revisión puedes mostrar y exportar solo lo que va para él. Si entra a la app con este rol, solo puede ver y marcar como aplicado lo que le asignaron.'))}</p>`:''}</section>
   ${ed?`<section class="sec"><h2>${esc(tt('Projects and folders','Proyectos y carpetas'))}</h2>
    <label class="fld">${esc(tt('Projects (one per line)','Proyectos (uno por línea)'))}<textarea id="projT">${esc(projList().join('\n'))}</textarea></label>
    <label class="fld">${esc(tt('Dropbox folders that hold the project sets (one per line)','Carpetas de Dropbox con los sets de cada proyecto (una por línea)'))}<textarea id="rootsT">${esc(dbxRoots().join('\n'))}</textarea></label>
@@ -1551,6 +1560,7 @@ document.addEventListener('click',async e=>{
   if(b=T.closest('[data-idel]')){const id=b.dataset.idel;await del('items',id).catch(()=>{});if(MODE==='live'){D.items=D.items.filter(x=>x.id!==id);renderPanel()}return}
   if(b=T.closest('.mk-item[data-item]')){if(T.closest('button'))return;const it=D.items.find(x=>x.id===b.dataset.item);const rv=curRv();if(it.pa!==A.page)await A.load(rv.main.asset,rv.main.type,it.pa);if(B){const rf=refById(rv,it.rf);if(rf){V.refId=rf.id;await B.load(rf.asset,rf.type,it.pb)}}const was=V.sync;V.sync=false;A.setView(...it.va);V.sync=was;A.apply();renderMarks();renderLabels();return}
   if(T.closest('#aiAll')){const rv=curRv();const L=D.items.filter(i=>i.rv===rv.id);toast(tt('Tidying notes…','Mejorando notas…'));for(const it of L){try{const r=await aiTidy(it.text);if(r&&r!==it.text)await put('items',it.id,{...strip(it),text:r,orig:it.orig||it.text})}catch(err){aiErr(err);break}}renderPanel();return}
+  if(T.closest('#addDraw')){if(!isBoss())return;modal(tt('Add drafter','Agregar dibujante'),`<label class="fld">${esc(tt('Name','Nombre'))}<input class="inp" name="dn" required placeholder="${esc(tt('e.g. Jorge (drafter)','ej. Jorge (dibujante)'))}"></label>`,async fd=>{const n=String(fd.get('dn')||'').trim();if(!n){mErr(tt('Write a name.','Escribe un nombre.'));return false}const c=cfg();await saveCfg({...c,members:[...c.members,{id:'dib-'+uid(),role:'draw',name:n}]});toast(tt(`${n} added as drafter.`,`${n} agregado como dibujante.`))},tt('Add','Agregar'));return}
   if(T.closest('#addMem')){if(!isBoss())return;pickPerson(async id=>{const c=cfg();await saveCfg({...c,members:[...c.members,{id,role:'rev'}]}).catch(()=>{})});return}
   if(b=T.closest('[data-mrm]')){const c=cfg();if(!isBoss())return;await saveCfg({...c,members:c.members.filter(m=>m.id!==b.dataset.mrm)}).catch(()=>{});return}
   if(T.closest('#saveFolders')){const lines=id=>$(id).value.split('\n').map(x=>x.trim()).filter(Boolean);const roots=lines('#rootsT').map(x=>x.replace(/\/+$/,'').replace(/^(?!\/)/,'/'));await saveCfg({...cfg(),projects:lines('#projT'),dbxRoots:roots}).catch(()=>{});toast(tt('Saved','Guardado'));return}
@@ -1899,9 +1909,9 @@ document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let 
 D.mineM=[];D.mineI=[];
 const peopleIds=()=>{const s=new Set();if(ME&&ME!=='anon')s.add(ME);cfg().members.forEach(m=>s.add(m.id));Object.keys(NAMES).forEach(i=>s.add(i));return [...s].filter(i=>i&&i!=='anon')};
 const findAny=(c,id)=>(c==='marks'?[...D.marks,...D.mineM]:[...D.items,...D.mineI]).find(x=>x.id===id);
-function taskRow(c,x){if(!x||(c==='marks'&&!x.text&&!hasBox(x)))return '';const w=canWork();
-  return `<div class="task row" data-stop="1"><label class="small ${x.done?'dn':''}"><input type="checkbox" data-done="${c}:${esc(x.id)}" ${x.done?'checked':''} ${w?'':'disabled'}> ${esc(x.done?tt('Applied','Aplicado'):tt('Pending','Pendiente'))}</label>
-  <select class="sel tsel" data-to="${c}:${esc(x.id)}" ${w?'':'disabled'} aria-label="${esc(tt('Assign to','Asignar a'))}"><option value="">${esc(tt('Unassigned','Sin asignar'))}</option>${peopleIds().map(i=>`<option value="${esc(i)}" ${x.to===i?'selected':''}>→ ${esc(nm(i))}</option>`).join('')}</select>${x.done&&x.doneBy?`<span class="small muted">${esc(nm(x.doneBy))}${x.doneSrc==='revit'?' · Revit':''}</span>`:''}</div>${repHTML(c,x)}`}
+function taskRow(c,x){if(!x||(c==='marks'&&!x.text&&!hasBox(x)))return '';const w=canWork();const wd=w||(!RO&&x.to===ME&&myRole()==='draw');
+  return `<div class="task row" data-stop="1"><label class="small ${x.done?'dn':''}"><input type="checkbox" data-done="${c}:${esc(x.id)}" ${x.done?'checked':''} ${wd?'':'disabled'}> ${esc(x.done?tt('Applied','Aplicado'):tt('Pending','Pendiente'))}</label>
+  <select class="sel tsel" data-to="${c}:${esc(x.id)}" ${w?'':'disabled'} aria-label="${esc(tt('Assign to','Asignar a'))}"><option value="">${esc(tt('Unassigned','Sin asignar'))}</option>${peopleIds().map(i=>`<option value="${esc(i)}" ${x.to===i?'selected':''}>→ ${isDraw(i)?'✏️ ':''}${esc(nm(i))}</option>`).join('')}</select>${x.done&&x.doneBy?`<span class="small muted">${esc(nm(x.doneBy))}${x.doneSrc==='revit'?' · Revit':''}</span>`:''}</div>${repHTML(c,x)}`}
 async function setTask(key,patch){const [c,id]=key.split(':');const x=findAny(c,id);if(!x)return;const o={...strip(x),...patch};await put(c,id,o).catch(()=>toast(tt('Couldn’t save.','No se pudo guardar.')));if(MODE==='live'){Object.assign(x,patch)}}
 document.addEventListener('change',e=>{const T=e.target;
   if(T.dataset.done){setTask(T.dataset.done,T.checked?{done:true,doneBy:ME,doneAt:Date.now(),doneSrc:'app'}:{done:false,doneBy:null,doneAt:null,doneSrc:null});if(V.view==='home')render();return}
