@@ -2779,6 +2779,13 @@ document.addEventListener('click',async e=>{const T=e.target;if(!(T instanceof E
   catch(x){toast(x&&x.code==='activar'?tt('Turn on Automatic emails on this device first (Settings › Permissions).','Primero activa Correos automáticos en este aparato (Ajustes › Permisos).'):tt('Couldn’t bring the file. Try again.','No se pudo traer el archivo. Intenta de nuevo.'))}
   finally{b.disabled=false;b.innerHTML=lab}});
 
+// tareas creadas antes de la 7.1 desde un correo: les agrega sus adjuntos (solo en el aparato de quien recibió el correo)
+async function maBackfill(){if(!maOK()||!__crSync.gmail.ready()||!__crSync.gmail.threadAtts)return;
+  const L=(D.tasks||[]).filter(t=>t.by===ME&&t.mail&&t.mail.tid&&!t.mail.atts).slice(0,40);if(!L.length)return;const share=[];let n=0;
+  for(const t of L){try{const r=await __crSync.gmail.threadAtts(t.mail.tid);await tkPut(t,{mail:{...t.mail,mid:r.mid,owner:ME,atts:r.atts}});if(r.mid)share.push(r.mid);if(r.atts.length)n++}catch(e){}}
+  if(share.length&&(maGet('auto')||{}).on)maSrv({del:share});if(n){toast(tt(`📎 Attachments added to ${n} task(s) from emails`,`📎 Se agregaron los adjuntos a ${n} tarea(s) de correos`));if(V.view==='tasks')tkR()}}
+setTimeout(()=>maBackfill(),12000);
+
 /*CHG*//* ================= AI change report: previous set (with or without comments) vs updated set ================= */
 const CH={busy:false,prog:'',auto:null};
 const CHST={done:['Addressed','Atendido','#2E7D4F','✅'],partial:['Partly addressed','Parcial','#B7791F','🟡'],pending:['Pending','Pendiente','#B23B3B','🔴'],unclear:['Check by eye','Revisar a ojo','#5F6B70','❔']};
