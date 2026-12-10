@@ -78,7 +78,7 @@ const WHO=()=>MEID||'anon';
 let pickP=null;function pickUser(){if(MEID)return Promise.resolve(MEID);return pickP||(pickP=new Promise(done=>{
   const w=document.createElement('div');w.id='offWho';w.style.cssText='position:fixed;inset:0;z-index:99999';const sh=w.attachShadow({mode:'open'});
   sh.innerHTML=`<style>#offWho{position:fixed;inset:0;z-index:99999;background:#0D1F1C;color:#F2EFE9;display:flex;align-items:center;justify-content:center;font-family:Montserrat,system-ui,sans-serif}#offWho .bx{max-width:360px;width:90%;text-align:center}#offWho h1{font-size:22px;margin:0 0 6px}#offWho p{opacity:.75;font-size:14px;margin:0 0 20px}#offWho button{display:block;width:100%;margin:8px 0;padding:14px;border-radius:12px;border:1px solid #F2EFE933;background:#F2EFE910;color:inherit;font:600 16px Montserrat,system-ui,sans-serif;cursor:pointer}#offWho input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #F2EFE955;background:transparent;color:inherit;font:16px Montserrat,system-ui,sans-serif;margin-top:8px}</style>
-  <div id="offWho"><div class="bx"><h1>¿Quién está usando este aparato?</h1><p>Se usa para firmar comentarios y observaciones. Lo podés cambiar después.</p>
+  <div id="offWho"><div class="bx"><h1>¿Quién está usando este aparato?</h1><p>Se usa para firmar comentarios y observaciones. Lo puedes cambiar después.</p>
   ${TEAM.map(t=>`<button data-u="${t.id}">${t.name}</button>`).join('')}
   <input id="offOther" placeholder="Otro nombre…" autocomplete="name"><button id="offOk" style="background:#B5533C;border-color:#B5533C">Continuar</button></div></div>`;
   document.body.append(w);
