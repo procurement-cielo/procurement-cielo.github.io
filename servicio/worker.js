@@ -5,9 +5,10 @@
 // La llave privada de avisos NO está aquí: se guarda como Secret "VAPID_PRIVATE_JWK" en Cloudflare.
 import { DurableObject } from 'cloudflare:workers';
 const VAPID_PUBLIC = 'BKSkbU70DUyOnEQSrsSAIjkMwGoYORxaToC-TuQsBKKNf_y-DVTfxlQESqRyMeECOImponLYzG5gnyHL4isBdok';
-const APP_ORIGIN = 'https://procurement-cielo.github.io';
+const APP_ORIGIN = 'https://app.cielorotocr.com';
+const OLD_ORIGIN = 'https://procurement-cielo.github.io'; // dirección anterior, mientras todos se mudan
 const APP_KEY = 'YuDIqZktTUJGRe7gPGg8BZQf';
-const SUBJECT = 'https://procurement-cielo.github.io/planos/';
+const SUBJECT = 'https://app.cielorotocr.com/';
 
 const enc = new TextEncoder();
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -51,9 +52,9 @@ async function sendOne(sub, payload) {
     Authorization: `vapid t=${jwt}, k=${VAPID_PUBLIC}` } });
   return r.status;
 }
-const cors = o => ({ 'Access-Control-Allow-Origin': o === APP_ORIGIN ? APP_ORIGIN : 'null', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key', 'Access-Control-Max-Age': '86400' });
+const cors = o => ({ 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : 'null', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key', 'Access-Control-Max-Age': '86400' });
 
-const ORIGINS = [APP_ORIGIN];
+const ORIGINS = [APP_ORIGIN, OLD_ORIGIN];
 export default {
   async fetch(req, env) {
     ENV = env;
@@ -66,7 +67,7 @@ export default {
     }
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
     if (req.method === 'GET') return new Response('Cieloroto avisos: OK' + (env.VAPID_PRIVATE_JWK ? '' : ' (falta el Secret VAPID_PRIVATE_JWK)'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-    if (req.method !== 'POST' || o !== APP_ORIGIN || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+    if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
     if (!env.VAPID_PRIVATE_JWK) return new Response('falta VAPID_PRIVATE_JWK', { status: 500, headers: cors(o) });
     let j; try { j = await req.json(); } catch (e) { return new Response('bad json', { status: 400, headers: cors(o) }); }
     const subs = (j.subs || []).filter(s => s && /^https:\/\//.test(s.endpoint) && s.keys && s.keys.p256dh && s.keys.auth).slice(0, 20);
