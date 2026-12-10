@@ -19,6 +19,17 @@ function gis(){return new Promise((ok,no)=>{if(self.google&&google.accounts&&goo
 /* remember the short-lived token on this device, so a reload doesn't ask again; and the account, so Google doesn't show the chooser */
 const TK=k=>{try{const j=JSON.parse(localStorage.getItem(k)||'null');return j&&Date.now()<j.e-60000?j:null}catch(e){return null}};
 const TKset=(k,t,sec)=>{try{localStorage.setItem(k,JSON.stringify({t,e:Date.now()+sec*1000}))}catch(e){}};
+/* iPad/iPhone home-screen apps can't use Google's popup (it gets stuck), so there we sign in by going to Google and coming back */
+const IOSPWA=(()=>{try{const st=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);return st&&ios}catch(e){return false}})();
+function redirAuth(scope,kind,prompt){const st=Math.random().toString(36).slice(2)+Date.now().toString(36);
+  localStorage.setItem('cr-oa',JSON.stringify({st,kind,back:location.hash}));const hint=localStorage.getItem('cr-off-mail');
+  const q=new URLSearchParams({client_id:CFG.clientId,redirect_uri:location.origin+location.pathname,response_type:'token',scope,include_granted_scopes:'true',state:st});
+  if(hint)q.set('login_hint',hint);if(prompt)q.set('prompt',prompt);location.href='https://accounts.google.com/o/oauth2/v2/auth?'+q;return new Promise(()=>{})}
+(function(){const h=location.hash;if(!/(^#|&)(access_token|error)=/.test(h))return;const p=new URLSearchParams(h.slice(1));let o=null;try{o=JSON.parse(localStorage.getItem('cr-oa')||'null')}catch(e){}localStorage.removeItem('cr-oa');
+  const back=(o&&o.back)||'';history.replaceState(null,'',location.pathname+location.search+back);if(!o||p.get('state')!==o.st)return;
+  const t=p.get('access_token'),ex=+p.get('expires_in')||3600;if(!t)return;
+  if(o.kind==='d'){TKset('cr-off-tok',t,ex);localStorage.setItem('cr-off-google','1');setTimeout(()=>rememberMail(t),2000)}
+  else{TKset('cr-off-gtok',t,ex);try{localStorage.setItem('cr-off-gsc',p.get('scope')||'')}catch(e){}}})();
 {const j=TK('cr-off-tok');if(j){token=j.t;tokenExp=j.e}}
 const gesture=()=>!navigator.userActivation||navigator.userActivation.isActive;
 async function rememberMail(t){if(localStorage.getItem('cr-off-mail'))return;try{const r=await fetch(API+'/about?fields=user(emailAddress)',{headers:{Authorization:'Bearer '+t}});const j=await r.json();if(j.user&&j.user.emailAddress)localStorage.setItem('cr-off-mail',j.user.emailAddress)}catch(e){}}
@@ -26,6 +37,7 @@ async function getToken(interactive){
   if(token&&Date.now()<tokenExp-60000)return token;
   // without a tap, a phone would open Google's account chooser on every reload: wait for the next tap instead
   if(!interactive&&!gesture())throw new Error('needtap');
+  if(IOSPWA){const h=localStorage.getItem('cr-off-mail');return redirAuth(CFG.scope,'d',interactive&&!h?'select_account':undefined)}
   await gis();
   const hint=localStorage.getItem('cr-off-mail')||undefined;
   return new Promise((ok,no)=>{
@@ -34,7 +46,7 @@ async function getToken(interactive){
   });
 }
 // the next tap anywhere renews the sign-in quietly (same account, no chooser)
-addEventListener('pointerup',()=>{if(err==='needtap'&&!busy&&localStorage.getItem('cr-off-google'))sync(false)},true);
+addEventListener('pointerup',()=>{if(!IOSPWA&&err==='needtap'&&!busy&&localStorage.getItem('cr-off-google'))sync(false)},true);
 async function g(url,opt={}){const t=await getToken(false);const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});if(r.status===401){token=null;localStorage.removeItem('cr-off-tok');throw new Error('auth')}if(!r.ok)throw new Error('drive '+r.status);return r}
 const qs=o=>new URLSearchParams({supportsAllDrives:'true',includeItemsFromAllDrives:'true',...o}).toString();
 async function list(q,fields='files(id,name,createdTime,size)'){let out=[],pt='';do{const r=await g(`${API}/files?${qs({q,corpora:'drive',driveId:CFG.driveId,pageSize:'1000',fields:'nextPageToken,'+fields,orderBy:'createdTime',...(pt?{pageToken:pt}:{})})}`);const j=await r.json();out=out.concat(j.files||[]);pt=j.nextPageToken||''}while(pt);return out}
@@ -155,6 +167,7 @@ async function paint(){
   if(busy)t='⟳ Sincronizando…';
   else if(!configured())t=pend?`● ${pend} cambios guardados en este aparato`:'● Guardado en este aparato';
   else if(!on)t=pend?`✈︎ Sin señal · ${pend} por subir`:'✈︎ Sin señal · todo guardado';
+  else if(err==='needtap'&&IOSPWA)t='☁︎ Toca la nube › Sincronizar ahora para renovar Google',w=!!pend;
   else if(err==='needtap')t=pend?'☁︎ Toca la pantalla para subir tus cambios':'☁︎ Al día · se renueva al tocar la pantalla';
   else if(err)t=/auth|popup|access_denied/.test(err)?'☁︎ Entrar con Google para sincronizar':'⚠︎ No se pudo sincronizar',w=true;
   else if(!localStorage.getItem('cr-off-google'))t='☁︎ Conectar con el equipo',w=true;
@@ -198,7 +211,7 @@ const SC={read:'https://www.googleapis.com/auth/gmail.readonly',send:'https://ww
 // one token that grows: each feature asks only for its own permission, the first time it's used
 let gtok=null,gexp=0,gsc='';{const j=TK('cr-off-gtok');if(j){gtok=j.t;gexp=j.e;gsc=localStorage.getItem('cr-off-gsc')||''}}
 const gHas=k=>!!gtok&&Date.now()<gexp-60000&&gsc.split(' ').includes(SC[k]);
-async function gToken(k){if(gHas(k))return gtok;if(!configured())throw Object.assign(new Error('nocfg'),{code:'gmail_off'});await gis();
+async function gToken(k){if(gHas(k))return gtok;if(!configured())throw Object.assign(new Error('nocfg'),{code:'gmail_off'});if(IOSPWA)return redirAuth(SC[k],'g');await gis();
   const hint=localStorage.getItem('cr-off-mail')||undefined;
   return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SC[k],include_granted_scopes:true,hint,login_hint:hint,
     callback:r=>{if(r.error)return no(Object.assign(new Error(r.error),{code:'gmail_scope'}));gtok=r.access_token;gexp=Date.now()+r.expires_in*1000;gsc=r.scope||'';TKset('cr-off-gtok',gtok,r.expires_in);try{localStorage.setItem('cr-off-gsc',gsc)}catch(e){}
