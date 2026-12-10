@@ -560,7 +560,7 @@ class Viewer{
       this.onLoad&&this.onLoad(this);
     }catch(e){console.error(e);if(this.key!==key)return;this.key='';this.msg(tt('This file could not be opened. Upload it again or try another PDF.','No se pudo abrir este archivo. Súbelo de nuevo o prueba otro PDF.'))}
   }
-  apply(silent){this.sheet.style.transform=`translate(${this.tx}px,${this.ty}px) scale(${this.s})`;this.sheet.style.setProperty('--k',1/this.s);if(!silent&&this.onView)this.onView(this);this.schedDetail();const z=$('#zoomPct');if(z&&this===A)z.textContent=Math.round(this.s*100)+'%'}
+  apply(silent){this.sheet.style.transform=`translate(${this.tx}px,${this.ty}px) scale(${this.s})`;this.sheet.style.setProperty('--k',1/this.s);if(!silent&&this.onView)this.onView(this);if(!silent)try{RVT.view(this)}catch(e){}this.schedDetail();const z=$('#zoomPct');if(z&&this===A)z.textContent=Math.round(this.s*100)+'%'}
   rect(){return this.stage.getBoundingClientRect()}
   fit(){const r=this.rect();if(!r.width)return;this.s=Math.min((r.width-24)/this.W,(r.height-24)/this.H);this.tx=(r.width-this.W*this.s)/2;this.ty=(r.height-this.H*this.s)/2;this.fitMode=true;this.apply()}
   zoomAt(f,cx,cy){const r=this.rect();if(cx==null){cx=r.width/2;cy=r.height/2}const ns=Math.max(.02,Math.min(12,this.s*f));this.tx=cx-(cx-this.tx)*ns/this.s;this.ty=cy-(cy-this.ty)*ns/this.s;this.s=ns;this.fitMode=false;this.apply()}
@@ -1045,7 +1045,7 @@ function editorHTML(m){const own=canWork();
   ${own?`<div class="row">${COLORS.map(c=>`<button class="sw" type="button" data-mcolor="${c}" style="background:${c}" aria-pressed="${(m.color||COLORS[0])===c}" aria-label="${c}"></button>`).join('')}</div>
   <div class="row"><button class="btn pri sm" type="button" id="saveEdit">${esc(tt('Save','Guardar'))}</button>${sample?`<button class="lnk ai" type="button" data-ai="edit">✦ ${esc(tt('Tidy wording','Mejorar redacción'))}</button>`:''}<label class="lnk" style="cursor:pointer">${esc(tt('Attach image','Adjuntar imagen'))}<input type="file" accept="image/*" id="attEdit" hidden></label><button class="lnk" type="button" id="delMark">${esc(tt('Delete','Eliminar'))}</button><button class="lnk" type="button" id="deselect">${esc(tt('Close','Cerrar'))}</button></div><span class="small muted">${esc(tt('Drag the note box on the sheet to move it. Ctrl+V pastes a screenshot here.','Arrastra el recuadro en la lámina para moverlo. Ctrl+V pega una captura aquí.'))}</span>`:''}</div>`}
 function listHTML(){const nums=numbers();const L=fKeep(rvMarks()).filter(hasBox);
-  return `<div style="display:grid;gap:8px">${fSelHTML()}<div class="row" style="justify-content:space-between"><span class="cap">${esc(tt('Comments on the plan','Comentarios en el plano'))} (${L.length})</span>${L.length?`<button class="lnk" type="button" id="bySheet" title="${esc(tt('Comments grouped by sheet number, to work them in Revit','Comentarios agrupados por número de lámina, para trabajarlos en Revit'))}">▤ ${esc(tt('By sheet','Por lámina'))}</button>`:''}</div>${L.map(m=>`<article class="mk-item ${m.id===V.selId?'on':''}" data-sel="${esc(m.id)}" style="--c:${esc(m.color||COLORS[0])}"><div class="row"><span class="num">${nums[m.id]}</span><span class="small muted">${esc(nm(m.by))} · ${esc(refTag(m))}${esc(markSh(m)||tt('p.','lám.')+' '+(m.page||1))} · ${esc(fmtTime(m.at))}</span></div><p>${esc(m.text||'')}</p>${(m.shots||[]).length?`<div class="att">${m.shots.map(s=>`<img src="${esc(urlOf(s))}" alt="">`).join('')}</div>`:''}${taskRow('marks',m)}${mcp&&D.profile&&D.profile.tt?`<div class="row"><button class="lnk" type="button" data-tick="${esc(m.id)}">${esc(tt('Send to TickTick','Enviar a TickTick'))}</button></div>`:''}</article>`).join('')||`<p class="small muted" style="margin:0">${esc(tt('No comments yet. Pick a tool and click or drag on the sheet.','Aún no hay comentarios. Elige una herramienta y haz clic o arrastra sobre la lámina.'))}</p>`}</div>`}
+  return `<div style="display:grid;gap:8px">${fSelHTML()}<div class="row" style="justify-content:space-between"><span class="cap">${esc(tt('Comments on the plan','Comentarios en el plano'))} (${L.length})</span>${L.length?`<button class="lnk" type="button" id="bySheet" title="${esc(tt('Comments grouped by sheet number, to work them in Revit','Comentarios agrupados por número de lámina, para trabajarlos en Revit'))}">▤ ${esc(tt('By sheet','Por lámina'))}</button>`:''}</div>${L.map(m=>`<article class="mk-item ${m.id===V.selId?'on':''}" data-sel="${esc(m.id)}" style="--c:${esc(m.color||COLORS[0])}"><div class="row"><span class="num">${nums[m.id]}</span><span class="small muted">${esc(nm(m.by))} · ${esc(refTag(m))}${esc(markSh(m)||tt('p.','lám.')+' '+(m.page||1))} · ${esc(fmtTime(m.at))}</span></div><p>${esc(m.text||'')}</p>${(m.shots||[]).length?`<div class="att">${m.shots.map(s=>`<img src="${esc(urlOf(s))}" alt="">`).join('')}</div>`:''}${taskRow('marks',m)}${RVT.btn(m)}${mcp&&D.profile&&D.profile.tt?`<div class="row"><button class="lnk" type="button" data-tick="${esc(m.id)}">${esc(tt('Send to TickTick','Enviar a TickTick'))}</button></div>`:''}</article>`).join('')||`<p class="small muted" style="margin:0">${esc(tt('No comments yet. Pick a tool and click or drag on the sheet.','Aún no hay comentarios. Elige una herramienta y haz clic o arrastra sobre la lámina.'))}</p>`}</div>`}
 function measHTML(){const L=rvMarks().filter(m=>m.kind==='dist'||m.kind==='area');if(!L.length)return '';
   return `<div style="display:grid;gap:6px"><span class="cap">${esc(tt('Measurements','Medidas'))} (${L.length})</span>${L.map(m=>{const t=measTxt(m);return `<div class="mk-item ${m.id===V.selId?'on':''}" data-sel="${esc(m.id)}" style="--c:${esc(m.color||COLORS[0])};grid-template-columns:minmax(0,1fr) auto;align-items:center"><span><b style="font-family:${esc(HANDF)};font-size:18px;color:var(--c)">${t?esc(t.str)+(t.sup?'²':''):'—'}</b> <span class="small muted">${esc(m.kind==='area'?tt('area','área'):tt('distance','distancia'))} · ${esc(refTag(m))}${esc(tt('p.','lám.'))} ${m.page||1}</span></span>${canWork()?`<button class="lnk" type="button" data-mdel="${esc(m.id)}" aria-label="${esc(tt('Delete','Eliminar'))}">×</button>`:''}</div>`}).join('')}</div>`}
 function decisionHTML(rv){const d=rv.decision;const w=canWork();const sel=V.dec||(d&&d.d)||'';
@@ -4212,6 +4212,79 @@ document.addEventListener('click',e=>{const T=e.target;let b;
 document.addEventListener('submit',e=>{if(e.target.id==='tutAskF'){e.preventDefault();tutAsk($('#tutQ').value)}});
 
 window.__crdbg=()=>({setSample:f=>{sample=f;render()},dbg:(x,y)=>({q:A.rel({clientX:x,clientY:y}),n:pageMarks().length,k:pageMarks().map(m=>m.kind),page:A.page}),hit:(x,y)=>{const m=hitMark({clientX:x,clientY:y});return m&&m.id},sel:V.selId,tool:V.tool,pts:rvMarks().map(m=>m.pts),A,B,snapN:SNAP&&SNAP.d&&SNAP.d.n,sdot:A&&!A.sdot.hidden,meas:rvMarks().filter(m=>m.kind==='dist'||m.kind==='area').map(m=>measTxt(m))});
+/* ================= Revit: live link with the Cieloroto add-in on this same computer =================
+   The add-in listens on ws://127.0.0.1 (only this computer). "⇆ Lado a lado" in Revit opens the app with ?revit=1.
+   Optional: follow Revit's sheet and zoom (both ways). Always: "📍 Ver en Revit" on each comment. */
+const RVT=(()=>{
+  const OKO=/^https:\/\/(app\.cielorotocr\.com|procurement-cielo\.github\.io)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin)&&!/iPad|iPhone|Android/i.test(navigator.userAgent);
+  const PORTS=[47851,47852,47853];
+  const R={ws:null,sync:false,busy:false,mute:0,t:null,pend:null,host:null,root:null};
+  const flag=()=>{try{return /[?&]revit=1/.test(location.search)||localStorage.getItem('cr-rvt')==='1'}catch(e){return false}};
+  if(OKO&&/[?&]revit=1/.test(location.search))try{localStorage.setItem('cr-rvt','1')}catch(e){}
+  const on=()=>!!(R.ws&&R.ws.readyState===1);
+  const send=o=>{if(on())try{R.ws.send(JSON.stringify(o))}catch(e){}};
+  const rp=()=>{try{if(V.view==='review'){renderPanel()}}catch(e){}};
+  function connect(loud,i=0){
+    if(!OKO||on()||(R.busy&&i===0))return;R.busy=true;
+    if(i>=PORTS.length){R.busy=false;paint();if(loud)toast(tt('Revit isn’t answering. Open Revit with the Cieloroto add-in (0.2 or newer) and try again.','Revit no responde. Abre Revit con el complemento Cieloroto (0.2 o más nuevo) y prueba otra vez.'));return}
+    let ws,opened=false;try{ws=new WebSocket('ws://127.0.0.1:'+PORTS[i])}catch(e){return connect(loud,i+1)}
+    ws.onopen=()=>{opened=true;R.busy=false;R.ws=ws;try{localStorage.setItem('cr-rvt','1')}catch(e){}send({t:'hello'});paint();rp();if(loud)toast(tt('Connected to Revit','Conectado con Revit'))};
+    ws.onclose=()=>{if(!opened){connect(loud,i+1);return}if(R.ws===ws){R.ws=null;paint();rp()}};
+    ws.onmessage=e=>{let j;try{j=JSON.parse(e.data)}catch(x){return}
+      if(j.t==='hello'||j.t==='cfg'){R.sync=!!j.sync;paint()}
+      if(j.t==='view'&&R.sync)follow(j.sh,j.box)};
+  }
+  function disconnect(){try{R.ws&&R.ws.close()}catch(e){}R.ws=null;paint();rp()}
+  /* sheet number of a page of the plan in the main pane */
+  function shOf(p){try{const rv=curRv();const d=aDoc();if(!rv||!d)return '';if(rv.main&&d.asset===rv.main.asset&&rv.sheetMap&&rv.sheetMap[p])return String(rv.sheetMap[p]).toUpperCase();return d.type==='pdf'?String(sheetNo(d.asset,p)||'').toUpperCase():''}catch(e){return ''}}
+  function pageOf(sh){if(!A)return 0;for(let p=1;p<=(A.pages||1);p++)if(shOf(p)===sh)return p;return 0}
+  async function follow(sh,box){
+    sh=String(sh||'').toUpperCase();if(!sh||!Array.isArray(box))return;
+    const rv=V.view==='review'?curRv():null;let p=rv?pageOf(sh):0;
+    if(!p){// another review has that sheet: open it
+      const o=(D.reviews||[]).filter(r=>!r.archived&&r.sheetMap&&Object.values(r.sheetMap).some(v=>String(v).toUpperCase()===sh)).sort((a,b)=>(b.up||0)-(a.up||0))[0];
+      if(!o)return;R.pend={sh,box,t:Date.now()};if(!rv||rv.id!==o.id){location.hash='r-'+o.id;setTimeout(retry,700)}return}
+    R.mute=Date.now()+900;R.lastIn={sh,box};
+    try{if(A.page!==p){const d=aDoc();await A.load(d.asset,d.type,p);renderLabels();renderMarks()}R.mute=Date.now()+700;zoomBox(A,box)}catch(e){}
+  }
+  function retry(){const q=R.pend;if(!q||Date.now()-q.t>8000){R.pend=null;return}if(A&&A.key&&V.view==='review'&&pageOf(q.sh)){R.pend=null;follow(q.sh,q.box)}else setTimeout(retry,500)}
+  /* the main pane moved: tell Revit (only with sync on) */
+  function view(v){if(!on()||!R.sync||v!==A||Date.now()<R.mute||V.view!=='review')return;clearTimeout(R.t);R.t=setTimeout(()=>{const sh=shOf(A.page);if(!sh)return;const r=A.rect();if(!r.width)return;
+    const c=n=>Math.round(n*1e5)/1e5;const bx=[-A.tx/A.s/A.W,-A.ty/A.s/A.H,(r.width-A.tx)/A.s/A.W,(r.height-A.ty)/A.s/A.H];const li=R.lastIn;
+    if(li&&li.sh===sh&&Math.abs((bx[0]+bx[2])-(li.box[0]+li.box[2]))<.04&&Math.abs((bx[1]+bx[3])-(li.box[1]+li.box[3]))<.04)return;R.lastIn=null;send({t:'view',sh,box:[c(-A.tx/A.s/A.W),c(-A.ty/A.s/A.H),c((r.width-A.tx)/A.s/A.W),c((r.height-A.ty)/A.s/A.H)]})},140)}
+  function show(id){const m=(D.marks||[]).find(x=>x.id===id)||(D.items||[]).find(x=>x.id===id);if(!m)return;
+    const P=m.pts||[];const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);const box=P.length?[Math.min(...xs)-.03,Math.min(...ys)-.03,Math.max(...xs)+.03,Math.max(...ys)+.03]:null;
+    let sh='';try{sh=String(markSh(m)||'').toUpperCase()}catch(e){}
+    if(!sh){toast(tt('This comment has no sheet number, so Revit can’t find it.','Este comentario no tiene número de lámina, Revit no lo puede ubicar.'));return}
+    send({t:'show',id:m.id,sh,box,page:m.page||1});toast(tt('Opening in Revit…','Abriendo en Revit…'))}
+  /* small round button next to the sync pill */
+  function paint(){if(!OKO||!flag()||!document.body)return;
+    if(!R.host){R.host=document.createElement('div');R.host.id='rvtPill';const st=document.createElement('style');st.textContent='#rvtPill{position:fixed;left:62px;bottom:12px;z-index:9000}body:has(#qbar:not([hidden])) #rvtPill{bottom:80px}';document.head.append(st);
+      R.root=R.host.attachShadow({mode:'open'});document.body.append(R.host);
+      R.root.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
+        if(k==='pill'){if(!on()){connect(true);return}const m=R.root.querySelector('.menu');if(m)m.remove();else menu();return}
+        if(k==='sync'){R.sync=!R.sync;send({t:'cfg',sync:R.sync});paint();menu(true)}
+        if(k==='off'){disconnect();const m=R.root.querySelector('.menu');if(m)m.remove()}});
+      document.addEventListener('pointerdown',e=>{const m=R.root.querySelector('.menu');if(m&&!e.composedPath().includes(R.host))m.remove()},true)}
+    const c=on();const t=c?tt('Connected to Revit','Conectado con Revit')+(R.sync?' · '+tt('sheet and zoom in sync','lámina y zoom sincronizados'):''):tt('Connect with Revit','Conectar con Revit');
+    const keep=R.root.querySelector('.menu');
+    R.root.innerHTML=`<style>.p{all:unset;box-sizing:border-box;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:#F2EFE9;border:1px solid #0D1F1C22;box-shadow:0 2px 10px #0002;font:800 15px Montserrat,system-ui,sans-serif;color:#0D1F1C;position:relative}
+      .p i{position:absolute;right:3px;bottom:4px;width:12px;height:12px;border-radius:50%;border:2px solid #F2EFE9;background:${c?'#2E7D4F':'#B9B4AA'}}
+      .menu{position:absolute;left:0;bottom:48px;background:#fff;border-radius:12px;box-shadow:0 6px 24px #0003;padding:6px;min-width:250px;font:13px Montserrat,system-ui,sans-serif;color:#0D1F1C}
+      .menu b{display:block;padding:8px 10px 4px}.menu button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px;border-radius:8px;cursor:pointer}.menu button:hover{background:#0D1F1C12}.menu p{margin:2px 10px 8px;color:#666;font-size:11px}</style>
+      <button class="p" type="button" data-a="pill" title="${esc(t)}" aria-label="${esc(t)}">R<i></i></button>`;
+    if(keep&&c)menu()}
+  function menu(){if(!R.root)return;const o=R.root.querySelector('.menu');if(o)o.remove();const m=document.createElement('div');m.className='menu';
+    m.innerHTML=`<b>● ${esc(tt('Connected to Revit','Conectado con Revit'))}</b><button type="button" data-a="sync">${R.sync?'☑':'☐'} ${esc(tt('Sync sheet and zoom with Revit','Sincronizar lámina y zoom con Revit'))}</button>
+      <p>${esc(tt('Optional. Off: each one moves on its own. “📍 See in Revit” on each comment always works.','Opcional. Apagado: cada uno se mueve por su lado. “📍 Ver en Revit” en cada comentario funciona siempre.'))}</p><button type="button" data-a="off">${esc(tt('Disconnect','Desconectar'))}</button>`;
+    R.root.append(m)}
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-rvtgo]');if(!b)return;e.stopPropagation();e.preventDefault();show(b.dataset.rvtgo)},true);
+  if(OKO&&flag()){addEventListener('load',()=>{paint();
+    // reconnect by itself only if the browser already allowed it (otherwise wait for a tap on R)
+    try{navigator.permissions.query({name:'loopback-network'}).then(s=>{if(s.state==='granted')connect(false)},()=>connect(false))}catch(e){connect(false)}})}
+  return {on,view,btn:m=>on()?`<div class="row"><button class="lnk" type="button" data-rvtgo="${esc(m.id)}">📍 ${esc(tt('See in Revit','Ver en Revit'))}</button></div>`:''};
+})();
+
 init();
 }
 </script>
