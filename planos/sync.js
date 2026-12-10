@@ -30,15 +30,23 @@ function relayAuth(scope,kind,prompt){const P=self.__crPush;if(!P||!P.base||!P.k
   const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',r=crypto.getRandomValues(new Uint8Array(32));let st='';for(const x of r)st+=A[x%62];
   const hint=localStorage.getItem('cr-off-mail');const q=new URLSearchParams({client_id:CFG.clientId,redirect_uri:P.base.replace(/\/?$/,'/')+'oauth',response_type:'token',scope,include_granted_scopes:'true',state:st});
   if(hint)q.set('login_hint',hint);if(prompt)q.set('prompt',prompt);
-  const w=window.open('https://accounts.google.com/o/oauth2/v2/auth?'+q,'_blank');if(!w)return redirAuth(scope,kind,prompt);
-  try{self.toast&&toast('Conectando con Google en Safari… cuando diga “Listo”, vuelve a la app.')}catch(e){}
-  return new Promise((ok,no)=>{const t0=Date.now();const tick=async()=>{if(Date.now()-t0>240000)return no(new Error('popup_closed'));
-    try{const res=await fetch(P.base.replace(/\/?$/,'/')+'oauth/get?state='+st+'&k='+encodeURIComponent(P.key),{cache:'no-store'});
-      if(res.status===200){const j=await res.json();if(j&&j.t){const ex=+j.ex||3600;
+  const gu='https://accounts.google.com/o/oauth2/v2/auth?'+q;
+  // x-safari-https:// opens the real Safari app (iOS 17+), where Google sign-in works; the in-app sheet is what hangs
+  const iv=(navigator.userAgent.match(/OS (\d+)_/)||[])[1];if(!iv||+iv>=17){location.href='x-safari-'+gu}else{const w=window.open(gu,'_blank');if(!w)return redirAuth(scope,kind,prompt)}
+  try{localStorage.setItem('cr-oa-relay',JSON.stringify({st,kind,t0:Date.now()}))}catch(e){}
+  try{self.toast&&toast('Se abre Safari para conectar Google. Cuando diga “Listo”, vuelve a esta app.')}catch(e){}
+  return relayPoll(st,kind,Date.now())}
+function relayPoll(st,kind,t0){const P=self.__crPush;const B=P.base.replace(/\/?$/,'/');
+  return new Promise((ok,no)=>{const tick=async()=>{if(Date.now()-t0>600000){localStorage.removeItem('cr-oa-relay');return no(new Error('popup_closed'))}
+    try{const res=await fetch(B+'oauth/get?state='+st+'&k='+encodeURIComponent(P.key),{cache:'no-store'});
+      if(res.status===200){const j=await res.json();if(j&&j.t){const ex=+j.ex||3600;localStorage.removeItem('cr-oa-relay');
         if(kind==='d'){token=j.t;tokenExp=Date.now()+ex*1000;TKset('cr-off-tok',j.t,ex);localStorage.setItem('cr-off-google','1');rememberMail(j.t)}
         else{gtok=j.t;gexp=Date.now()+ex*1000;gsc=j.sc||'';TKset('cr-off-gtok',j.t,ex);try{localStorage.setItem('cr-off-gsc',gsc)}catch(e){}}
         try{self.toast&&toast('✓ Google conectado')}catch(e){}return ok(j.t)}}}catch(e){}
-    setTimeout(tick,document.hidden?3000:1500)};setTimeout(tick,2000)})}
+    setTimeout(tick,document.hidden?3000:1500)};setTimeout(tick,1500)})}
+// if iPad reloaded the app while Safari was signing in, pick the connection up when it comes back
+setTimeout(()=>{let o=null;try{o=JSON.parse(localStorage.getItem('cr-oa-relay')||'null')}catch(e){}if(!o||!self.__crPush||!self.__crPush.base)return;
+  if(Date.now()-o.t0>600000){localStorage.removeItem('cr-oa-relay');return}relayPoll(o.st,o.kind,o.t0).then(()=>{if(o.kind==='d')sync(false)}).catch(()=>{})},1500);
 (function(){const h=location.hash;if(!/(^#|&)(access_token|error)=/.test(h))return;const p=new URLSearchParams(h.slice(1));let o=null;try{o=JSON.parse(localStorage.getItem('cr-oa')||'null')}catch(e){}localStorage.removeItem('cr-oa');
   const back=(o&&o.back)||'';history.replaceState(null,'',location.pathname+location.search+back);if(!o||p.get('state')!==o.st)return;
   const t=p.get('access_token'),ex=+p.get('expires_in')||3600;if(!t)return;
