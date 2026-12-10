@@ -111,6 +111,22 @@ export default {
 };
 
 // ---------- Correos → tareas (Gemini) ----------
+// Google retires models often: ask which ones this key can use and prefer the newest Flash (not Pro: free tier is small)
+let MODELS = null, MODELS_AT = 0;
+async function geminiModels(env) {
+  if (MODELS && Date.now() - MODELS_AT < 6 * 3600e3) return MODELS;
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': env.GEMINI_KEY } });
+    const j = await r.json();
+    const ok = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name).replace(/^models\//, ''))
+      .filter(n => /^gemini-[\d.]+-flash/.test(n) && !/image|tts|audio|live|thinking|exp|embedding|8b/.test(n));
+    const ver = n => parseFloat((n.match(/^gemini-([\d.]+)/) || [])[1] || 0);
+    const score = n => ver(n) * 100 - (/lite/.test(n) ? 30 : 0) - (/preview/.test(n) ? 5 : 0) - (/-\d{3,}$|-\d{2}-\d{4}$/.test(n) ? 1 : 0);
+    ok.sort((a, b) => score(b) - score(a));
+    if (ok.length) { MODELS = ok; MODELS_AT = Date.now(); return ok; }
+  } catch (e) {}
+  return ['gemini-flash-latest', 'gemini-flash-lite-latest'];
+}
 async function iaCorreos(j, env) {
   const team = (j.team || []).slice(0, 12).map(t => ({ id: clip(t.id, 40), name: clip(t.name, 60) }));
   const mails = (j.mails || []).slice(0, 15).map(m => ({ id: clip(m.id, 40), from: clip(m.from, 160), to: clip(m.to, 400), cc: clip(m.cc, 400), date: clip(m.date, 60), subject: clip(m.subject, 200), body: clip(m.body, 3000) }));
@@ -130,8 +146,10 @@ ${JSON.stringify(mails)}`;
   const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2 } }) });
-  let r = await call(env.GEMINI_MODEL || 'gemini-2.5-flash');
-  if (!r.ok && [404, 429, 503].includes(r.status)) r = await call('gemini-2.5-flash-lite');
+  const L = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : await geminiModels(env);
+  let r = null;
+  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 503, 500].includes(r.status)) break; if (r.status === 404) MODELS = null; }
+  if (!r) return { error: 'nomodel' };
   if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
   const g = await r.json();
   let out; try { out = JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')); } catch (e) { return { error: 'parse' }; }
