@@ -84,7 +84,7 @@ h1{font-size:clamp(26px,3vw,36px)}h2{font-size:19px}h3{font-size:15px}
 .tut-hl{outline:3px solid var(--terra)!important;outline-offset:3px;border-radius:8px;animation:tutp 1.4s ease-in-out infinite}
 @keyframes tutp{50%{outline-color:transparent}}
 .tb{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #ffffff30;background:transparent;color:var(--bone);font-weight:600;font-size:14px}
-.lang{display:flex;border:1px solid #ffffff30;border-radius:8px;overflow:hidden}
+.lang{display:flex;border:1px solid #ffffff30;border-radius:8px}.lang.dd{position:relative}.lang.dd>#langBtn{min-width:52px;color:var(--bone)}.lmenu{position:absolute;right:0;top:calc(100% + 6px);background:var(--jungle);border:1px solid #ffffff30;border-radius:10px;padding:4px;display:grid;min-width:130px;z-index:60;box-shadow:0 8px 24px #0006}.lmenu[hidden]{display:none}.lmenu button{text-align:left;min-height:36px;padding:0 12px;border-radius:6px;font-size:13px}.lmenu button:hover{background:#ffffff14}.gear{padding:0 10px;text-decoration:none}.gear[aria-current=page]{background:#ffffff1c}#home.only-list .modes,#home.only-list .todo,#home.only-list .pjhome,#home.only-list .chgcard{display:none!important}#home.only-start .rvlist{display:none!important}
 .lang button{border:0;background:transparent;color:var(--mist);font-weight:600;font-size:12px;padding:0 9px;min-height:38px}
 .lang button[aria-pressed=true]{background:#ffffff1c;color:var(--bone)}
 #banner{background:var(--terra);color:var(--bone);padding:8px max(2vw,14px);font-size:14px}
@@ -237,9 +237,9 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 </svg>
 <header class="top">
   <a class="brand" href="#" aria-label="Cieloroto"><svg aria-hidden="true"><use href="#wm"/></svg><span id="bSub"></span></a>
-  <nav class="nav"><a href="#" id="navHome"></a><a href="#ajustes" id="navSet"></a></nav>
+  <nav class="nav"><a href="#" id="navHome"></a><a href="#revisiones" id="navList"></a></nav>
   <div class="sp"></div>
-  <button type="button" class="tb me" id="meBtn" aria-haspopup="true"></button><div class="lang" role="group" aria-label="Idioma / Language"><button type="button" data-lang="es">ES</button><button type="button" data-lang="en">EN</button></div>
+  <button type="button" class="tb me" id="meBtn" aria-haspopup="true"></button><a href="#ajustes" class="tb gear" id="navSet"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.7 7.7 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></a><div class="lang dd"><button type="button" id="langBtn" aria-haspopup="true" aria-expanded="false"></button><div class="lmenu" id="langMenu" hidden><button type="button" data-lang="es">Español</button><button type="button" data-lang="en">English</button></div></div>
 </header>
 <div id="banner" hidden></div>
 <main id="home" class="home"></main>
@@ -640,8 +640,8 @@ function afterDraft(){V.compose=V.draft.kind==='al'?tt('Verify alignment','Verif
 /* ================= render ================= */
 function render(){
   document.documentElement.lang=LANG;
-  $('#bSub').textContent=tt('Plan review','Revisión de planos');$('#navHome').textContent=tt('Reviews','Revisiones');$('#navSet').textContent=tt('Settings','Ajustes');
-  $('#navHome').setAttribute('aria-current',V.view!=='settings'?'page':'false');$('#navSet').setAttribute('aria-current',V.view==='settings'?'page':'false');
+  $('#bSub').textContent='';$('#navHome').textContent=tt('Home','Inicio');$('#navList').textContent=tt('Reviews','Revisiones');$('#navSet').title=tt('Settings','Ajustes');$('#navSet').setAttribute('aria-label',tt('Settings','Ajustes'));$('#langBtn').innerHTML=LANG.toUpperCase()+' <span aria-hidden="true" style="font-size:9px">▾</span>';$('#langBtn').title=tt('Language','Idioma');
+  $('#navHome').setAttribute('aria-current',V.view==='home'&&V.sub!=='list'?'page':'false');$('#navList').setAttribute('aria-current',(V.view==='home'&&V.sub==='list')||V.view==='review'?'page':'false');$('#navSet').setAttribute('aria-current',V.view==='settings'?'page':'false');$('#home').classList.toggle('only-list',V.sub==='list');$('#home').classList.toggle('only-start',V.sub!=='list');
   $$('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===LANG));
   $('#sugBtn').textContent=tt('Suggestions','Sugerencias');
   $('#home').hidden=V.view!=='home';$('#rv').hidden=V.view!=='review';$('#set').hidden=V.view!=='settings';$('#insp').hidden=V.view!=='insp';
@@ -662,11 +662,11 @@ function renderHome(){
    ${inspCardHTML()}${chgCardHTML()}
   </div>
   ${MODE!=='connecting'?inboxHTML()+todosHTML()+projectsHTML():''}
-  <section style="display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h2>${esc(tt('Reviews','Revisiones'))}</h2><span class="row">${(mcp||window.__crDbx)?`<button class="btn sm" type="button" data-cloud=":dbx">${esc(tt('Project files (Dropbox · Drive)','Archivos del proyecto (Dropbox · Drive)'))}</button>`:''}<input class="inp" id="hq" type="search" style="max-width:320px" placeholder="${esc(tt('Search by name or project','Buscar por nombre o proyecto'))}" value="${esc(V.q)}"></span></div>
+  <section class="rvlist" style="display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h2>${esc(tt('Reviews','Revisiones'))}</h2><span class="row">${(mcp||window.__crDbx)?`<button class="btn sm" type="button" data-cloud=":dbx">${esc(tt('Project files (Dropbox · Drive)','Archivos del proyecto (Dropbox · Drive)'))}</button>`:''}<input class="inp" id="hq" type="search" style="max-width:320px" placeholder="${esc(tt('Search by name or project','Buscar por nombre o proyecto'))}" value="${esc(V.q)}"></span></div>
   <div class="row">${[['all','All','Todas'],...(isAdmin()?[['sub',...TYPES.sub]]:[]),['rev',...TYPES.rev],['shop',...TYPES.shop],['cmp',...TYPES.cmp],['done','Finished','Terminadas']].map(([k,en,es])=>`<button class="chip" type="button" data-hf="${k}" aria-pressed="${V.filter===k}">${esc(tt(en,es))}</button>`).join('')}</div>
   <div class="scroll"><table><thead><tr><th>${esc(tt('Name','Nombre'))}</th><th>${esc(tt('Type','Tipo'))}</th><th>${esc(tt('Project','Proyecto'))}</th><th>${esc(tt('Status','Estado'))}</th><th>${esc(tt('Updated','Actualizada'))}</th><th aria-label="${esc(tt('Delete','Borrar'))}"></th></tr></thead><tbody>
   ${rows.map(r=>`<tr data-open="${esc(r.id)}"><td><b>${esc(r.name)}</b></td><td>${esc(tyl(r.type))}</td><td>${esc(r.project||'')}</td><td>${statusPill(r)}</td><td class="small muted">${esc(fmtTime(r.up||r.at))}</td><td style="width:44px;text-align:right">${canDelRv(r)?`<button type="button" class="xdel" data-rvdel="${esc(r.id)}" title="${esc(tt('Delete review','Borrar revisión'))}" aria-label="${esc(tt('Delete review','Borrar revisión'))}">×</button>`:''}</td></tr>`).join('')}
-  </tbody></table>${rows.length?'':`<p class="empty">${esc(MODE==='connecting'?tt('Connecting…','Conectando…'):L.length?tt('Nothing matches.','Nada coincide.'):tt('No reviews yet. Start one above.','Aún no hay revisiones. Empieza una arriba.'))}</p>`}</div></section>`;
+  </tbody></table>${rows.length?'':`<p class="empty">${esc(MODE==='connecting'?tt('Connecting…','Conectando…'):L.length?tt('Nothing matches.','Nada coincide.'):tt('No reviews yet. Start one from Home.','Aún no hay revisiones. Empieza una desde Inicio.'))}</p>`}</div></section>`;
 }
 function statusPill(r){if(r.type==='sub'&&r.decision){const d=DEC[r.decision.d];return `<span class="pill ${d[3]}">${esc(tt(d[0],d[1]).toLowerCase().replace(/^./,c=>c.toUpperCase()))}</span>`}return r.status==='done'?`<span class="pill done">${esc(tt('Finished','Terminada'))}</span>`:`<span class="pill">${esc(tt('In progress','En curso'))}</span>`}
 
@@ -1234,7 +1234,9 @@ const saveProfile=p=>save(MODE==='local'?'data/users/local':profPath(),'perfil',
 /* ================= events ================= */
 document.addEventListener('click',async e=>{
   const T=e.target;let b;
-  if(b=T.closest('[data-lang]')){LANG=b.dataset.lang;try{localStorage.setItem('cr-lang',LANG)}catch(err){}builtFor===V.rid&&V.view==='review'?(renderHead(),renderTools(),renderPanel(),renderLabels(),renderMarks(),render()):render();return}
+  if(T.closest('#langBtn')){const m=$('#langMenu');m.hidden=!m.hidden;$('#langBtn').setAttribute('aria-expanded',String(!m.hidden));return}
+  if(!T.closest('#langMenu')&&$('#langMenu'))$('#langMenu').hidden=true;
+  if(b=T.closest('[data-lang]')){$('#langMenu').hidden=true;LANG=b.dataset.lang;try{localStorage.setItem('cr-lang',LANG)}catch(err){}builtFor===V.rid&&V.view==='review'?(renderHead(),renderTools(),renderPanel(),renderLabels(),renderMarks(),render()):render();return}
   if(T.closest('#sugBtn')){$('#sug').hidden=!$('#sug').hidden;renderSug();return}
   if(T.closest('#sugClose')){$('#sug').hidden=true;return}
   if(b=T.closest('[data-sst]')){const [id,st]=b.dataset.sst.split(':');const s=D.sugs.find(x=>x.id===id);if(s)put('suggestions',id,{...strip(s),st}).catch(()=>{});return}
@@ -1369,6 +1371,7 @@ afterDraft=function(){_afterDraft();if(V.clipShot&&V.draft&&V.draft.kind==='note
 /* ================= routing & start ================= */
 function route(){
   const h=location.hash.slice(1);
+  V.sub=h==='revisiones'?'list':'start';
   if(h==='ajustes'){V.view='settings'}
   else if(h.startsWith('i-')){V.view='insp';V.iid=h.slice(2)}
   else if(h.startsWith('r-')||h.startsWith('ref-')){const rw=h.startsWith('ref-');const id=h.slice(rw?4:2);if(V.rid!==id||V.view!=='review'||V.refWin!==rw){V.view='review';enterReview(id);V.refWin=rw}}

@@ -118,10 +118,12 @@ async function sync(interactive){
 }
 
 /* ---------- little status pill ---------- */
-let host=null,root=null,pill=null,pend=0;
+let host=null,root=null,pill=null,pend=0,STATUS='';
 const CSS=`:host{all:initial}
-.pill{all:unset;box-sizing:border-box;display:inline-block;padding:8px 12px;border-radius:999px;border:1px solid #0D1F1C22;background:#F2EFE9;color:#0D1F1C;font:600 12px Montserrat,system-ui,sans-serif;box-shadow:0 2px 10px #0002;cursor:pointer;white-space:nowrap}
-.pill.warn{background:#B5533C;color:#fff}
+.pill{all:unset;box-sizing:border-box;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid #0D1F1C22;background:#F2EFE9;color:#0D1F1C;box-shadow:0 2px 10px #0002;cursor:pointer;position:relative}
+.pill svg{width:24px;height:24px;display:block}.pill .bd{position:absolute;right:3px;bottom:4px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 10px/1 system-ui,sans-serif;border:2px solid #F2EFE9}
+.ok .bd{background:#2E7D4F}.bad .bd{background:#C0392B}.busy .bd{background:#0D1F1C;border-top-color:#B5533C;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.menu .st{margin:8px 10px 4px;color:#0D1F1C;font-weight:700;font-size:13px}
 .menu{position:absolute;left:0;bottom:44px;background:#fff;color:#0D1F1C;border-radius:12px;box-shadow:0 6px 24px #0003;padding:6px;font:13px Montserrat,system-ui,sans-serif;min-width:240px}
 .menu button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px;border-radius:8px;cursor:pointer;color:#0D1F1C;font:500 14px Montserrat,system-ui,sans-serif}
 .menu button:hover{background:#0D1F1C12}
@@ -141,13 +143,16 @@ async function paint(){
   else if(err)t=/auth|popup|access_denied/.test(err)?'☁︎ Entrar con Google para sincronizar':'⚠︎ No se pudo sincronizar',w=true;
   else if(!localStorage.getItem('cr-off-google'))t='☁︎ Conectar con el equipo',w=true;
   else t=pend?`⟳ ${pend} por subir`:'☁︎ Al día con el equipo';
-  pill.textContent=t;pill.classList.toggle('warn',w);
+  const k=busy||(pend&&on&&configured()&&!err&&localStorage.getItem('cr-off-google'))?'busy':(w||!on)?'bad':'ok';STATUS=t;
+  pill.className='pill '+k;pill.title=t;pill.setAttribute('aria-label',t);
+  pill.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 19a5 5 0 0 1-.9-9.9A6.5 6.5 0 0 1 18.6 9 4.6 4.6 0 0 1 18 19z"/></svg><span class="bd">${k==='ok'?'✓':k==='bad'?'✕':''}</span>`;
+  const m=root.querySelector('.menu .st');if(m)m.textContent=t;
 }
 function menu(){
   let m=root.querySelector('.menu');if(m){m.remove();return}
   m=document.createElement('div');m.className='menu';
   const who=O().who();
-  m.innerHTML=`${configured()?`<button data-a="sync">☁︎ Sincronizar ahora</button>`:`<p>La sincronización con el equipo todavía no está activada. Todo queda guardado en este aparato.</p>`}
+  m.innerHTML=`<div class="st">${STATUS}</div>${configured()?`<button data-a="sync">☁︎ Sincronizar ahora</button>`:`<p>La sincronización con el equipo todavía no está activada. Todo queda guardado en este aparato.</p>`}
   <button data-a="user">👤 Cambiar usuario (${who})</button>
   ${self.__crDbx?(__crDbx.ok()?`<p>📦 Dropbox del estudio conectado (solo lectura)</p>`:`<button data-a="dbx">📦 Conectar Dropbox del estudio</button>`):''}
   <p>${last?'Última sincronización: '+new Date(last).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'}):''}${err&&err!=='nocfg'?'<br>Error: '+err.replace(/[<>&]/g,''):''}</p>`;
