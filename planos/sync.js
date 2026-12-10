@@ -25,6 +25,20 @@ function redirAuth(scope,kind,prompt){const st=Math.random().toString(36).slice(
   localStorage.setItem('cr-oa',JSON.stringify({st,kind,back:location.hash}));const hint=localStorage.getItem('cr-off-mail');
   const q=new URLSearchParams({client_id:CFG.clientId,redirect_uri:location.origin+location.pathname,response_type:'token',scope,include_granted_scopes:'true',state:st});
   if(hint)q.set('login_hint',hint);if(prompt)q.set('prompt',prompt);location.href='https://accounts.google.com/o/oauth2/v2/auth?'+q;return new Promise(()=>{})}
+/* better on iPad: sign in inside Safari (works there), and the Cieloroto service hands the token back to the app */
+function relayAuth(scope,kind,prompt){const P=self.__crPush;if(!P||!P.base||!P.key)return redirAuth(scope,kind,prompt);
+  const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',r=crypto.getRandomValues(new Uint8Array(32));let st='';for(const x of r)st+=A[x%62];
+  const hint=localStorage.getItem('cr-off-mail');const q=new URLSearchParams({client_id:CFG.clientId,redirect_uri:P.base.replace(/\/?$/,'/')+'oauth',response_type:'token',scope,include_granted_scopes:'true',state:st});
+  if(hint)q.set('login_hint',hint);if(prompt)q.set('prompt',prompt);
+  const w=window.open('https://accounts.google.com/o/oauth2/v2/auth?'+q,'_blank');if(!w)return redirAuth(scope,kind,prompt);
+  try{self.toast&&toast('Conectando con Google en Safari… cuando diga “Listo”, vuelve a la app.')}catch(e){}
+  return new Promise((ok,no)=>{const t0=Date.now();const tick=async()=>{if(Date.now()-t0>240000)return no(new Error('popup_closed'));
+    try{const res=await fetch(P.base.replace(/\/?$/,'/')+'oauth/get?state='+st+'&k='+encodeURIComponent(P.key),{cache:'no-store'});
+      if(res.status===200){const j=await res.json();if(j&&j.t){const ex=+j.ex||3600;
+        if(kind==='d'){token=j.t;tokenExp=Date.now()+ex*1000;TKset('cr-off-tok',j.t,ex);localStorage.setItem('cr-off-google','1');rememberMail(j.t)}
+        else{gtok=j.t;gexp=Date.now()+ex*1000;gsc=j.sc||'';TKset('cr-off-gtok',j.t,ex);try{localStorage.setItem('cr-off-gsc',gsc)}catch(e){}}
+        try{self.toast&&toast('✓ Google conectado')}catch(e){}return ok(j.t)}}}catch(e){}
+    setTimeout(tick,document.hidden?3000:1500)};setTimeout(tick,2000)})}
 (function(){const h=location.hash;if(!/(^#|&)(access_token|error)=/.test(h))return;const p=new URLSearchParams(h.slice(1));let o=null;try{o=JSON.parse(localStorage.getItem('cr-oa')||'null')}catch(e){}localStorage.removeItem('cr-oa');
   const back=(o&&o.back)||'';history.replaceState(null,'',location.pathname+location.search+back);if(!o||p.get('state')!==o.st)return;
   const t=p.get('access_token'),ex=+p.get('expires_in')||3600;if(!t)return;
@@ -37,7 +51,7 @@ async function getToken(interactive){
   if(token&&Date.now()<tokenExp-60000)return token;
   // without a tap, a phone would open Google's account chooser on every reload: wait for the next tap instead
   if(!interactive&&!gesture())throw new Error('needtap');
-  if(IOSPWA){const h=localStorage.getItem('cr-off-mail');return redirAuth(CFG.scope,'d',interactive&&!h?'select_account':undefined)}
+  if(IOSPWA){const h=localStorage.getItem('cr-off-mail');return relayAuth(CFG.scope,'d',interactive&&!h?'select_account':undefined)}
   await gis();
   const hint=localStorage.getItem('cr-off-mail')||undefined;
   return new Promise((ok,no)=>{
@@ -211,7 +225,7 @@ const SC={read:'https://www.googleapis.com/auth/gmail.readonly',send:'https://ww
 // one token that grows: each feature asks only for its own permission, the first time it's used
 let gtok=null,gexp=0,gsc='';{const j=TK('cr-off-gtok');if(j){gtok=j.t;gexp=j.e;gsc=localStorage.getItem('cr-off-gsc')||''}}
 const gHas=k=>!!gtok&&Date.now()<gexp-60000&&gsc.split(' ').includes(SC[k]);
-async function gToken(k){if(gHas(k))return gtok;if(!configured())throw Object.assign(new Error('nocfg'),{code:'gmail_off'});if(IOSPWA)return redirAuth(SC[k],'g');await gis();
+async function gToken(k){if(gHas(k))return gtok;if(!configured())throw Object.assign(new Error('nocfg'),{code:'gmail_off'});if(IOSPWA)return relayAuth(SC[k],'g');await gis();
   const hint=localStorage.getItem('cr-off-mail')||undefined;
   return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SC[k],include_granted_scopes:true,hint,login_hint:hint,
     callback:r=>{if(r.error)return no(Object.assign(new Error(r.error),{code:'gmail_scope'}));gtok=r.access_token;gexp=Date.now()+r.expires_in*1000;gsc=r.scope||'';TKset('cr-off-gtok',gtok,r.expires_in);try{localStorage.setItem('cr-off-gsc',gsc)}catch(e){}

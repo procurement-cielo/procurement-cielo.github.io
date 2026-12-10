@@ -55,10 +55,33 @@ async function sendOne(sub, payload) {
 const cors = o => ({ 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : 'null', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key', 'Access-Control-Max-Age': '86400' });
 
 const ORIGINS = [APP_ORIGIN, OLD_ORIGIN];
+const OAUTH_PAGE = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cieloroto</title>
+<body style="font:17px/1.5 system-ui,sans-serif;background:#0D1F1C;color:#F2EFE9;display:grid;place-items:center;min-height:90vh;margin:0;text-align:center;padding:20px">
+<div id="m">Conectando…</div><script>
+(async()=>{const m=document.getElementById('m');const p=new URLSearchParams(location.hash.slice(1));history.replaceState(null,'',location.pathname);
+ if(!p.get('access_token')){m.textContent='No se pudo conectar con Google ('+(p.get('error')||'sin permiso')+'). Vuelve a la app e inténtalo de nuevo.';return}
+ try{const r=await fetch('/oauth/put',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({state:p.get('state'),t:p.get('access_token'),ex:p.get('expires_in'),sc:p.get('scope')})});if(!r.ok)throw 0;
+  m.innerHTML='<div style="font-size:54px">✓</div><b>Listo, Google conectado.</b><br>Cierra esta ventana y vuelve a la app Cieloroto.';setTimeout(()=>{try{window.close()}catch(e){}},1200)}
+ catch(e){m.textContent='No se pudo pasar la conexión a la app. Vuelve a la app e inténtalo de nuevo.'}})();
+</script></body></html>`;
 export default {
   async fetch(req, env) {
     ENV = env;
     const u = new URL(req.url), o = req.headers.get('Origin') || '';
+    // Google sign-in hand-off for iPad/iPhone home-screen apps: Safari signs in, the app picks the token up here
+    if (u.pathname === '/oauth' && req.method === 'GET') return new Response(OAUTH_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+    if (u.pathname === '/oauth/put' && req.method === 'POST') {
+      let j; try { j = await req.json(); } catch (e) { return new Response('bad', { status: 400 }); }
+      if (!/^[A-Za-z0-9]{20,80}$/.test(j.state || '') || typeof j.t !== 'string') return new Response('bad', { status: 400 });
+      return env.SALAS.get(env.SALAS.idFromName('oa-' + j.state)).fetch(new Request('https://x/oauth/put', { method: 'POST', body: JSON.stringify(j) }));
+    }
+    if (u.pathname === '/oauth/get') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      const st = u.searchParams.get('state') || '';
+      if (!ORIGINS.includes(o) || u.searchParams.get('k') !== APP_KEY || !/^[A-Za-z0-9]{20,80}$/.test(st)) return new Response('no', { status: 403, headers: cors(o) });
+      const r = await env.SALAS.get(env.SALAS.idFromName('oa-' + st)).fetch(new Request('https://x/oauth/get'));
+      return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
     const m = u.pathname.match(/^\/sala\/([A-Za-z0-9_-]{1,80})$/);
     if (m) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
@@ -85,6 +108,8 @@ export class Sala extends DurableObject {
   send(msg, except) { const s = typeof msg === 'string' ? msg : JSON.stringify(msg); for (const w of this.ctx.getWebSockets()) { if (w !== except) try { w.send(s); } catch (e) {} } }
   async fetch(req) {
     const u = new URL(req.url);
+    if (u.pathname === '/oauth/put') { const j = await req.json(); await this.ctx.storage.put('tok', { t: j.t, ex: +j.ex || 3600, sc: String(j.sc || ''), at: Date.now() }); await this.ctx.storage.setAlarm(Date.now() + 5 * 60000); return new Response('ok'); }
+    if (u.pathname === '/oauth/get') { const v = await this.ctx.storage.get('tok'); if (!v || Date.now() - v.at > 5 * 60000) return new Response('{}', { status: 202 }); await this.ctx.storage.deleteAll(); return new Response(JSON.stringify(v)); }
     const [client, server] = Object.values(new WebSocketPair());
     const me = { s: crypto.randomUUID().slice(0, 8), id: clip(u.searchParams.get('u'), 60), n: clip(u.searchParams.get('n'), 60), c: clip(u.searchParams.get('c'), 9) };
     this.ctx.acceptWebSocket(server);
@@ -99,6 +124,7 @@ export class Sala extends DurableObject {
     if (!j || typeof j.t !== 'string') return;
     j.f = me.s; this.send(j, ws);
   }
+  async alarm() { await this.ctx.storage.deleteAll(); }
   async webSocketClose(ws) { this.leave(ws); try { ws.close(); } catch (e) {} }
   async webSocketError(ws) { this.leave(ws); }
   leave(ws) { this.send({ t: 'peers', list: this.ctx.getWebSockets().filter(w => w !== ws).map(w => w.deserializeAttachment()).filter(Boolean) }, ws); }
