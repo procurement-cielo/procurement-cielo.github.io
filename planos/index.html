@@ -1540,7 +1540,8 @@ const mxCur=()=>D.mtx.find(m=>m.id===V.mid)||null;
 const mxvId=(m,a,v)=>m+'_'+a+'_'+v;
 const mxv=(m,a,v)=>D.mxv.find(x=>x.id===mxvId(m,a,v))||{id:mxvId(m,a,v),mx:m,a,v,st:{},todo:[]};
 const mxItems=m=>(m.groups||[]).flatMap(g=>g.items||[]);
-function mxDefGroups(){let n=0;return MX_SEED.groups.map((g,k)=>({id:'g'+(k+1),n:g.n,items:g.i.map(t=>({id:'i'+(++n),n:t}))}))}
+const MX_EXTRA={'Dibujo general':[['Isométrico','Detalles']],'Eléctrico':[['Luminarias','Iluminación'],['Sistema de seguridad','Equipo eléctrico (refris, etc.)']]};
+function mxDefGroups(){let n=0,x=0;return MX_SEED.groups.map((g,k)=>{const items=[];g.i.forEach(t=>{items.push({id:'i'+(++n),n:t});(MX_EXTRA[g.n]||[]).filter(e=>e[0]===t).forEach(e=>items.push({id:'x'+(++x),n:e[1]}))});return {id:'g'+(k+1),n:g.n,items}})}
 function mxStats(m,a,v){const st=mxv(m.id,a,v).st||{};let inc=0,ok=0;mxItems(m).forEach(i=>{if(mxInc(st[i.id])){inc++;if(st[i.id]==='ok')ok++}});return {inc,ok,todo:(mxv(m.id,a,v).todo||[]).filter(t=>!t.done).length}}
 function mxLocal(coll,doc){const L=D[coll],i=L.findIndex(x=>x.id===doc.id);i<0?L.push(doc):L[i]=doc}
 async function mxvPut(m,a,v,patch){const cur=mxv(m,a,v);const doc={...cur,...patch,mx:m,a,v,up:Date.now(),upBy:ME};mxLocal('mxv',doc);renderMtx();try{await put('mxv',doc.id,strip(doc))}catch(e){}}
@@ -1658,7 +1659,7 @@ function mxNew(){const projs=pjNames().map(pjLabel);const others=D.mtx;
   async fd=>{const project=String(fd.get('project')||'').trim(),from=String(fd.get('from')),at=String(fd.get('areas')||'').trim();if(!project){mErr(tt('Write the project.','Escribe el proyecto.'));return false}
     const id=uid();let groups=mxDefGroups(),areas=at?mxParseAreas(at,[]):[];let seedV=[],seedP=[];
     if(from.startsWith('m:')){const o=D.mtx.find(x=>x.id===from.slice(2));if(o){groups=clone(o.groups||[]);if(!at)areas=clone(o.areas||[])}}
-    if(from==='rancho'){const I=mxItems({groups});const MAP={o:'ok',c:'cam',p:'proc',n:'na',u:'urg'};
+    if(from==='rancho'){const I=MX_SEED.groups.flatMap(g=>g.i).map((t,k)=>({id:'i'+(k+1)}));const MAP={o:'ok',c:'cam',p:'proc',n:'na',u:'urg'};
       const RA=MX_SEED.areas.map(([n,vs])=>({id:uid(),n,views:vs.map(([v,s])=>({id:uid(),n:v,s}))}));
       if(!at)areas=RA.map(a=>({id:a.id,n:a.n,views:a.views.map(v=>({id:v.id,n:v.n}))}));
       RA.forEach(a=>{const ta=areas.find(x=>x.n.toLowerCase()===a.n.toLowerCase());if(!ta)return;a.views.forEach(v=>{const tv=(ta.views||[]).find(x=>x.n.toLowerCase()===v.n.toLowerCase());if(!tv)return;const st={};[...v.s].forEach((ch,k)=>{if(MAP[ch]&&I[k])st[I[k].id]=MAP[ch]});seedV.push([ta.id,tv.id,st])})});
