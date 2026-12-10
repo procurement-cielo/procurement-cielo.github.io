@@ -1,4 +1,4 @@
-self.__crVer={"v": "6.8", "d": "9 dic 20:49"};
+self.__crVer={"v": "6.9", "d": "9 dic 21:03"};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
