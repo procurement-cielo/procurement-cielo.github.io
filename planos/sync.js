@@ -226,8 +226,22 @@ const mapF=f=>({id:f.id,name:f.name,folder:f.mimeType==='application/vnd.google-
 const drv={
   children:async(id,fo)=>{if(!navigator.onLine)throw new Error('offline');await getToken(false);markG();return (await list(`'${id}' in parents and trashed=false${fo?" and mimeType='application/vnd.google-apps.folder'":''}`,FIELDS)).map(mapF)},
   recent:async id=>{if(!navigator.onLine)throw new Error('offline');await getToken(false);markG();const out=[];let lvl=[id];for(let d=0;d<5&&lvl.length;d++){const nx=[];for(const p of lvl){for(const f of (await list(`'${p}' in parents and trashed=false`,FIELDS)).map(mapF)){if(f.folder)nx.push(f.id);else if(/\.(pdf|png|jpe?g)$/i.test(f.name))out.push(f)}}lvl=nx.slice(0,60)}return out.sort((a,b)=>String(b.mod).localeCompare(String(a.mod))).slice(0,80)},
-  bytes:async id=>new Uint8Array(await (await g(`${API}/files/${id}?${qs({alt:'media'})}`)).arrayBuffer())
+  bytes:async id=>new Uint8Array(await (await g(`${API}/files/${id}?${qs({alt:'media'})}`)).arrayBuffer()),
+  put:(file,onp)=>putFile(file,onp)
 };
+/* upload a dropped plan to the app folder › "para revisión" (resumable, with progress), so the reviewer opens it from Drive */
+async function revFolder(){const f=await folders();let id=await meta('revFolder');if(id)return id;
+  const x=(await list(`name='para revisión' and mimeType='application/vnd.google-apps.folder' and trashed=false and '${f.root}' in parents`))[0];id=x?x.id:await mkdir('para revisión',f.root);await meta('revFolder',id);return id}
+async function putFile(file,onp){if(!navigator.onLine)throw new Error('offline');await getToken(true);markG();const parent=await revFolder();
+  const type=file.type||'application/octet-stream';
+  const r=await g(`${UP}/files?${qs({uploadType:'resumable',fields:'id,webViewLink'})}`,{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':type,'X-Upload-Content-Length':String(file.size)},body:JSON.stringify({name:file.name,parents:[parent]})});
+  const loc=r.headers.get('Location');
+  if(!loc){const b='crb'+Math.random().toString(36).slice(2);const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:file.name,parents:[parent]})}\r\n--${b}\r\nContent-Type: ${type}\r\n\r\n`,file,`\r\n--${b}--`]);
+    const j=await (await g(`${UP}/files?${qs({uploadType:'multipart',fields:'id,webViewLink'})}`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json();onp&&onp(1);return {id:j.id,view:j.webViewLink||''}}
+  return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',loc);x.setRequestHeader('Content-Type',type);
+    x.upload.onprogress=e=>{if(e.lengthComputable&&onp)onp(e.loaded/e.total)};
+    x.onload=()=>{if(x.status>=200&&x.status<300){let j={};try{j=JSON.parse(x.responseText)}catch(e){}ok({id:j.id,view:j.webViewLink||''})}else no(new Error('drive '+x.status))};
+    x.onerror=()=>no(new Error('offline'));x.send(file)})}
 function markG(){if(!localStorage.getItem('cr-off-google')){localStorage.setItem('cr-off-google','1');paint()}}
 /* Gmail for Gotero (search an email to link it to a task, send to TickTick). Asked only when used. */
 const SC={read:'https://www.googleapis.com/auth/gmail.readonly',send:'https://www.googleapis.com/auth/gmail.send',cal:'https://www.googleapis.com/auth/calendar.readonly'};

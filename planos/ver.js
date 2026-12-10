@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.12", "d": "10 dic 13:05", "n": ["▤ Por lámina: en los comentarios del plano, junta todo por número de lámina (A-101, A-102…) y descárgalo en Excel o PDF para trabajarlo al lado de Revit.", "Cada comentario guarda su número de lámina y ahora se puede responder abajo del comentario.", "Planos en DWG o DXF: al crear una revisión elige el archivo .dwg y la app lo convierte en una lámina para comentar y dibujar encima (solo en esta versión instalable)."]};
+self.__crVer={"v": "7.13", "d": "10 dic", "n": ["⬆ Subir para revisión: arrastra un plano (PDF, imagen o DWG) a cualquier parte de la app, elige quién lo revisa y dale “Subir y mandar”. Se sube al Drive compartido y a esa persona le llega a “Planos por revisar” con aviso y tarea en Gotero.", "La app recuerda a quién se lo mandaste en cada proyecto, para que la próxima vez sea solo arrastrar y mandar."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
