@@ -4,5 +4,9 @@
   "main": "worker.js",
   "compatibility_date": "2025-09-01",
   "durable_objects": { "bindings": [{ "name": "SALAS", "class_name": "Sala" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }],
+  // revisión de correos: cada hora, lunes a viernes, 7:00–17:00 hora de Costa Rica (13–23 UTC)
+  "triggers": { "crons": ["0 13-23 * * 1-5"] },
+  "vars": { "GOOGLE_CLIENT_ID": "310535897145-8mmr8gu88rsfo6en4g60pbplrmfekagp.apps.googleusercontent.com" },
+  "keep_vars": true
 }

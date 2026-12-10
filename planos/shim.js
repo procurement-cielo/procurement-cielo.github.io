@@ -67,7 +67,7 @@ const assets={
   url:id=>URLS.get(id)||''
 };
 async function putRemoteBlob(id,blob){await tx('blobs','readwrite',s=>s.put({b:blob,type:blob.type,at:Date.now(),synced:true},id));if(!URLS.has(id))URLS.set(id,URL.createObjectURL(blob))}
-self.__crTeam=[{id:'stephan',name:'Stephan'},{id:'ricardo',name:'Ricardo'},{id:'mariana',name:'Mariana'}];
+self.__crTeam=[{id:'stephan',name:'Stephan',role:'admin'},{id:'ricardo',name:'Ricardo',role:'admin'},{id:'mariana',name:'Mariana',role:'rev'}];self.__crBoss='stephan';
 self.__crURL=id=>URLS.get(id)||'';
 
 /* ---------- user: chosen on first launch, kept on the device ---------- */

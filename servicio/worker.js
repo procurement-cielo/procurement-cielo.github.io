@@ -65,6 +65,7 @@ const OAUTH_PAGE = `<!doctype html><html lang="es"><meta charset="utf-8"><meta n
  catch(e){m.textContent='No se pudo pasar la conexión a la app. Vuelve a la app e inténtalo de nuevo.'}})();
 </script></body></html>`;
 export default {
+  async scheduled(ev, env, ctx) { if (env.GOOGLE_CLIENT_SECRET) ctx.waitUntil(cuentas(env).fetch(new Request('https://x/cu/cron', { method: 'POST', body: '{}' }))); },
   async fetch(req, env) {
     ENV = env;
     const u = new URL(req.url), o = req.headers.get('Origin') || '';
@@ -90,6 +91,36 @@ export default {
       if (!env.GEMINI_KEY) return new Response(JSON.stringify({ error: 'nokey' }), { status: 503, headers: H });
       let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
       return new Response(JSON.stringify(await iaCorreos(j, env)), { headers: H });
+    }
+    if (u.pathname === '/gauth/start' && req.method === 'GET') {
+      const q = u.searchParams; const uid = q.get('u') || '', ds = q.get('ds') || '';
+      if (q.get('k') !== APP_KEY || !/^[a-z0-9-]{1,40}$/.test(uid) || !/^[A-Za-z0-9]{24,80}$/.test(ds)) return page('Enlace no válido. Vuelve a la app e inténtalo de nuevo.');
+      if (!env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_CLIENT_ID) return page('Falta configurar el servicio (GOOGLE_CLIENT_SECRET).');
+      const st = b64u(crypto.getRandomValues(new Uint8Array(24)));
+      await cuentas(env).fetch(new Request('https://x/cu/pend', { method: 'POST', body: JSON.stringify({ st, u: uid, ds, n: clip(q.get('n'), 60) }) }));
+      const g = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: cbUrl(req), response_type: 'code', access_type: 'offline', prompt: 'consent', scope: GSCOPE, state: st });
+      if (q.get('mail')) g.set('login_hint', q.get('mail'));
+      return Response.redirect('https://accounts.google.com/o/oauth2/v2/auth?' + g, 302);
+    }
+    if (u.pathname === '/gauth/cb' && req.method === 'GET') {
+      const code = u.searchParams.get('code'), st = u.searchParams.get('state') || '';
+      if (!code) return page('No se conectó (' + esc_(u.searchParams.get('error') || 'sin permiso') + '). Vuelve a la app e inténtalo de nuevo.');
+      const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: cbUrl(req), grant_type: 'authorization_code' }) });
+      const t = await r.json().catch(() => ({}));
+      if (!t.access_token) return page('Google no aceptó la conexión (' + esc_(t.error || r.status) + '). Vuelve a la app e inténtalo de nuevo.');
+      if (!String(t.scope || '').includes('gmail.readonly')) return page('Falta marcar la casilla de Gmail. Vuelve a la app y actívalo otra vez marcando esa casilla.');
+      let email = ''; try { email = JSON.parse(new TextDecoder().decode(unb64u(t.id_token.split('.')[1]))).email || ''; } catch (e) {}
+      const o = await (await cuentas(env).fetch(new Request('https://x/cu/cb', { method: 'POST', body: JSON.stringify({ st, rt: t.refresh_token || '', email }) }))).json();
+      if (o.error) return page(esc_(o.error));
+      return page(`<b>Listo: revisión automática activada</b><br>${esc_(o.email)}<br><br>Cada hora, de lunes a viernes de 7 a 17, se revisa tu correo y te avisa si hay tareas.<br>Cierra esta ventana y vuelve a la app Cieloroto.`, true);
+    }
+    if (u.pathname === '/ia/cuenta') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (!env.GOOGLE_CLIENT_SECRET) return new Response(JSON.stringify({ on: false, nocfg: true }), { headers: { ...cors(o), 'Content-Type': 'application/json' } });
+      const r = await cuentas(env).fetch(new Request('https://x/cu/app', { method: 'POST', body: await req.text() }));
+      return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json' } });
     }
     const m = u.pathname.match(/^\/sala\/([A-Za-z0-9_-]{1,80})$/);
     if (m) {
@@ -157,6 +188,116 @@ ${JSON.stringify(mails)}`;
   return { items: (out.items || []).filter(x => x && ok.has(x.id)).map(x => ({ id: x.id, accion: !!x.accion, tarea: clip(x.tarea, 120), para: ids.includes(String(x.para || '').toLowerCase().trim()) ? String(x.para).toLowerCase().trim() : '', fecha: /^\d{4}-\d{2}-\d{2}$/.test(x.fecha || '') ? x.fecha : '', proyecto: clip(x.proyecto, 80), motivo: clip(x.motivo, 200) })) };
 }
 
+// ---------- Revisión automática de Gmail (con la app cerrada) ----------
+// Cada persona conecta su Gmail una vez (solo lectura). El permiso permanente (refresh token) se guarda
+// cifrado en el Durable Object "cuentas". Cada hora, lunes a viernes de 7 a 17 (Costa Rica), el servicio
+// lee lo nuevo, Gemini propone tareas y se avisa al celular de esa persona. Las tareas las asigna cada uno en Gotero.
+const GSCOPE = 'openid email https://www.googleapis.com/auth/gmail.readonly';
+const cbUrl = req => new URL(req.url).origin + '/gauth/cb';
+const page = (t, ok) => new Response(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cieloroto</title><body style="font:17px/1.5 system-ui,sans-serif;background:#0D1F1C;color:#F2EFE9;display:grid;place-items:center;min-height:90vh;margin:0;text-align:center;padding:20px"><div>${ok ? '<div style="font-size:54px">✓</div>' : ''}${t}</div></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+const esc_ = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function sha(s) { return b64u(await crypto.subtle.digest('SHA-256', enc.encode(s))); }
+async function rtKey(env) { return crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', enc.encode('cr-rt|' + env.GOOGLE_CLIENT_SECRET)), 'AES-GCM', false, ['encrypt', 'decrypt']); }
+async function seal(env, s) { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64u(iv) + '.' + b64u(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await rtKey(env), enc.encode(s))); }
+async function unseal(env, s) { const [a, b] = String(s).split('.'); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(a) }, await rtKey(env), unb64u(b))); }
+const cuentas = env => env.SALAS.get(env.SALAS.idFromName('cuentas-gmail'));
+const crNow = () => { const d = new Date(Date.now() - 6 * 3600e3); return { day: d.getUTCDay(), h: d.getUTCHours(), date: d.toISOString().slice(0, 10) }; };
+
+async function gAccess(env, rec) {
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: await unseal(env, rec.rt), grant_type: 'refresh_token' }) });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token) throw Object.assign(new Error(j.error || 'token'), { gone: j.error === 'invalid_grant' });
+  return j.access_token;
+}
+function mailText(p) {
+  const dec = d => { try { return new TextDecoder().decode(unb64u(String(d || ''))); } catch (e) { return ''; } };
+  let txt = '', html = '';
+  const walk = pt => { if (!pt) return; if (pt.mimeType === 'text/plain' && pt.body && pt.body.data && !txt) txt = dec(pt.body.data); else if (pt.mimeType === 'text/html' && pt.body && pt.body.data && !html) html = dec(pt.body.data); (pt.parts || []).forEach(walk); };
+  walk(p);
+  if (!txt && html) txt = html.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<br\s*\/?>|<\/p>|<\/div>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  return txt.split(/\n(?:El .{5,120} escribió:|On .{5,120} wrote:|-----Original Message|De: .{3,200}\nEnviado)/)[0].replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1800);
+}
+const hdrOf = (m, n) => (((m.payload || {}).headers || []).find(h => h.name.toLowerCase() === n.toLowerCase()) || {}).value || '';
+const fmtCR = ms => { const d = new Date(ms - 6 * 3600e3); const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']; let h = d.getUTCHours(); const ap = h < 12 ? 'a. m.' : 'p. m.'; h = h % 12 || 12; return `${d.getUTCDate()} ${M[d.getUTCMonth()]}, ${h}:${String(d.getUTCMinutes()).padStart(2, '0')} ${ap}`; };
+
+// one person's check: new inbox mail since the last check → Gemini → suggestions + push
+async function scanUser(env, rec, force) {
+  const at = await gAccess(env, rec);
+  const gm = async p => { const r = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/' + p, { headers: { Authorization: 'Bearer ' + at } }); if (!r.ok) throw new Error('gmail ' + r.status); return r.json(); };
+  const since = force ? 'newer_than:14d' : rec.last ? 'after:' + Math.floor(rec.last / 1000 - 600) : 'newer_than:2d';
+  const list = await gm('messages?' + new URLSearchParams({ q: since + ' in:inbox -category:promotions -category:social', maxResults: force ? '40' : '30' }));
+  const seen = new Set(rec.seen || []), have = new Set((rec.sug || []).map(s => s.tid)), done = new Set(rec.done || []);
+  const ids = (list.messages || []).filter(m => (force || !seen.has(m.id)) && !have.has(m.threadId) && !done.has(m.threadId)).slice(0, 40);
+  const mails = [];
+  for (const mm of ids) {
+    try { const m = await gm(`messages/${mm.id}?format=full`); const ts = +m.internalDate || 0;
+      mails.push({ id: m.id, tid: m.threadId, from: hdrOf(m, 'From'), to: hdrOf(m, 'To'), cc: hdrOf(m, 'Cc'), subject: hdrOf(m, 'Subject') || '(sin asunto)', ts, date: ts ? fmtCR(ts) : '', snippet: String(m.snippet || '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').slice(0, 180), body: mailText(m.payload) });
+    } catch (e) {}
+  }
+  const add = [];
+  for (let i = 0; i < mails.length; i += 6) {
+    const part = mails.slice(i, i + 6);
+    const out = await iaCorreos({ me: rec.name, today: crNow().date, team: rec.team || [], projects: rec.projects || [], mails: part }, env);
+    if (out.error) { rec.err = 'Gemini: ' + out.error; break; }
+    for (const x of out.items || []) { const m = part.find(y => y.id === x.id); if (m && x.accion && !have.has(m.tid)) { have.add(m.tid);
+      add.push({ id: m.id, tid: m.tid, from: m.from.replace(/<.*>/, '').replace(/"/g, '').trim(), subject: m.subject, date: m.date, ts: m.ts, snippet: m.snippet, url: `https://mail.google.com/mail/u/0/#all/${m.tid}`, tarea: x.tarea || m.subject, para: x.para || '', fecha: x.fecha || '', proyecto: x.proyecto || '', motivo: x.motivo || '' }); } }
+    part.forEach(m => seen.add(m.id));
+    if (i === 0) rec.err = '';
+  }
+  if (!mails.length) rec.err = '';
+  rec.seen = [...seen].slice(-600); rec.sug = [...(rec.sug || []), ...add].slice(-80); rec.last = Date.now(); rec.stat = { at: Date.now(), n: (list.messages || []).length, a: mails.length, t: add.length };
+  if (add.length && (rec.subs || []).length && env.VAPID_PRIVATE_JWK) {
+    ENV = env;
+    const payload = JSON.stringify({ title: `📧 ${add.length} ${add.length === 1 ? 'correo con tarea' : 'correos con tareas'} por asignar`, body: add.slice(0, 3).map(a => '• ' + a.tarea).join('\n').slice(0, 380), tag: 'correos', url: '#tareas' });
+    const st = await Promise.all(rec.subs.map(s => sendOne(s, payload).catch(() => 0)));
+    rec.subs = rec.subs.filter((s, i) => st[i] !== 404 && st[i] !== 410);
+  }
+  return add.length;
+}
+
+// inside the "cuentas" Durable Object
+async function cuentasFetch(obj, u, req) {
+  const S = obj.ctx.storage, env = obj.env;
+  const users = async () => [...(await S.list({ prefix: 'u:' })).values()];
+  if (u.pathname === '/cu/pend') { const j = await req.json(); await S.put('p:' + j.st, { ...j, at: Date.now() }); return new Response('ok'); }
+  if (u.pathname === '/cu/cb') {
+    const j = await req.json(); const p = await S.get('p:' + j.st); if (!p || Date.now() - p.at > 15 * 60000) return Response.json({ error: 'caducó' });
+    await S.delete('p:' + j.st);
+    const k = 'u:' + p.u; const rec = (await S.get(k)) || { u: p.u, ds: [] };
+    if (j.rt) rec.rt = await seal(env, j.rt); else if (!rec.rt) return Response.json({ error: 'Google no dio permiso permanente. Inténtalo otra vez.' });
+    rec.email = j.email || rec.email; rec.name = p.n || rec.name; const h = await sha(p.ds); if (!rec.ds.includes(h)) rec.ds = [...rec.ds, h].slice(-8);
+    rec.err = ''; await S.put(k, rec); return Response.json({ ok: true, email: rec.email });
+  }
+  if (u.pathname === '/cu/app') {
+    const j = await req.json(); const k = 'u:' + j.u; const rec = await S.get(k);
+    if (!rec || !rec.rt || !rec.ds.includes(await sha(j.ds || ''))) return Response.json({ on: false });
+    if (j.team) rec.team = j.team.slice(0, 12).map(t => ({ id: clip(t.id, 40), name: clip(t.name, 60) }));
+    if (j.projects) rec.projects = j.projects.slice(0, 40).map(p => clip(p, 60));
+    if (j.me) rec.name = clip(j.me, 60);
+    if (j.sub && j.sub.endpoint && /^https:\/\//.test(j.sub.endpoint)) rec.subs = [...(rec.subs || []).filter(s => s.endpoint !== j.sub.endpoint), j.sub].slice(-6);
+    if (j.del && j.del.length) { const d = new Set(j.del); const gone = (rec.sug || []).filter(s => d.has(s.id)).map(s => s.tid); rec.sug = (rec.sug || []).filter(s => !d.has(s.id)); rec.done = [...(rec.done || []), ...gone].slice(-600); }
+    if (j.done && j.done.length) rec.done = [...new Set([...(rec.done || []), ...j.done])].slice(-600);
+    let err = '';
+    if (j.scan) { try { await scanUser(env, rec, true); } catch (e) { rec.err = e.gone ? 'reconectar' : String(e.message || e); err = rec.err; } }
+    if (j.off) { try { await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(await unseal(env, rec.rt)), { method: 'POST' }); } catch (e) {} await S.delete(k); return Response.json({ on: false }); }
+    await S.put(k, rec);
+    return Response.json({ on: true, email: rec.email, last: rec.last || 0, err: rec.err || err, stat: rec.stat || null, items: rec.sug || [] });
+  }
+  if (u.pathname === '/cu/cron') {
+    const c = crNow(); const j = await req.json().catch(() => ({}));
+    if (!j.force && (c.day === 0 || c.day === 6 || c.h < 7 || c.h > 17)) return new Response('fuera de horario');
+    for (const rec of await users()) {
+      if (!rec.rt || rec.err === 'reconectar') continue;
+      try { await scanUser(env, rec, false); } catch (e) { rec.err = e.gone ? 'reconectar' : String(e.message || e); }
+      await S.put('u:' + rec.u, rec);
+    }
+    for (const [k, v] of await S.list({ prefix: 'p:' })) if (Date.now() - v.at > 3600e3) await S.delete(k);
+    return new Response('ok');
+  }
+  return new Response('no', { status: 404 });
+}
+
 // ---------- Revisión en vivo: una sala por revisión ----------
 const clip = (s, n) => String(s || '').slice(0, n);
 export class Sala extends DurableObject {
@@ -164,6 +305,7 @@ export class Sala extends DurableObject {
   send(msg, except) { const s = typeof msg === 'string' ? msg : JSON.stringify(msg); for (const w of this.ctx.getWebSockets()) { if (w !== except) try { w.send(s); } catch (e) {} } }
   async fetch(req) {
     const u = new URL(req.url);
+    if (u.pathname.startsWith('/cu/')) return cuentasFetch(this, u, req);
     if (u.pathname === '/oauth/put') { const j = await req.json(); await this.ctx.storage.put('tok', { t: j.t, ex: +j.ex || 3600, sc: String(j.sc || ''), at: Date.now() }); await this.ctx.storage.setAlarm(Date.now() + 5 * 60000); return new Response('ok'); }
     if (u.pathname === '/oauth/get') { const v = await this.ctx.storage.get('tok'); if (!v || Date.now() - v.at > 5 * 60000) return new Response('{}', { status: 202 }); await this.ctx.storage.deleteAll(); return new Response(JSON.stringify(v)); }
     const [client, server] = Object.values(new WebSocketPair());
