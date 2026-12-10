@@ -2326,7 +2326,7 @@ function tkDetailHTML(t){const w=tkCan(t);const dis=w?'':'disabled';const rv=t.r
     ${w?`<input class="inp" id="tkSubIn" placeholder="${esc(tt('+ Add a step and press Enter','+ Agrega un paso y presiona Enter'))}">`:''}</div>
    <div class="tkl"><span>${esc(tt('Linked','Vínculos'))}</span>
     <div class="tklk">📐 ${rv?`<a class="lnk" href="#r-${esc(rv.id)}">${esc(rv.name)}</a> <small class="muted">${esc(tyl(rv.type))}</small>${w?`<button type="button" class="x" data-tkf-clear="rv" aria-label="${esc(tt('Unlink','Quitar'))}">×</button>`:''}`:`<select class="sel tsel" data-tkf="rv" ${dis}><option value="">${esc(tt('Link a review or plan…','Vincular una revisión o plano…'))}</option>${rvs.map(r=>`<option value="${esc(r.id)}">${esc(r.name)} · ${esc(r.project||'')}</option>`).join('')}</select>`}</div>
-    <div class="tklk">✉️ ${t.mail?`<a class="lnk" href="${esc(t.mail.url||'#')}" target="_blank" rel="noopener">${esc(t.mail.subject||tt('Email','Correo'))}</a> <small class="muted">${esc(t.mail.from||'')}${t.mail.date?' · '+esc(t.mail.date):''}</small>${w?`<button type="button" class="x" data-tkf-clear="mail" aria-label="${esc(tt('Unlink','Quitar'))}">×</button>`:''}${t.mail.snippet?`<p class="small muted" style="margin:4px 0 0">${esc(t.mail.snippet)}</p>`:''}`:(w?`<button type="button" class="btn sm" data-tkmail="${esc(t.id)}">${esc(tt('Link a Gmail email','Vincular un correo de Gmail'))}</button>`:'—')}</div></div>
+    <div class="tklk">✉️ ${t.mail?`<a class="lnk" href="${esc(t.mail.url||'#')}" target="_blank" rel="noopener">${esc(t.mail.subject||tt('Email','Correo'))}</a> <small class="muted">${esc(t.mail.from||'')}${t.mail.date?' · '+esc(t.mail.date):''}</small>${w?`<button type="button" class="x" data-tkf-clear="mail" aria-label="${esc(tt('Unlink','Quitar'))}">×</button>`:''}${t.mail.snippet?`<p class="small muted" style="margin:4px 0 0">${esc(t.mail.snippet)}</p>`:''}${typeof maAttsHTML==='function'?maAttsHTML(t):''}`:(w?`<button type="button" class="btn sm" data-tkmail="${esc(t.id)}">${esc(tt('Link a Gmail email','Vincular un correo de Gmail'))}</button>`:'—')}</div></div>
    <div class="tkl"><span>${esc(tt('Comments','Comentarios'))}</span>
     ${(t.cm||[]).map(c=>`<div class="tkcm">${avHTML(c.by,22)}<div><b>${esc(nm(c.by))}</b> <small class="muted">${esc(fmtTime(c.at))}</small><p>${esc(c.t)}</p></div></div>`).join('')}
     ${canWork()?`<input class="inp" id="tkCmIn" placeholder="${esc(tt('Write a comment and press Enter','Escribe un comentario y presiona Enter'))}">`:''}</div>
@@ -2701,7 +2701,7 @@ async function maScan(force){
       if(j.error==='nokey'){err=tt('The Gemini key is missing in the service.','Falta la clave de Gemini en el servicio.');break}
       if((!r.ok||j.error)&&!retry.has(i)&&r.status>=500){retry.add(i);i-=6;continue}if(!r.ok||j.error){err=tt('Gemini couldn’t read the emails now','Gemini no pudo leer los correos ahora')+' ('+(j.error||r.status)+(j.detail?': '+String(j.detail).slice(0,120):'')+')';break}
       for(const x of j.items||[]){const m=part.find(y=>y.id===x.id);if(!m)continue;
-        if(x.accion&&!S.some(s=>s.tid===m.tid)){S.push({id:m.id,tid:m.tid,from:m.from.replace(/<.*>/,'').replace(/"/g,'').trim(),subject:m.subject,date:m.date,ts:m.ts,snippet:m.snippet,url:m.url,tarea:x.tarea||m.subject,para:x.para||'',fecha:x.fecha||'',proyecto:x.proyecto||'',motivo:x.motivo||''});added++}}
+        if(x.accion&&!S.some(s=>s.tid===m.tid)){S.push({id:m.id,tid:m.tid,from:m.from.replace(/<.*>/,'').replace(/"/g,'').trim(),subject:m.subject,date:m.date,ts:m.ts,snippet:m.snippet,url:m.url,tarea:x.tarea||m.subject,para:x.para||'',fecha:x.fecha||'',proyecto:x.proyecto||'',motivo:x.motivo||'',atts:m.atts||[]});added++}}
       part.forEach(m=>seen.add(m.id))}
     maSet('seen',[...seen].slice(-600));maSet('sug',S);if(!err)maSet('last',Date.now());
     maSet('stat',{at:Date.now(),n:all.length,a:L.length,t:added,err});if(err)toast(err);
@@ -2719,6 +2719,7 @@ function maListHTML(){const S=maSug().slice().sort((a,b)=>(b.ts||0)-(a.ts||0));c
    <div class="small muted">✉️ <a class="lnk" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.subject)}</a> · ${esc(s.from)}${s.date?' · '+esc(s.date):''}</div>
    <input class="inp" data-maf="tarea" value="${esc(s.tarea)}">
    ${s.motivo?`<div class="small muted">💡 ${esc(s.motivo)}</div>`:''}
+   ${(s.atts||[]).length?`<div class="small">📎 ${s.atts.map(a=>esc(a.name)).join(' · ')}</div>`:''}
    <div class="row mappl">${P.map(i=>`<button type="button" class="chip" data-mato="${esc(i)}" aria-pressed="${s.para===i}">${avHTML(i,18)} ${esc(i===ME?tt('Me','Yo'):nm(i))}</button>`).join('')}</div>
    <div class="row"><input class="inp" type="date" data-maf="fecha" value="${esc(s.fecha)}" style="max-width:170px"><select class="sel" data-maf="proyecto" style="max-width:220px"><option value="">${esc(tt('No project','Sin proyecto'))}</option>${pj.map(p=>`<option ${p===s.proyecto?'selected':''}>${esc(p)}</option>`).join('')}</select>
     <button type="button" class="btn sm pri" data-mago>✓ ${esc(tt('Create task','Crear tarea'))}</button><button type="button" class="btn sm ghost" data-mano>${esc(tt('Ignore','Ignorar'))}</button></div></div>`).join('')}
@@ -2734,7 +2735,7 @@ document.addEventListener('click',async e=>{const T=e.target;if(!(T instanceof E
   if(T.closest('[data-mano]')){if((maGet('auto')||{}).on)maSrv({del:[id]});maSet('sug',maSug().filter(x=>x.id!==id));row.remove();maPaint();return}
   if(T.closest('[data-mago]')){const s=maSug().find(x=>x.id===id);if(!s)return;const f=k=>(row.querySelector(`[data-maf="${k}"]`)||{}).value||'';
     if(!s.para){toast(tt('Choose who takes it first.','Primero elige a quién le toca.'));return}
-    await tkNew({title:f('tarea').trim()||s.subject,to:s.para,due:f('fecha'),project:f('proyecto'),notes:s.motivo||'',mail:{tid:s.tid,subject:s.subject,from:s.from,date:s.date,snippet:s.snippet,url:s.url}});
+    await tkNew({title:f('tarea').trim()||s.subject,to:s.para,due:f('fecha'),project:f('proyecto'),notes:s.motivo||'',mail:{tid:s.tid,subject:s.subject,from:s.from,date:s.date,snippet:s.snippet,url:s.url,mid:s.id,owner:ME,atts:s.atts||[]}});
     if((maGet('auto')||{}).on)maSrv({del:[id]});    maSet('sug',maSug().filter(x=>x.id!==id));row.remove();maPaint();toast(tt('Task created','Tarea creada'));if(V.view==='tasks')tkR();return}});
 document.addEventListener('change',e=>{const T=e.target;const row=T.closest&&T.closest('.marow');if(!row||!T.dataset.maf)return;maUpd(row.dataset.mid,{[T.dataset.maf]:T.value})});
 // revisa sola cada hora en horario laboral mientras la app está abierta (solo si ya diste permiso de Gmail); al abrirla se pone al día
@@ -2763,6 +2764,20 @@ document.addEventListener('click',async e=>{const T=e.target;if(!(T instanceof E
   if(T.closest('#permG')){try{await __crSync.grantAll();toast(tt('Google connected','Google conectado'))}catch(x){toast(tt('Google didn’t connect. Try again.','Google no se conectó. Intenta de nuevo.'))}if(V.view==='settings')render();return}
   if(T.closest('#permD')){try{window.__crDbx.connect()}catch(x){}return}
   if(T.closest('#tkNotif')&&V.view==='settings')setTimeout(()=>{if(V.view==='settings')render()},1500)});
+
+// adjuntos de la tarea: los trae del Gmail de quien recibió el correo (directo si eres tú, o por el servicio)
+async function maAttFile(m,a){let u8;
+  if(m.owner===ME&&window.__crSync&&__crSync.gmail){u8=await __crSync.gmail.attBytes(m.mid,a.aid)}
+  else{const r=await fetch(__crPush.base.replace(/\/?$/,'/')+'ia/adjunto',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},body:JSON.stringify({u:ME,ds:maDs(),owner:m.owner,mid:m.mid,aid:a.aid})});
+    const j=await r.json().catch(()=>({}));if(!j.data)throw Object.assign(new Error(j.error||'att'),{code:j.error});const b=atob(j.data.replace(/-/g,'+').replace(/_/g,'/'));u8=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u8[i]=b.charCodeAt(i)}
+  return new File([u8],a.name,{type:a.mime||(/\.pdf$/i.test(a.name)?'application/pdf':'image/jpeg')})}
+function maAttsHTML(t){const m=t.mail;if(!m||!(m.atts||[]).length)return '';const fs=b=>b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' KB';
+  return `<div class="row" style="gap:6px;margin-top:6px">${m.atts.map((a,i)=>`<button type="button" class="btn sm" data-tkatt="${esc(t.id)}:${i}">${/\.pdf$/i.test(a.name)?'📄':'🖼️'} ${esc(a.name)} <small class="muted">${fs(a.size||0)}</small></button>`).join('')}</div><p class="small muted" style="margin:4px 0 0">${esc(tt('Tap a file to review it, compare it, stamp a submittal…','Toca un archivo para revisarlo, compararlo, sellar un submittal…'))}</p>`}
+document.addEventListener('click',async e=>{const T=e.target;if(!(T instanceof Element))return;const b=T.closest('[data-tkatt]');if(!b)return;
+  const [id,i]=b.dataset.tkatt.split(':');const t=tkGet(id);if(!t||!t.mail)return;const a=t.mail.atts[+i];const lab=b.innerHTML;b.disabled=true;b.textContent=tt('Bringing…','Trayendo…');
+  try{const f=await maAttFile(t.mail,a);shareChooser([f])}
+  catch(x){toast(x&&x.code==='activar'?tt('Turn on Automatic emails on this device first (Settings › Permissions).','Primero activa Correos automáticos en este aparato (Ajustes › Permisos).'):tt('Couldn’t bring the file. Try again.','No se pudo traer el archivo. Intenta de nuevo.'))}
+  finally{b.disabled=false;b.innerHTML=lab}});
 
 /*CHG*//* ================= AI change report: previous set (with or without comments) vs updated set ================= */
 const CH={busy:false,prog:'',auto:null};

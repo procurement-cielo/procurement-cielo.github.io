@@ -115,6 +115,12 @@ export default {
       if (o.error) return page(esc_(o.error));
       return page(`<b>Listo: revisión automática activada</b><br>${esc_(o.email)}<br><br>Cada hora, de lunes a viernes de 7 a 17, se revisa tu correo y te avisa si hay tareas.<br>Cierra esta ventana y vuelve a la app Cieloroto.`, true);
     }
+    if (u.pathname === '/ia/adjunto') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      const r = await cuentas(env).fetch(new Request('https://x/cu/att', { method: 'POST', body: await req.text() }));
+      return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json' } });
+    }
     if (u.pathname === '/ia/cuenta') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
       if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
@@ -218,6 +224,9 @@ function mailText(p) {
   if (!txt && html) txt = html.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<br\s*\/?>|<\/p>|<\/div>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
   return txt.split(/\n(?:El .{5,120} escribió:|On .{5,120} wrote:|-----Original Message|De: .{3,200}\nEnviado)/)[0].replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1800);
 }
+const ATT_MIN = 500 * 1024;
+function mailAtts(p) { const out = []; const walk = pt => { if (!pt) return; if (pt.filename && pt.body && pt.body.attachmentId) { const inl = (pt.headers || []).some(h => /^content-id$/i.test(h.name) || (/^content-disposition$/i.test(h.name) && /^\s*inline/i.test(h.value))); const pdf = /\.pdf$/i.test(pt.filename), img = /\.(png|jpe?g)$/i.test(pt.filename); const sz = pt.body.size || 0;
+    if (pdf || (img && !inl && sz >= ATT_MIN)) out.push({ aid: pt.body.attachmentId, name: clip(pt.filename, 160), mime: pt.mimeType || '', size: sz }); } (pt.parts || []).forEach(walk); }; walk(p); return out.slice(0, 12); }
 const hdrOf = (m, n) => (((m.payload || {}).headers || []).find(h => h.name.toLowerCase() === n.toLowerCase()) || {}).value || '';
 const fmtCR = ms => { const d = new Date(ms - 6 * 3600e3); const M = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']; let h = d.getUTCHours(); const ap = h < 12 ? 'a. m.' : 'p. m.'; h = h % 12 || 12; return `${d.getUTCDate()} ${M[d.getUTCMonth()]}, ${h}:${String(d.getUTCMinutes()).padStart(2, '0')} ${ap}`; };
 
@@ -232,7 +241,7 @@ async function scanUser(env, rec, force) {
   const mails = [];
   for (const mm of ids) {
     try { const m = await gm(`messages/${mm.id}?format=full`); const ts = +m.internalDate || 0;
-      mails.push({ id: m.id, tid: m.threadId, from: hdrOf(m, 'From'), to: hdrOf(m, 'To'), cc: hdrOf(m, 'Cc'), subject: hdrOf(m, 'Subject') || '(sin asunto)', ts, date: ts ? fmtCR(ts) : '', snippet: String(m.snippet || '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').slice(0, 180), body: mailText(m.payload) });
+      mails.push({ id: m.id, tid: m.threadId, from: hdrOf(m, 'From'), to: hdrOf(m, 'To'), cc: hdrOf(m, 'Cc'), subject: hdrOf(m, 'Subject') || '(sin asunto)', ts, date: ts ? fmtCR(ts) : '', snippet: String(m.snippet || '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').slice(0, 180), body: mailText(m.payload), atts: mailAtts(m.payload) });
     } catch (e) {}
   }
   const add = [];
@@ -241,7 +250,7 @@ async function scanUser(env, rec, force) {
     const out = await iaCorreos({ me: rec.name, today: crNow().date, team: rec.team || [], projects: rec.projects || [], mails: part }, env);
     if (out.error) { rec.err = 'Gemini: ' + out.error; break; }
     for (const x of out.items || []) { const m = part.find(y => y.id === x.id); if (m && x.accion && !have.has(m.tid)) { have.add(m.tid);
-      add.push({ id: m.id, tid: m.tid, from: m.from.replace(/<.*>/, '').replace(/"/g, '').trim(), subject: m.subject, date: m.date, ts: m.ts, snippet: m.snippet, url: `https://mail.google.com/mail/u/0/#all/${m.tid}`, tarea: x.tarea || m.subject, para: x.para || '', fecha: x.fecha || '', proyecto: x.proyecto || '', motivo: x.motivo || '' }); } }
+      add.push({ id: m.id, tid: m.tid, from: m.from.replace(/<.*>/, '').replace(/"/g, '').trim(), subject: m.subject, date: m.date, ts: m.ts, snippet: m.snippet, url: `https://mail.google.com/mail/u/0/#all/${m.tid}`, tarea: x.tarea || m.subject, para: x.para || '', fecha: x.fecha || '', proyecto: x.proyecto || '', motivo: x.motivo || '', atts: m.atts || [] }); } }
     part.forEach(m => seen.add(m.id));
     if (i === 0) rec.err = '';
   }
@@ -276,13 +285,22 @@ async function cuentasFetch(obj, u, req) {
     if (j.projects) rec.projects = j.projects.slice(0, 40).map(p => clip(p, 60));
     if (j.me) rec.name = clip(j.me, 60);
     if (j.sub && j.sub.endpoint && /^https:\/\//.test(j.sub.endpoint)) rec.subs = [...(rec.subs || []).filter(s => s.endpoint !== j.sub.endpoint), j.sub].slice(-6);
-    if (j.del && j.del.length) { const d = new Set(j.del); const gone = (rec.sug || []).filter(s => d.has(s.id)).map(s => s.tid); rec.sug = (rec.sug || []).filter(s => !d.has(s.id)); rec.done = [...(rec.done || []), ...gone].slice(-600); }
+    if (j.del && j.del.length) { const d = new Set(j.del); const gone = (rec.sug || []).filter(s => d.has(s.id)).map(s => s.tid); rec.sug = (rec.sug || []).filter(s => !d.has(s.id)); rec.done = [...(rec.done || []), ...gone].slice(-600); rec.shared = [...(rec.shared || []), ...j.del].slice(-600); }
     if (j.done && j.done.length) rec.done = [...new Set([...(rec.done || []), ...j.done])].slice(-600);
     let err = '';
     if (j.scan) { try { await scanUser(env, rec, true); } catch (e) { rec.err = e.gone ? 'reconectar' : String(e.message || e); err = rec.err; } }
     if (j.off) { try { await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(await unseal(env, rec.rt)), { method: 'POST' }); } catch (e) {} await S.delete(k); return Response.json({ on: false }); }
     await S.put(k, rec);
     return Response.json({ on: true, email: rec.email, last: rec.last || 0, err: rec.err || err, stat: rec.stat || null, items: rec.sug || [] });
+  }
+  if (u.pathname === '/cu/att') {
+    const j = await req.json(); const me = await S.get('u:' + j.u);
+    if (!me || !me.ds.includes(await sha(j.ds || ''))) return Response.json({ error: 'activar' }, { status: 403 });
+    const own = await S.get('u:' + clip(j.owner, 40)); if (!own || !own.rt) return Response.json({ error: 'dueño' }, { status: 404 });
+    if (!(own.shared || []).includes(j.mid) && !(own.sug || []).some(x => x.id === j.mid)) return Response.json({ error: 'no' }, { status: 403 });
+    try { const at = await gAccess(env, own); const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(j.mid)}/attachments/${encodeURIComponent(j.aid)}`, { headers: { Authorization: 'Bearer ' + at } });
+      if (!r.ok) return Response.json({ error: 'gmail ' + r.status }, { status: 502 }); const g = await r.json(); return Response.json({ data: g.data || '' }); }
+    catch (e) { return Response.json({ error: String(e.message || e) }, { status: 502 }); }
   }
   if (u.pathname === '/cu/cron') {
     const c = crNow(); const j = await req.json().catch(() => ({}));
