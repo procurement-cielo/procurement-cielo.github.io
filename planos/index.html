@@ -4237,7 +4237,7 @@ const RVT=(()=>{
   const OKO=/^https:\/\/(app\.cielorotocr\.com|procurement-cielo\.github\.io)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin)&&!/iPad|iPhone|Android/i.test(navigator.userAgent);
   const PORTS=[47851,47852,47853];
   const R={ws:null,sync:false,busy:false,mute:0,t:null,pend:null,host:null,root:null};
-  const flag=()=>{try{return /[?&]revit=1/.test(location.search)||localStorage.getItem('cr-rvt')==='1'}catch(e){return false}};
+  const flag=()=>true; /* the R button always shows on a computer, gray until Revit answers */
   if(OKO&&/[?&]revit=1/.test(location.search))try{localStorage.setItem('cr-rvt','1')}catch(e){}
   const on=()=>!!(R.ws&&R.ws.readyState===1);
   const send=o=>{if(on())try{R.ws.send(JSON.stringify(o))}catch(e){}};
