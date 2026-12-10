@@ -334,7 +334,8 @@ input.shn{text-align:right;font-variant-numeric:tabular-nums}input.shf{color:#2b
 .mxbar{display:inline-block;height:7px;border-radius:4px;background:light-dark(#e6e2da,#28433d);overflow:hidden;min-width:90px;flex:1;max-width:220px}.mxbar i{display:block;height:100%;background:#5f9e5f}
 .mxdd{position:relative}.mxmenu{position:absolute;z-index:60;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0003;padding:4px;min-width:200px;display:flex;flex-direction:column}
 #mxMore{right:0;top:100%;margin-top:4px}.mxmenu button{border:0;background:none;text-align:left;padding:9px 10px;border-radius:7px;font:inherit;font-size:14px;color:var(--ink);display:flex;align-items:center;gap:8px;cursor:pointer}
-.mxmenu button:hover,.mxmenu button.on{background:light-dark(#8F4F3B1a,#ffffff18)}.mxmenu button.danger{color:#B03A2E}.mxcellm{position:fixed}
+.mxmenu button:hover,.mxmenu button.on{background:light-dark(#8F4F3B1a,#ffffff18)}.mxmenu button.danger{color:#B03A2E}
+.ctxm{position:fixed;z-index:9500;min-width:230px;max-width:min(320px,calc(100vw - 12px));max-height:calc(100vh - 12px);overflow:auto}.ctxm .ctxt{padding:6px 10px 4px;font-size:12px;font-weight:600;color:var(--mist,#8a8f8c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ctxm hr{border:0;border-top:1px solid var(--line);margin:4px 2px}.ctxm .ctxic{width:18px;text-align:center;flex:none}.ctxon{outline:2px solid var(--terra,#8F4F3B);outline-offset:-2px;border-radius:6px}tr.ctxon td{background:light-dark(#8F4F3B12,#ffffff10)}.xctx{border:0;background:none;color:var(--mist,#8a8f8c);font-size:18px;line-height:1;padding:4px 6px;border-radius:6px;cursor:pointer}.xctx:hover{background:light-dark(#8F4F3B1a,#ffffff18);color:var(--ink)}@media (pointer:coarse){tr[data-open],.tkrow,.mxcard,.hoit{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}.mxcellm{position:fixed}
 .mxdot{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #0003;flex:none}
 .mxlegend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:8px}.mxlegend span{display:inline-flex;align-items:center;gap:5px}.mxlegend i{width:14px;height:14px;border-radius:3px;border:1px solid #0003;display:inline-block}
 .mxscroll{overflow:auto;max-height:calc(100vh - 190px);border:1px solid var(--line);border-radius:10px;background:var(--card)}
@@ -838,7 +839,7 @@ function renderHome(){
   <section class="rvlist" style="display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h2>${esc(tt('Reviews','Revisiones'))}</h2><span class="row">${gmOK()?`<button class="btn sm" type="button" id="gmHome">📧 ${esc(tt('From Gmail','Desde Gmail'))}</button>`:''}${(mcp||window.__crDbx)?`<button class="btn sm" type="button" data-cloud=":dbx">${esc(tt('Project files (Dropbox · Drive)','Archivos del proyecto (Dropbox · Drive)'))}</button>`:''}<input class="inp" id="hq" type="search" style="max-width:320px" placeholder="${esc(tt('Search by name or project','Buscar por nombre o proyecto'))}" value="${esc(V.q)}"></span></div>
   <div class="row">${[['all','All','Todas'],...(isAdmin()?[['sub',...TYPES.sub]]:[]),['rev',...TYPES.rev],['shop',...TYPES.shop],['cmp',...TYPES.cmp],['done','Finished','Terminadas']].map(([k,en,es])=>`<button class="chip" type="button" data-hf="${k}" aria-pressed="${V.filter===k}">${esc(tt(en,es))}</button>`).join('')}</div>
   <div class="scroll"><table><thead><tr><th>${esc(tt('Name','Nombre'))}</th><th>${esc(tt('Type','Tipo'))}</th><th>${esc(tt('Project','Proyecto'))}</th><th>${esc(tt('Status','Estado'))}</th><th>${esc(tt('Updated','Actualizada'))}</th><th aria-label="${esc(tt('Delete','Borrar'))}"></th></tr></thead><tbody>
-  ${rows.map(r=>`<tr data-open="${esc(r.id)}"><td><b>${esc(r.name)}</b></td><td>${esc(tyl(r.type))}</td><td>${esc(r.project||'')}</td><td>${statusPill(r)}</td><td class="small muted">${esc(fmtTime(r.up||r.at))}</td><td style="width:44px;text-align:right">${canDelRv(r)?`<button type="button" class="xdel" data-rvdel="${esc(r.id)}" title="${esc(tt('Delete review','Borrar revisión'))}" aria-label="${esc(tt('Delete review','Borrar revisión'))}">×</button>`:''}</td></tr>`).join('')}
+  ${rows.map(r=>`<tr data-open="${esc(r.id)}"><td><b>${esc(r.name)}</b>${rvWhoHTML(r)}</td><td>${esc(tyl(r.type))}</td><td>${esc(r.project||'')}</td><td>${statusPill(r)}</td><td class="small muted">${esc(fmtTime(r.up||r.at))}</td><td style="width:76px;text-align:right;white-space:nowrap"><button type="button" class="xctx" data-ctx="1" title="${esc(tt('More options (or right-click)','Más opciones (o clic derecho)'))}" aria-label="${esc(tt('More options','Más opciones'))}">⋯</button>${canDelRv(r)?`<button type="button" class="xdel" data-rvdel="${esc(r.id)}" title="${esc(tt('Delete review','Borrar revisión'))}" aria-label="${esc(tt('Delete review','Borrar revisión'))}">×</button>`:''}</td></tr>`).join('')}
   </tbody></table>${rows.length?'':`<p class="empty">${esc(MODE==='connecting'?tt('Connecting…','Conectando…'):L.length?tt('Nothing matches.','Nada coincide.'):tt('No reviews yet. Start one from Home.','Aún no hay revisiones. Empieza una desde Inicio.'))}</p>`}</div></section>`;
 }
 function statusPill(r){if(r.type==='sub'&&r.decision){const d=DEC[r.decision.d];return `<span class="pill ${d[3]}">${esc(tt(d[0],d[1]).toLowerCase().replace(/^./,c=>c.toUpperCase()))}</span>`}return r.status==='done'?`<span class="pill done">${esc(tt('Finished','Terminada'))}</span>`:`<span class="pill">${esc(tt('In progress','En curso'))}</span>`}
@@ -2854,6 +2855,86 @@ async function delRv(id){const r=D.reviews.find(x=>x.id===id);if(!r)return;
       for(const x of [...new Set(L)])await remove(c,x).catch(()=>{})}
     await remove('reviews',id);D.reviews=D.reviews.filter(x=>x.id!==id);render();toast(tt('Review deleted.','Revisión borrada.'))},tt('Delete','Borrar'))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rvdel]');if(!b)return;e.preventDefault();e.stopPropagation();delRv(b.dataset.rvdel)},true);
+/* ================= right-click / long-press menu on files (v7.14) ================= */
+const rvWho=r=>[...new Set((D.handoffs||[]).filter(h=>h.rid===r.id&&h.st!=='done').map(h=>h.to))];
+const rvWhoHTML=r=>{const L=rvWho(r);return L.length?`<div class="small muted">→ ${esc(L.map(nm).join(', '))}</div>`:''};
+const ctxLink=h=>location.href.split('#')[0]+h;
+async function ctxCopy(t){try{await navigator.clipboard.writeText(t);toast(tt('Link copied','Enlace copiado'))}catch(e){toast(tt('Couldn’t copy','No se pudo copiar'))}}
+function ctxProjFld(v){const P=projList();return `<label class="fld">${esc(tt('Project','Proyecto'))}<input class="inp" name="p" list="ctxPL" autocomplete="off" value="${esc(v||'')}"><datalist id="ctxPL">${P.map(p=>`<option value="${esc(p)}">`).join('')}</datalist></label>`}
+async function rvDup(r){if(!canWork())return;toast(tt('Duplicating…','Duplicando…'));const nid=uid(),now=Date.now();
+  const doc={...strip(r),name:r.name+' '+tt('(copy)','(copia)'),by:ME,at:now,up:now,status:'open',archived:false};
+  const get=async c=>{const L=(D[LMAP[c]]||[]).filter(x=>x.rv===r.id).map(x=>({...x}));if(MODE!=='local'&&db){try{const q=await db.collection(c).where('rv','==',r.id).get();(q.docs||[]).forEach(d=>{if(!L.some(x=>x.id===d.id))L.push({...d.data(),id:d.id})})}catch(e){}}return L};
+  try{const M=await get('marks'),I=await get('items');await put('reviews',nid,doc);
+    const map=new Map(M.map(m=>[m.id,uid()]));
+    for(const m of M)await put('marks',map.get(m.id),{...strip(m),rv:nid,...(Array.isArray(m.of)?{of:m.of.map(i=>map.get(i)||i)}:{})}).catch(()=>{});
+    for(const it of I)await put('items',uid(),{...strip(it),rv:nid}).catch(()=>{});
+    toast(tt(`Duplicated with ${M.length} marks`,`Duplicada con ${M.length} marcas`));render()}catch(e){console.error(e);toast(tt('Couldn’t duplicate.','No se pudo duplicar.'))}}
+function rvRename(r){modal(tt('Rename','Cambiar nombre'),`<label class="fld">${esc(tt('Name','Nombre'))}<input class="inp" name="n" value="${esc(r.name)}"></label>`,async fd=>{const n=String(fd.get('n')||'').trim();if(n&&n!==r.name)await putRv(r,{name:n})})}
+function rvMove(r){modal(tt('Move to project','Mover a proyecto'),`<p class="small"><b>${esc(r.name)}</b></p>${ctxProjFld(r.project)}`,async fd=>{await putRv(r,{project:String(fd.get('p')||'').trim()});toast(tt('Moved','Movida'))},tt('Move','Mover'))}
+function ctxPeopleFld(sel,me){const P=tkPeople().filter(i=>i!=='local'&&(me||i!==ME));return P.length?P.map(i=>`<label class="row small" style="gap:8px"><input type="checkbox" name="to" value="${esc(i)}" ${sel.includes(i)?'checked':''}>${esc(nm(i))}${i===ME?' ('+esc(tt('me','yo'))+')':''}</label>`).join(''):`<span class="small muted">${esc(tt('Nobody else in the team yet.','Todavía no hay nadie más en el equipo.'))}</span>`}
+function tkAssignModal(t){modal(tt('Assign to','Asignar a'),`<p class="small"><b>${esc(t.title)}</b></p><div class="fld">${ctxPeopleFld(tkWho(t),true)}</div>`,async fd=>{const L=fd.getAll('to').map(String).filter(Boolean);if(!L.length){mErr(tt('Choose at least one person.','Elige al menos una persona.'));return false}
+  const to=L.includes(t.to)?t.to:L[0];await tkPut(t,{to,also:L.filter(x=>x!==to),...(to!==t.to?{toBy:ME,toAt:Date.now()}:{})});tkR();render();toast(tt('Assigned to ','Asignada a ')+L.map(nm).join(', '))},tt('Assign','Asignar'))}
+function tkDueModal(t){modal(tt('Due date','Fecha'),`<p class="small"><b>${esc(t.title)}</b></p><input class="inp" type="date" name="d" value="${esc(t.due||'')}">`,async fd=>{await tkPut(t,{due:String(fd.get('d')||'')});tkR();render()})}
+function tkProjModal(t){modal(tt('Move to project','Mover a proyecto'),`<p class="small"><b>${esc(t.title)}</b></p>${ctxProjFld(t.project)}`,async fd=>{await tkPut(t,{project:String(fd.get('p')||'').trim()});tkR();render()},tt('Move','Mover'))}
+function docNameModal(o,putFn){modal(tt('Name and project','Nombre y proyecto'),`<label class="fld">${esc(tt('Name','Nombre'))}<input class="inp" name="n" value="${esc(o.name)}"></label>${ctxProjFld(o.project)}`,async fd=>{await putFn({name:String(fd.get('n')||'').trim()||o.name,project:String(fd.get('p')||'').trim()})})}
+async function shDupDoc(s){const id=uid(),now=Date.now();const doc={...strip(s),name:s.name+' '+tt('(copy)','(copia)'),at:now,by:ME,up:now,upBy:ME};shLocal('sheets',{...doc,id});await put('sheets',id,doc).catch(()=>{});await shPool(shRows(s),r=>shAddRow({...doc,id},r.o,clone(r.c||{})),6);toast(tt('Sheet duplicated','Hoja duplicada'));renderSheets()}
+function shDelDoc(s){modal(tt('Delete sheet','Borrar hoja'),`<p>${esc(tt(`Delete “${s.name}” for the whole team? This can’t be undone.`,`¿Borrar “${s.name}” para todo el equipo? No se puede deshacer.`))}</p>`,async()=>{const R=shRows(s);D.sheets=D.sheets.filter(x=>x.id!==s.id);D.shr=D.shr.filter(x=>x.sh!==s.id);renderSheets();await shPool(R,r=>del('shr',r.id).catch(()=>{}),6);await del('sheets',s.id).catch(()=>{})},tt('Delete','Borrar'))}
+async function mxDupDoc(m){const id=uid(),now=Date.now();const doc={...strip(m),name:m.name+' '+tt('(copy)','(copia)'),at:now,by:ME,up:now};mxLocal('mtx',{...doc,id});await put('mtx',id,doc).catch(()=>{});
+  for(const x of D.mxv.filter(v=>v.mx===m.id)){const n={...strip(x),mx:id,up:now,upBy:ME};const nid=mxvId(id,x.a,x.v);mxLocal('mxv',{...n,id:nid});await put('mxv',nid,n).catch(()=>{})}toast(tt('Matrix duplicated','Matriz duplicada'));renderMtx()}
+function mxDelDoc(m){modal(tt('Delete matrix','Borrar matriz'),`<p>${esc(tt(`Delete “${m.name}” with all its checks and to-dos? This can’t be undone.`,`¿Borrar “${m.name}” con todos sus checks y pendientes? No se puede deshacer.`))}</p>`,async()=>{const vs=D.mxv.filter(x=>x.mx===m.id),ps=D.mxp.filter(x=>x.mx===m.id);
+  D.mtx=D.mtx.filter(x=>x.id!==m.id);D.mxv=D.mxv.filter(x=>x.mx!==m.id);D.mxp=D.mxp.filter(x=>x.mx!==m.id);renderMtx();for(const x of vs)await del('mxv',x.id);for(const x of ps)await del('mxp',x.id);await del('mtx',m.id)},tt('Delete','Borrar'))}
+/* each entry: [icon, label, fn, {danger, sep}] ; null = separator */
+function ctxItems(el){const w=canWork();let x;
+  if(x=el.closest('tr[data-open]')){const r=D.reviews.find(z=>z.id===x.dataset.open);if(!r)return null;const h='#r-'+r.id;
+    return {el:x,t:r.name,L:[['↗',tt('Open','Abrir'),()=>{location.hash=h}],['⧉',tt('Open in a new window','Abrir en otra ventana'),()=>open(ctxLink(h),'_blank')],null,
+      w&&['✎',tt('Rename','Cambiar nombre'),()=>rvRename(r)],w&&['📁',tt('Move to project…','Mover a proyecto…'),()=>rvMove(r)],
+      w&&!r.demo&&['👤',tt('Assign to…','Asignar a…'),()=>sendModal({name:r.name},r.project,r.id)],w&&['💧',tt('Gotero task','Tarea en Gotero'),()=>tkQuickModal({title:tt('Review: ','Revisar: ')+r.name,project:r.project||'',rv:r.id,rvName:r.name})],
+      w&&['⎘',tt('Duplicate','Duplicar'),()=>rvDup(r)],w&&r.type!=='sub'&&['✓',r.status==='done'?tt('Reopen','Reabrir'):tt('Mark finished','Marcar terminada'),()=>putRv(r,{status:r.status==='done'?'open':'done'})],
+      ['🔗',tt('Copy link','Copiar enlace'),()=>ctxCopy(ctxLink(h))],canDelRv(r)&&null,canDelRv(r)&&['✕',tt('Delete','Borrar'),()=>delRv(r.id),{danger:1}]]}}
+  if((x=el.closest('[data-tkopen]'))&&!el.closest('.tkdet')){const t=tkGet(x.dataset.tkopen);if(!t)return null;const c=tkCan(t);
+    return {el:x,t:t.title||tt('(untitled)','(sin título)'),L:[['↗',tt('Open','Abrir'),()=>{TK.sel=t.id;if(V.view!=='tasks')location.hash='#tareas';else tkR()}],
+      c&&['✓',t.done?tt('Mark pending','Marcar pendiente'):tt('Mark done','Marcar hecha'),async()=>{await tkPut(t,{done:!t.done,...(!t.done?{doneAt:Date.now(),doneBy:ME}:{})});tkR();render()}],null,
+      c&&['👤',tt('Assign to…','Asignar a…'),()=>tkAssignModal(t)],c&&['📅',tt('Due date…','Fecha…'),()=>tkDueModal(t)],c&&['📁',tt('Move to project…','Mover a proyecto…'),()=>tkProjModal(t)],
+      w&&['⎘',tt('Duplicate','Duplicar'),async()=>{const o=strip(t);delete o.done;delete o.doneAt;delete o.doneBy;delete o.tt;await tkNew({...o,title:o.title+' '+tt('(copy)','(copia)'),cm:[],at:Date.now(),by:ME});tkR();render();toast(tt('Task duplicated','Tarea duplicada'))}],
+      t.rv&&D.reviews.some(r=>r.id===t.rv)&&['📐',tt('Open its review','Abrir su revisión'),()=>{location.hash='#r-'+t.rv}],
+      c&&['🗄',t.archived?tt('Restore','Restaurar'):tt('Archive','Archivar'),async()=>{const v=!t.archived;await tkPut(t,{archived:v,archBy:v?ME:'',archAt:v?Date.now():0});tkR();render()}],
+      canViewAs()&&null,canViewAs()&&['✕',tt('Delete','Borrar'),()=>modal(tt('Delete task?','¿Borrar la tarea?'),`<p>${esc(t.title)}</p>`,async()=>{await del('tasks',t.id).catch(()=>{});if(MODE==='live')D.tasks=D.tasks.filter(z=>z.id!==t.id);if(TK.sel===t.id)TK.sel=null;tkR();render()},tt('Delete','Borrar')),{danger:1}]]}}
+  if(x=el.closest('a.shcard[href^="#h-"]')){const s=D.sheets.find(z=>z.id===x.getAttribute('href').slice(3));if(!s)return null;const h='#h-'+s.id;
+    return {el:x,t:s.name,L:[['↗',tt('Open','Abrir'),()=>{location.hash=h}],['⧉',tt('Open in a new window','Abrir en otra ventana'),()=>open(ctxLink(h),'_blank')],null,
+      w&&['✎',tt('Name and project…','Nombre y proyecto…'),()=>docNameModal(s,p=>shPut(s,p))],w&&['⎘',tt('Duplicate','Duplicar'),()=>shDupDoc(s)],['🔗',tt('Copy link','Copiar enlace'),()=>ctxCopy(ctxLink(h))],w&&null,w&&['✕',tt('Delete','Borrar'),()=>shDelDoc(s),{danger:1}]]}}
+  if(x=el.closest('a.mxcard[href^="#m-"]')){const m=D.mtx.find(z=>z.id===x.getAttribute('href').slice(3));if(!m)return null;const h='#m-'+m.id;
+    return {el:x,t:m.name,L:[['↗',tt('Open','Abrir'),()=>{location.hash=h}],['⧉',tt('Open in a new window','Abrir en otra ventana'),()=>open(ctxLink(h),'_blank')],null,
+      w&&['✎',tt('Name and project…','Nombre y proyecto…'),()=>docNameModal(m,p=>mxPut(m,p))],w&&['⎘',tt('Duplicate','Duplicar'),()=>mxDupDoc(m)],['🔗',tt('Copy link','Copiar enlace'),()=>ctxCopy(ctxLink(h))],w&&null,w&&['✕',tt('Delete','Borrar'),()=>mxDelDoc(m),{danger:1}]]}}
+  if(x=el.closest('.hoit')){const d=x.querySelector('[data-hodone]');const h=d&&(D.handoffs||[]).find(z=>z.id===d.dataset.hodone);if(!h)return null;const click=s=>()=>{const b=x.querySelector(s);if(b)b.click()};
+    return {el:x,t:h.f.name,L:[h.rid?['↗',tt('Open review','Abrir revisión'),click('[data-hoseen]')]:['↗',tt('Review this plan','Revisar este plano'),click('[data-ho^="rev:"]')],!h.rid&&['⇆',tt('Compare it','Compararlo'),click('[data-ho^="cmp:"]')],
+      w&&['👤',tt('Send to someone else…','Mandar a otra persona…'),()=>sendModal(h.f,h.project,h.rid)],h.f.view&&['☁',tt('Open in Drive','Abrir en Drive'),()=>open(h.f.view,'_blank')],null,['✓',tt('Mark done','Marcar listo'),click('[data-hodone]')]]}}
+  return null}
+let CTX=null;
+function ctxClose(){const m=$('#ctxM');if(m)m.remove();if(CTX&&CTX.el)CTX.el.classList.remove('ctxon');CTX=null}
+function ctxOpen(el,x,y,kb){const c=ctxItems(el);if(!c)return false;ctxClose();
+  const L=c.L.filter(i=>i!==false&&i!==undefined&&i!==0&&i!=='').filter((i,k,a)=>i!==null||(k>0&&a[k-1]!==null&&k<a.length-1));
+  const m=document.createElement('div');m.id='ctxM';m.className='mxmenu ctxm';m.setAttribute('role','menu');
+  m.innerHTML=`<div class="ctxt">${esc(c.t)}</div>`+L.map((i,k)=>i===null?'<hr>':`<button type="button" role="menuitem" data-ctxi="${k}" class="${i[3]&&i[3].danger?'danger':''}"><span class="ctxic" aria-hidden="true">${i[0]}</span>${esc(i[1])}</button>`).join('');
+  document.body.append(m);const hl=c.el||el;CTX={L,el:hl};hl.classList.add('ctxon');
+  const W=m.offsetWidth,H=m.offsetHeight;m.style.left=Math.max(6,Math.min(innerWidth-W-6,x))+'px';m.style.top=Math.max(6,y+H+6>innerHeight?y-H:y)+'px';
+  if(kb){const f=m.querySelector('button');if(f)f.focus({preventScroll:true})}return true}
+document.addEventListener('contextmenu',e=>{const T=e.target;if(!T||!T.closest)return;if(T.closest('input,textarea,select,[contenteditable=""],[contenteditable=true],#ctxM'))return;
+  if(CTX&&CTX.hold){e.preventDefault();return}
+  const touch=!!LP||(e.pointerType==='touch');lpCancel();let x=e.clientX,y=e.clientY,kb=false;if(!x&&!y){const r=T.getBoundingClientRect();x=r.left+12;y=r.bottom;kb=true}
+  if(ctxOpen(T,x,y,kb)){e.preventDefault();if(touch)CTX.hold=true}});
+document.addEventListener('click',e=>{const m=$('#ctxM');if(!m)return;const b=e.target.closest&&e.target.closest('[data-ctxi]');
+  if(b&&CTX){e.preventDefault();e.stopPropagation();const it=CTX.L[+b.dataset.ctxi];ctxClose();try{it&&it[2]()}catch(err){console.error(err)}return}
+  if(!e.target.closest('#ctxM'))ctxClose()},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ctx]');if(!b)return;e.preventDefault();e.stopPropagation();const r=b.getBoundingClientRect();ctxOpen(b,r.right-220,r.bottom+4)},true);
+document.addEventListener('keydown',e=>{const m=$('#ctxM');if(!m)return;if(e.key==='Escape'){ctxClose();e.preventDefault();return}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){const B=[...m.querySelectorAll('button')];const i=B.indexOf(document.activeElement);if(i<0&&e.key==='ArrowUp'){B[B.length-1].focus();e.preventDefault();return}const n=B[(i+(e.key==='ArrowDown'?1:-1)+B.length)%B.length];if(n)n.focus();e.preventDefault()}});
+addEventListener('scroll',()=>{if(CTX)ctxClose()},true);addEventListener('resize',()=>{if(CTX)ctxClose()});addEventListener('hashchange',()=>{if(CTX)ctxClose()});
+/* long press on phones and tablets (iOS has no contextmenu event; Android fires it, so whichever comes first wins) */
+let LP=null;const lpCancel=()=>{if(LP){clearTimeout(LP.t);LP=null}};
+document.addEventListener('touchstart',e=>{lpCancel();if(e.touches.length!==1)return;const T=e.target;if(!T.closest||T.closest('input,textarea,select,#ctxM'))return;if(!ctxItems(T))return;const p=e.touches[0];
+  LP={x:p.clientX,y:p.clientY,t:setTimeout(()=>{const o=LP;LP=null;if(o&&ctxOpen(T,o.x,o.y)){CTX.hold=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(err){}}},520)}},{passive:true});
+document.addEventListener('touchmove',e=>{if(LP&&Math.hypot(e.touches[0].clientX-LP.x,e.touches[0].clientY-LP.y)>10)lpCancel()},{passive:true});
+document.addEventListener('touchend',e=>{lpCancel();if(CTX&&CTX.hold){CTX.hold=false;e.preventDefault()}},{passive:false});document.addEventListener('touchcancel',()=>{lpCancel();if(CTX)CTX.hold=false});
 /*DBXPROJ*//* ===== Dropbox by project: provider (Cieloroto, Studio Jencquel, LOOP, Atelier…) › stage (30/60/90/100%) › newest PDFs ===== */
 const DBX_ST=n=>{const m=String(n).match(/(\d{1,3})\s*%/);return m?+m[1]:(/permi/i.test(n)?101:-1)};
 const dbxProvKey=n=>{const k=pjKey(n);if(/cielo ?roto/.test(k))return 'cr';if(/jencquel|^sj$/.test(k))return 'sj';if(/qualified|qlfd/.test(k))return 'qlfd';if(/atelier/.test(k))return 'atelier';return k};
