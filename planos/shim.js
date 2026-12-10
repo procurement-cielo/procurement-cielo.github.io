@@ -73,17 +73,24 @@ self.__crURL=id=>URLS.get(id)||'';
 /* ---------- user: chosen on first launch, kept on the device ---------- */
 const TEAM=[{id:'stephan',name:'Stephan',role:'admin'},{id:'ricardo',name:'Ricardo',role:'admin'},{id:'mariana',name:'Mariana',role:'rev'}];
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'usuario';
-let MEID=null;try{MEID=localStorage.getItem('cr-off-me')}catch(e){}
+let MEID=null;try{MEID=localStorage.getItem('cr-off-auth')?localStorage.getItem('cr-off-me'):null}catch(e){}
 const WHO=()=>MEID||'anon';
 let pickP=null;function pickUser(){if(MEID)return Promise.resolve(MEID);return pickP||(pickP=new Promise(done=>{
   const w=document.createElement('div');w.id='offWho';w.style.cssText='position:fixed;inset:0;z-index:99999';const sh=w.attachShadow({mode:'open'});
   sh.innerHTML=`<style>#offWho{position:fixed;inset:0;z-index:99999;background:#0D1F1C;color:#F2EFE9;display:flex;align-items:center;justify-content:center;font-family:Montserrat,system-ui,sans-serif}#offWho .bx{max-width:360px;width:90%;text-align:center}#offWho h1{font-size:22px;margin:0 0 6px}#offWho p{opacity:.75;font-size:14px;margin:0 0 20px}#offWho button{display:block;width:100%;margin:8px 0;padding:14px;border-radius:12px;border:1px solid #F2EFE933;background:#F2EFE910;color:inherit;font:600 16px Montserrat,system-ui,sans-serif;cursor:pointer}#offWho input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #F2EFE955;background:transparent;color:inherit;font:16px Montserrat,system-ui,sans-serif;margin-top:8px}</style>
-  <div id="offWho"><div class="bx"><h1>¿Quién está usando este aparato?</h1><p>Se usa para firmar comentarios y observaciones. Lo puedes cambiar después.</p>
-  ${TEAM.map(t=>`<button data-u="${t.id}">${t.name}</button>`).join('')}
-  <input id="offOther" placeholder="Otro nombre…" autocomplete="name"><button id="offOk" style="background:#B5533C;border-color:#B5533C">Continuar</button></div></div>`;
+  <div id="offWho"><div class="bx"><svg viewBox="0 0 40 40" width="56" height="56" aria-hidden="true" style="margin:0 auto 10px;display:block"><circle cx="20" cy="20" r="19" fill="none" stroke="#B5533C" stroke-width="2"/><path d="M20 8c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z" fill="#B5533C"/></svg>
+  <h1>Cieloroto</h1><p>Entra con tu cuenta de Google del estudio (@cielorotocr.com). Así la app sabe quién eres y se conecta sola con Drive, Gmail y Calendar.</p>
+  <button id="offG" style="background:#F2EFE9;color:#0D1F1C;border-color:#F2EFE9;display:flex;align-items:center;justify-content:center;gap:10px"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.8 6C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.9-4.7l-7.8-6A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.4 0-11.7-4.1-13.6-9.8l-7.8 6C6.6 42.6 14.6 48 24 48z"/></svg>Entrar con Google</button>
+  <p id="offMsg" style="min-height:20px;margin:14px 0 0;font-size:13px"></p></div></div>`;
   document.body.append(w);
-  const fin=async(id,name)=>{MEID=id;try{localStorage.setItem('cr-off-me',id)}catch(e){}await ready;const p='data/users/'+id+'/perfil';if(!DOCS.get(p))await write(p,{name});w.remove();pickP=null;done(id)};
-  sh.addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b){const t=TEAM.find(x=>x.id===b.dataset.u);fin(t.id,t.name);return}if(e.target.id==='offOk'){const n=sh.querySelector('#offOther').value.trim();if(n)fin(slug(n),n)}});
+  const msg=t=>{sh.querySelector('#offMsg').textContent=t};
+  const fin=async(id,name,email)=>{try{self.__crDrop&&self.__crDrop()}catch(e){}MEID=id;try{localStorage.setItem('cr-off-me',id);localStorage.setItem('cr-off-auth',email||'')}catch(e){}await ready;const p='data/users/'+id+'/perfil';if(!DOCS.get(p))await write(p,{name});w.remove();pickP=null;done(id)};
+  sh.addEventListener('click',async e=>{if(!e.target.closest('#offG'))return;const S=self.__crSync;if(!S||!S.signIn){msg('Google no está configurado en esta app.');return}
+    const b=sh.querySelector('#offG');b.disabled=true;msg('Abriendo Google…');
+    try{const u=await S.signIn();const em=(u.email||'').toLowerCase();const m=em.match(/^([^@]+)@cielorotocr\.com$/);
+      if(!m){S.signOut();msg(em?`${em} no es una cuenta del estudio. Usa tu cuenta @cielorotocr.com.`:'No se pudo leer tu cuenta. Intenta de nuevo.');b.disabled=false;return}
+      const id=slug(m[1].split(/[._+]/)[0]);const t=TEAM.find(x=>x.id===id);fin(id,t?t.name:(u.name||m[1]),em)}
+    catch(err){msg(/popup_closed|access_denied/.test(String(err&&err.message))?'Se cerró la ventana de Google. Toca de nuevo para entrar.':'No se pudo entrar con Google. Revisa tu conexión e intenta de nuevo.');b.disabled=false}});
 }))}
 function profiles(ids){const out={};for(const i of ids){const v=DOCS.get('data/users/'+i+'/perfil');const t=TEAM.find(x=>x.id===i);if(v&&v.name||t)out[i]={name:(v&&v.name)||t.name}}return out}
 const user={
@@ -93,7 +100,7 @@ const user={
   can:async()=>true,
   profiles:async ids=>profiles(ids),
   search:async q=>{const s=new Set(TEAM.map(t=>t.id));for(const p of DOCS.keys()){const m=p.match(/^data\/users\/([^/]+)\/perfil$/);if(m)s.add(m[1])}const pr=profiles([...s]);q=String(q||'').toLowerCase();return [...s].filter(i=>!q||(pr[i]&&pr[i].name||i).toLowerCase().includes(q)).map(i=>({id:i,name:pr[i]&&pr[i].name||i}))},
-  switchTo:id=>{try{localStorage.removeItem('cr-off-me')}catch(e){}MEID=null;location.reload()}
+  switchTo:id=>{try{localStorage.removeItem('cr-off-me');localStorage.removeItem('cr-off-auth');self.__crSync&&self.__crSync.signOut()}catch(e){}MEID=null;location.reload()}
 };
 
 /* ---------- downloads: share sheet on iPad/Android, plain download elsewhere ---------- */

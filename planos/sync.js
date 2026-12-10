@@ -40,8 +40,9 @@ function relayPoll(st,kind,t0){const P=self.__crPush;const B=P.base.replace(/\/?
   return new Promise((ok,no)=>{const tick=async()=>{if(Date.now()-t0>600000){localStorage.removeItem('cr-oa-relay');return no(new Error('popup_closed'))}
     try{const res=await fetch(B+'oauth/get?state='+st+'&k='+encodeURIComponent(P.key),{cache:'no-store'});
       if(res.status===200){const j=await res.json();if(j&&j.t){const ex=+j.ex||3600;localStorage.removeItem('cr-oa-relay');
-        if(kind==='d'){token=j.t;tokenExp=Date.now()+ex*1000;TKset('cr-off-tok',j.t,ex);localStorage.setItem('cr-off-google','1');rememberMail(j.t)}
-        else{gtok=j.t;gexp=Date.now()+ex*1000;gsc=j.sc||'';TKset('cr-off-gtok',j.t,ex);try{localStorage.setItem('cr-off-gsc',gsc)}catch(e){}}
+        if(kind==='d'||kind==='all'){token=j.t;tokenExp=Date.now()+ex*1000;TKset('cr-off-tok',j.t,ex);localStorage.setItem('cr-off-google','1');rememberMail(j.t)}
+        if(kind==='all'){gtok=j.t;gexp=Date.now()+ex*1000;gsc=j.sc||'';TKset('cr-off-gtok',j.t,ex);try{localStorage.setItem('cr-off-gsc',gsc)}catch(e){}}
+        else if(kind!=='d'){gtok=j.t;gexp=Date.now()+ex*1000;gsc=j.sc||'';TKset('cr-off-gtok',j.t,ex);try{localStorage.setItem('cr-off-gsc',gsc)}catch(e){}}
         try{self.toast&&toast('✓ Google conectado')}catch(e){}return ok(j.t)}}}catch(e){}
     setTimeout(tick,document.hidden?3000:1500)};setTimeout(tick,1500)})}
 // if iPad reloaded the app while Safari was signing in, pick the connection up when it comes back
@@ -209,7 +210,7 @@ function menu(){
   ${row('<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#0F9D58" d="M8 3h8l7 12h-8z"/><path fill="#FBBC04" d="M8 3 1 15l4 7 7-12z"/><path fill="#4285F4" d="M5 22h15l3-7H9z"/></svg>','Google Drive',gOk,gOk?(pend?pend+' cambios por subir':'Al día con el equipo'):!configured()?'No activado':!navigator.onLine?'Sin señal':err?'No se pudo sincronizar':'Sin conectar','g')}
   ${self.__crDbx?row('<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#0061FF" d="M6 2 0 6l6 4 6-4zm12 0-6 4 6 4 6-4zM0 14l6 4 6-4-6-4zm18-4-6 4 6 4 6-4zM6 19.5l6 4 6-4-6-4z"/></svg>','Dropbox',dOk,dOk?'Conectado (solo lectura)':'Sin conectar','dbx'):''}
   <hr>${configured()?`<button data-a="sync">☁︎ Sincronizar ahora</button>`:''}
-  <button data-a="user">👤 Cambiar usuario (${who})</button>
+  <button data-a="user">👤 Cerrar sesión (${(localStorage.getItem('cr-off-auth')||who).replace(/[<>&]/g,'')})</button>
   <p>${last?'Última sincronización: '+new Date(last).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'}):''}${err&&err!=='nocfg'?'<br>Error: '+err.replace(/[<>&]/g,''):''}</p>`;
   root.append(m);
   m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;m.remove();if(a.dataset.a==='sync'||a.dataset.a==='g')sync(true);if(a.dataset.a==='user')O().switchUser();if(a.dataset.a==='dbx')self.__crDbx.connect()};
@@ -245,6 +246,20 @@ async function gm(path,opt={},k='read'){const t=await gToken(k);const r=await fe
   if(!r.ok){const tx=await r.text().catch(()=>'');throw Object.assign(new Error('gmail '+r.status),{code:/accessNotConfigured|has not been used|SERVICE_DISABLED/.test(tx)?'gmail_off':'gmail_err'})}return r.json()}
 const hdr=(m,n)=>((m.payload&&m.payload.headers)||[]).find(h=>h.name.toLowerCase()===n.toLowerCase())?.value||'';
 const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+// one Google consent for everything (Drive + Gmail read/send + Calendar): used to sign in and by Settings › Permisos
+const ALLSC=()=>[CFG.scope,SC.read,SC.send,SC.cal].join(' ');
+function storeAll(t,ex,sc){token=t;tokenExp=Date.now()+ex*1000;TKset('cr-off-tok',t,ex);localStorage.setItem('cr-off-google','1');
+  gtok=t;gexp=tokenExp;gsc=sc||'';TKset('cr-off-gtok',t,ex);try{localStorage.setItem('cr-off-gsc',gsc)}catch(e){}}
+async function grantAll(hint){if(!configured())throw new Error('nocfg');
+  if(IOSPWA){if(hint)localStorage.setItem('cr-off-mail',hint);return relayAuth(ALLSC(),'all',hint?undefined:'select_account')}
+  await gis();
+  return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:ALLSC(),include_granted_scopes:true,hint,login_hint:hint,
+    callback:r=>{if(r.error)return no(new Error(r.error));storeAll(r.access_token,r.expires_in,r.scope||'');ok(r.access_token)},
+    error_callback:e=>no(new Error(e&&e.type||'auth'))});c.requestAccessToken({prompt:hint?'':'select_account'})})}
+async function whoAmI(t){const r=await fetch(API+'/about?fields=user(emailAddress,displayName)',{headers:{Authorization:'Bearer '+t}});const j=await r.json();const u=j.user||{};
+  if(u.emailAddress)localStorage.setItem('cr-off-mail',u.emailAddress);return {email:(u.emailAddress||'').toLowerCase(),name:u.displayName||''}}
+async function signIn(){const t=await grantAll(undefined);return whoAmI(t)}
+const perms=()=>({drive:!!token&&Date.now()<tokenExp-60000||!!localStorage.getItem('cr-off-google'),read:gsc.split(' ').includes(SC.read),send:gsc.split(' ').includes(SC.send),cal:gsc.split(' ').includes(SC.cal)});
 const gmail={
   ready:()=>gHas('read'),
   search:async q=>{const j=await gm('threads?'+new URLSearchParams({q,maxResults:'15'}));const L=j.threads||[];
@@ -254,7 +269,7 @@ const gmail={
   attSearch:async q=>{const qq=((q||'').trim()||'newer_than:60d')+' has:attachment (filename:pdf OR filename:png OR filename:jpg OR filename:jpeg)';
     const j=await gm('messages?'+new URLSearchParams({q:qq,maxResults:'20'}));
     return (await Promise.all((j.messages||[]).map(async mm=>{const m=await gm(`messages/${mm.id}?format=full`);const atts=[];
-      const walk=pt=>{if(!pt)return;if(pt.filename&&pt.body&&pt.body.attachmentId&&/\.(pdf|png|jpe?g)$/i.test(pt.filename))atts.push({name:pt.filename,mime:pt.mimeType,aid:pt.body.attachmentId,size:pt.body.size||0});(pt.parts||[]).forEach(walk)};walk(m.payload);
+      const walk=pt=>{if(!pt)return;if(pt.filename&&pt.body&&pt.body.attachmentId&&/\.(pdf|png|jpe?g)$/i.test(pt.filename))atts.push({name:pt.filename,mime:pt.mimeType,aid:pt.body.attachmentId,size:pt.body.size||0,inline:(pt.headers||[]).some(h=>/^content-id$/i.test(h.name)||(/^content-disposition$/i.test(h.name)&&/^\s*inline/i.test(h.value)))});(pt.parts||[]).forEach(walk)};walk(m.payload);
       const d=+m.internalDate||0;return {mid:m.id,subject:hdr(m,'Subject')||'(sin asunto)',from:hdr(m,'From').replace(/<.*>/,'').replace(/"/g,'').trim(),date:d?new Date(d).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'',atts}}))).filter(x=>x.atts.length)},
   // recent inbox emails with their text, for the AI that turns emails into Gotero tasks
   recent:async(q,max=15)=>{const j=await gm('messages?'+new URLSearchParams({q,maxResults:String(max)}));
@@ -273,5 +288,5 @@ const gcal={
   events:async(from,to)=>{const q=new URLSearchParams({timeMin:new Date(from).toISOString(),timeMax:new Date(to).toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'250'});
     try{const j=await gm('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+q,{},'cal');return j.items||[]}catch(e){if(e.code==='gmail_off')e.code='cal_off';throw e}}
 };
-self.__crSync={sync,CFG,drv,gmail,gcal};
+self.__crSync={sync,CFG,drv,gmail,gcal,signIn,grantAll:()=>grantAll(localStorage.getItem('cr-off-mail')||undefined).then(()=>{sync(false)}),perms,signOut:()=>{['cr-off-tok','cr-off-gtok','cr-off-gsc','cr-off-mail','cr-off-google'].forEach(k=>localStorage.removeItem(k));token=null;gtok=null;gsc=''}};
 })();
