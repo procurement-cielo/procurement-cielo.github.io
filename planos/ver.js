@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.10", "d": "10 dic 12:50", "n": ["Revisión en vivo con el equipo: dentro de un plano toca 🔴 Revisión en vivo con el equipo y a todos les sale ese plano en Inicio para unirse, ver y dibujar juntos.", "Quien se une sigue tu vista automáticamente. Termínala con ⏹ Terminar en vivo."]};
+self.__crVer={"v": "7.11", "d": "10 dic 13:00", "n": ["▦ Matrices: por vista marcas qué incluye la de SJ, le das check a lo que ya dibujaste y antes de exportar revisas qué falta. Pendientes por vista y generales.", "Ordena las pestañas de arriba: toca tu nombre › Ordenar pestañas de arriba.", "Cada trazo que dibujas se guarda solo. Esc vuelve al cursor Seleccionar (tipo Revit) para mover, seleccionar con recuadro, poner una nota o borrar en grupo.", "Los planos del Dropbox del estudio se abren solos, sin pedirte el archivo.", "Gotero: una tarea puede tener varios responsables; si uno la completa, queda completada para todos.", "🔴 Revisión en vivo con el equipo: a todos les sale el plano en Inicio para verlo y dibujar juntos."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
