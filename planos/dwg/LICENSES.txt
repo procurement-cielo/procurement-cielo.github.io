@@ -1,0 +1,4 @@
+Visor DWG/DXF de la app Cieloroto.
+Usa mlightcad cad-viewer (MIT) https://github.com/mlightcad/cad-viewer
+y LibreDWG (GPL-3.0) compilado a WebAssembly por libredwg-web https://github.com/mlightcad/libredwg-web
+El código fuente de LibreDWG está en https://www.gnu.org/software/libredwg/
