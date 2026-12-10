@@ -1,0 +1,12 @@
+/* Cieloroto: push alerts (installed app only). The sending service is a small Cloudflare Worker. */
+(function(){
+const URL_='',VAPID='BKSkbU70DUyOnEQSrsSAIjkMwGoYORxaToC-TuQsBKKNf_y-DVTfxlQESqRyMeECOImponLYzG5gnyHL4isBdok',KEY='YuDIqZktTUJGRe7gPGg8BZQf';
+const ok=()=>/^https:\/\//.test(URL_)&&'serviceWorker' in navigator&&'PushManager' in window;
+const unb=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const dev=()=>{let d=localStorage.getItem('cr-dev');if(!d){d=Date.now().toString(36)+Math.random().toString(36).slice(2,6);localStorage.setItem('cr-dev',d)}return d};
+async function subscribe(){if(!ok()||Notification.permission!=='granted')return null;const r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();
+  if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb(VAPID)});return s.toJSON()}
+async function send(subs,msg){if(!ok()||!navigator.onLine||!subs||!subs.length)return null;
+  const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':KEY},body:JSON.stringify({subs,...msg})});return r.ok?r.json():null}
+self.__crPush={ok,subscribe,send,dev,base:URL_,key:KEY};
+})();

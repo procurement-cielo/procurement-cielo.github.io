@@ -16,15 +16,26 @@ const configured=()=>CFG.clientId&&!CFG.clientId.startsWith('%%');
 
 /* ---------- Google sign-in (token only, nothing stored on a server) ---------- */
 function gis(){return new Promise((ok,no)=>{if(self.google&&google.accounts&&google.accounts.oauth2)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('offline'));document.head.append(s)})}
+/* remember the short-lived token on this device, so a reload doesn't ask again; and the account, so Google doesn't show the chooser */
+const TK=k=>{try{const j=JSON.parse(localStorage.getItem(k)||'null');return j&&Date.now()<j.e-60000?j:null}catch(e){return null}};
+const TKset=(k,t,sec)=>{try{localStorage.setItem(k,JSON.stringify({t,e:Date.now()+sec*1000}))}catch(e){}};
+{const j=TK('cr-off-tok');if(j){token=j.t;tokenExp=j.e}}
+const gesture=()=>!navigator.userActivation||navigator.userActivation.isActive;
+async function rememberMail(t){if(localStorage.getItem('cr-off-mail'))return;try{const r=await fetch(API+'/about?fields=user(emailAddress)',{headers:{Authorization:'Bearer '+t}});const j=await r.json();if(j.user&&j.user.emailAddress)localStorage.setItem('cr-off-mail',j.user.emailAddress)}catch(e){}}
 async function getToken(interactive){
   if(token&&Date.now()<tokenExp-60000)return token;
+  // without a tap, a phone would open Google's account chooser on every reload: wait for the next tap instead
+  if(!interactive&&!gesture())throw new Error('needtap');
   await gis();
+  const hint=localStorage.getItem('cr-off-mail')||undefined;
   return new Promise((ok,no)=>{
-    tc=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:CFG.scope,hint:localStorage.getItem('cr-off-mail')||undefined,callback:r=>{if(r.error)return no(new Error(r.error));token=r.access_token;tokenExp=Date.now()+r.expires_in*1000;localStorage.setItem('cr-off-google','1');ok(token)},error_callback:e=>no(new Error(e&&e.type||'auth'))});
-    tc.requestAccessToken({prompt:interactive?'select_account':''});
+    tc=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:CFG.scope,hint,login_hint:hint,callback:r=>{if(r.error)return no(new Error(r.error));token=r.access_token;tokenExp=Date.now()+r.expires_in*1000;TKset('cr-off-tok',token,r.expires_in);localStorage.setItem('cr-off-google','1');rememberMail(token);ok(token)},error_callback:e=>no(new Error(e&&e.type||'auth'))});
+    tc.requestAccessToken({prompt:interactive&&!hint?'select_account':''});
   });
 }
-async function g(url,opt={}){const t=await getToken(false);const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});if(r.status===401){token=null;throw new Error('auth')}if(!r.ok)throw new Error('drive '+r.status);return r}
+// the next tap anywhere renews the sign-in quietly (same account, no chooser)
+addEventListener('pointerup',()=>{if(err==='needtap'&&!busy&&localStorage.getItem('cr-off-google'))sync(false)},true);
+async function g(url,opt={}){const t=await getToken(false);const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});if(r.status===401){token=null;localStorage.removeItem('cr-off-tok');throw new Error('auth')}if(!r.ok)throw new Error('drive '+r.status);return r}
 const qs=o=>new URLSearchParams({supportsAllDrives:'true',includeItemsFromAllDrives:'true',...o}).toString();
 async function list(q,fields='files(id,name,createdTime,size)'){let out=[],pt='';do{const r=await g(`${API}/files?${qs({q,corpora:'drive',driveId:CFG.driveId,pageSize:'1000',fields:'nextPageToken,'+fields,orderBy:'createdTime',...(pt?{pageToken:pt}:{})})}`);const j=await r.json();out=out.concat(j.files||[]);pt=j.nextPageToken||''}while(pt);return out}
 async function mkdir(name,parent){const r=await g(`${API}/files?${qs({fields:'id'})}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',parents:[parent]})});return (await r.json()).id}
@@ -141,6 +152,7 @@ async function paint(){
   if(busy)t='⟳ Sincronizando…';
   else if(!configured())t=pend?`● ${pend} cambios guardados en este aparato`:'● Guardado en este aparato';
   else if(!on)t=pend?`✈︎ Sin señal · ${pend} por subir`:'✈︎ Sin señal · todo guardado';
+  else if(err==='needtap')t=pend?'☁︎ Toca la pantalla para subir tus cambios':'☁︎ Al día · se renueva al tocar la pantalla';
   else if(err)t=/auth|popup|access_denied/.test(err)?'☁︎ Entrar con Google para sincronizar':'⚠︎ No se pudo sincronizar',w=true;
   else if(!localStorage.getItem('cr-off-google'))t='☁︎ Conectar con el equipo',w=true;
   else t=pend?`⟳ ${pend} por subir`:'☁︎ Al día con el equipo';
@@ -179,29 +191,34 @@ const drv={
 };
 function markG(){if(!localStorage.getItem('cr-off-google')){localStorage.setItem('cr-off-google','1');paint()}}
 /* Gmail for Gotero (search an email to link it to a task, send to TickTick). Asked only when used. */
-const GS='https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/calendar.readonly';
-let gtok=null,gexp=0;
-async function gToken(){if(gtok&&Date.now()<gexp-60000)return gtok;if(!configured())throw Object.assign(new Error('nocfg'),{code:'gmail_off'});await gis();
-  return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:GS,include_granted_scopes:true,hint:localStorage.getItem('cr-off-mail')||undefined,
-    callback:r=>{if(r.error)return no(Object.assign(new Error(r.error),{code:'gmail_scope'}));if(!google.accounts.oauth2.hasGrantedAllScopes(r,...GS.split(' ')))return no(Object.assign(new Error('scope'),{code:'gmail_scope'}));gtok=r.access_token;gexp=Date.now()+r.expires_in*1000;ok(gtok)},
+const SC={read:'https://www.googleapis.com/auth/gmail.readonly',send:'https://www.googleapis.com/auth/gmail.send',cal:'https://www.googleapis.com/auth/calendar.readonly'};
+// one token that grows: each feature asks only for its own permission, the first time it's used
+let gtok=null,gexp=0,gsc='';{const j=TK('cr-off-gtok');if(j){gtok=j.t;gexp=j.e;gsc=localStorage.getItem('cr-off-gsc')||''}}
+const gHas=k=>!!gtok&&Date.now()<gexp-60000&&gsc.split(' ').includes(SC[k]);
+async function gToken(k){if(gHas(k))return gtok;if(!configured())throw Object.assign(new Error('nocfg'),{code:'gmail_off'});await gis();
+  const hint=localStorage.getItem('cr-off-mail')||undefined;
+  return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SC[k],include_granted_scopes:true,hint,login_hint:hint,
+    callback:r=>{if(r.error)return no(Object.assign(new Error(r.error),{code:'gmail_scope'}));gtok=r.access_token;gexp=Date.now()+r.expires_in*1000;gsc=r.scope||'';TKset('cr-off-gtok',gtok,r.expires_in);try{localStorage.setItem('cr-off-gsc',gsc)}catch(e){}
+      if(!google.accounts.oauth2.hasGrantedAllScopes(r,SC[k]))return no(Object.assign(new Error('scope'),{code:'gmail_scope'}));ok(gtok)},
     error_callback:e=>no(Object.assign(new Error(e&&e.type||'auth'),{code:'gmail_scope'}))});c.requestAccessToken({prompt:''})})}
-async function gm(path,opt={}){const t=await gToken();const r=await fetch(/^https:/.test(path)?path:'https://gmail.googleapis.com/gmail/v1/users/me/'+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
-  if(r.status===401){gtok=null;throw Object.assign(new Error('auth'),{code:'gmail_scope'})}
+async function gm(path,opt={},k='read'){const t=await gToken(k);const r=await fetch(/^https:/.test(path)?path:'https://gmail.googleapis.com/gmail/v1/users/me/'+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
+  if(r.status===401){gtok=null;localStorage.removeItem('cr-off-gtok');throw Object.assign(new Error('auth'),{code:'gmail_scope'})}
+  if(r.status===403&&!/accessNotConfigured|has not been used|SERVICE_DISABLED/.test(await r.clone().text().catch(()=>''))){gsc=gsc.split(' ').filter(x=>x!==SC[k]).join(' ');throw Object.assign(new Error('scope'),{code:'gmail_scope'})}
   if(!r.ok){const tx=await r.text().catch(()=>'');throw Object.assign(new Error('gmail '+r.status),{code:/accessNotConfigured|has not been used|SERVICE_DISABLED/.test(tx)?'gmail_off':'gmail_err'})}return r.json()}
 const hdr=(m,n)=>((m.payload&&m.payload.headers)||[]).find(h=>h.name.toLowerCase()===n.toLowerCase())?.value||'';
 const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const gmail={
-  ready:()=>!!gtok&&Date.now()<gexp-60000,
+  ready:()=>gHas('read'),
   search:async q=>{const j=await gm('threads?'+new URLSearchParams({q,maxResults:'15'}));const L=j.threads||[];
     return Promise.all(L.map(async th=>{const t=await gm(`threads/${th.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`);const m=(t.messages||[])[0]||{};const d=Date.parse(hdr(m,'Date'))||+m.internalDate||0;
       return {tid:th.id,subject:hdr(m,'Subject')||'(sin asunto)',from:hdr(m,'From').replace(/<.*>/,'').replace(/"/g,'').trim(),date:d?new Date(d).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'',snippet:(th.snippet||m.snippet||'').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,'&').slice(0,180),url:`https://mail.google.com/mail/u/0/#all/${th.id}`}}))},
   send:async(to,subject,body)=>{const raw=['To: '+to,'Subject: =?UTF-8?B?'+btoa(unescape(encodeURIComponent(subject)))+'?=','MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: 8bit','',body].join('\r\n');
-    return gm('messages/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({raw:b64u(raw)})})}
+    return gm('messages/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({raw:b64u(raw)})},'send')}
 };
 const gcal={
-  ready:()=>!!gtok&&Date.now()<gexp-60000,
+  ready:()=>gHas('cal'),
   events:async(from,to)=>{const q=new URLSearchParams({timeMin:new Date(from).toISOString(),timeMax:new Date(to).toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'250'});
-    try{const j=await gm('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+q);return j.items||[]}catch(e){if(e.code==='gmail_off')e.code='cal_off';throw e}}
+    try{const j=await gm('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+q,{},'cal');return j.items||[]}catch(e){if(e.code==='gmail_off')e.code='cal_off';throw e}}
 };
 self.__crSync={sync,CFG,drv,gmail,gcal};
 })();

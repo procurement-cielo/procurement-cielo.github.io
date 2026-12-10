@@ -1,0 +1,8 @@
+{
+  // Servicio de Cieloroto (avisos + revisión en vivo). Cloudflare lo publica solo desde esta carpeta.
+  "name": "cieloroto",
+  "main": "worker.js",
+  "compatibility_date": "2025-09-01",
+  "durable_objects": { "bindings": [{ "name": "SALAS", "class_name": "Sala" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }]
+}
