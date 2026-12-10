@@ -2650,20 +2650,21 @@ async function maScan(force){
   const last=maGet('last')||0;if(!force&&Date.now()-last<20*60000)return;
   maBusy=true;maPaint();let added=0;
   try{const seen=new Set(maGet('seen')||[]);
-    const q=(last?'newer_than:2d':'newer_than:7d')+' in:inbox -category:promotions -category:social -category:updates -category:forums';
-    const L=(await __crSync.gmail.recent(q,25)).filter(m=>!seen.has(m.id)&&!maLinked(m.tid));
+    const q=(force||!last?'newer_than:14d':'newer_than:2d')+' in:inbox -category:promotions -category:social';
+    const all=await __crSync.gmail.recent(q,force?40:25);const S0=maSug();const L=all.filter(m=>(force||!seen.has(m.id))&&!maLinked(m.tid)&&!S0.some(s=>s.tid===m.tid));let err='';
     const team=tkPeople().map(id=>({id,name:nm(id)}));const projects=pjNames().map(pjLabel);
     const S=maSug();
     for(let i=0;i<L.length;i+=12){const part=L.slice(i,i+12);
       const r=await fetch(__crPush.base.replace(/\/?$/,'/')+'ia/correos',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},
         body:JSON.stringify({me:nm(ME),today:today(),team,projects,mails:part.map(m=>({id:m.id,from:m.from,to:m.to,cc:m.cc,date:m.date,subject:m.subject,body:m.body}))})});
       const j=await r.json().catch(()=>({}));
-      if(j.error==='nokey'){toast(tt('The Gemini key is missing in the service.','Falta la clave de Gemini en el servicio.'));break}
-      if(!r.ok||j.error){toast(tt('Gemini couldn’t read the emails now. I’ll try again later.','Gemini no pudo leer los correos ahora. Lo intento más tarde.'));break}
+      if(j.error==='nokey'){err=tt('The Gemini key is missing in the service.','Falta la clave de Gemini en el servicio.');break}
+      if(!r.ok||j.error){err=tt('Gemini couldn’t read the emails now','Gemini no pudo leer los correos ahora')+' ('+(j.error||r.status)+(j.detail?': '+String(j.detail).slice(0,120):'')+')';break}
       for(const x of j.items||[]){const m=part.find(y=>y.id===x.id);if(!m)continue;
         if(x.accion&&!S.some(s=>s.tid===m.tid)){S.push({id:m.id,tid:m.tid,from:m.from.replace(/<.*>/,'').replace(/"/g,'').trim(),subject:m.subject,date:m.date,ts:m.ts,snippet:m.snippet,url:m.url,tarea:x.tarea||m.subject,para:x.para||'',fecha:x.fecha||'',proyecto:x.proyecto||'',motivo:x.motivo||''});added++}}
       part.forEach(m=>seen.add(m.id))}
-    maSet('seen',[...seen].slice(-600));maSet('sug',S);maSet('last',Date.now());
+    maSet('seen',[...seen].slice(-600));maSet('sug',S);if(!err)maSet('last',Date.now());
+    maSet('stat',{at:Date.now(),n:all.length,a:L.length,t:added,err});if(err)toast(err);
     if(added)toast(tt(`📧 ${added} email(s) with tasks to assign`,`📧 ${added} correo(s) con tareas por asignar`));
     else if(force)toast(tt('No new emails with tasks.','No hay correos nuevos con tareas.'));
   }catch(e){console.warn('correos',e);if(force)toast(e&&e.code==='gmail_scope'?tt('Tick the Gmail box when Google asks.','Marca la casilla de Gmail cuando Google lo pida.'):tt('Couldn’t read Gmail.','No se pudo leer Gmail.'))}
@@ -2672,8 +2673,9 @@ function maBtn(){if(!maOK())return '';const n=maSug().length;return `<button typ
 function maPaint(){const b=document.getElementById('tkMA');if(b)b.outerHTML=maBtn();if(!$('#modal').hidden&&$('#maList'))$('#maList').innerHTML=maListHTML()}
 function maListHTML(){const S=maSug().slice().sort((a,b)=>(b.ts||0)-(a.ts||0));const P=tkPeople();const pj=pjNames().map(pjLabel);
   const head=`<div class="row" style="justify-content:space-between;align-items:center"><span class="small muted">${esc(maBusy?tt('Reading your emails with Gemini…','Leyendo tus correos con Gemini…'):tt('Gemini reads your inbox and suggests tasks. Choose who takes each one.','Gemini lee tu bandeja y propone tareas. Elige a quién le toca cada una.'))}</span><button type="button" class="btn sm" id="maScan" ${maBusy?'disabled':''}>↻ ${esc(tt('Check now','Revisar ahora'))}</button></div>`;
-  if(!S.length)return head+`<p class="small muted">${esc(tt('No pending emails. 🎉','No hay correos pendientes. 🎉'))}</p>`;
-  return head+S.map(s=>`<div class="marow" data-mid="${esc(s.id)}">
+  const st=maGet('stat');const stl=st?`<p class="small ${st.err?'':'muted'}" style="margin:0;${st.err?'color:#c0392b':''}">${esc(st.err||tt(`Last check: ${st.n} emails in your inbox (last 14 days), ${st.a} read by Gemini, ${st.t} with tasks.`,`Última revisión: ${st.n} correos en tu bandeja (últimos 14 días), ${st.a} leídos por Gemini, ${st.t} con tareas.`))}</p>`:'';
+  if(!S.length)return head+stl+`<p class="small muted">${esc(tt('No pending emails. 🎉','No hay correos pendientes. 🎉'))}</p>`;
+  return head+stl+S.map(s=>`<div class="marow" data-mid="${esc(s.id)}">
    <div class="small muted">✉️ <a class="lnk" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.subject)}</a> · ${esc(s.from)}${s.date?' · '+esc(s.date):''}</div>
    <input class="inp" data-maf="tarea" value="${esc(s.tarea)}">
    ${s.motivo?`<div class="small muted">💡 ${esc(s.motivo)}</div>`:''}

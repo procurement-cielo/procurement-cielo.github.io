@@ -119,18 +119,19 @@ async function iaCorreos(j, env) {
   const prompt = `Eres el asistente de Cieloroto, un estudio de arquitectura en Costa Rica. Hoy es ${clip(j.today, 20)}.
 El equipo: ${team.map(t => `${t.name} (id: ${t.id})`).join(', ')}. Quien lee estos correos es ${clip(j.me, 60)}.
 Proyectos del estudio: ${(j.projects || []).slice(0, 40).map(p => clip(p, 60)).join('; ') || '—'}.
-Para cada correo decide si pide una acción concreta del estudio (responder algo puntual, revisar o aprobar un submittal o plano, enviar documentos, pagar, coordinar una visita o reunión, corregir algo, cumplir un plazo).
-No son tareas: boletines, publicidad, notificaciones automáticas, recibos sin acción, ni un simple "gracias" o "recibido".
+Para cada correo decide si alguien del estudio tiene que hacer algo: responder una pregunta o solicitud, dar una opinión, revisar o aprobar un submittal, plano o cotización, enviar información o documentos, pagar o facturar, coordinar una visita o reunión, corregir algo, o cumplir un plazo. Una persona escribiendo directamente al estudio casi siempre espera respuesta: en caso de duda, márcalo como tarea (accion=true).
+No son tareas solo: boletines, publicidad, notificaciones automáticas de sistemas, confirmaciones sin pregunta, o un simple "gracias" o "recibido".
 Si es tarea: escribe un título corto en español que empiece con un verbo (máx. 80 caracteres); elige "para" con el id de la persona a quien le toca si el correo la nombra o es claramente de su área, o "" si no está claro; pon "fecha" (AAAA-MM-DD) solo si el correo menciona un plazo; "proyecto" con el nombre exacto de la lista si se reconoce, o ""; y "motivo" con una frase breve de por qué.
 Correos (JSON):
 ${JSON.stringify(mails)}`;
   const schema = { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
     id: { type: 'STRING' }, accion: { type: 'BOOLEAN' }, tarea: { type: 'STRING' }, para: { type: 'STRING', enum: [...ids, ''] },
     fecha: { type: 'STRING' }, proyecto: { type: 'STRING' }, motivo: { type: 'STRING' } }, required: ['id', 'accion', 'tarea', 'para', 'fecha', 'proyecto', 'motivo'] } } }, required: ['items'] };
-  const model = env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
+  const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2 } }) });
+  let r = await call(env.GEMINI_MODEL || 'gemini-2.5-flash');
+  if (!r.ok && [404, 429, 503].includes(r.status)) r = await call('gemini-2.5-flash-lite');
   if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
   const g = await r.json();
   let out; try { out = JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')); } catch (e) { return { error: 'parse' }; }
