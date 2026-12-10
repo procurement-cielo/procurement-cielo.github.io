@@ -2647,10 +2647,13 @@ let maBusy=false;
 function maLinked(tid){return (D.tasks||[]).some(t=>t.mail&&t.mail.tid===tid)}
 async function maScan(force){
   if(!maOK()||maBusy||!navigator.onLine)return;if(!force&&!__crSync.gmail.ready())return;
-  const last=maGet('last')||0;if(!force&&Date.now()-last<20*60000)return;
+  const last=maGet('last')||0;
+  if(!force){// automático: lunes a viernes, 7:00 a 17:00 hora de Costa Rica, una vez por hora (a las 7, 8, 9…)
+    const cr=new Date(Date.now()-6*3600e3),d=cr.getUTCDay(),h=cr.getUTCHours();if(d===0||d===6||h<7||h>17)return;
+    const hourStart=Date.now()-(cr.getUTCMinutes()*60+cr.getUTCSeconds())*1000;if(last>=hourStart)return}
   maBusy=true;maPaint();let added=0;
   try{const seen=new Set(maGet('seen')||[]);
-    const q=(force||!last?'newer_than:14d':'newer_than:2d')+' in:inbox -category:promotions -category:social';
+    const q=(force||!last?'newer_than:14d':'after:'+Math.floor(last/1000-600))+' in:inbox -category:promotions -category:social';
     const all=await __crSync.gmail.recent(q,force?40:25);const S0=maSug();const L=all.filter(m=>(force||!seen.has(m.id))&&!maLinked(m.tid)&&!S0.some(s=>s.tid===m.tid));let err='';
     const team=tkPeople().map(id=>({id,name:nm(id)}));const projects=pjNames().map(pjLabel);
     const S=maSug();
@@ -2673,7 +2676,7 @@ function maBtn(){if(!maOK())return '';const n=maSug().length;return `<button typ
 function maPaint(){const b=document.getElementById('tkMA');if(b)b.outerHTML=maBtn();if(!$('#modal').hidden&&$('#maList'))$('#maList').innerHTML=maListHTML()}
 function maListHTML(){const S=maSug().slice().sort((a,b)=>(b.ts||0)-(a.ts||0));const P=tkPeople();const pj=pjNames().map(pjLabel);
   const head=`<div class="row" style="justify-content:space-between;align-items:center"><span class="small muted">${esc(maBusy?tt('Reading your emails with Gemini…','Leyendo tus correos con Gemini…'):tt('Gemini reads your inbox and suggests tasks. Choose who takes each one.','Gemini lee tu bandeja y propone tareas. Elige a quién le toca cada una.'))}</span><button type="button" class="btn sm" id="maScan" ${maBusy?'disabled':''}>↻ ${esc(tt('Check now','Revisar ahora'))}</button></div>`;
-  const st=maGet('stat');const stl=st?`<p class="small ${st.err?'':'muted'}" style="margin:0;${st.err?'color:#c0392b':''}">${esc(st.err||tt(`Last check: ${st.n} emails in your inbox (last 14 days), ${st.a} read by Gemini, ${st.t} with tasks.`,`Última revisión: ${st.n} correos en tu bandeja (últimos 14 días), ${st.a} leídos por Gemini, ${st.t} con tareas.`))}</p>`:'';
+  const st=maGet('stat');const stl=st?`<p class="small ${st.err?'':'muted'}" style="margin:0;${st.err?'color:#c0392b':''}">${esc(st.err||tt(`Last check ${new Date(st.at).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'})}: ${st.n} emails, ${st.a} read by Gemini, ${st.t} with tasks. Checks by itself every hour, Mon–Fri 7am–5pm.`,`Última revisión ${new Date(st.at).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'})}: ${st.n} correos, ${st.a} leídos por Gemini, ${st.t} con tareas. Revisa sola cada hora, lunes a viernes de 7 a. m. a 5 p. m.`))}</p>`:'';
   if(!S.length)return head+stl+`<p class="small muted">${esc(tt('No pending emails. 🎉','No hay correos pendientes. 🎉'))}</p>`;
   return head+stl+S.map(s=>`<div class="marow" data-mid="${esc(s.id)}">
    <div class="small muted">✉️ <a class="lnk" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.subject)}</a> · ${esc(s.from)}${s.date?' · '+esc(s.date):''}</div>
@@ -2695,8 +2698,8 @@ document.addEventListener('click',async e=>{const T=e.target;if(!(T instanceof E
     await tkNew({title:f('tarea').trim()||s.subject,to:s.para,due:f('fecha'),project:f('proyecto'),notes:s.motivo||'',mail:{tid:s.tid,subject:s.subject,from:s.from,date:s.date,snippet:s.snippet,url:s.url}});
     maSet('sug',maSug().filter(x=>x.id!==id));row.remove();maPaint();toast(tt('Task created','Tarea creada'));if(V.view==='tasks')tkR();return}});
 document.addEventListener('change',e=>{const T=e.target;const row=T.closest&&T.closest('.marow');if(!row||!T.dataset.maf)return;maUpd(row.dataset.mid,{[T.dataset.maf]:T.value})});
-// revisa sola cada 20 minutos mientras la app está abierta (solo si ya diste permiso de Gmail)
-setTimeout(()=>maScan(false),8000);setInterval(()=>maScan(false),5*60000);
+// revisa sola cada hora en horario laboral mientras la app está abierta (solo si ya diste permiso de Gmail); al abrirla se pone al día
+setTimeout(()=>maScan(false),8000);setInterval(()=>maScan(false),60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>maScan(false),3000)});
 
 /*CHG*//* ================= AI change report: previous set (with or without comments) vs updated set ================= */
 const CH={busy:false,prog:'',auto:null};
