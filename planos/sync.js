@@ -178,5 +178,30 @@ const drv={
   bytes:async id=>new Uint8Array(await (await g(`${API}/files/${id}?${qs({alt:'media'})}`)).arrayBuffer())
 };
 function markG(){if(!localStorage.getItem('cr-off-google')){localStorage.setItem('cr-off-google','1');paint()}}
-self.__crSync={sync,CFG,drv};
+/* Gmail for Gotero (search an email to link it to a task, send to TickTick). Asked only when used. */
+const GS='https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/calendar.readonly';
+let gtok=null,gexp=0;
+async function gToken(){if(gtok&&Date.now()<gexp-60000)return gtok;if(!configured())throw Object.assign(new Error('nocfg'),{code:'gmail_off'});await gis();
+  return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:GS,include_granted_scopes:true,hint:localStorage.getItem('cr-off-mail')||undefined,
+    callback:r=>{if(r.error)return no(Object.assign(new Error(r.error),{code:'gmail_scope'}));if(!google.accounts.oauth2.hasGrantedAllScopes(r,...GS.split(' ')))return no(Object.assign(new Error('scope'),{code:'gmail_scope'}));gtok=r.access_token;gexp=Date.now()+r.expires_in*1000;ok(gtok)},
+    error_callback:e=>no(Object.assign(new Error(e&&e.type||'auth'),{code:'gmail_scope'}))});c.requestAccessToken({prompt:''})})}
+async function gm(path,opt={}){const t=await gToken();const r=await fetch(/^https:/.test(path)?path:'https://gmail.googleapis.com/gmail/v1/users/me/'+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
+  if(r.status===401){gtok=null;throw Object.assign(new Error('auth'),{code:'gmail_scope'})}
+  if(!r.ok){const tx=await r.text().catch(()=>'');throw Object.assign(new Error('gmail '+r.status),{code:/accessNotConfigured|has not been used|SERVICE_DISABLED/.test(tx)?'gmail_off':'gmail_err'})}return r.json()}
+const hdr=(m,n)=>((m.payload&&m.payload.headers)||[]).find(h=>h.name.toLowerCase()===n.toLowerCase())?.value||'';
+const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const gmail={
+  ready:()=>!!gtok&&Date.now()<gexp-60000,
+  search:async q=>{const j=await gm('threads?'+new URLSearchParams({q,maxResults:'15'}));const L=j.threads||[];
+    return Promise.all(L.map(async th=>{const t=await gm(`threads/${th.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`);const m=(t.messages||[])[0]||{};const d=Date.parse(hdr(m,'Date'))||+m.internalDate||0;
+      return {tid:th.id,subject:hdr(m,'Subject')||'(sin asunto)',from:hdr(m,'From').replace(/<.*>/,'').replace(/"/g,'').trim(),date:d?new Date(d).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'',snippet:(th.snippet||m.snippet||'').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,'&').slice(0,180),url:`https://mail.google.com/mail/u/0/#all/${th.id}`}}))},
+  send:async(to,subject,body)=>{const raw=['To: '+to,'Subject: =?UTF-8?B?'+btoa(unescape(encodeURIComponent(subject)))+'?=','MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: 8bit','',body].join('\r\n');
+    return gm('messages/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({raw:b64u(raw)})})}
+};
+const gcal={
+  ready:()=>!!gtok&&Date.now()<gexp-60000,
+  events:async(from,to)=>{const q=new URLSearchParams({timeMin:new Date(from).toISOString(),timeMax:new Date(to).toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'250'});
+    try{const j=await gm('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+q);return j.items||[]}catch(e){if(e.code==='gmail_off')e.code='cal_off';throw e}}
+};
+self.__crSync={sync,CFG,drv,gmail,gcal};
 })();

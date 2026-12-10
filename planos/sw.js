@@ -1,10 +1,15 @@
 /* Cieloroto offline service worker. Precaches the whole app; fonts are cached on first use. */
-const VER='cr-2648a10807';
+const VER='cr-fd08a47b85';
 const FILES=["./", "dropbox.js", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "index.html", "install.js", "lib/fontkit.umd.min.js", "lib/pdf-lib.min.js", "lib/pdfjs/pdf.min.js", "lib/pdfjs/pdf.worker.min.js", "manifest.webmanifest", "shim.js", "sync.js"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VER).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:'reload'})).then(r=>{if(!r.ok)throw new Error(f);return c.put(f,r)})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('cr-')&&k!==VER&&k!=='cr-runtime').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
-  const r=e.request;if(r.method!=='GET')return;
+  const r=e.request;
+  // files shared into the app (Android share sheet): keep them for the page, then open it
+  if(r.method==='POST'&&new URL(r.url).pathname.endsWith('/share-target')){e.respondWith((async()=>{try{const fd=await r.formData();const c=await caches.open('cr-share');let i=0;
+    for(const f of fd.getAll('file')){if(f&&f.size)await c.put(new Request('./shared/'+(i++)+'-'+Date.now()),new Response(f,{headers:{'content-type':f.type||'application/pdf','x-name':encodeURIComponent(f.name||'archivo.pdf')}}))}}catch(err){}
+    return Response.redirect(new URL('./#compartido',self.registration.scope).href,303)})());return}
+  if(r.method!=='GET')return;
   const u=new URL(r.url);
   // Google sign-in and Drive API always go to the network
   if(/googleapis\.com$|accounts\.google\.com$|gstatic\.com$/.test(u.hostname)&&!/fonts\./.test(u.hostname))return;
@@ -19,3 +24,6 @@ self.addEventListener('fetch',e=>{
     e.respondWith(caches.open('cr-runtime').then(c=>c.match(r).then(hit=>hit||fetch(r).then(res=>{c.put(r,res.clone());return res}))));
   }
 });
+// Gotero alerts: tapping one opens (or focuses) the app on the tasks screen
+self.addEventListener('notificationclick',e=>{e.notification.close();const url=new URL('./#tareas',self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus' in c){c.navigate&&c.navigate(url).catch(()=>{});return c.focus()}}return self.clients.openWindow(url)}))});
