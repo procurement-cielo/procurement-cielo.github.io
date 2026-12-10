@@ -126,7 +126,7 @@ async function resources(f){
   for(const x of fs){if(!RES[x.name])continue;const b=await (await g(`${API}/files/${x.id}?${qs({alt:'media'})}`)).blob();
     const type=x.name.endsWith('.pdf')?'application/pdf':'font/otf';
     await c.put(new URL(RES[x.name]+x.name,location.href).href,new Response(b,{headers:{'Content-Type':type}}));got++}
-  if(got>=Object.keys(RES).length){localStorage.setItem('cr-off-demo','1');self.__crNoDemo=false}
+  if(got>=Object.keys(RES).length){localStorage.setItem('cr-off-demo','1');self.__crNoDemo=false;try{self.toast&&toast('Láminas de ejemplo listas. Abre el tutorial de nuevo de nuevo para verlo completo.')}catch(e){}}
 }
 async function checkRes(){if(!localStorage.getItem('cr-off-demo'))return;try{const c=await caches.open('cr-runtime');if(!(await c.match(new URL('demo/ours.pdf',location.href).href))){localStorage.removeItem('cr-off-demo');self.__crNoDemo=true}}catch(e){}}
 checkRes();
