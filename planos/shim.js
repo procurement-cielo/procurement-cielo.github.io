@@ -71,7 +71,7 @@ self.__crTeam=[{id:'stephan',name:'Stephan'},{id:'ricardo',name:'Ricardo'},{id:'
 self.__crURL=id=>URLS.get(id)||'';
 
 /* ---------- user: chosen on first launch, kept on the device ---------- */
-const TEAM=[{id:'stephan',name:'Stephan',role:'admin'},{id:'ricardo',name:'Ricardo',role:'rev'},{id:'mariana',name:'Mariana',role:'rev'}];
+const TEAM=[{id:'stephan',name:'Stephan',role:'admin'},{id:'ricardo',name:'Ricardo',role:'admin'},{id:'mariana',name:'Mariana',role:'rev'}];
 const slug=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'usuario';
 let MEID=null;try{MEID=localStorage.getItem('cr-off-me')}catch(e){}
 const WHO=()=>MEID||'anon';
