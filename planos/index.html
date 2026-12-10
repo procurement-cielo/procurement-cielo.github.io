@@ -47,6 +47,7 @@ h1{font-size:clamp(26px,3vw,36px)}h2{font-size:19px}h3{font-size:15px}
 .dropz{display:flex;gap:14px;align-items:center;border:2px dashed var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;background:var(--card)}.dropz:hover{border-color:var(--terra)}.dzi{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--terra);color:#fff;font-size:20px;flex:none}
 #dropOv{position:fixed;inset:0;z-index:9000;display:none;place-items:center;background:#0D1F1CB3;pointer-events:none}#dropOv.on{display:grid}#dropOv>div{display:grid;justify-items:center;gap:12px;color:#F2EFE9;font:600 22px/1.3 Montserrat,system-ui,sans-serif;border:3px dashed #F2EFE9;border-radius:20px;padding:40px 56px}#dropOv .dzi{width:64px;height:64px;font-size:32px}
 .drlist{display:grid;gap:6px}.drico{font:700 10px/1 system-ui,sans-serif;background:var(--terra);color:#fff;border-radius:4px;padding:4px 5px}.drbar{display:grid;gap:4px}.drbar i{display:block;height:6px;width:0;background:var(--terra);border-radius:3px;transition:width .2s}.drbar{background:none}
+.sent{border-left-color:var(--mist)!important}.pill.sdo{background:#D08A1E22;color:#9a6512}.sentdn summary{cursor:pointer;color:var(--mist);margin-top:6px}
 .hoit{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
 .inspv{padding:18px max(2vw,14px) 60px;display:grid;gap:16px;max-width:1100px;margin:0 auto}
 .ihead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.iblds{display:grid;gap:14px}
@@ -834,7 +835,7 @@ function renderHome(){
    ${card('cmp','Compare two plan sets','Comparar dos juegos de planos','Our plan beside structural, electromechanical or Studio Jencquel, with synced zoom and a screenshot report.','Nuestro plano junto al estructural, electromecánico o de Studio Jencquel, con zoom sincronizado y reporte con capturas.')}
    ${inspCardHTML()}${chgCardHTML()}
   </div>
-  ${MODE!=='connecting'?dropZoneHTML()+inboxHTML()+tkHomeHTML()+todosHTML()+projectsHTML():''}
+  ${MODE!=='connecting'?dropZoneHTML()+inboxHTML()+sentHTML()+tkHomeHTML()+todosHTML()+projectsHTML():''}
   <section class="rvlist" style="display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h2>${esc(tt('Reviews','Revisiones'))}</h2><span class="row">${gmOK()?`<button class="btn sm" type="button" id="gmHome">📧 ${esc(tt('From Gmail','Desde Gmail'))}</button>`:''}${(mcp||window.__crDbx)?`<button class="btn sm" type="button" data-cloud=":dbx">${esc(tt('Project files (Dropbox · Drive)','Archivos del proyecto (Dropbox · Drive)'))}</button>`:''}<input class="inp" id="hq" type="search" style="max-width:320px" placeholder="${esc(tt('Search by name or project','Buscar por nombre o proyecto'))}" value="${esc(V.q)}"></span></div>
   <div class="row">${[['all','All','Todas'],...(isAdmin()?[['sub',...TYPES.sub]]:[]),['rev',...TYPES.rev],['shop',...TYPES.shop],['cmp',...TYPES.cmp],['done','Finished','Terminadas']].map(([k,en,es])=>`<button class="chip" type="button" data-hf="${k}" aria-pressed="${V.filter===k}">${esc(tt(en,es))}</button>`).join('')}</div>
   <div class="scroll"><table><thead><tr><th>${esc(tt('Name','Nombre'))}</th><th>${esc(tt('Type','Tipo'))}</th><th>${esc(tt('Project','Proyecto'))}</th><th>${esc(tt('Status','Estado'))}</th><th>${esc(tt('Updated','Actualizada'))}</th><th aria-label="${esc(tt('Delete','Borrar'))}"></th></tr></thead><tbody>
@@ -2728,6 +2729,27 @@ function sendModal(f,project,rid){
   const all=$('#hoAll');if(all)all.onchange=()=>$$('#mForm input[name=to]').forEach(c=>c.checked=all.checked);
 }
 function sendReview(){const rv=curRv();if(!rv||rv.demo)return;sendModal({name:rv.name},rv.project,rv.id)}
+/* ================= "sent for review": what I sent, its status, cancel while still pending ================= */
+const hoState=h=>{const r=h.rid&&D.reviews.find(x=>x.id===h.rid);return h.st==='done'||(r&&r.status==='done')?'done':h.st==='new'?'new':'open'};
+const mySent=()=>(D.handoffs||[]).filter(h=>h.by===vaMe()&&!h.gone).sort((a,b)=>b.at-a.at);
+function sentHTML(){const L=mySent();if(!L.length)return '';(window.__crTeam||[]).forEach(t=>{if(!NAMES[t.id])NAMES[t.id]=t.name});
+  const act=L.filter(h=>hoState(h)!=='done'),dn=L.filter(h=>hoState(h)==='done').slice(0,30);
+  const pill=s=>s==='new'?`<span class="pill">${esc(tt('Pending','Pendiente'))}</span>`:s==='open'?`<span class="pill sdo">${esc(tt('In progress','En curso'))}</span>`:`<span class="pill done">${esc(tt('Completed','Completada'))}</span>`;
+  const row=h=>{const s=hoState(h);return `<div class="hoit"><div><b>${esc(h.f.name)}</b> ${pill(s)}<br><span class="small muted">${esc(tt('To','Para'))} ${esc(nm(h.to))} · ${esc(fmtTime(h.at))}${h.project?' · '+esc(h.project):''}</span>${h.note?`<p class="small" style="margin:4px 0 0">“${esc(h.note)}”</p>`:''}</div>
+   <div class="row">${h.rid&&D.reviews.some(r=>r.id===h.rid)?`<a class="btn sm" href="#r-${esc(h.rid)}">${esc(tt('Open','Abrir'))}</a>`:''}${s==='new'?`<button class="btn sm ghost" type="button" data-hocancel="${esc(h.id)}" title="${esc(tt('Nobody has opened it yet, so you can still take it back','Nadie lo ha abierto todavía, así que aún lo puedes retirar'))}">✕ ${esc(tt('Cancel send','Cancelar envío'))}</button>`:s==='open'?`<span class="small muted" title="${esc(tt('The reviewer already started, so it can’t be removed','Quien revisa ya empezó, así que no se puede borrar'))}">🔒 ${esc(tt('Being reviewed','Ya lo están revisando'))}</span>`:''}</div></div>`};
+  return `<section class="todo sent"><h2>📤 ${esc(tt('Sent for review','Enviados para revisar'))} <span class="pill">${act.length}</span></h2>
+  ${act.length?act.map(row).join(''):`<p class="small muted">${esc(tt('Nothing pending.','Nada pendiente.'))}</p>`}
+  ${dn.length?`<details class="sentdn"><summary class="small">${esc(tt('Completed','Completadas'))} (${dn.length})</summary>${dn.map(row).join('')}</details>`:''}</section>`}
+async function hoCancel(id){const h=(D.handoffs||[]).find(x=>x.id===id);if(!h||h.by!==ME)return;
+  if(hoState(h)!=='new'){toast(tt('It is already being reviewed, it can’t be cancelled.','Ya lo están revisando, no se puede cancelar.'));render();return}
+  modal(tt('Cancel this send?','¿Cancelar este envío?'),`<p><b>${esc(h.f.name)}</b><br><span class="small muted">${esc(tt('To','Para'))} ${esc(nm(h.to))}</span></p><p class="small">${esc(tt('It disappears from their “Plans to review” and its Gotero task is deleted.','Desaparece de sus “Planos por revisar” y se borra su tarea en Gotero.'))}</p>`,async()=>{
+    const cur=(D.handoffs||[]).find(x=>x.id===id);if(!cur||hoState(cur)!=='new'){mErr(tt('They just opened it, it can’t be cancelled anymore.','Lo acaban de abrir, ya no se puede cancelar.'));return false}
+    await del('handoffs',id).catch(()=>{});if(MODE==='live')D.handoffs=D.handoffs.filter(x=>x.id!==id);
+    for(const t of (D.tasks||[]).filter(t=>t.ho&&t.ho===h.grp&&t.to===h.to&&!t.done)){await del('tasks',t.id).catch(()=>{});if(MODE==='live')D.tasks=D.tasks.filter(x=>x.id!==t.id)}
+    // a review the drop created only for this send, still untouched: remove it too
+    if(h.drop&&h.rid&&!(D.handoffs||[]).some(x=>x.rid===h.rid)&&!(D.marks||[]).some(m=>m.rv===h.rid)){await del('reviews',h.rid).catch(()=>{});if(MODE==='live')D.reviews=D.reviews.filter(r=>r.id!==h.rid)}
+    toast(tt('Send cancelled.','Envío cancelado.'));render()},tt('Cancel send','Cancelar envío'))}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hocancel]');if(!b)return;e.preventDefault();hoCancel(b.dataset.hocancel)});
 /* ================= drag a file in: upload it and send it to the designated reviewer ================= */
 const DROP_OK=n=>/\.(pdf|png|jpe?g|dwg|dxf)$/i.test(n||'');
 const dropTo=()=>{try{return JSON.parse(localStorage.getItem('cr-drop-to')||'null')||{}}catch(e){return {}}};
