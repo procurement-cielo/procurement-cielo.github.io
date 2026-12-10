@@ -4287,10 +4287,10 @@ const RVT=(()=>{
     const c=on();const t=c?tt('Connected to Revit','Conectado con Revit')+(R.sync?' · '+tt('sheet and zoom in sync','lámina y zoom sincronizados'):''):tt('Connect with Revit','Conectar con Revit');
     const keep=R.root.querySelector('.menu');
     R.root.innerHTML=`<style>.p{all:unset;box-sizing:border-box;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:#F2EFE9;border:1px solid #0D1F1C22;box-shadow:0 2px 10px #0002;font:800 15px Montserrat,system-ui,sans-serif;color:#0D1F1C;position:relative}
-      .p i{position:absolute;right:3px;bottom:4px;width:12px;height:12px;border-radius:50%;border:2px solid #F2EFE9;background:${c?'#2E7D4F':'#B9B4AA'}}
+      .p .lg{width:24px;height:24px;display:block}.p i{position:absolute;right:0;bottom:1px;width:11px;height:11px;border-radius:50%;border:2px solid #F2EFE9;background:${c?'#2E7D4F':'#B9B4AA'}}
       .menu{position:absolute;left:0;bottom:48px;background:#fff;border-radius:12px;box-shadow:0 6px 24px #0003;padding:6px;min-width:250px;font:13px Montserrat,system-ui,sans-serif;color:#0D1F1C}
       .menu b{display:block;padding:8px 10px 4px}.menu button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px;border-radius:8px;cursor:pointer}.menu button:hover{background:#0D1F1C12}.menu p{margin:2px 10px 8px;color:#666;font-size:11px}</style>
-      <button class="p" type="button" data-a="pill" title="${esc(t)}" aria-label="${esc(t)}">R<i></i></button>`;
+      <button class="p" type="button" data-a="pill" title="${esc(t)}" aria-label="${esc(t)}"><svg class="lg" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="4.5" fill="#1C6FB8"/><path fill="#fff" d="M7.2 5.5h5.6c2.9 0 4.6 1.5 4.6 3.9 0 1.8-1 3.1-2.6 3.6l3 5.5h-3.2l-2.7-5.1h-1.9v5.1H7.2zm2.8 2.4v3.3h2.6c1.3 0 2-.6 2-1.7s-.7-1.6-2-1.6z"/></svg><i></i></button>`;
     if(keep&&c)menu()}
   function menu(){if(!R.root)return;const o=R.root.querySelector('.menu');if(o)o.remove();const m=document.createElement('div');m.className='menu';
     m.innerHTML=`<b>● ${esc(tt('Connected to Revit','Conectado con Revit'))}</b><button type="button" data-a="sync">${R.sync?'☑':'☐'} ${esc(tt('Sync sheet and zoom with Revit','Sincronizar lámina y zoom con Revit'))}</button>
