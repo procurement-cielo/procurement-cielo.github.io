@@ -212,6 +212,13 @@ const gmail={
   search:async q=>{const j=await gm('threads?'+new URLSearchParams({q,maxResults:'15'}));const L=j.threads||[];
     return Promise.all(L.map(async th=>{const t=await gm(`threads/${th.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`);const m=(t.messages||[])[0]||{};const d=Date.parse(hdr(m,'Date'))||+m.internalDate||0;
       return {tid:th.id,subject:hdr(m,'Subject')||'(sin asunto)',from:hdr(m,'From').replace(/<.*>/,'').replace(/"/g,'').trim(),date:d?new Date(d).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'',snippet:(th.snippet||m.snippet||'').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,'&').slice(0,180),url:`https://mail.google.com/mail/u/0/#all/${th.id}`}}))},
+  // emails with PDF or image attachments, and the attachment bytes
+  attSearch:async q=>{const qq=((q||'').trim()||'newer_than:60d')+' has:attachment (filename:pdf OR filename:png OR filename:jpg OR filename:jpeg)';
+    const j=await gm('messages?'+new URLSearchParams({q:qq,maxResults:'20'}));
+    return (await Promise.all((j.messages||[]).map(async mm=>{const m=await gm(`messages/${mm.id}?format=full`);const atts=[];
+      const walk=pt=>{if(!pt)return;if(pt.filename&&pt.body&&pt.body.attachmentId&&/\.(pdf|png|jpe?g)$/i.test(pt.filename))atts.push({name:pt.filename,mime:pt.mimeType,aid:pt.body.attachmentId,size:pt.body.size||0});(pt.parts||[]).forEach(walk)};walk(m.payload);
+      const d=+m.internalDate||0;return {mid:m.id,subject:hdr(m,'Subject')||'(sin asunto)',from:hdr(m,'From').replace(/<.*>/,'').replace(/"/g,'').trim(),date:d?new Date(d).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'',atts}}))).filter(x=>x.atts.length)},
+  attBytes:async(mid,aid)=>{const j=await gm(`messages/${mid}/attachments/${aid}`);const s2=atob(j.data.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(s2.length);for(let i=0;i<s2.length;i++)u[i]=s2.charCodeAt(i);return u},
   send:async(to,subject,body)=>{const raw=['To: '+to,'Subject: =?UTF-8?B?'+btoa(unescape(encodeURIComponent(subject)))+'?=','MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: 8bit','',body].join('\r\n');
     return gm('messages/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({raw:b64u(raw)})},'send')}
 };
