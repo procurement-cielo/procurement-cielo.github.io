@@ -136,7 +136,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 .rbody{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 370px;min-height:0}
 .pcol{display:flex;flex-direction:column;min-height:0}
 .panes{flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-height:0;background:#000}
-.panes.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.panes.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.panes.two .pane.work::after{content:'';position:absolute;inset:0;border:2px solid var(--terra);pointer-events:none;z-index:4}.panes.two .pane:not(.work) .stage{cursor:pointer}
 .pane{position:relative;min-height:0;display:flex}
 .stage{position:relative;flex:1;overflow:hidden;background:var(--night);background-image:radial-gradient(#ffffff14 1px,transparent 1px);background-size:22px 22px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:default}
 .stage.panning{cursor:grabbing}
@@ -424,7 +424,7 @@ const nm=id=>id===ME?(D.profile&&D.profile.name)||NAMES[id]||tt('You','Tú'):(NA
 const DEMO={id:'demo',demo:true,type:'cmp',status:'open',name:'Ejemplo · Rancho Interiorismo',project:'Rancho Cielo (ejemplo)',main:{asset:'url:demo/ours.pdf',type:'pdf',name:'20260831_Rancho_Interiorismo (ID101, ID111, ID110).pdf'},refs:[{id:'sjo',asset:'url:demo/sjorig.pdf',type:'pdf',name:'260206_RAN_DES_PHIII_G_Rancho_ID_Elevations.pdf',label:'Studio Jencquel · elevaciones originales'},{id:'sjc',asset:'url:demo/sj.pdf',type:'pdf',name:'20260831_Rancho_Interiorismo-SJ Comments 03092026.pdf',label:'Studio Jencquel · comentarios'},{id:'onp',asset:'url:demo/onp.pdf',type:'pdf',name:'20260831_Rancho_Interiorismo_260904 ONP.pdf',label:'ONP · iluminación (azul)'}],links:{1:{rid:'sjo',rp:1},3:{rid:'sjo',rp:3}},by:'demo',at:Date.now()};
 const curRv=()=>V.rid==='demo'?DEMO:D.reviews.find(r=>r.id===V.rid);
 const refsOf=rv=>rv?(rv.refs||(rv.ref?[{id:'r0',...rv.ref}]:[])):[];
-const aDoc=()=>{const rv=curRv();return V.refWin?curRef():rv&&rv.main};
+const aDoc=()=>{const rv=curRv();return (V.refWin||V.onRef)?curRef():rv&&rv.main};const bDoc=()=>{const rv=curRv();return V.onRef?rv&&rv.main:curRef()};const mDoc=(rv,m)=>m&&m.rf?refById(rv,m.rf):rv&&rv.main;const skey=pg=>V.onRef&&curRef()?curRef().id+':'+pg:String(pg);const refTag=m=>{if(!m||!m.rf)return '';const rv=curRv();const r=rv&&refById(rv,m.rf);return (r?refLab(rv,r):tt('Reference','Referencia'))+' · '};
 const hasRefPane=rv=>!!rv&&!V.refWin&&(rv.type==='cmp'||((rv.type==='shop'||rv.type==='rev')&&refsOf(rv).length>0&&V.showRef));
 const curRef=()=>{const L=refsOf(curRv());return L.find(r=>r.id===V.refId)||L[0]||null};
 const refById=(rv,id)=>{const L=refsOf(rv);return L.find(r=>r.id===(id||'r0'))||L[0]||null};
@@ -537,7 +537,7 @@ class Viewer{
     const x=c.getContext('2d');x.fillStyle='#0B1F29';x.fillRect(0,0,c.width,c.height);
     x.setTransform(k*this.s,0,0,k*this.s,k*this.tx,k*this.ty);x.drawImage(this.base,0,0,this.W,this.H);
     if(!this.det.hidden&&this.detR)x.drawImage(this.det,...this.detR);
-    if(this===A){const fs=Math.min(this.W,this.H)*FS*TSc(),sw=Math.min(this.W,this.H)*SWR;for(const m of pageMarks()){for(const p of prims(m,this.W,this.H,fs,sw))drawPrimCanvas(x,p)}}
+    if(this===A||this===B){const fs=Math.min(this.W,this.H)*FS*TSc(),sw=Math.min(this.W,this.H)*SWR;const rf=curRef();for(const m of (this===A?pageMarks():rvMarks().filter(m=>(m.page||1)===this.page&&(V.onRef?!m.rf:(rf&&m.rf===rf.id))))){for(const p of prims(m,this.W,this.H,fs,sw))drawPrimCanvas(x,p)}}
     return new Promise(ok=>c.toBlob(ok,'image/jpeg',.86));
   }
 }
@@ -546,7 +546,7 @@ class Viewer{
 function cloudD(x,y,w,h,r){const seg=(x1,y1,x2,y2,ox,oy)=>{const L=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.round(L/(2*r)));let d='';for(let i=0;i<n;i++){const ax=x1+(x2-x1)*i/n,ay=y1+(y2-y1)*i/n,bx=x1+(x2-x1)*(i+1)/n,by=y1+(y2-y1)*(i+1)/n;d+=` Q ${(ax+bx)/2+ox*r*1.3} ${(ay+by)/2+oy*r*1.3} ${bx} ${by}`}return d};
   return `M ${x} ${y}`+seg(x,y,x+w,y,0,-1)+seg(x+w,y,x+w,y+h,1,0)+seg(x+w,y+h,x,y+h,0,1)+seg(x,y+h,x,y,-1,0)+' Z'}
 const PT_MM=25.4/72;
-const scaleOf=pg=>{const rv=curRv();return (rv&&rv.scale&&rv.scale[String(pg)])||null};
+const scaleOf=pg=>{const rv=curRv();return (rv&&rv.scale&&rv.scale[skey(pg)])||null};
 const fmtScale=sc=>sc?(sc.n?'1:'+(Math.round(sc.n*100)/100):tt('calibrated','calibrada')):'';
 function measVal(m){const sc=scaleOf(m.page||(A&&A.page)||1);const mpp=sc?sc.mpp:m.mpp;if(!mpp||!m.dim||!m.pts||m.pts.length<2)return null;const [Wp,Hp]=m.dim;const P=m.pts.map(p=>[p[0]*Wp*mpp,p[1]*Hp*mpp]);
   if(m.kind==='dist'){const a=P[0],b=P[1];return {mm:Math.hypot(b[0]-a[0],b[1]-a[1])}}
@@ -590,7 +590,7 @@ const closest=(a,x,y,w,h)=>[Math.max(x,Math.min(a[0],x+w)),Math.max(y,Math.min(a
 /* ================= marks on screen ================= */
 const rvMarks=()=>D.marks.filter(m=>m.rv===V.rid).sort((a,b)=>a.at-b.at);
 const numbers=()=>{const m={};let i=0;for(const x of rvMarks())if(hasBox(x))m[x.id]=++i;return m};
-const pageMarks=()=>A&&!V.refWin?rvMarks().filter(m=>(m.page||1)===A.page):[];
+const pageMarks=()=>{if(!A||V.refWin)return [];const rf=V.onRef&&curRef();return rvMarks().filter(m=>(m.page||1)===A.page&&(V.onRef?(rf&&m.rf===rf.id):!m.rf))};
 function renderMarks(){
   if(!A)return;const W=A.W,H=A.H,fs=Math.min(W,H)*FS*TSc(),sw=Math.min(W,H)*SWR,nums=numbers();
   let svg='',bx='';const SELS=selSet();
@@ -602,10 +602,19 @@ function renderMarks(){
   if(sm){const xs=sm.pts.map(p=>p[0]*W),ys=sm.pts.map(p=>p[1]*H);bx+=`<button type="button" class="hdel" id="hdel" style="left:${Math.max(...xs)}px;top:${Math.min(...ys)}px" aria-label="${esc(tt('Delete','Eliminar'))}">${esc(tt('Delete','Eliminar'))}</button>`}
   bx+=multiDelHTML(W,H);A.svg.setAttribute('viewBox',`0 0 ${W} ${H}`);A.svg.innerHTML=svg;A.bx.innerHTML=bx+stampHTML(fs);
   let lead='';for(const b of $$('.gbox:not(.pin)',A.bx)){let m=D.marks.find(x=>x.id===b.dataset.m);if(!m)continue;if(V.editMark&&V.editMark.id===m.id)m=V.editMark;else if(V.mv&&V.mv[m.id])m={...m,pts:V.mv[m.id]};const a=anchorOf(m,W,H);if(arrowAuto(m)){const q=arrowBox(m,W,H,b.offsetWidth,b.offsetHeight);b.style.left=q[0]+'px';b.style.top=q[1]+'px';continue}const p=closest(a,b.offsetLeft,b.offsetTop,b.offsetWidth,b.offsetHeight);lead+=`<line x1="${a[0]}" y1="${a[1]}" x2="${p[0]}" y2="${p[1]}" stroke="${esc(m.color||COLORS[0])}" stroke-width="${sw*.8}"/>`}
-  A.svg.insertAdjacentHTML('afterbegin',lead);
+  A.svg.insertAdjacentHTML('afterbegin',lead);renderMarksB();
 }
+/* marks on the other pane (read only): ours when working on the reference and the other way round */
+function renderMarksB(){if(!B)return;const rv=curRv();if(!rv||!B.key||V.refWin){B.svg.innerHTML='';B.bx.innerHTML='';return}const W=B.W,H=B.H,fs=Math.min(W,H)*FS*TSc(),sw=Math.min(W,H)*SWR,nums=numbers();const rf=curRef();
+  const L=rvMarks().filter(m=>(m.page||1)===B.page&&(V.onRef?!m.rf:(rf&&m.rf===rf.id)));let svg='',bx='';
+  for(const m of L){svg+=prims(m,W,H,fs,sw).map(primSvg).join('');if(hasBox(m)){const a=anchorOf(m,W,H);bx+=`<div class="gbox pin" data-m="${esc(m.id)}" title="${esc(m.text||'')}" style="left:${a[0]}px;top:${a[1]}px;font-size:${fs}px;--c:${esc(m.color||COLORS[0])}"><b>${nums[m.id]}</b>${m.done?' ✓':''}</div>`}}
+  B.svg.setAttribute('viewBox',`0 0 ${W} ${H}`);B.svg.innerHTML=svg;B.bx.innerHTML=bx}
+function setSide(on){on=!!on;if(!!V.onRef===on)return;if(on&&(!A||!B||!curRef()))return;flushNote();showSnap(null);clearAcq();loupe(null);
+  V.onRef=on;const t=A;A=B;B=t;V.draft=null;V.selId=null;V.msel=[];V.mv=null;V.editMark=null;V.alignPts=null;SNAP=null;if(V.tool==='stamp')V.tool='pan';
+  A.host.classList.add('work');B.host.classList.remove('work');renderTools();renderLabels();renderMarks();renderPanel();
+  toast(on?tt('Now working on the reference: measure, comment and mark here.','Ahora trabajas en la referencia: mide, comenta y marca aquí.'):tt('Now working on our plan.','Ahora trabajas en nuestro plano.'))}
 function stampHTML(fs){
-  const rv=curRv();if(!rv||rv.type!=='sub'||!rv.decision||!rv.stamp||rv.stamp.page!==A.page)return '';
+  const rv=curRv();if(!rv||V.onRef||rv.type!=='sub'||!rv.decision||!rv.stamp||rv.stamp.page!==A.page)return '';
   const dc=DEC[rv.decision.d];const sig=D.profile&&rv.decision.by===ME?D.profile.sig:rv.decision.sig;
   return `<div class="stamp" id="stampEl" style="left:${rv.stamp.x*A.W}px;top:${rv.stamp.y*A.H}px;font-size:${fs/TSc()*(rv.stamp.k||1)}px;--c:${dc[2]};--sk:${rv.stamp.sk||1}"><svg class="slogo" viewBox="${esc($('#wm').getAttribute('viewBox'))}" aria-label="Cieloroto"><use href="#wm"/></svg><div class="st">${esc(tt(dc[0],dc[1]))}</div>${rv.decision.cond?`<div>${esc(rv.decision.cond)}</div>`:''}${sig?`<img src="${esc(urlOf(sig))}" alt="">`:'<div style="height:5em"></div>'}<div class="ln">${esc(tt('Date','Fecha'))}: ${esc(dmy(rv.decision.at))}</div></div>`;
 }
@@ -639,8 +648,8 @@ function snapData(asset,page){const k=asset+':'+page;let p=SNAPS.get(k);if(!p){p
       else if(op===O.rectangle){const x=c[j],y=c[j+1],w=c[j+2],h=c[j+3];add(x,y);add(x+w,y);add(x,y+h);add(x+w,y+h);j+=4}}}}
   return {G,C,W:vp.width,H:vp.height,n}})();SNAPS.set(k,p);p.catch(()=>SNAPS.delete(k))}return p}
 let SNAP=null;
-function snapP(p){const no={p,hit:false};const rv=curRv();if(!V.snap||!A||!A.pg||!rv||V.refWin||rv.main.type!=='pdf')return no;const k=rv.main.asset+':'+A.page;
-  if(!SNAP||SNAP.key!==k){SNAP={key:k,d:null};snapData(rv.main.asset,A.page).then(d=>{if(SNAP&&SNAP.key===k)SNAP.d=d}).catch(()=>{});return no}
+function snapP(p){const no={p,hit:false};const rv=curRv();const ad=aDoc();if(!V.snap||!A||!A.pg||!rv||V.refWin||!ad||ad.type!=='pdf')return no;const k=ad.asset+':'+A.page;
+  if(!SNAP||SNAP.key!==k){SNAP={key:k,d:null};snapData(ad.asset,A.page).then(d=>{if(SNAP&&SNAP.key===k)SNAP.d=d}).catch(()=>{});return no}
   const d=SNAP.d;if(!d)return no;const x=p[0]*d.W,y=p[1]*d.H,r=14/(A.s*A.sc);let best=null,bd=r*r;
   const cx=Math.floor(x/d.C),cy=Math.floor(y/d.C),Rr=Math.min(6,Math.ceil(r/d.C));
   for(let i=cx-Rr;i<=cx+Rr;i++)for(let j=cy-Rr;j<=cy+Rr;j++){const a=d.G.get(i+','+j);if(!a)continue;for(let t=0;t<a.length;t+=2){const dd=(a[t]-x)**2+(a[t+1]-y)**2;if(dd<bd){bd=dd;best=[a[t],a[t+1]]}}}
@@ -707,6 +716,7 @@ function bindViewer(v){
 function onDown(v,e){
   const rv=curRv();if(!rv)return;
   if(e.target.closest('#hdel,button,select,a'))return;
+  if(B&&v===B&&e.button===0&&ptrs.size===0&&!V.refWin&&!V.alignPts&&V.tool!=='clip'&&!SPACE&&B.key&&curRef()&&!(e.pointerType==='touch'&&V.penSeen)){setSide(!V.onRef);v=A}
   const box=e.target.closest('.gbox'),stamp=e.target.closest('#stampEl');
   try{v.stage.setPointerCapture(e.pointerId)}catch(err){}
   if(e.pointerType==='pen')V.penSeen=true;
@@ -808,9 +818,9 @@ function renderReview(){
   const rv=curRv();
   if(!rv){$('#rhead').innerHTML=`<a class="btn sm ghost" href="#">← ${esc(tt('Back','Volver'))}</a><span class="muted">${esc(MODE==='connecting'?tt('Loading…','Cargando…'):tt('This review was not found.','No se encontró esta revisión.'))}</span>`;$('#tools').innerHTML='';$('#panel').innerHTML='';return}
   if(builtFor!==rv.id){
-    builtFor=rv.id;A=new Viewer($('#paneA'),'A');bindViewer(A);const two=hasRefPane(rv);A.onLoad=()=>{renderMarks();renderHead();renderLabels();if(two)loadB()};
+    builtFor=rv.id;A=new Viewer($('#paneA'),'A');bindViewer(A);const two=hasRefPane(rv);V.onRef=false;A.host.classList.add('work');$('#paneB').classList.remove('work');const onL=v=>{if(v===A){renderMarks();renderHead();renderLabels();if(B)loadB()}else{renderLabels();renderMarksB();if(V.sync)syncFrom(A)}};A.onLoad=onL;
     $('#panes').classList.toggle('two',two);$('#paneB').hidden=!two;$('#qbar').hidden=!(two&&rv.type==='cmp');
-    if(two){B=new Viewer($('#paneB'),'B');bindViewer(B);A.onView=()=>syncFrom(A);B.onView=()=>syncFrom(B);B.onLoad=()=>{renderLabels();if(V.sync)syncFrom(A)}}else{B=null;$('#paneB').innerHTML=''}
+    if(two){B=new Viewer($('#paneB'),'B');bindViewer(B);A.onView=()=>syncFrom(A);B.onView=()=>syncFrom(B);B.onLoad=onL}else{B=null;$('#paneB').innerHTML=''}
     $('#qtext').placeholder=tt('Quick note: type and press Enter to add it with screenshots to the report','Nota rápida: escribe y da Enter para agregarla con capturas al reporte');$('#qbtn').textContent=tt('Add','Agregar');
   }
   renderHead();renderTools();renderPanel();applyTrace();
@@ -851,12 +861,15 @@ function renderTools(){
 function applyTrace(){if(A)$('.trace',A.host).style.opacity=V.trace}
 function renderLabels(){
   const rv=curRv();if(!rv||!A)return;const RL=refsOf(rv);const w=canWork();
+  if(V.onRef&&B){const rf=curRef();const mn=rv.main;
+    A.label.innerHTML=`<span title="${esc(tt('You are working on this plan','Estás trabajando en este plano'))}">✎</span>${RL.length>1?`<select id="bRef" aria-label="${esc(tt('Reference set','Juego de referencia'))}">${RL.map(r=>`<option value="${esc(r.id)}" ${r===rf?'selected':''}>${esc(refLab(rv,r))}</option>`).join('')}</select>`:`<span>${esc(refLab(rv,rf))}</span>`}${pageNav('A',A,rf.asset)}<button type="button" data-shfind="1" title="${esc(tt('Find a sheet or view','Buscar lámina o vista'))}">${esc(tt('Find','Buscar'))}</button>`;
+    B.label.innerHTML=`<span>${esc(rv.type==='cmp'?tt('Our plan','Nuestro plano'):baseName(mn&&mn.name))}</span>${mn?pageNav('B',B,mn.asset):''}<span class="small" style="opacity:.75;font-weight:400">${esc(tt('click to work here','clic para trabajar aquí'))}</span>`;return}
   const aD=aDoc();A.label.innerHTML=`${V.refWin?(RL.length>1?`<select id="bRef">${RL.map(r=>`<option value="${esc(r.id)}" ${r===curRef()?'selected':''}>${esc(refLab(rv,r))}</option>`).join('')}</select>`:`<span>${esc(refLab(rv,curRef()))}</span>`):`<span>${esc(rv.type==='cmp'?tt('Our plan','Nuestro plano'):baseName(rv.main&&rv.main.name))}</span>`}${aD?pageNav('A',A,aD.asset):''}<button type="button" data-shfind="1" title="${esc(tt('Find a sheet or view','Buscar lámina o vista'))}">${esc(tt('Find','Buscar'))}</button>`;
-  const rf=curRef();if(B&&!rf)B.label.innerHTML=w?`<button type="button" data-addref="1">+ ${esc(tt('Add reference PDF','Agregar PDF de referencia'))}</button>`:'';
+  const rf=curRef();if(B&&rf&&!V.refWin)A.label.insertAdjacentHTML('afterbegin',`<span title="${esc(tt('You are working on this plan','Estás trabajando en este plano'))}">✎</span>`);if(B&&!rf)B.label.innerHTML=w?`<button type="button" data-addref="1">+ ${esc(tt('Add reference PDF','Agregar PDF de referencia'))}</button>`:'';
   if(B&&rf){const lk=linkFor();const linked=lk&&lk.rid===rf.id&&lk.rp===B.page;
     B.label.innerHTML=`${RL.length>1?`<select id="bRef" aria-label="${esc(tt('Reference set','Juego de referencia'))}">${RL.map(r=>`<option value="${esc(r.id)}" ${r===rf?'selected':''}>${esc(refLab(rv,r))}</option>`).join('')}</select>`:`<span>${esc(refLab(rv,rf))}</span>`}${pageNav('B',B,rf.asset)}
     ${lk&&!linked?`<button type="button" id="goLink">↩ ${esc(tt('Linked sheet','Lámina vinculada'))}</button>`:''}${w?`<button type="button" id="linkBtn" title="${esc(linked?tt('These two sheets are linked: our sheet opens this one. Click to unlink.','Estas dos láminas están vinculadas: nuestra lámina abre esta. Clic para desvincular.'):tt('Link this sheet with ours, so it opens automatically next time','Vincular esta lámina con la nuestra, para que se abra sola la próxima vez'))}">${esc(linked?'✓ '+tt('Linked','Vinculadas'):tt('Link','Vincular'))}</button>`:''}
-    ${w?`<button type="button" data-addref="1" title="${esc(tt('Add another reference PDF','Agregar otro PDF de referencia'))}">+ PDF</button>`:''}${sample&&rf.type==='pdf'&&rv.main.type==='pdf'?`<button type="button" id="aiMatch" class="ai" style="color:#f0c6b8">✦ ${esc(tt('AI match','Buscar con IA'))}</button>`:''}`}
+    ${w?`<button type="button" data-addref="1" title="${esc(tt('Add another reference PDF','Agregar otro PDF de referencia'))}">+ PDF</button>`:''}${sample&&rf.type==='pdf'&&rv.main.type==='pdf'?`<button type="button" id="aiMatch" class="ai" style="color:#f0c6b8">✦ ${esc(tt('AI match','Buscar con IA'))}</button>`:''}<span class="small" style="opacity:.75;font-weight:400">${esc(tt('click to work here','clic para trabajar aquí'))}</span>`}
 }
 /* ---------- sheet names, search and links ---------- */
 const SHEETS=new Map(),SHEETR=new Map();
@@ -892,16 +905,16 @@ async function goSheet(x){const rv=curRv();closeModal();
   V.refId=x.d.id;if(V.refWin){await A.load(x.d.asset,x.d.type,x.page);renderLabels();return}
   if(!B){V.showRef=true;builtFor=null;renderReview();setTimeout(()=>B&&B.load(x.d.asset,x.d.type,x.page).then(renderLabels),300);return}
   await B.load(x.d.asset,x.d.type,x.page);renderLabels();if(V.sync)syncFrom(A)}
-function sheetNameModal(w){const rv=curRv();const v=w==='A'?A:B;const d=w==='A'?aDoc():curRef();if(!v||!d)return;const k=akey(d.asset);const cur=(rv.sheetFix&&rv.sheetFix[k]&&rv.sheetFix[k][v.page])||(SHEETR.get(d.asset)||[])[v.page-1]||{};
+function sheetNameModal(w){const rv=curRv();const v=w==='A'?A:B;const d=w==='A'?aDoc():bDoc();if(!v||!d)return;const k=akey(d.asset);const cur=(rv.sheetFix&&rv.sheetFix[k]&&rv.sheetFix[k][v.page])||(SHEETR.get(d.asset)||[])[v.page-1]||{};
   modal(tt('Sheet name','Nombre de la lámina')+` · ${v.page}`,`<label class="fld">${esc(tt('Sheet number','Número de lámina'))}<input class="inp" name="n" value="${esc(cur.n||'')}" placeholder="A-101B"></label><label class="fld">${esc(tt('Title','Título'))}<input class="inp" name="t" value="${esc(cur.t||'')}" placeholder="${esc(tt('Basement floor plan','Planta arquitectónica NPT sótano'))}"></label><p class="small muted" style="margin:0">${esc(tt('Read automatically from the title block. Correct it here if it’s wrong; the whole team sees the change.','Se lee automático del cajetín. Corrígelo aquí si está mal; todo el equipo ve el cambio.'))}</p>`,
    async fd=>{const fx={...(rv.sheetFix||{})};fx[k]={...(fx[k]||{}),[v.page]:{n:String(fd.get('n')||'').trim(),t:String(fd.get('t')||'').trim()}};await putRv(rv,{sheetFix:fx});setTimeout(renderLabels,100);setTimeout(()=>saveSheetMap(d.asset),400)})}
 function alignFor(){const rv=curRv();return (rv&&rv.align&&rv.align[String(A.page)])||null}
-function loadB(){const rv=curRv();const lk=linkFor();if(lk&&refsOf(rv).some(r=>r.id===lk.rid)&&!V.refWin){V.refId=lk.rid;const r=curRef();if(B&&r){B.load(r.asset,r.type,lk.rp);return}}const rf=curRef();if(!B||!rv||!rf)return;const al=alignFor();const same=al&&(al.rid||'r0')===rf.id;const p=same?al.rp:(B.key&&B.key.startsWith(rf.asset+':')?B.page:Math.min(A.page,999));B.load(rf.asset,rf.type,p)}
-function bLoad(p){const rf=curRef();if(B&&rf)return B.load(rf.asset,rf.type,p)}
+function loadB(){if(V.onRef)return;const rv=curRv();const lk=linkFor();if(lk&&refsOf(rv).some(r=>r.id===lk.rid)&&!V.refWin){V.refId=lk.rid;const r=curRef();if(B&&r){B.load(r.asset,r.type,lk.rp);return}}const rf=curRef();if(!B||!rv||!rf)return;const al=alignFor();const same=al&&(al.rid||'r0')===rf.id;const p=same?al.rp:(B.key&&B.key.startsWith(rf.asset+':')?B.page:Math.min(A.page,999));B.load(rf.asset,rf.type,p)}
+function bLoad(p){const d=bDoc();if(B&&d)return B.load(d.asset,d.type,p)}
 let syncing=false;
 function syncFrom(src){
   if(!V.sync||syncing||!A||!B||!B.key||!A.key)return;syncing=true;
-  const al0=alignFor();const rf=curRef();const al=al0&&al0.rp===B.page&&rf&&(al0.rid||'r0')===rf.id?al0:null;const k=al?al.k:B.W/A.W;const t0=al?[al.tx,al.ty]:[0,0];
+  const al0=alignFor();const rf=curRef();const al=!V.onRef&&al0&&al0.rp===B.page&&rf&&(al0.rid||'r0')===rf.id?al0:null;const k=al?al.k:B.W/A.W;const t0=al?[al.tx,al.ty]:[0,0];
   if(src===A){const s=A.s/k;B.setView(s,A.tx-t0[0]*s,A.ty-t0[1]*s)}else{A.setView(B.s*k,B.tx+t0[0]*B.s,B.ty+t0[1]*B.s);renderMarksSoon()}
   syncing=false;
 }
@@ -920,22 +933,22 @@ async function setScale(map){const rv=curRv();if(!rv)return;await putRv(rv,{scal
 function scaleModal(){const rv=curRv();if(!rv||!A)return;const cur=scaleOf(A.page);
   modal(tt('Analyze and set scale','Analizar y fijar escala')+` · ${tt('p.','lám.')} ${A.page}`,`<p class="small muted" id="scDet" style="margin:0">${esc(tt('Reading the sheet…','Leyendo la lámina…'))}</p><div id="scOpts" class="libn"></div>
    <label class="fld">${esc(tt('Scale of the drawing you will measure','Escala del dibujo que vas a medir'))}<span class="row" style="gap:8px"><b>1 :</b><input class="inp" name="ratio" id="scIn" inputmode="decimal" autocomplete="off" style="max-width:150px" value="${esc(cur&&cur.n?cur.n:'')}"></span></label>
-   <div class="row"><button class="btn sm" type="button" id="calBtn">${esc(tt('Calibrate with a known dimension','Calibrar con una medida conocida'))}</button>${A.pages>1&&rv.main.type==='pdf'?`<button class="btn sm ghost" type="button" id="scAll">${esc(tt('Detect on every sheet','Detectar en todas las láminas'))}</button>`:''}</div>
+   <div class="row"><button class="btn sm" type="button" id="calBtn">${esc(tt('Calibrate with a known dimension','Calibrar con una medida conocida'))}</button>${A.pages>1&&aDoc().type==='pdf'?`<button class="btn sm ghost" type="button" id="scAll">${esc(tt('Detect on every sheet','Detectar en todas las láminas'))}</button>`:''}</div>
    <p class="small muted" style="margin:0">${esc(tt('Distances are shown in millimeters and areas in square meters. Check by measuring a dimension you know: if the PDF was printed on a different paper size the scale will not match, and calibrating fixes it.','Las distancias salen en milímetros y las áreas en metros cuadrados. Verifica midiendo una cota conocida: si el PDF se imprimió en otro tamaño de papel, la escala no coincide y calibrar lo corrige.'))}</p>
    ${cur?`<p class="small" style="margin:0">${esc(tt('Current','Actual'))}: <b>${esc(fmtScale(cur))}</b></p>`:''}`,
-   async fd=>{const n=parseFloat(String(fd.get('ratio')||'').replace(',','.'));if(!(n>0)){mErr(tt('Type the scale, for example 50 for 1:50.','Escribe la escala, por ejemplo 50 para 1:50.'));return false}await setScale({[String(A.page)]:{n,mpp:PT_MM*n,src:'manual',by:ME,at:Date.now()}});toast(tt('Scale set','Escala fijada')+' 1:'+n)},tt('Set scale','Fijar escala'));
+   async fd=>{const n=parseFloat(String(fd.get('ratio')||'').replace(',','.'));if(!(n>0)){mErr(tt('Type the scale, for example 50 for 1:50.','Escribe la escala, por ejemplo 50 para 1:50.'));return false}await setScale({[skey(A.page)]:{n,mpp:PT_MM*n,src:'manual',by:ME,at:Date.now()}});toast(tt('Scale set','Escala fijada')+' 1:'+n)},tt('Set scale','Fijar escala'));
   const out=t=>{const e=$('#scDet');if(e)e.textContent=t};
-  if(rv.main.type!=='pdf'){out(tt('This sheet is an image: type the scale or calibrate with a known dimension.','Esta lámina es una imagen: escribe la escala o calibra con una medida conocida.'));return}
-  detectScales(rv.main.asset,A.page).then(L=>{if(!$('#scOpts'))return;
+  if(aDoc().type!=='pdf'){out(tt('This sheet is an image: type the scale or calibrate with a known dimension.','Esta lámina es una imagen: escribe la escala o calibra con una medida conocida.'));return}
+  detectScales(aDoc().asset,A.page).then(L=>{if(!$('#scOpts'))return;
     if(!L.length){out(tt('I found no scale in this sheet’s text. Type it or calibrate.','No encontré la escala en el texto de esta lámina. Escríbela o calibra.'));return}
     out(L.length>1?tt('Scales found on this sheet, most frequent first. Pick the one for the drawing you will measure:','Escalas encontradas en esta lámina, la más frecuente primero. Elige la del dibujo que vas a medir:'):tt('Scale found on this sheet:','Escala encontrada en esta lámina:'));
     $('#scOpts').innerHTML=L.map((o,i)=>`<button type="button" data-scn="${o.n}" aria-pressed="${i===0&&!(cur&&cur.n)}">1:${o.n} <span class="small muted">× ${o.c}</span></button>`).join('');
     const i=$('#scIn');if(i&&!i.value)i.value=L[0].n}).catch(()=>out(tt('Could not read this sheet. Type the scale or calibrate.','No se pudo leer la lámina. Escribe la escala o calibra.')))}
 async function scaleAll(){const rv=curRv();if(!rv||!A)return;const b=$('#scAll');if(b){b.disabled=true;b.textContent=tt('Reading sheets…','Leyendo láminas…')}
-  const map={};let n=0;try{for(let p=1;p<=A.pages;p++){const cur=rv.scale&&rv.scale[String(p)];if(cur&&cur.src==='cal')continue;const L=await detectScales(rv.main.asset,p);if(L.length){map[String(p)]={n:L[0].n,mpp:PT_MM*L[0].n,src:'auto',by:ME,at:Date.now()};n++}}}catch(e){}
+  const map={};let n=0;try{for(let p=1;p<=A.pages;p++){const cur=rv.scale&&rv.scale[skey(p)];if(cur&&cur.src==='cal')continue;const L=await detectScales(aDoc().asset,p);if(L.length){map[skey(p)]={n:L[0].n,mpp:PT_MM*L[0].n,src:'auto',by:ME,at:Date.now()};n++}}}catch(e){}
   closeModal();await setScale(map);toast(n?tt(`Scale set on ${n} of ${A.pages} sheets. Sheets with several scales use the most frequent one.`,`Escala fijada en ${n} de ${A.pages} láminas. Las láminas con varias escalas usan la más frecuente.`):tt('No scales found in the text.','No se encontraron escalas en el texto.'))}
 function calModal(dr){V.draft=null;renderMarks();const [Wp,Hp]=dr.dim;const a=dr.pts[0],b=dr.pts[1];const dpt=Math.hypot((b[0]-a[0])*Wp,(b[1]-a[1])*Hp);if(dpt<1){toast(tt('Drag a longer line.','Arrastra una línea más larga.'));return}
-  modal(tt('Calibrate scale','Calibrar escala'),`<label class="fld">${esc(tt('Real length of the line you drew (mm)','Medida real de la línea que trazaste (mm)'))}<input class="inp" name="mm" inputmode="decimal" autocomplete="off" placeholder="3500"></label><p class="small muted" style="margin:0">${esc(tt('Use the longest dimension you can see: it gives the most accurate result.','Usa la cota más larga que veas: da el resultado más preciso.'))}</p>`,async fd=>{const mm=parseFloat(String(fd.get('mm')||'').replace(',','.'));if(!(mm>0)){mErr(tt('Type the length in millimeters.','Escribe la medida en milímetros.'));return false}const mpp=mm/dpt;const n=mpp/PT_MM;V.afterScale=V.afterScale||'dist';await setScale({[String(dr.page)]:{n:Math.round(n*100)/100,mpp,src:'cal',by:ME,at:Date.now()}});toast(tt('Calibrated: about','Calibrado: aprox.')+' 1:'+Math.round(n))},tt('Calibrate','Calibrar'))}
+  modal(tt('Calibrate scale','Calibrar escala'),`<label class="fld">${esc(tt('Real length of the line you drew (mm)','Medida real de la línea que trazaste (mm)'))}<input class="inp" name="mm" inputmode="decimal" autocomplete="off" placeholder="3500"></label><p class="small muted" style="margin:0">${esc(tt('Use the longest dimension you can see: it gives the most accurate result.','Usa la cota más larga que veas: da el resultado más preciso.'))}</p>`,async fd=>{const mm=parseFloat(String(fd.get('mm')||'').replace(',','.'));if(!(mm>0)){mErr(tt('Type the length in millimeters.','Escribe la medida en milímetros.'));return false}const mpp=mm/dpt;const n=mpp/PT_MM;V.afterScale=V.afterScale||'dist';await setScale({[skey(dr.page)]:{n:Math.round(n*100)/100,mpp,src:'cal',by:ME,at:Date.now()}});toast(tt('Calibrated: about','Calibrado: aprox.')+' 1:'+Math.round(n))},tt('Calibrate','Calibrar'))}
 
 /* ---------- side panel ---------- */
 function renderPanel(){
@@ -966,9 +979,9 @@ function editorHTML(m){const own=canWork();
   ${own?`<div class="row">${COLORS.map(c=>`<button class="sw" type="button" data-mcolor="${c}" style="background:${c}" aria-pressed="${(m.color||COLORS[0])===c}" aria-label="${c}"></button>`).join('')}</div>
   <div class="row"><button class="btn pri sm" type="button" id="saveEdit">${esc(tt('Save','Guardar'))}</button>${sample?`<button class="lnk ai" type="button" data-ai="edit">✦ ${esc(tt('Tidy wording','Mejorar redacción'))}</button>`:''}<label class="lnk" style="cursor:pointer">${esc(tt('Attach image','Adjuntar imagen'))}<input type="file" accept="image/*" id="attEdit" hidden></label><button class="lnk" type="button" id="delMark">${esc(tt('Delete','Eliminar'))}</button><button class="lnk" type="button" id="deselect">${esc(tt('Close','Cerrar'))}</button></div><span class="small muted">${esc(tt('Drag the note box on the sheet to move it. Ctrl+V pastes a screenshot here.','Arrastra el recuadro en la lámina para moverlo. Ctrl+V pega una captura aquí.'))}</span>`:''}</div>`}
 function listHTML(){const nums=numbers();const L=rvMarks().filter(hasBox);
-  return `<div style="display:grid;gap:8px"><div class="row" style="justify-content:space-between"><span class="cap">${esc(tt('Comments on the plan','Comentarios en el plano'))} (${L.length})</span>${L.length?`<button class="lnk" type="button" id="bySheet" title="${esc(tt('Comments grouped by sheet number, to work them in Revit','Comentarios agrupados por número de lámina, para trabajarlos en Revit'))}">▤ ${esc(tt('By sheet','Por lámina'))}</button>`:''}</div>${L.map(m=>`<article class="mk-item ${m.id===V.selId?'on':''}" data-sel="${esc(m.id)}" style="--c:${esc(m.color||COLORS[0])}"><div class="row"><span class="num">${nums[m.id]}</span><span class="small muted">${esc(nm(m.by))} · ${esc(markSh(m)||tt('p.','lám.')+' '+(m.page||1))} · ${esc(fmtTime(m.at))}</span></div><p>${esc(m.text||'')}</p>${(m.shots||[]).length?`<div class="att">${m.shots.map(s=>`<img src="${esc(urlOf(s))}" alt="">`).join('')}</div>`:''}${taskRow('marks',m)}${mcp&&D.profile&&D.profile.tt?`<div class="row"><button class="lnk" type="button" data-tick="${esc(m.id)}">${esc(tt('Send to TickTick','Enviar a TickTick'))}</button></div>`:''}</article>`).join('')||`<p class="small muted" style="margin:0">${esc(tt('No comments yet. Pick a tool and click or drag on the sheet.','Aún no hay comentarios. Elige una herramienta y haz clic o arrastra sobre la lámina.'))}</p>`}</div>`}
+  return `<div style="display:grid;gap:8px"><div class="row" style="justify-content:space-between"><span class="cap">${esc(tt('Comments on the plan','Comentarios en el plano'))} (${L.length})</span>${L.length?`<button class="lnk" type="button" id="bySheet" title="${esc(tt('Comments grouped by sheet number, to work them in Revit','Comentarios agrupados por número de lámina, para trabajarlos en Revit'))}">▤ ${esc(tt('By sheet','Por lámina'))}</button>`:''}</div>${L.map(m=>`<article class="mk-item ${m.id===V.selId?'on':''}" data-sel="${esc(m.id)}" style="--c:${esc(m.color||COLORS[0])}"><div class="row"><span class="num">${nums[m.id]}</span><span class="small muted">${esc(nm(m.by))} · ${esc(refTag(m))}${esc(markSh(m)||tt('p.','lám.')+' '+(m.page||1))} · ${esc(fmtTime(m.at))}</span></div><p>${esc(m.text||'')}</p>${(m.shots||[]).length?`<div class="att">${m.shots.map(s=>`<img src="${esc(urlOf(s))}" alt="">`).join('')}</div>`:''}${taskRow('marks',m)}${mcp&&D.profile&&D.profile.tt?`<div class="row"><button class="lnk" type="button" data-tick="${esc(m.id)}">${esc(tt('Send to TickTick','Enviar a TickTick'))}</button></div>`:''}</article>`).join('')||`<p class="small muted" style="margin:0">${esc(tt('No comments yet. Pick a tool and click or drag on the sheet.','Aún no hay comentarios. Elige una herramienta y haz clic o arrastra sobre la lámina.'))}</p>`}</div>`}
 function measHTML(){const L=rvMarks().filter(m=>m.kind==='dist'||m.kind==='area');if(!L.length)return '';
-  return `<div style="display:grid;gap:6px"><span class="cap">${esc(tt('Measurements','Medidas'))} (${L.length})</span>${L.map(m=>{const t=measTxt(m);return `<div class="mk-item ${m.id===V.selId?'on':''}" data-sel="${esc(m.id)}" style="--c:${esc(m.color||COLORS[0])};grid-template-columns:minmax(0,1fr) auto;align-items:center"><span><b style="font-family:${esc(HANDF)};font-size:18px;color:var(--c)">${t?esc(t.str)+(t.sup?'²':''):'—'}</b> <span class="small muted">${esc(m.kind==='area'?tt('area','área'):tt('distance','distancia'))} · ${esc(tt('p.','lám.'))} ${m.page||1}</span></span>${canWork()?`<button class="lnk" type="button" data-mdel="${esc(m.id)}" aria-label="${esc(tt('Delete','Eliminar'))}">×</button>`:''}</div>`}).join('')}</div>`}
+  return `<div style="display:grid;gap:6px"><span class="cap">${esc(tt('Measurements','Medidas'))} (${L.length})</span>${L.map(m=>{const t=measTxt(m);return `<div class="mk-item ${m.id===V.selId?'on':''}" data-sel="${esc(m.id)}" style="--c:${esc(m.color||COLORS[0])};grid-template-columns:minmax(0,1fr) auto;align-items:center"><span><b style="font-family:${esc(HANDF)};font-size:18px;color:var(--c)">${t?esc(t.str)+(t.sup?'²':''):'—'}</b> <span class="small muted">${esc(m.kind==='area'?tt('area','área'):tt('distance','distancia'))} · ${esc(refTag(m))}${esc(tt('p.','lám.'))} ${m.page||1}</span></span>${canWork()?`<button class="lnk" type="button" data-mdel="${esc(m.id)}" aria-label="${esc(tt('Delete','Eliminar'))}">×</button>`:''}</div>`}).join('')}</div>`}
 function decisionHTML(rv){const d=rv.decision;const w=canWork();const sel=V.dec||(d&&d.d)||'';
   return `<div class="box"><span class="cap">${esc(tt('Submittal decision','Decisión del submittal'))}</span>
   <div class="dec">${Object.entries(DEC).map(([k,v])=>`<button type="button" data-dec="${k}" style="--c:${v[2]}" aria-pressed="${sel===k}" ${w?'':'disabled'}><i></i>${esc(tt(v[0],v[1]).toLowerCase().replace(/^./,c=>c.toUpperCase()))}</button>`).join('')}</div>
@@ -986,7 +999,7 @@ function reportHTML(rv){const L=D.items.filter(i=>i.rv===rv.id).sort((a,b)=>a.at
 async function saveMark(){
   const d=V.draft,rv=curRv();if(!d||!rv)return;const text=V.compose.trim();
   if(d.kind==='note'&&!text&&!V.shots.length){toast(tt('Write the comment first.','Escribe primero el comentario.'));return}
-  const id=uid();const m={rv:rv.id,page:A.page,kind:d.kind,pts:d.pts.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]),text,shots:V.shots.slice(),color:V.color,off:[2,-6],by:ME,at:Date.now()};if(d.dim)m.dim=d.dim.map(n=>+n.toFixed(3));if(d.mpp)m.mpp=d.mpp;
+  const id=uid();const m={rv:rv.id,page:A.page,kind:d.kind,pts:d.pts.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]),text,shots:V.shots.slice(),color:V.color,off:[2,-6],by:ME,at:Date.now()};if(V.onRef&&curRef())m.rf=curRef().id;if(d.dim)m.dim=d.dim.map(n=>+n.toFixed(3));if(d.mpp)m.mpp=d.mpp;
   V.draft=null;V.compose='';V.shots=[];V.undo.push(id);
   await put('marks',id,m).catch(()=>{});putRv(rv,{}).catch(()=>{});
   if(MODE==='live'&&!D.marks.some(x=>x.id===id)){D.marks.push({...m,id});renderMarks();renderPanel()}
@@ -1020,8 +1033,8 @@ async function aiMatch(){
 async function addItem(text){
   const rv=curRv();if(!rv||!A||!B)return;if(!canWork()){toast(tt('Your role can’t add to the report.','Tu rol no puede agregar al reporte.'));return}
   toast(tt('Capturing both views…','Capturando ambas vistas…'));
-  try{const [ba,bb]=await Promise.all([A.capture(),B.capture()]);const [sa,sb]=await Promise.all([putAsset(ba),putAsset(bb)]);
-    const id=uid();const it={rv:rv.id,text,sa,sb,pa:A.page,pb:B.page,rf:(curRef()||{}).id||'r0',va:[A.s,A.tx,A.ty],by:ME,at:Date.now()};await put('items',id,it);putRv(rv,{}).catch(()=>{});
+  try{const MA=V.onRef?B:A,MB=V.onRef?A:B;const [ba,bb]=await Promise.all([MA.capture(),MB.capture()]);const [sa,sb]=await Promise.all([putAsset(ba),putAsset(bb)]);
+    const id=uid();const it={rv:rv.id,text,sa,sb,pa:MA.page,pb:MB.page,rf:(curRef()||{}).id||'r0',va:[MA.s,MA.tx,MA.ty],by:ME,at:Date.now()};await put('items',id,it);putRv(rv,{}).catch(()=>{});
     if(MODE==='live'&&!D.items.some(x=>x.id===id)){D.items.push({...it,id});renderPanel()}toast(tt('Added to the report','Agregado al reporte'))}catch(e){console.error(e);toast(tt('Couldn’t capture. Try again.','No se pudo capturar. Intenta de nuevo.'))}
 }
 function placeStamp(p){const rv=curRv();if(!rv)return;V.tool='pan';putRv(rv,{stamp:{page:A.page,x:Math.min(p[0],.8),y:Math.min(p[1],.85)},decision:rv.decision||{d:V.dec||'ok',cond:V.cond||'',by:ME,at:Date.now(),name:nm(ME),sig:D.profile&&D.profile.sig||null}}).catch(()=>{});renderTools()}
@@ -1050,9 +1063,9 @@ async function dwgToPdf(f){
   finally{dwgDone()}}
 
 /* ---------- comments by sheet (for Revit) ---------- */
-function withSh(d){try{if(!d||d.sh||!d.page)return d;const rv=curRv();if(!rv||rv.id!==d.rv||!rv.main||rv.main.type!=='pdf')return d;const s=(rv.sheetMap&&rv.sheetMap[d.page])||sheetNo(rv.main.asset,d.page);return s?{...d,sh:String(s).toUpperCase()}:d}catch(e){return d}}
+function withSh(d){try{if(!d||d.sh||!d.page)return d;const rv=curRv();if(!rv||rv.id!==d.rv)return d;if(d.rf){const r=refById(rv,d.rf);const s=r&&r.type==='pdf'&&sheetNo(r.asset,d.page);return s?{...d,sh:String(s).toUpperCase()}:d}if(!rv.main||rv.main.type!=='pdf')return d;const s=(rv.sheetMap&&rv.sheetMap[d.page])||sheetNo(rv.main.asset,d.page);return s?{...d,sh:String(s).toUpperCase()}:d}catch(e){return d}}
 function saveSheetMap(asset){try{const rv=curRv();if(!rv||!rv.main||rv.main.asset!==asset||!canWork())return;const r=SHEETR.get(asset);if(!r)return;const m={};r.forEach((_,i)=>{const n=sheetNo(asset,i+1);if(n)m[i+1]=n});if(!Object.keys(m).length||JSON.stringify(m)===JSON.stringify(rv.sheetMap||{}))return;putRv(rv,{sheetMap:m}).catch(()=>{})}catch(e){}}
-function markSh(m){if(m.sh)return m.sh;const rv=curRv();const p=m.page||1;if(rv&&rv.sheetMap&&rv.sheetMap[p])return rv.sheetMap[p];if(rv&&rv.main&&rv.main.type==='pdf')return sheetNo(rv.main.asset,p)||'';return ''}
+function markSh(m){if(m.sh)return m.sh;const rv=curRv();const p=m.page||1;if(m.rf){const d=mDoc(rv,m);return d&&d.type==='pdf'?(sheetNo(d.asset,p)||''):''}if(rv&&rv.sheetMap&&rv.sheetMap[p])return rv.sheetMap[p];if(rv&&rv.main&&rv.main.type==='pdf')return sheetNo(rv.main.asset,p)||'';return ''}
 function shTitle(page){const rv=curRv();if(!rv||!rv.main||rv.main.type!=='pdf')return '';const a=rv.main.asset;const fx=rv.sheetFix&&rv.sheetFix[akey(a)]&&rv.sheetFix[akey(a)][page];const r=SHEETR.get(a);const s=fx||(r&&r[page-1]);return (s&&s.t)||''}
 function repHTML(c,x){if(!x||(c==='marks'&&!x.text&&!hasBox(x)))return '';const R=Array.isArray(x.rep)?x.rep:[];
   return `<div class="reps" data-stop="1">${R.map(r=>`<div class="rep small"><b>${esc(nm(r.by))}</b>${r.src==='revit'?' <span class="rvt">Revit</span>':''} <span class="muted">${esc(fmtTime(r.at))}</span><div>${esc(r.text||'')}</div></div>`).join('')}${canWork()?`<input class="inp repin" data-rep="${c}:${esc(x.id)}" placeholder="${esc(tt('Reply… (Enter to send)','Responder… (Enter para enviar)'))}" autocomplete="off">`:''}</div>`}
@@ -1144,9 +1157,7 @@ async function exportPlan(){
     const font=await doc.embedFont(StandardFonts.Helvetica),bold=await doc.embedFont(StandardFonts.HelveticaBold);
     const nums=numbers();const marks=rvMarks();const pages=doc.getPages();let hand=null;
     if(marks.some(m=>m.kind==='dist'||m.kind==='area')){try{const [fk,fb]=await handFont();doc.registerFontkit(fk);hand=await doc.embedFont(fb,{subset:false})}catch(e){console.warn('hand font',e)}}
-    for(let i=0;i<pages.length;i++){
-      const list=marks.filter(m=>(m.page||1)===i+1);const st=rv.type==='sub'&&rv.decision&&rv.stamp&&rv.stamp.page===i+1;if(!list.length&&!st&&!(V.trace>0))continue;
-      const pg=pages[i];pg.__bold=bold;pg.__hand=hand;const cb=pg.getCropBox();const rot=((pg.getRotation().angle%360)+360)%360;const sw=rot===90||rot===270;const Wd=sw?cb.height:cb.width,Hd=sw?cb.width:cb.height;
+    const paint=async(pg,list,st)=>{pg.__bold=bold;pg.__hand=hand;const cb=pg.getCropBox();const rot=((pg.getRotation().angle%360)+360)%360;const sw=rot===90||rot===270;const Wd=sw?cb.height:cb.width,Hd=sw?cb.width:cb.height;
       const M=rot===90?[0,1,-1,0,Hd,0]:rot===180?[-1,0,0,-1,Wd,Hd]:rot===270?[0,-1,1,0,0,Wd]:[1,0,0,1,0,0];M[4]+=cb.x;M[5]+=cb.y;
       pg.pushOperators(pushGraphicsState(),concatTransformationMatrix(...M));
       const fs=Math.min(Wd,Hd)*FS*TSc(),swd=Math.min(Wd,Hd)*SWR;
@@ -1166,8 +1177,16 @@ async function exportPlan(){
         let iy=Hd-by-.35*fs-Math.max(1,lines.length)*lh;for(const im of imgs){const h=iw*im.height/im.width;iy-=.3*fs+h;pg.drawImage(im,{x:bx+.55*fs,y:iy,width:iw,height:h})}
       }
       if(st)await drawStampPdf(lib,doc,pg,rv,Wd,Hd,fs,font,bold);
-      pg.pushOperators(popGraphicsState());
+      pg.pushOperators(popGraphicsState());};
+    for(let i=0;i<pages.length;i++){
+      const list=marks.filter(m=>!m.rf&&(m.page||1)===i+1);const st=rv.type==='sub'&&rv.decision&&rv.stamp&&rv.stamp.page===i+1;if(!list.length&&!st&&!(V.trace>0))continue;
+      await paint(pages[i],list,st);
     }
+    for(const rf of refsOf(rv)){const RM=marks.filter(m=>m.rf===rf.id);if(!RM.length)continue;
+      try{const pgs=[...new Set(RM.map(m=>m.page||1))].sort((a,b)=>a-b);
+        if(rf.type==='pdf'){const src=await PDFDocument.load(await bytesOf(rf.asset),{ignoreEncryption:true});const cp=await doc.copyPages(src,pgs.map(p=>p-1));for(let j=0;j<cp.length;j++){const pg=doc.addPage(cp[j]);await paint(pg,RM.filter(m=>(m.page||1)===pgs[j]),false)}}
+        else{const im=await embedImg(doc,rf.asset);const pg=doc.addPage([im.width*.75,im.height*.75]);pg.drawImage(im,{x:0,y:0,width:im.width*.75,height:im.height*.75});await paint(pg,RM,false)}
+      }catch(e){console.warn('ref export',e);toast(tt('Reference sheets could not be added: open the reference on this computer.','No se pudieron agregar las láminas de referencia: abre la referencia en esta computadora.'))}}
     const bytes=await doc.save();await saveFile(`${ymd()}_${baseName(rv.main.name)}.pdf`,bytes);
   }catch(e){console.error(e);toast(tt('The PDF could not be made. If the file is protected, try another copy.','No se pudo crear el PDF. Si el archivo está protegido, prueba otra copia.'))}finally{V.busy=false}
 }
@@ -1187,7 +1206,7 @@ async function drawStampPdf(lib,doc,pg,rv,Wd,Hd,fs,font,bold){fs=fs/TSc()*(rv.st
   cy-=.25*fs;
   pg.drawText(clean(`${tt('Date','Fecha')}: ${dmy(d.at)}`),{x:x+p,y:cy,size:.9*fs,font,color:lib.rgb(.043,.122,.161)});
 }
-async function cropMark(rv,m){if(rv.main.type!=='pdf')return null;const doc=await pdfDoc(rv.main.asset);const pg=await doc.getPage(m.page||1);const vp1=pg.getViewport({scale:1});const W=vp1.width,H=vp1.height;
+async function cropMark(rv,m){const md=mDoc(rv,m);if(!md||md.type!=='pdf')return null;const doc=await pdfDoc(md.asset);const pg=await doc.getPage(m.page||1);const vp1=pg.getViewport({scale:1});const W=vp1.width,H=vp1.height;
   const P=m.pts.map(p=>[p[0]*W,p[1]*H]);let x0=Math.min(...P.map(p=>p[0])),x1=Math.max(...P.map(p=>p[0])),y0=Math.min(...P.map(p=>p[1])),y1=Math.max(...P.map(p=>p[1]));
   const pad=Math.min(W,H)*.06;x0-=pad;x1+=pad;y0-=pad;y1+=pad;let bw=x1-x0,bh=y1-y0;const want=1.6;if(bw/bh<want){const nw=bh*want;x0-=(nw-bw)/2;bw=nw}else{const nh=bw/want;y0-=(nh-bh)/2;bh=nh}
   const k=Math.min(6,1100/bw);const c=document.createElement('canvas');c.width=Math.round(bw*k);c.height=Math.round(bh*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
@@ -1204,7 +1223,7 @@ async function exportReport(){
     const PW=842,PH=595,M=36,ink=rgb(.043,.122,.161),terra=hex(lib,'#8F4F3B'),mist=rgb(.42,.48,.5);const WMD=$('#wm path').getAttribute('d');const kind=tyl(rv.type);
     let pg,y,pn=0;const newPage=()=>{pg=doc.addPage([PW,PH]);pn++;pg.drawSvgPath(WMD,{x:M,y:PH-M+4,scale:.042,color:ink});pg.drawText(clean(`${kind} · ${rv.name}`),{x:M+140,y:PH-M-6,size:9,font,color:ink});pg.drawText(clean(dmy()),{x:PW-M-50,y:PH-M-6,size:9,font,color:ink});pg.drawText(String(pn),{x:PW-M-6,y:M-18,size:8,font,color:mist});y=PH-M-24};
     const badge=(n,c)=>{pg.drawCircle({x:M+9,y:y-6,size:9,color:c});const s=String(n);pg.drawText(s,{x:M+9-bold.widthOfTextAtSize(s,9)/2,y:y-9,size:9,font:bold,color:rgb(1,1,1)})};
-    const shName=(a,p)=>{const s=sheetName(a,p);return `${tt('sheet','lám.')} ${p}${s?' ('+s.slice(0,60)+')':''}`};
+    const shName=(a,p)=>{const s=sheetName(a,p);return `${tt('sheet','lám.')} ${p}${s?' ('+s.slice(0,60)+')':''}`};const mWh=m=>{const d=mDoc(rv,m)||rv.main;return refTag(m)+shName(d.asset,m.page||1)};
     newPage();
     pg.drawText(clean(rv.type==='cmp'?tt('Comparison report','Reporte de comparación'):rv.type==='shop'?tt('Shop drawing review report','Reporte de revisión de planos de taller'):rv.type==='rev'?tt('Plan review report','Reporte de revisión de planos'):tt('Review report','Reporte de revisión')),{x:M,y:y-18,size:20,font:bold,color:ink});y-=40;
     for(const line of [`${tt('Project','Proyecto')}: ${rv.project||'—'}`,`${rv.type==='shop'?tt('Shop drawing','Plano de taller'):rv.type==='rev'?tt('Plan','Plano'):tt('Our plan','Nuestro plano')}: ${rv.main.name}`,...refsOf(rv).map((r,i)=>`${tt('Reference','Referencia')} ${refsOf(rv).length>1?(i+1)+' ':''}(${r.label||''}): ${r.name}`),`${tt('Prepared by','Preparado por')}: ${nm(ME)} · ${dmy()}`,[C.length?`${C.length} ${tt('comments on the plan','comentarios en el plano')}`:'',L.length?`${L.length} ${tt('comparison notes','notas de comparación')}`:'',MS.length?`${MS.length} ${tt('measurements','medidas')}`:''].filter(Boolean).join(' · ')]){pg.drawText(clean(line),{x:M,y,size:10,font,color:ink});y-=15}
@@ -1212,7 +1231,7 @@ async function exportReport(){
     if(C.length){pg.drawText(clean(tt('Comments on the plan','Comentarios en el plano')),{x:M,y:y-12,size:13,font:bold,color:ink});y-=28;
       for(const m of C){const lines=wrap(font,m.text||'',10,PW-2*M-30);const imH=230;const need=lines.length*13+imH+44;if(y-need<M)newPage();
         badge(nums[m.id],hex(lib,m.color||COLORS[0]));lines.forEach((l,j)=>pg.drawText(l,{x:M+26,y:y-9-j*13,size:10,font,color:ink}));y-=Math.max(1,lines.length)*13+4;
-        pg.drawText(clean(`${nm(m.by)} · ${shName(rv.main.asset,m.page||1)} · ${fmtTime(m.at)}`),{x:M+26,y:y-8,size:8,font,color:mist});y-=18;
+        pg.drawText(clean(`${nm(m.by)} · ${mWh(m)} · ${fmtTime(m.at)}`),{x:M+26,y:y-8,size:8,font,color:mist});y-=18;
         let ix=M;const iw=(PW-2*M-12)/2;
         try{const bl=await cropMark(rv,m);if(bl){const im=await doc.embedJpg(new Uint8Array(await bl.arrayBuffer()));const h=Math.min(imH,iw*im.height/im.width),w=h*im.width/im.height;pg.drawImage(im,{x:ix,y:y-h,width:w,height:h});pg.drawRectangle({x:ix,y:y-h,width:w,height:h,borderColor:mist,borderWidth:.5});ix+=w+12}}catch(e){console.warn(e)}
         for(const sId of (m.shots||[]).slice(0,2)){if(ix>PW-M-60)break;try{const im=await embedImg(doc,sId);const maxW=PW-M-ix;const h=Math.min(imH,Math.min(iw,maxW)*im.height/im.width),w=h*im.width/im.height;pg.drawImage(im,{x:ix,y:y-h,width:w,height:h});ix+=w+12}catch(e){}}
@@ -1223,7 +1242,7 @@ async function exportReport(){
         const rf=refById(rv,it.rf);const iw=(PW-2*M-12)/2;for(const [k,id,lab] of [[0,it.sa,`${tt('Our plan','Nuestro plano')} · ${shName(rv.main.asset,it.pa)}`],[1,it.sb,`${refLab(rv,rf)} · ${rf?shName(rf.asset,it.pb):it.pb}`]]){try{const im=await embedImg(doc,id);const h=Math.min(imH,iw*im.height/im.width),w=h*im.width/im.height;pg.drawImage(im,{x:M+k*(iw+12),y:y-h,width:w,height:h});pg.drawText(clean(lab).slice(0,90),{x:M+k*(iw+12),y:y-h-11,size:8,font,color:ink})}catch(e){}}
         y-=imH+26}}
     if(MS.length){if(y-60<M)newPage();pg.drawText(clean(tt('Measurements','Medidas')),{x:M,y:y-12,size:13,font:bold,color:ink});y-=28;
-      for(const m of MS){if(y-16<M)newPage();const t=measTxt(m);pg.drawText(clean(`${t?t.str+(t.sup?'2':''):'—'}  ·  ${m.kind==='area'?tt('area','área'):tt('distance','distancia')} · ${shName(rv.main.asset,m.page||1)}${m.text?' · '+m.text:''}`).slice(0,140),{x:M+10,y:y-10,size:10,font,color:ink});y-=16}}
+      for(const m of MS){if(y-16<M)newPage();const t=measTxt(m);pg.drawText(clean(`${t?t.str+(t.sup?'2':''):'—'}  ·  ${m.kind==='area'?tt('area','área'):tt('distance','distancia')} · ${mWh(m)}${m.text?' · '+m.text:''}`).slice(0,140),{x:M+10,y:y-10,size:10,font,color:ink});y-=16}}
     await saveFile(`${ymd()}_${tt('Report','Reporte')}_${baseName(rv.name)}.pdf`,await doc.save());
   }catch(e){console.error(e);toast(tt('The report could not be made.','No se pudo crear el reporte.'))}finally{V.busy=false}
 }
@@ -1518,9 +1537,9 @@ document.addEventListener('click',async e=>{
   if(b=T.closest('[data-sfile]')){CL.sel=SETS.list[+b.dataset.sfile];CL.link=null;renderCloud();$('#cloud .body').scrollTop=0;return}
   if(T.closest('#addRow')){$('#refsBox').insertAdjacentHTML('beforeend',refRow());return}
   if(b=T.closest('[data-dlsrc]')){const rv=curRv();const m=[rv.main,...refsOf(rv)].find(x=>x&&x.asset===b.dataset.dlsrc);b.disabled=true;try{const u=await srcLink(m.src);const w=b.closest('[data-dlwrap]');w.innerHTML=`<a class="btn" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(tt('Download','Descargar'))} ↗</a>`}catch(err){toast(mcpErr(err,'Dropbox'));b.disabled=false}return}
-  if(b=T.closest('[data-tick]')){const m=D.marks.find(x=>x.id===b.dataset.tick);if(m){b.disabled=true;const rv0=curRv();let cr=null;try{cr=await cropMark(rv0,m)}catch(e){}await toTickTick(m.text,`${tt('Sheet','Lámina')} ${m.page||1}${sheetName(rv0.main.asset,m.page||1)?' · '+sheetName(rv0.main.asset,m.page||1):''}`,[...(cr?[cr]:[]),...(m.shots||[])]);b.disabled=false}return}
+  if(b=T.closest('[data-tick]')){const m=D.marks.find(x=>x.id===b.dataset.tick);if(m){b.disabled=true;const rv0=curRv();let cr=null;try{cr=await cropMark(rv0,m)}catch(e){}await toTickTick(m.text,`${tt('Sheet','Lámina')} ${m.page||1}${sheetName((mDoc(rv0,m)||rv0.main).asset,m.page||1)?' · '+refTag(m)+sheetName((mDoc(rv0,m)||rv0.main).asset,m.page||1):''}`,[...(cr?[cr]:[]),...(m.shots||[])]);b.disabled=false}return}
   if(b=T.closest('[data-itick]')){const it=D.items.find(x=>x.id===b.dataset.itick);if(it){b.disabled=true;await toTickTick(it.text,`${tt('Our plan','Nuestro plano')} ${tt('p.','lám.')} ${it.pa} ↔ ${refLab(curRv(),refById(curRv(),it.rf))} ${it.pb}`,[it.sa,it.sb]);b.disabled=false}return}
-  if(T.closest('#alignBtn')){V.alignPts=V.alignPts?null:[];renderTools();return}
+  if(T.closest('#alignBtn')){if(V.onRef)setSide(false);V.alignPts=V.alignPts?null:[];renderTools();return}
   if(T.closest('#aiMatch')){aiMatch();return}
   if(T.closest('#expPdf')){exportPlan();return}
   if(T.closest('#expRep')){exportReport();return}
@@ -1532,7 +1551,7 @@ document.addEventListener('click',async e=>{
   if(b=T.closest('[data-libuse]')){if(!canWork())return;V.tool='note';V.preset=b.dataset.libuse;renderTools();toast(tt('Click the sheet where the note goes.','Haz clic en la lámina donde va la nota.'));return}
   if(T.closest('#saveLib')){const t=($('#compose').value||'').trim();if(!t)return;if(D.notes.some(n=>n.text===t)){toast(tt('Already saved.','Ya está guardada.'));return}await put('notes',uid(),{text:t,by:ME,at:Date.now()}).catch(()=>{});toast(tt('Saved for the whole team','Guardada para todo el equipo'));return}
   if(b=T.closest('[data-ai]')){const ta=b.dataset.ai==='compose'?$('#compose'):$('#editT');if(!ta||!ta.value.trim())return;b.disabled=true;const old=b.textContent;b.textContent='✦ …';try{const r=await aiTidy(ta.value);ta.dataset.prev=ta.value;ta.value=r;if(b.dataset.ai==='compose')V.compose=r;toast(tt('Wording tidied. Ctrl+Z in the box undoes it.','Redacción mejorada. Ctrl+Z en el cuadro lo deshace.'))}catch(err){aiErr(err)}finally{b.disabled=false;b.textContent=old}return}
-  if(b=T.closest('[data-sel]')){const m=D.marks.find(x=>x.id===b.dataset.sel);if(!m)return;V.selId=m.id;V.draft=null;const rv=curRv();if((m.page||1)!==A.page){await A.load(rv.main.asset,rv.main.type,m.page||1);renderLabels()}const a=anchorOf(m,1,1);A.centerOn(a[0],a[1]);renderPanel();renderMarks();return}
+  if(b=T.closest('[data-sel]')){const m=D.marks.find(x=>x.id===b.dataset.sel);if(!m)return;const rv=curRv();if(m.rf&&!B){toast(tt('This comment is on the reference plan: show it beside ours to see it.','Este comentario está en el plano de referencia: muéstralo al lado del nuestro para verlo.'));return}if(m.rf)V.refId=m.rf;if(!!m.rf!==!!V.onRef)setSide(!!m.rf);V.selId=m.id;V.draft=null;{const d=aDoc();if((m.page||1)!==A.page||!A.key.startsWith(d.asset+':')){await A.load(d.asset,d.type,m.page||1);renderLabels()}}const a=anchorOf(m,1,1);A.centerOn(a[0],a[1]);renderPanel();renderMarks();return}
   if(T.closest('#hdel')){const id=V.selId;if(!id||!canWork())return;V.selId=null;await del('marks',id).catch(()=>{});if(MODE==='live'){D.marks=D.marks.filter(x=>x.id!==id)}renderMarks();renderPanel();toast(tt('Deleted','Eliminado'));return}
   if(T.closest('#deselect')){V.selId=null;V.msel=[];renderPanel();renderMarks();return}
   if(T.closest('#saveEdit')){const m=D.marks.find(x=>x.id===V.selId);if(m)await put('marks',m.id,{...strip(m),text:$('#editT').value.trim()}).catch(()=>{});toast(tt('Saved','Guardado'));return}
@@ -1546,7 +1565,7 @@ document.addEventListener('click',async e=>{
   if(b=T.closest('[data-iedit]')){const it=D.items.find(x=>x.id===b.dataset.iedit);modal(tt('Edit note','Editar nota'),`<textarea name="t">${esc(it.text)}</textarea>`,async fd=>{await put('items',it.id,{...strip(it),text:String(fd.get('t')||'').trim()})});return}
   if(b=T.closest('[data-iai]')){const it=D.items.find(x=>x.id===b.dataset.iai);b.disabled=true;b.textContent='✦ …';try{const r=await aiTidy(it.text);await put('items',it.id,{...strip(it),text:r,orig:it.orig||it.text})}catch(err){aiErr(err)}finally{renderPanel()}return}
   if(b=T.closest('[data-idel]')){const id=b.dataset.idel;await del('items',id).catch(()=>{});if(MODE==='live'){D.items=D.items.filter(x=>x.id!==id);renderPanel()}return}
-  if(b=T.closest('.mk-item[data-item]')){if(T.closest('button'))return;const it=D.items.find(x=>x.id===b.dataset.item);const rv=curRv();if(it.pa!==A.page)await A.load(rv.main.asset,rv.main.type,it.pa);if(B){const rf=refById(rv,it.rf);if(rf){V.refId=rf.id;await B.load(rf.asset,rf.type,it.pb)}}const was=V.sync;V.sync=false;A.setView(...it.va);V.sync=was;A.apply();renderMarks();renderLabels();return}
+  if(b=T.closest('.mk-item[data-item]')){if(T.closest('button'))return;if(V.onRef)setSide(false);const it=D.items.find(x=>x.id===b.dataset.item);const rv=curRv();if(it.pa!==A.page)await A.load(rv.main.asset,rv.main.type,it.pa);if(B){const rf=refById(rv,it.rf);if(rf){V.refId=rf.id;await B.load(rf.asset,rf.type,it.pb)}}const was=V.sync;V.sync=false;A.setView(...it.va);V.sync=was;A.apply();renderMarks();renderLabels();return}
   if(T.closest('#aiAll')){const rv=curRv();const L=D.items.filter(i=>i.rv===rv.id);toast(tt('Tidying notes…','Mejorando notas…'));for(const it of L){try{const r=await aiTidy(it.text);if(r&&r!==it.text)await put('items',it.id,{...strip(it),text:r,orig:it.orig||it.text})}catch(err){aiErr(err);break}}renderPanel();return}
   if(T.closest('#addMem')){if(!isBoss())return;pickPerson(async id=>{const c=cfg();await saveCfg({...c,members:[...c.members,{id,role:'rev'}]}).catch(()=>{})});return}
   if(b=T.closest('[data-mrm]')){const c=cfg();if(!isBoss())return;await saveCfg({...c,members:c.members.filter(m=>m.id!==b.dataset.mrm)}).catch(()=>{});return}
@@ -1558,7 +1577,7 @@ document.addEventListener('change',async e=>{const T=e.target;
   if(T.id==='syncChk'){V.sync=T.checked;if(V.sync)syncFrom(A);return}
   if(T.id==='aPage'){V.draft=null;V.selId=null;const d=aDoc();await A.load(d.asset,d.type,+T.value);renderLabels();renderMarks();if(B&&(alignFor()||linkFor()))loadB();return}
   if(T.id==='bPage'){await bLoad(+T.value);renderLabels();if(V.sync)syncFrom(A);return}
-  if(T.id==='bRef'){V.refId=T.value;if(V.refWin){A.key='';renderReview();return}B.key='';loadB();renderLabels();renderPanel();return}
+  if(T.id==='bRef'){V.refId=T.value;if(V.onRef){const r=curRef();V.selId=null;V.draft=null;A.load(r.asset,r.type,1).then(()=>{renderLabels();renderMarks()});renderPanel();return}if(V.refWin){A.key='';renderReview();return}B.key='';loadB();renderLabels();renderPanel();return}
   if(T.dataset.mrole){if(!isBoss())return;const c=cfg();await saveCfg({...c,members:c.members.map(m=>m.id===T.dataset.mrole?{...m,role:T.value}:m)}).catch(()=>{});return}
   if(T.id==='sigIn'&&T.files[0]){const f=T.files[0];T.value='';try{await sigCropModal(URL.createObjectURL(f))}catch(err){toast(tt('Couldn’t open that image.','No se pudo abrir esa imagen.'))}return}
   if(T.id==='gdSave'){await saveProfile({gdSave:T.checked}).catch(()=>{});toast(tt('Saved','Guardado'));return}
@@ -1916,7 +1935,7 @@ function subMine(){if(!db||!ME||ME==='anon')return;
   db.collection('items').where('to','==',ME).onSnapshot(s=>{D.mineI=s.docs.map(d=>({...d.data(),id:d.id}));if(V.view==='home')render()},()=>{})}
 
 /* --- email text --- */
-function changeList(rv,onlyDone){const ms=rvMarks().filter(m=>(m.text||'').trim()).map(m=>({t:m.text.trim(),sh:sheetName(rv.main&&rv.main.asset,m.page||1)||`${tt('sheet','lámina')} ${m.page||1}`,done:!!m.done}));
+function changeList(rv,onlyDone){const ms=rvMarks().filter(m=>(m.text||'').trim()).map(m=>({t:m.text.trim(),sh:refTag(m)+(sheetName((mDoc(rv,m)||{}).asset,m.page||1)||`${tt('sheet','lámina')} ${m.page||1}`),done:!!m.done}));
   const its=D.items.filter(i=>i.rv===rv.id&&(i.text||'').trim()).map(i=>({t:i.text.trim(),sh:sheetName(rv.main&&rv.main.asset,i.pa||1)||`${tt('sheet','lámina')} ${i.pa||1}`,done:!!i.done}));
   const all=[...ms,...its];return onlyDone&&all.some(x=>x.done)?all.filter(x=>x.done):all}
 function mailRender(j,lang){const E=lang==='en';const h=[],t=[];
@@ -2034,7 +2053,7 @@ document.addEventListener('click',async e=>{const T=e.target;let b;
   if(b=T.closest('[data-dfgo]')){const o=(DF.list||[]).find(x=>x.id===b.dataset.dfgo);if(o)diffGo(o);return}
 });
 document.addEventListener('change',e=>{const T=e.target;if(T.dataset.dfs){T.checked?DF.sel.add(T.dataset.dfs):DF.sel.delete(T.dataset.dfs);const btn=$('#dfAdd');if(btn){btn.disabled=!DF.sel.size;btn.textContent=tt(`Add ${DF.sel.size} as comments (to-do list)`,`Agregar ${DF.sel.size} como comentarios (lista de cambios)`)}}});
-async function diffGo(o){if(!A||!B)return;if(A.page!==o.pn)await goPage(A,o.pn);if(B.page!==o.po)await goPage(B,o.po);zoomBox(A,o.b);zoomBox(B,o.b)}
+async function diffGo(o){if(!A||!B)return;if(V.onRef)setSide(false);if(A.page!==o.pn)await goPage(A,o.pn);if(B.page!==o.po)await goPage(B,o.po);zoomBox(A,o.b);zoomBox(B,o.b)}
 async function goPage(v,p){const rv=curRv();if(v===A){await A.load(rv.main.asset,rv.main.type,p);renderMarks()}else{const r=curRef();if(r)await B.load(r.asset,r.type,p)}renderLabels()}
 function zoomBox(v,b){const r=v.rect();if(!r.width)return;const bw=Math.max(.02,b[2]-b[0])*v.W,bh=Math.max(.02,b[3]-b[1])*v.H;const s=Math.max(.05,Math.min(6,Math.min(r.width/bw,r.height/bh)*(DF.list?.55:.95)));v.s=s;v.tx=r.width/2-(b[0]+b[2])/2*v.W*s;v.ty=r.height/2-(b[1]+b[3])/2*v.H*s;v.fitMode=false;v.apply()}
 
@@ -2553,7 +2572,7 @@ document.addEventListener('click',e=>{const T=e.target;let b;
 /*MULTI*/
 
 async function symPlace(kind,p){const rv=curRv();if(!rv||!A||!canWork())return;const id=uid();
-  const m={rv:rv.id,page:A.page,kind,pts:[[+p[0].toFixed(5),+p[1].toFixed(5)]],text:'',shots:[],color:kind==='check'?'#2E7D4F':'#C0392B',by:ME,at:Date.now()};
+  const m={rv:rv.id,page:A.page,kind,pts:[[+p[0].toFixed(5),+p[1].toFixed(5)]],text:'',shots:[],color:kind==='check'?'#2E7D4F':'#C0392B',by:ME,at:Date.now()};if(V.onRef&&curRef())m.rf=curRef().id;
   await put('marks',id,m).catch(()=>{});if(MODE==='live'&&!D.marks.some(x=>x.id===id))D.marks.push({...m,id});renderMarks();renderPanel()}
 let stT=null;function stSize(key,v){const rv=curRv();if(!rv||!rv.stamp)return;rv.stamp={...rv.stamp,[key]:v};renderMarks();clearTimeout(stT);stT=setTimeout(()=>putRv(rv,{stamp:rv.stamp}).catch(()=>{}),500)}
 const TABK='cr-tabs';const tabsGet=()=>{try{return JSON.parse(localStorage.getItem(TABK)||'[]')}catch(e){return []}};const tabsSet=L=>{try{localStorage.setItem(TABK,JSON.stringify(L.slice(-10)))}catch(e){}};
@@ -3018,7 +3037,7 @@ function lvPaint(){
 }
 setInterval(()=>{if(LV.ws&&Object.keys(LV.st).length)lvPaint()},5000);
 /* view: lets others follow where I am looking */
-function lvViewOf(){const r=A.rect();if(!r.width)return null;return {t:'view',pg:A.page,x:+((r.width/2-A.tx)/A.s/A.W).toFixed(4),y:+((r.height/2-A.ty)/A.s/A.H).toFixed(4),w:+(r.width/A.s/A.W).toFixed(4),h:+(r.height/A.s/A.H).toFixed(4)}}
+function lvViewOf(){if(V.onRef)return null;const r=A.rect();if(!r.width)return null;return {t:'view',pg:A.page,x:+((r.width/2-A.tx)/A.s/A.W).toFixed(4),y:+((r.height/2-A.ty)/A.s/A.H).toFixed(4),w:+(r.width/A.s/A.W).toFixed(4),h:+(r.height/A.s/A.H).toFixed(4)}}
 function lvViewSend(now){if(!LV.ws||!A||LV.applying)return;const go=()=>{LV.vT=Date.now();const v=lvViewOf();if(v)lvSend(v)};
   if(now||Date.now()-LV.vT>150)go();else{clearTimeout(LV.vTm);LV.vTm=setTimeout(go,160)}}
 {const ap=Viewer.prototype.apply;Viewer.prototype.apply=function(silent){ap.call(this,silent);if(this===A&&LV.ws)lvViewSend()}}
