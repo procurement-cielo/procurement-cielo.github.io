@@ -48,6 +48,7 @@ h1{font-size:clamp(26px,3vw,36px)}h2{font-size:19px}h3{font-size:15px}
 #dropOv{position:fixed;inset:0;z-index:9000;display:none;place-items:center;background:#0D1F1CB3;pointer-events:none}#dropOv.on{display:grid}#dropOv>div{display:grid;justify-items:center;gap:12px;color:#F2EFE9;font:600 22px/1.3 Montserrat,system-ui,sans-serif;border:3px dashed #F2EFE9;border-radius:20px;padding:40px 56px}#dropOv .dzi{width:64px;height:64px;font-size:32px}
 .drlist{display:grid;gap:6px}.drico{font:700 10px/1 system-ui,sans-serif;background:var(--terra);color:#fff;border-radius:4px;padding:4px 5px}.drbar{display:grid;gap:4px}.drbar i{display:block;height:6px;width:0;background:var(--terra);border-radius:3px;transition:width .2s}.drbar{background:none}
 .sent{border-left-color:var(--mist)!important}.pill.sdo{background:#D08A1E22;color:#9a6512}.sentdn summary{cursor:pointer;color:var(--mist);margin-top:6px}
+.tkavs.here{margin-left:6px;vertical-align:middle}.updby{display:inline-flex;align-items:center;gap:8px}
 .hoit{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
 .inspv{padding:18px max(2vw,14px) 60px;display:grid;gap:16px;max-width:1100px;margin:0 auto}
 .ihead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.iblds{display:grid;gap:14px}
@@ -490,9 +491,9 @@ async function remove(coll,id){
 }
 const LMAP={reviews:'reviews',marks:'marks',items:'items',notes:'notes',suggestions:'sugs',insp:'insp',obs:'obs',handoffs:'handoffs',tasks:'tasks',mtx:'mtx',mxv:'mxv',mxp:'mxp',sheets:'sheets',shr:'shr'};
 const coll=n=>MODE==='local'?LMAP[n]:n;
-const put=(n,id,d)=>save(coll(n),id,n==='marks'?withSh(d):d),del=(n,id)=>remove(coll(n),id);
+const put=(n,id,d)=>{rvTouch(n,d);return save(coll(n),id,n==='marks'?withSh(d):d)},del=(n,id)=>remove(coll(n),id);
 function fail(e){const c=e&&e.code;if(c==='invalid_argument'){RO=true;toast(tt('Your access lets you view but not change this workspace.','Tu acceso te permite ver pero no cambiar este espacio.'));render()}else if(c==='quota_exceeded')toast(tt('Storage is full.','El almacenamiento está lleno.'));else toast(tt('That didn’t save. Try again.','No se guardó. Intenta de nuevo.'))}
-const putRv=(rv,patch)=>put('reviews',rv.id,{...strip(rv),...patch,up:Date.now()});
+const putRv=(rv,patch)=>put('reviews',rv.id,{...strip(rv),...patch,up:Date.now(),upBy:ME});
 
 /* assets */
 async function putAsset(blob){
@@ -862,7 +863,7 @@ function renderHome(){
   <section class="rvlist" style="display:grid;gap:12px"><div class="row" style="justify-content:space-between"><h2>${esc(tt('Reviews','Revisiones'))}</h2><span class="row">${gmOK()?`<button class="btn sm" type="button" id="gmHome">📧 ${esc(tt('From Gmail','Desde Gmail'))}</button>`:''}${(mcp||window.__crDbx)?`<button class="btn sm" type="button" data-cloud=":dbx">${esc(tt('Project files (Dropbox · Drive)','Archivos del proyecto (Dropbox · Drive)'))}</button>`:''}<input class="inp" id="hq" type="search" style="max-width:320px" placeholder="${esc(tt('Search by name or project','Buscar por nombre o proyecto'))}" value="${esc(V.q)}"></span></div>
   <div class="row">${[['all','All','Todas'],...(isAdmin()?[['sub',...TYPES.sub]]:[]),['rev',...TYPES.rev],['shop',...TYPES.shop],['cmp',...TYPES.cmp],['done','Finished','Terminadas']].map(([k,en,es])=>`<button class="chip" type="button" data-hf="${k}" aria-pressed="${V.filter===k}">${esc(tt(en,es))}</button>`).join('')}</div>
   <div class="scroll"><table><thead><tr><th>${esc(tt('Name','Nombre'))}</th><th>${esc(tt('Type','Tipo'))}</th><th>${esc(tt('Project','Proyecto'))}</th><th>${esc(tt('Status','Estado'))}</th><th>${esc(tt('Updated','Actualizada'))}</th><th aria-label="${esc(tt('Delete','Borrar'))}"></th></tr></thead><tbody>
-  ${rows.map(r=>`<tr data-open="${esc(r.id)}"><td><b>${esc(r.name)}</b>${rvWhoHTML(r)}</td><td>${esc(tyl(r.type))}</td><td>${esc(r.project||'')}</td><td>${statusPill(r)}</td><td class="small muted">${esc(fmtTime(r.up||r.at))}</td><td style="width:76px;text-align:right;white-space:nowrap"><button type="button" class="xctx" data-ctx="1" title="${esc(tt('More options (or right-click)','Más opciones (o clic derecho)'))}" aria-label="${esc(tt('More options','Más opciones'))}">⋯</button>${canDelRv(r)?`<button type="button" class="xdel" data-rvdel="${esc(r.id)}" title="${esc(tt('Delete review','Borrar revisión'))}" aria-label="${esc(tt('Delete review','Borrar revisión'))}">×</button>`:''}</td></tr>`).join('')}
+  ${rows.map(r=>`<tr data-open="${esc(r.id)}"><td><b>${esc(r.name)}</b>${rvWhoHTML(r)}</td><td>${esc(tyl(r.type))}</td><td>${esc(r.project||'')}</td><td>${statusPill(r)}<span data-here="${esc(r.id)}">${hereAv(r.id)}</span></td><td class="small muted"><span class="updby">${avHTML(r.upBy||r.by,24)}${esc(fmtTime(r.up||r.at))}</span></td><td style="width:76px;text-align:right;white-space:nowrap"><button type="button" class="xctx" data-ctx="1" title="${esc(tt('More options (or right-click)','Más opciones (o clic derecho)'))}" aria-label="${esc(tt('More options','Más opciones'))}">⋯</button>${canDelRv(r)?`<button type="button" class="xdel" data-rvdel="${esc(r.id)}" title="${esc(tt('Delete review','Borrar revisión'))}" aria-label="${esc(tt('Delete review','Borrar revisión'))}">×</button>`:''}</td></tr>`).join('')}
   </tbody></table>${rows.length?'':`<p class="empty">${esc(MODE==='connecting'?tt('Connecting…','Conectando…'):L.length?tt('Nothing matches.','Nada coincide.'):tt('No reviews yet. Start one from Home.','Aún no hay revisiones. Empieza una desde Inicio.'))}</p>`}</div></section>`;
 }
 function statusPill(r){if(r.type==='sub'&&r.decision){const d=DEC[r.decision.d];return `<span class="pill ${d[3]}">${esc(tt(d[0],d[1]).toLowerCase().replace(/^./,c=>c.toUpperCase()))}</span>`}return r.status==='done'?`<span class="pill done">${esc(tt('Finished','Terminada'))}</span>`:`<span class="pill">${esc(tt('In progress','En curso'))}</span>`}
@@ -3643,9 +3644,10 @@ const lvsMine=()=>{const s=lvsCur();return s&&s.by===ME?s:null};
 const lvsWant=()=>MODE==='live'&&navigator.onLine&&lvBase()&&ME&&ME!=='anon'&&!V.refWin;
 function lvsOpen(){const q=new URLSearchParams({k:__crPush.key||'',u:ME,n:lvName(),c:lvColor(ME)});let ws;
   try{ws=new WebSocket(lvBase().replace(/^http/,'ws')+'sala/equipo-en-vivo?'+q)}catch(e){LVS.retryAt=Date.now()+15000;return}
-  LVS.ws=ws;ws.onopen=()=>{LVS.tries=0;const s=lvsMine();if(s)lvsSend(s)};
+  LVS.ws=ws;ws.onopen=()=>{LVS.tries=0;setTimeout(()=>hereSend(true),300);const s=lvsMine();if(s)lvsSend(s)};
   ws.onmessage=e=>{let j;try{j=JSON.parse(e.data)}catch(err){return}
-    if(j.t==='peers'){const s=lvsMine();if(s)lvsSend(s);return}
+    if(j.t==='here'){hereMsg(j);return}
+    if(j.t==='peers'){const s=lvsMine();if(s)lvsSend(s);hereSend(true);return}
     if(j.t==='lvs'&&j.d&&typeof j.d.id==='string'){LVS.lb[j.d.id]=j.d;lvsUpd()}};
   ws.onclose=()=>{if(LVS.ws!==ws)return;LVS.ws=null;LVS.retryAt=Date.now()+Math.min(60000,2000*2**LVS.tries++)}}
 const lvsSend=d=>{const w=LVS.ws;if(w&&w.readyState===1)try{w.send(JSON.stringify({t:'lvs',d}))}catch(e){}};
@@ -3676,6 +3678,21 @@ function lvsHomeHTML(){const s=lvsCur();if(!s)return '';const mine=s.by===ME;con
    <button class="btn pri" type="button" data-lvsjoin="${esc(s.rv)}">${esc(mine?tt('Back to the plan','Volver al plano'):tt('Join','Unirme'))}</button>${mine?`<button class="btn sm ghost" type="button" data-lvsend="1">⏹ ${esc(tt('End','Terminar'))}</button>`:''}</section>`}
 const _lvsRH=renderHome;renderHome=function(){_lvsRH.apply(this,arguments);const h=$('#home');if(h&&MODE==='live'){const x=lvsHomeHTML();if(x)h.insertAdjacentHTML('afterbegin',x)}};
 /* any other screen: a strip at the top so nobody misses it */
+/* ---------- who has each review open right now (team channel) + who updated it last ---------- */
+const HERE={m:{},last:'',t:0};
+const hereRv=()=>V.view==='review'&&V.rid&&V.rid!=='demo'&&!V.refWin?V.rid:null;
+function hereSend(force){const rv=hereRv(),k=rv||'';if(!force&&k===HERE.last&&Date.now()-HERE.t<20000)return;HERE.last=k;HERE.t=Date.now();
+  const w=LVS.ws;if(w&&w.readyState===1)try{w.send(JSON.stringify({t:'here',u:ME,n:lvName(),rv:rv||null}))}catch(e){}}
+function hereMsg(j){if(!j.u||j.u===ME)return;if(j.n&&!NAMES[j.u])NAMES[j.u]=j.n;HERE.m[j.u]={rv:j.rv||null,at:Date.now()};herePaint()}
+const hereWho=rid=>Object.entries(HERE.m).filter(([u,x])=>x.rv===rid&&Date.now()-x.at<60000).map(([u])=>u);
+const hereAv=rid=>{const L=hereWho(rid);return L.length?`<span class="tkavs here" title="${esc(tt('Open now: ','Abierta ahora: ')+L.map(nm).join(', '))}">${L.map(u=>avHTML(u,24)).join('')}</span>`:''};
+function herePaint(){$$('[data-here]').forEach(e=>{const h=hereAv(e.dataset.here);if(e.innerHTML!==h)e.innerHTML=h})}
+setInterval(()=>{if(MODE!=='live'||!ME||ME==='anon')return;hereSend(false);herePaint()},2000);
+/* last change on a review: marks and comments touch it (at most every 30 s) so the list shows who and when */
+const TOUCH={};
+function rvTouch(n,d){if(!d||!d.rv||!['marks','items'].includes(n)||!ME||ME==='anon')return;const r=D.reviews.find(x=>x.id===d.rv);if(!r||r.demo)return;
+  if(Date.now()-(TOUCH[r.id]||0)<30000&&r.upBy===ME)return;TOUCH[r.id]=Date.now();
+  setTimeout(()=>{const x=D.reviews.find(y=>y.id===r.id);if(x)save(coll('reviews'),x.id,{...strip(x),up:Date.now(),upBy:ME}).catch(()=>{})},4000)}
 function lvsPaint(){const s=lvsCur();const show=s&&V.view!=='home'&&!(V.view==='review'&&V.rid===s.rv)&&!V.refWin;const key=show?s.id+':'+V.view+':'+(s.by===ME):'';if(key===LVS.key)return;LVS.key=key;
   let el=$('#lvsBan');if(!show){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.id='lvsBan';el.className='lvsban';document.body.appendChild(el)}
