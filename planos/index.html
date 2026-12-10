@@ -255,7 +255,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 .tkmain{flex:1;display:grid;gap:2px;min-width:0}.tkt{font-size:15px;overflow:hidden;text-overflow:ellipsis}.tkrow.dn .tkt{text-decoration:line-through;opacity:.55}
 .tkmeta{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--mute)}.tkmeta:empty{display:none}
 .tkdue{font-size:12px;font-weight:600;color:var(--terra);white-space:nowrap}.tkdue.over{color:#C0392B}
-.tkav{width:26px;height:26px;font-size:11px}
+.tkav{width:26px;height:26px;font-size:11px}.tkavs{display:inline-flex;flex:none}.tkavs .tkav+.tkav{margin-left:-8px;box-shadow:0 0 0 2px var(--bone,#fff)}
 .tkempty{padding:40px 10px;text-align:center;font-size:16px;line-height:1.6}
 .tkdet{border-left:1px solid var(--line);background:var(--card);padding:16px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto;max-height:calc(100vh - 58px);position:sticky;top:58px}
 .tktitle{border:0;background:none;font:700 20px var(--font);color:var(--ink);resize:none;padding:4px 0;outline:none;width:100%;overflow:hidden}.tktitle:focus{border-bottom:1px solid var(--terra)}
@@ -2516,13 +2516,17 @@ const tkShortP=p=>String(p||'').replace(/^Shooting Stars · /,'SS · ');
 const ini=id=>String(nm(id)||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
 const avHTML=(id,sz)=>id?`<span class="av tkav" title="${esc(nm(id))}" style="${sz?`width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px`:''}">${esc(ini(id))}</span>`:'';
 const tkGet=id=>D.tasks.find(t=>t.id===id);
-const tkCan=t=>canWork()&&(!t||isAdmin()||t.by===ME||t.to===ME);
+const tkWho=t=>[...new Set([t.to,...(t.also||[])].filter(Boolean))];
+const tkHas=(t,u)=>!!u&&(t.to===u||(t.also||[]).includes(u));
+const tkCan=t=>canWork()&&(!t||isAdmin()||t.by===ME||tkHas(t,ME));
 async function tkPut(t,patch){t=tkGet(t.id)||t;const o={...strip(t),...patch,up:Date.now()};
   if(patch.to&&patch.to!==t.to&&patch.to!==ME&&typeof pushTo==='function')pushTo(patch.to,`💧 ${nm(ME)} ${tt('gave you a task','te asignó una tarea')}`,o.title+(o.due?' · '+dueLabel(o):''),'tk-'+t.id,'#tareas');
-  if(patch.cm&&(patch.cm.length>(t.cm||[]).length)&&typeof pushTo==='function'){const c=patch.cm[patch.cm.length-1];[...new Set([t.to,t.by])].filter(u=>u&&u!==ME).forEach(u=>pushTo(u,`💬 ${nm(ME)} · ${o.title}`,c.t,'tkc-'+t.id,'#tareas'))}if(MODE==='live'){const x=tkGet(t.id);if(x)Object.assign(x,patch,{up:o.up})}await put('tasks',t.id,o).catch(()=>toast(tt('Couldn’t save.','No se pudo guardar.')));}
+  if(patch.also&&typeof pushTo==='function')patch.also.filter(u=>u&&u!==ME&&u!==o.to&&!(t.also||[]).includes(u)).forEach(u=>pushTo(u,`💧 ${nm(ME)} ${tt('gave you a task','te asignó una tarea')}`,o.title+(o.due?' · '+dueLabel(o):''),'tk-'+t.id,'#tareas'));
+  if(patch.done===true&&!t.done&&typeof pushTo==='function')[...new Set([...tkWho(o),t.by])].filter(u=>u&&u!==ME).forEach(u=>pushTo(u,`✓ ${nm(ME)} ${tt('completed','completó')}`,o.title,'tkd-'+t.id,'#tareas'));
+  if(patch.cm&&(patch.cm.length>(t.cm||[]).length)&&typeof pushTo==='function'){const c=patch.cm[patch.cm.length-1];[...new Set([...tkWho(t),t.by])].filter(u=>u&&u!==ME).forEach(u=>pushTo(u,`💬 ${nm(ME)} · ${o.title}`,c.t,'tkc-'+t.id,'#tareas'))}if(MODE==='live'){const x=tkGet(t.id);if(x)Object.assign(x,patch,{up:o.up})}await put('tasks',t.id,o).catch(()=>toast(tt('Couldn’t save.','No se pudo guardar.')));}
 async function tkNew(o){const id=uid(),now=Date.now();const t={title:'',notes:'',to:ME,by:ME,at:now,up:now,due:'',time:'',prio:'',project:'',done:false,subs:[],cm:[],...o};
   if(MODE==='live')D.tasks.push({...t,id});await put('tasks',id,t).catch(()=>toast(tt('Couldn’t save.','No se pudo guardar.')));
-  if(t.to&&t.to!==ME&&typeof pushTo==='function')pushTo(t.to,`💧 ${nm(ME)} ${tt('gave you a task','te asignó una tarea')}`,t.title+(t.due?' · '+dueLabel(t):''),'tk-'+id,'#tareas');return id}
+  if(typeof pushTo==='function')tkWho(t).filter(u=>u!==ME).forEach(u=>pushTo(u,`💧 ${nm(ME)} ${tt('gave you a task','te asignó una tarea')}`,t.title+(t.due?' · '+dueLabel(t):''),'tk-'+id,'#tareas'));return id}
 
 const REP=[['',tt('Does not repeat','No se repite')],['d',tt('Every day','Todos los días')],['wd',tt('Weekdays','Entre semana')],['w',tt('Every week','Cada semana')],['m',tt('Every month','Cada mes')]];
 function repNext(d,r){let x=addDays(d,r==='w'?7:1);if(r==='m'){const dt=new Date(d+'T12:00:00');dt.setMonth(dt.getMonth()+1);x=dstr(dt)}if(r==='wd'){let dt=new Date(x+'T12:00:00');while(dt.getDay()===0||dt.getDay()===6)dt.setDate(dt.getDate()+1);x=dstr(dt)}
@@ -2531,7 +2535,7 @@ function repNext(d,r){let x=addDays(d,r==='w'?7:1);if(r==='m'){const dt=new Date
 function tkParse(raw,ctx={}){let s=' '+raw+' ';const o={};
   const cut=re=>{const m=s.match(re);if(m){s=s.replace(m[0],' ');return m}return null};
   let m;
-  if(m=cut(/\s@([^\s#!@]+)/)){const w=norm(m[1]);const id=tkPeople().find(i=>norm(nm(i)).startsWith(w)||norm(nm(i)).split(/\s+/).some(p=>p.startsWith(w)));if(id)o.to=id}
+  {const who=[];while(m=cut(/\s@([^\s#!@]+)/)){const w=norm(m[1]);const id=tkPeople().find(i=>norm(nm(i)).startsWith(w)||norm(nm(i)).split(/\s+/).some(p=>p.startsWith(w)));if(id&&!who.includes(id))who.push(id)}if(who.length){o.to=who[0];if(who.length>1)o.also=who.slice(1)}}
   if(m=cut(/\s#([^\s#!@]+)/)){const w=norm(m[1]).replace(/[-_]/g,' ');const P=tkProjects();const p=P.find(x=>norm(x)===w)||P.find(x=>norm(x).replace(/shooting stars · /,'')===w)||P.find(x=>norm(x).replace(/\s/g,'').includes(w.replace(/\s/g,'')));o.project=p||m[1].replace(/[-_]/g,' ')}
   if(m=cut(/\s!(alta|high|3|media|medium|2|baja|low|1)\b/i)){const w=norm(m[1]);o.prio=/alta|high|3/.test(w)?'3':/media|medium|2/.test(w)?'2':'1'}
   if(m=cut(/\s(?:a las\s+|at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)(?=\s)/i)){let h=+m[1];const pm=/p/i.test(m[3]);if(pm&&h<12)h+=12;if(!pm&&h===12)h=0;o.time=`${pad2(h)}:${m[2]||'00'}`}
@@ -2553,11 +2557,11 @@ function tkParse(raw,ctx={}){let s=' '+raw+' ';const o={};
 
 /* ---- lists ---- */
 function tkLists(){const me=vaMe(),td=today(),wk=addDays(td,7),open=D.tasks.filter(t=>!t.done&&!t.archived);
-  return [['mine','📥',tt('My tasks','Mis tareas'),open.filter(t=>t.to===me)],['today','☀️',tt('Today','Hoy'),open.filter(t=>t.to===me&&t.due&&t.due<=td)],['week','📅',tt('Next 7 days','Próximos 7 días'),open.filter(t=>t.to===me&&t.due&&t.due<=wk)],
-    ['byme','✍️',tt('Assigned by me','Asignadas por mí'),open.filter(t=>t.by===me&&t.to!==me)],['all','👥',tt('Whole team','Todo el equipo'),open],['done','✓',tt('Completed','Completadas'),D.tasks.filter(t=>t.done&&!t.archived)],['arch','🗄️',tt('Archived','Archivadas'),D.tasks.filter(t=>t.archived)]]}
+  return [['mine','📥',tt('My tasks','Mis tareas'),open.filter(t=>tkHas(t,me))],['today','☀️',tt('Today','Hoy'),open.filter(t=>tkHas(t,me)&&t.due&&t.due<=td)],['week','📅',tt('Next 7 days','Próximos 7 días'),open.filter(t=>t.to===me&&t.due&&t.due<=wk)],
+    ['byme','✍️',tt('Assigned by me','Asignadas por mí'),open.filter(t=>t.by===me&&!tkHas(t,me))],['all','👥',tt('Whole team','Todo el equipo'),open],['done','✓',tt('Completed','Completadas'),D.tasks.filter(t=>t.done&&!t.archived)],['arch','🗄️',tt('Archived','Archivadas'),D.tasks.filter(t=>t.archived)]]}
 function tkCur(){const k=TK.list;const sm=tkLists().find(x=>x[0]===k);if(sm)return {k,ic:sm[1],name:sm[2],L:sm[3]};
   if(k.startsWith('p:')){const p=k.slice(2);return {k,ic:'📁',name:p||tt('No project','Sin proyecto'),L:D.tasks.filter(t=>!t.done&&!t.archived&&(t.project||'')===p),ctx:{project:p}}}
-  if(k.startsWith('u:')){const u=k.slice(2);return {k,ic:'👤',name:nm(u),L:D.tasks.filter(t=>!t.done&&!t.archived&&t.to===u),ctx:{to:u}}}
+  if(k.startsWith('u:')){const u=k.slice(2);return {k,ic:'👤',name:nm(u),L:D.tasks.filter(t=>!t.done&&!t.archived&&tkHas(t,u)),ctx:{to:u}}}
   TK.list='mine';return tkCur()}
 const tkQ=L=>{const q=norm(TK.q);return q?L.filter(t=>norm([t.title,t.notes,t.project,nm(t.to),(t.mail&&t.mail.subject)||''].join(' ')).includes(q)):L};
 const tkSort=L=>L.slice().sort((a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(+b.prio||0)-(+a.prio||0)||(a.time||'99').localeCompare(b.time||'99')||a.at-b.at);
@@ -2569,8 +2573,8 @@ function tkRow(t){const subs=t.subs||[],sd=subs.filter(x=>x.done).length;const r
   return `<div class="tkrow ${t.done?'dn':''} ${TK.sel===t.id?'on':''}" data-tkopen="${esc(t.id)}" draggable="${TK.mode==='cal'?'true':'false'}" data-tkdrag="${esc(t.id)}">
    <input type="checkbox" class="tkck" data-tkdone="${esc(t.id)}" ${t.done?'checked':''} ${tkCan(t)?'':'disabled'} style="--pc:${prioC(t.prio)}" aria-label="${esc(tt('Done','Hecha'))}">
    <div class="tkmain"><span class="tkt">${esc(t.title||tt('(untitled)','(sin título)'))}</span>
-   <span class="tkmeta">${t.project?`<span class="tkp">📁 ${esc(tkShortP(t.project))}</span>`:''}${t.rep?`<span title="${esc((REP.find(r=>r[0]===t.rep)||REP[0])[1])}">🔁</span>`:''}${subs.length?`<span>☑ ${sd}/${subs.length}</span>`:''}${rv?`<span title="${esc(rv.name)}">📐</span>`:''}${t.mail?`<span title="${esc(t.mail.subject||'')}">✉️</span>`:''}${(t.cm||[]).length?`<span>💬 ${(t.cm||[]).length}</span>`:''}${t.by!==t.to&&t.by?`<span class="muted">${esc(tt('from','de'))} ${esc(nm(t.by))}</span>`:''}</span></div>
-   ${t.due?`<span class="tkdue ${isOver(t)?'over':''}">${esc(dueLabel(t))}</span>`:''}${avHTML(t.to,26)}</div>`}
+   <span class="tkmeta">${t.project?`<span class="tkp">📁 ${esc(tkShortP(t.project))}</span>`:''}${t.rep?`<span title="${esc((REP.find(r=>r[0]===t.rep)||REP[0])[1])}">🔁</span>`:''}${subs.length?`<span>☑ ${sd}/${subs.length}</span>`:''}${rv?`<span title="${esc(rv.name)}">📐</span>`:''}${t.mail?`<span title="${esc(t.mail.subject||'')}">✉️</span>`:''}${(t.cm||[]).length?`<span>💬 ${(t.cm||[]).length}</span>`:''}${t.by!==t.to&&t.by?`<span class="muted">${esc(tt('from','de'))} ${esc(nm(t.by))}</span>`:''}${t.done&&t.doneBy&&tkWho(t).length>1?`<span class="muted">✓ ${esc(nm(t.doneBy))}</span>`:''}</span></div>
+   ${t.due?`<span class="tkdue ${isOver(t)?'over':''}">${esc(dueLabel(t))}</span>`:''}<span class="tkavs">${tkWho(t).slice(0,3).map(u=>avHTML(u,26)).join('')}${tkWho(t).length>3?`<span class="av tkav">+${tkWho(t).length-3}</span>`:''}</span></div>`}
 function tkListHTML(c){const L=tkQ(c.L);if(!L.length)return ((c.k==='mine'||c.k==='today')&&!TK.q?(gcalLoad(new Date()),evMeetHTML(today(),tt('Today’s meetings','Reuniones de hoy'))):'')+`<div class="tkempty">${c.k==='done'?esc(tt('Nothing completed yet.','Nada completado todavía.')):`🎉 ${esc(tt('Nothing pending here.','Nada pendiente aquí.'))}<br><small class="muted">${esc(tt('Type a task above and press Enter.','Escribe una tarea arriba y presiona Enter.'))}</small>`}</div>`;
   if(c.k==='done')return `<div class="tkgrp">${L.slice().sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,200).map(tkRow).join('')}</div>`;
   const meet=(c.k==='mine'||c.k==='today'||c.k==='week')&&!TK.q?(gcalLoad(new Date()),evMeetHTML(today(),tt('Today’s meetings','Reuniones de hoy'))):'';
@@ -2596,7 +2600,7 @@ function tkSideHTML(){const cur=TK.list;const it=(k,ic,n,cnt)=>`<button type="bu
   const groups=pjGroups().map(g=>`<div class="tksh">${esc(g.t)}</div>${g.L.map(n=>{const p=pjLabel(n);return it('p:'+p,'📁',g.ss?pjShort(n):p,cnt(p))}).join('')}`).join('');
   const extra=[...new Set(D.tasks.map(t=>t.project||''))].filter(p=>p&&!pjNames().map(pjLabel).includes(p));
   return `<nav class="tkside" aria-label="${esc(tt('Lists','Listas'))}">${L.map(([k,ic,n,arr])=>it(k,ic,n,k==='done'?0:arr.length)).join('')}
-   <div class="tksh">${esc(tt('People','Personas'))}</div>${tkPeople().map(i=>it('u:'+i,avHTML(i,20),nm(i),D.tasks.filter(t=>!t.done&&!t.archived&&t.to===i).length)).join('')}
+   <div class="tksh">${esc(tt('People','Personas'))}</div>${tkPeople().map(i=>it('u:'+i,avHTML(i,20),nm(i),D.tasks.filter(t=>!t.done&&!t.archived&&tkHas(t,i)).length)).join('')}
    ${groups}${extra.length?`<div class="tksh">${esc(tt('Other','Otros'))}</div>${extra.map(p=>it('p:'+p,'📁',p,cnt(p))).join('')}`:''}${it('p:','📁',tt('No project','Sin proyecto'),cnt(''))}</nav>`}
 function renderTasks(){const el=$('#tasks');if(!el)return;const c=tkCur();const w=canWork();
   const ph=tt('Add a task… e.g. “Check windows tomorrow 3pm @Ricardo #Rancho !high”','Agregar tarea… ej. “Revisar ventanas mañana 3pm @Ricardo #Rancho !alta”');
@@ -2617,6 +2621,7 @@ function tkDetailHTML(t){const w=tkCan(t);const dis=w?'':'disabled';const rv=t.r
    <textarea class="tktitle" data-tkf="title" rows="1" ${dis} placeholder="${esc(tt('Task name','Nombre de la tarea'))}">${esc(t.title)}</textarea>
    <div class="tkgridf">
     <label>${esc(tt('Assigned to','Asignada a'))}<select class="sel" data-tkf="to" ${dis}><option value="">${esc(tt('Nobody','Nadie'))}</option>${tkPeople().map(i=>`<option value="${esc(i)}" ${t.to===i?'selected':''}>${esc(nm(i))}</option>`).join('')}</select></label>
+    <div class="tkalso" style="grid-column:1/-1"><span class="small muted">${esc(tt('Also assigned to (whoever finishes it completes it for everyone)','También asignada a (si cualquiera la completa, queda completada para todos)'))}</span><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:4px">${tkPeople().filter(i=>i!==t.to).map(i=>`<button type="button" class="btn sm ${(t.also||[]).includes(i)?'':'ghost'}" data-tkalso="${esc(i)}" aria-pressed="${(t.also||[]).includes(i)}" ${dis}>${(t.also||[]).includes(i)?'✓ ':'+ '}${esc(nm(i))}</button>`).join('')}</div></div>
     <label>${esc(tt('Date','Fecha'))}<input class="inp" type="date" data-tkf="due" value="${esc(t.due||'')}" ${dis}></label>
     <label>${esc(tt('Time','Hora'))}<input class="inp" type="time" data-tkf="time" value="${esc(t.time||'')}" ${dis}></label>
     <label>${esc(tt('Repeat','Repetir'))}<select class="sel" data-tkf="rep" ${dis}>${REP.map(([v,n])=>`<option value="${v}" ${String(t.rep||'')===v?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
@@ -2637,23 +2642,23 @@ function tkDetailHTML(t){const w=tkCan(t);const dis=w?'':'disabled';const rv=t.r
    <p class="small muted" style="margin:0">${esc(tt('Created by','Creada por'))} ${esc(nm(t.by))} · ${esc(fmtTime(t.at))}${t.done&&t.doneBy?` · ✓ ${esc(nm(t.doneBy))} ${esc(fmtTime(t.doneAt))}`:''}${t.archived&&t.archBy?` · 🗄️ ${esc(tt('archived by','archivada por'))} ${esc(nm(t.archBy))} ${esc(fmtTime(t.archAt))}`:''}</p></aside>`}
 
 /* ---- home card + nav badge ---- */
-function tkHomeHTML(){if(MODE==='connecting')return '';const td=today(),wk=addDays(td,7);const L=tkSort(D.tasks.filter(t=>!t.done&&!t.archived&&t.to===vaMe()&&(!t.due||t.due<=wk)));const over=L.filter(isOver).length;
+function tkHomeHTML(){if(MODE==='connecting')return '';const td=today(),wk=addDays(td,7);const L=tkSort(D.tasks.filter(t=>!t.done&&!t.archived&&tkHas(t,vaMe())&&(!t.due||t.due<=wk)));const over=L.filter(isOver).length;
   return `<section class="todo tkhome"><div class="row" style="justify-content:space-between"><h2>✓ ${esc(tt('My tasks','Mis tareas'))} ${L.length?`<span class="pill">${L.length}</span>`:''}${over?`<span class="pill" style="background:#C0392B;color:#fff">${over} ${esc(tt('overdue','vencidas'))}</span>`:''}</h2><a class="lnk" href="#tareas">${esc(tt('Open Tasks','Abrir Tareas'))} →</a></div>
    ${canWork()?`<form class="tkadd sm" data-tkhomeadd="1" autocomplete="off"><span>＋</span><input name="q" placeholder="${esc(tt('Quick task… “Call supplier tomorrow @Mariana”','Tarea rápida… “Llamar al proveedor mañana @Mariana”'))}"></form>`:''}
    ${(gcalLoad(new Date()),evMeetHTML(today(),tt('Today’s meetings','Reuniones de hoy')))}
    ${L.length?`<div class="tkgrp">${L.slice(0,6).map(tkRow).join('')}</div>${L.length>6?`<a class="lnk small" href="#tareas">+${L.length-6} ${esc(tt('more','más'))}</a>`:''}`:`<p class="small muted" style="margin:0">${esc(tt('No tasks for this week.','Sin tareas para esta semana.'))}</p>`}</section>`}
-function tkBadge(){const a=$('#navTasks');if(!a)return;const n=D.tasks.filter(t=>!t.done&&!t.archived&&t.to===ME&&t.due&&t.due<=today()).length;a.innerHTML=`💧 Gotero${n?` <span class="nbadge">${n}</span>`:''}`;a.setAttribute('aria-current',V.view==='tasks'?'page':'false')}
+function tkBadge(){const a=$('#navTasks');if(!a)return;const n=D.tasks.filter(t=>!t.done&&!t.archived&&tkHas(t,ME)&&t.due&&t.due<=today()).length;a.innerHTML=`💧 Gotero${n?` <span class="nbadge">${n}</span>`:''}`;a.setAttribute('aria-current',V.view==='tasks'?'page':'false')}
 
 /* ---- notifications + TickTick ---- */
 let TK_SEEN=null;
-function tkNotify(){const L=D.tasks.filter(t=>t.to===ME&&!t.done&&!t.archived&&t.by&&t.by!==ME);const ids=L.map(t=>t.id);if(TK_SEEN===null){TK_SEEN=new Set(ids);tkAuto(L);return}
+function tkNotify(){const L=D.tasks.filter(t=>tkHas(t,ME)&&!t.done&&!t.archived&&t.by&&t.by!==ME);const ids=L.map(t=>t.id);if(TK_SEEN===null){TK_SEEN=new Set(ids);tkAuto(L);return}
   const fresh=L.filter(t=>!TK_SEEN.has(t.id));ids.forEach(i=>TK_SEEN.add(i));tkAuto(L);if(!fresh.length)return;const t=fresh[0];
   toast(`✓ ${nm(t.by)} ${tt('gave you a task','te asignó una tarea')}: ${t.title}`);
   sysNotify(tt('New task in Gotero','Nueva tarea en Gotero'),`${nm(t.by)}: ${t.title}${t.due?' · '+dueLabel(t):''}`,'tk-'+t.id)}
 function sysNotify(title,body,tag){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const o={body,tag,icon:'icons/icon-192.png',badge:'icons/icon-192.png'};
   if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(title,o)).catch(()=>new Notification(title,o));else new Notification(title,o)}catch(e){}}
-function tkBadgeAll(){const n=D.tasks.filter(t=>!t.done&&!t.archived&&t.to===ME&&(!t.due||t.due<=today())&&(t.due||t.by!==ME)).length;try{if(navigator.setAppBadge)n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch(e){}
-  const k='cr-tk-day:'+ME,td=today();try{if(MODE==='live'&&localStorage.getItem(k)!==td){const L=D.tasks.filter(t=>!t.done&&!t.archived&&t.to===ME&&t.due&&t.due<=td);if(L.length){localStorage.setItem(k,td);setTimeout(()=>{toast(tt(`You have ${L.length} task(s) for today in Gotero`,`Tienes ${L.length} tarea(s) para hoy en Gotero`));sysNotify(tt('Today in Gotero','Hoy en Gotero'),L.slice(0,4).map(t=>'• '+t.title).join('\n'),'tk-day')},2500)}}}catch(e){}}
+function tkBadgeAll(){const n=D.tasks.filter(t=>!t.done&&!t.archived&&tkHas(t,ME)&&(!t.due||t.due<=today())&&(t.due||t.by!==ME)).length;try{if(navigator.setAppBadge)n?navigator.setAppBadge(n):navigator.clearAppBadge()}catch(e){}
+  const k='cr-tk-day:'+ME,td=today();try{if(MODE==='live'&&localStorage.getItem(k)!==td){const L=D.tasks.filter(t=>!t.done&&!t.archived&&tkHas(t,ME)&&t.due&&t.due<=td);if(L.length){localStorage.setItem(k,td);setTimeout(()=>{toast(tt(`You have ${L.length} task(s) for today in Gotero`,`Tienes ${L.length} tarea(s) para hoy en Gotero`));sysNotify(tt('Today in Gotero','Hoy en Gotero'),L.slice(0,4).map(t=>'• '+t.title).join('\n'),'tk-day')},2500)}}}catch(e){}}
 const notifAsk=()=>'Notification' in window&&Notification.permission==='default';
 function tkAuto(L){const p=D.profile||{};if(!p.ttAuto||!p.tt||!(mcp||(window.__crSync&&__crSync.gmail&&__crSync.gmail.ready())))return;
   L.filter(t=>!(t.tt&&t.tt[ME])&&Date.now()-(t.toAt||t.at)<7*864e5).slice(0,5).forEach(t=>tkToTickTick(t,true))}
@@ -2699,10 +2704,11 @@ function tkQuickModal(pre={}){const P=tkPeople();
    <label class="fld">${esc(tt('Date','Fecha'))}<input class="inp" type="date" name="due" value="${esc(pre.due||'')}"></label>
    <label class="fld">${esc(tt('Priority','Prioridad'))}<select class="sel" name="prio">${PRIO.map(([v,n])=>`<option value="${v}" ${String(pre.prio||'')===v?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
    <label class="fld">${esc(tt('Project','Proyecto'))}<input class="inp" name="project" list="tkPL2" value="${esc(pre.project||'')}"><datalist id="tkPL2">${tkProjects().map(p=>`<option value="${esc(p)}">`).join('')}</datalist></label></div>
+   <div class="fld"><span>${esc(tt('Also assigned to','También asignada a'))} <span class="small muted">${esc(tt('(if anyone completes it, it’s done for all)','(si alguno la completa, queda para todos)'))}</span></span><div class="row small" style="gap:10px;flex-wrap:wrap">${P.map(i=>`<label class="row" style="gap:4px"><input type="checkbox" name="also" value="${esc(i)}" ${(pre.also||[]).includes(i)?'checked':''}>${esc(nm(i))}</label>`).join('')}</div></div>
    <label class="fld">${esc(tt('Description','Descripción'))}<textarea class="inp" name="notes" rows="3">${esc(pre.notes||'')}</textarea></label>
    ${pre.rvName?`<p class="small muted" style="margin:0">📐 ${esc(pre.rvName)}</p>`:''}`,async fd=>{const title=String(fd.get('title')||'').trim();if(!title){mErr(tt('Write the task.','Escribe la tarea.'));return false}
-    const to=String(fd.get('to')||'');await tkNew({title,to,toBy:ME,toAt:Date.now(),due:String(fd.get('due')||''),prio:String(fd.get('prio')||''),project:String(fd.get('project')||'').trim(),notes:String(fd.get('notes')||'').trim(),...(pre.rv?{rv:pre.rv}:{})});
-    toast(to&&to!==ME?tt(`Task assigned to ${nm(to)}`,`Tarea asignada a ${nm(to)}`):tt('Task created','Tarea creada'));if(V.view==='tasks')tkR();else if(V.view==='home')render()},tt('Create','Crear'))}
+    const to=String(fd.get('to')||'');const also=[...new Set(fd.getAll('also').map(String))].filter(x=>x&&x!==to);await tkNew({title,to,also,toBy:ME,toAt:Date.now(),due:String(fd.get('due')||''),prio:String(fd.get('prio')||''),project:String(fd.get('project')||'').trim(),notes:String(fd.get('notes')||'').trim(),...(pre.rv?{rv:pre.rv}:{})});
+    toast(also.length?tt(`Task assigned to ${[to,...also].map(nm).join(', ')}`,`Tarea asignada a ${[to,...also].map(nm).join(', ')}`):to&&to!==ME?tt(`Task assigned to ${nm(to)}`,`Tarea asignada a ${nm(to)}`):tt('Task created','Tarea creada'));if(V.view==='tasks')tkR();else if(V.view==='home')render()},tt('Create','Crear'))}
 
 
 /* ---- Google Calendar: meetings next to tasks, one-click join (Meet / Zoom) ---- */
@@ -2742,7 +2748,7 @@ document.addEventListener('submit',async e=>{const f=e.target;
   if(f.dataset.tkhomeadd){e.preventDefault();const i=f.querySelector('input');const raw=i.value.trim();if(!raw)return;const o=tkParse(raw,{});if(!o.title)return;if(!('to' in o))o.to=ME;i.value='';await tkNew({...o,toBy:ME,toAt:Date.now()});render();toast(o.to!==ME?tt(`Assigned to ${nm(o.to)}`,`Asignada a ${nm(o.to)}`):tt('Task added','Tarea agregada'));return}
 },true);
 document.addEventListener('input',e=>{const T=e.target;
-  if(T.id==='tkAddIn'){const o=tkParse(T.value,{});const bits=[];if(o.due)bits.push('📅 '+dueLabel(o));if(o.to)bits.push('👤 '+nm(o.to));if(o.project)bits.push('📁 '+o.project);if(o.prio)bits.push('⚑ '+PRIO.find(p=>p[0]===o.prio)[1]);if(o.rep)bits.push('🔁 '+REP.find(r=>r[0]===o.rep)[1]);const h=$('#tkHint');if(h)h.textContent=bits.join('   ');return}
+  if(T.id==='tkAddIn'){const o=tkParse(T.value,{});const bits=[];if(o.due)bits.push('📅 '+dueLabel(o));if(o.to)bits.push('👤 '+[o.to,...(o.also||[])].map(nm).join(', '));if(o.project)bits.push('📁 '+o.project);if(o.prio)bits.push('⚑ '+PRIO.find(p=>p[0]===o.prio)[1]);if(o.rep)bits.push('🔁 '+REP.find(r=>r[0]===o.rep)[1]);const h=$('#tkHint');if(h)h.textContent=bits.join('   ');return}
   if(T.id==='tkQ'){TK.q=T.value;clearTimeout(tkTmr);tkTmr=setTimeout(()=>{const b=$('.tkbody');const c=tkCur();if(b)b.innerHTML=TK.mode==='cal'?tkCalHTML(c):tkListHTML(c)},150);return}
   if(T.dataset.tkf==='title'||T.dataset.tkf==='notes'){T.style.height='auto';T.style.height=T.scrollHeight+'px';const t=tkGet(TK.sel);if(!t)return;clearTimeout(tkTmr);const f=T.dataset.tkf,v=T.value;tkTmr=setTimeout(()=>tkPut(t,{[f]:v}).then(()=>{if(f==='title'){const r=$(`.tkrow[data-tkopen="${CSS.escape(t.id)}"] .tkt`);if(r)r.textContent=v}}),500)}
 });
@@ -2751,7 +2757,7 @@ document.addEventListener('change',async e=>{const T=e.target;
   if(T.dataset.tkdone){const t=tkGet(T.dataset.tkdone);if(!t)return;const on=T.checked;if(on)tkDrop();await tkPut(t,on?{done:true,doneBy:ME,doneAt:Date.now()}:{done:false,doneBy:null,doneAt:null});
     if(on&&t.rep&&!t.nextMade){const nx=repNext(t.due||today(),t.rep);const o=strip(t);['done','doneBy','doneAt','tt','nextMade'].forEach(k=>delete o[k]);await tkNew({...o,due:nx,subs:(t.subs||[]).map(x=>({...x,done:false})),cm:[],at:Date.now()});await tkPut(t,{nextMade:true});toast(tt('Next one: ','Siguiente: ')+dueLabel({due:nx}))}
     if(on)toast(tt('Done ✓','Hecha ✓'));setTimeout(()=>{if(V.view==='tasks')tkR();else render()},on?350:0);return}
-  const f=T.dataset.tkf;if(f&&f!=='title'&&f!=='notes'){const t=tkGet(TK.sel);if(!t)return;const v=T.value;const patch={[f]:f==='project'?v.trim():v};if(f==='to'){patch.toBy=ME;patch.toAt=Date.now()}
+  const f=T.dataset.tkf;if(f&&f!=='title'&&f!=='notes'){const t=tkGet(TK.sel);if(!t)return;const v=T.value;const patch={[f]:f==='project'?v.trim():v};if(f==='to'){patch.toBy=ME;patch.toAt=Date.now();if((t.also||[]).includes(v))patch.also=t.also.filter(x=>x!==v)}
     await tkPut(t,patch);if(f==='to'&&v&&v!==ME)toast(tt(`Assigned to ${nm(v)}`,`Asignada a ${nm(v)}`));tkR();return}
   if(T.id==='gcOn'){GC.on=T.checked;localStorage.setItem('cr-gcal',GC.on?'1':'0');if(GC.on)GC.cache={};tkR();return}
   if(T.dataset.tksubck){const t=tkGet(TK.sel);if(!t)return;await tkPut(t,{subs:(t.subs||[]).map(x=>x.id===T.dataset.tksubck?{...x,done:T.checked}:x)});tkR();return}
@@ -2773,6 +2779,7 @@ document.addEventListener('click',async e=>{const T=e.target;let b;
   if(b=T.closest('[data-tkmore]')){TK.mode='list';tkSave();tkR();return}
   if(b=T.closest('[data-tkopen]')){if(T.closest('a'))return;TK.sel=b.dataset.tkopen;if(V.view!=='tasks'){location.hash='#tareas';return}tkR();const d=$('.tkdet');d&&d.scrollIntoView({block:'nearest'});return}
   if(T.closest('#tkClose')){TK.sel=null;tkR();return}
+  if(b=T.closest('[data-tkalso]')){const t=tkGet(TK.sel);if(!t||!tkCan(t))return;const u=b.dataset.tkalso,a=(t.also||[]).filter(x=>x!==t.to);const on=!a.includes(u);await tkPut(t,{also:on?[...a,u]:a.filter(x=>x!==u)});if(on&&u!==ME)toast(tt(`Also assigned to ${nm(u)}`,`También asignada a ${nm(u)}`));tkR();return}
   if(b=T.closest('[data-tkprio]')){const t=tkGet(TK.sel);if(!t||!tkCan(t))return;await tkPut(t,{prio:b.dataset.tkprio});tkR();return}
   if(b=T.closest('[data-tksubdel]')){const t=tkGet(TK.sel);if(!t)return;await tkPut(t,{subs:(t.subs||[]).filter(x=>x.id!==b.dataset.tksubdel)});tkR();return}
   if(b=T.closest('[data-tkf-clear]')){const t=tkGet(TK.sel);if(!t)return;await tkPut(t,{[b.dataset.tkfClear]:null});tkR();return}
@@ -2794,7 +2801,7 @@ document.addEventListener('focusout',e=>{if(V.view==='tasks'&&V.tkDirty&&e.targe
 
 /* reminders: at the task's time (or 9:00 on its day if it has no time), while the app is open or in the background */
 setInterval(()=>{if(!ME||MODE!=='live')return;const now=new Date(),td=dstr(now),hm=`${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
-  D.tasks.filter(t=>!t.done&&!t.archived&&t.to===ME&&t.due===td&&((t.time&&t.time<=hm)||(!t.time&&hm>='09:00'))).forEach(t=>{const k='cr-tkr:'+t.id+':'+td;try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){return}
+  D.tasks.filter(t=>!t.done&&!t.archived&&tkHas(t,ME)&&t.due===td&&((t.time&&t.time<=hm)||(!t.time&&hm>='09:00'))).forEach(t=>{const k='cr-tkr:'+t.id+':'+td;try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){return}
     if(t.time){toast('⏰ '+t.title);sysNotify('⏰ '+t.title,(t.project?t.project+' · ':'')+tt('Due now','Es ahora'),'tkr-'+t.id)}})},30000);
 document.addEventListener('keydown',e=>{if(V.view!=='tasks'||e.key!=='n'||e.metaKey||e.ctrlKey||e.altKey)return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;const i=$('#tkAddIn');if(i){e.preventDefault();i.focus()}});
 
