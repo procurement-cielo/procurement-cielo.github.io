@@ -336,6 +336,7 @@ input.shn{text-align:right;font-variant-numeric:tabular-nums}input.shf{color:#2b
 .mxdd{position:relative}.mxmenu{position:absolute;z-index:60;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0003;padding:4px;min-width:200px;display:flex;flex-direction:column}
 #mxMore{right:0;top:100%;margin-top:4px}.mxmenu button{border:0;background:none;text-align:left;padding:9px 10px;border-radius:7px;font:inherit;font-size:14px;color:var(--ink);display:flex;align-items:center;gap:8px;cursor:pointer}
 .mxmenu button:hover,.mxmenu button.on{background:light-dark(#8F4F3B1a,#ffffff18)}.mxmenu button.danger{color:#B03A2E}
+#findP{position:fixed;inset:0;z-index:9400;background:#0D1F1C66;display:flex;justify-content:center;align-items:flex-start;padding:70px 12px 12px}#findP[hidden]{display:none}#findP .fbox{width:min(640px,100%);max-height:calc(100vh - 90px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px #0005;overflow:hidden}#findP .fin{padding:10px 12px;border-bottom:1px solid var(--line);gap:8px;flex-wrap:nowrap}#findP .fin .inp{flex:1;font-size:16px}#findR{overflow:auto;padding:6px}#findR .fhint{padding:10px 12px;margin:0}#findR .fgrp{display:flex;flex-direction:column;margin-bottom:6px}#findR .fgrp .cap{padding:8px 10px 4px}#findR .frow{cursor:pointer;display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none;border:0;background:none;flex-direction:row}#findR .frow .fic{width:22px;text-align:center;flex:none}#findR .frow .ftx{display:flex;flex-direction:column;min-width:0}#findR .frow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#findR .frow.on,#findR .frow:hover{background:light-dark(#8F4F3B1a,#ffffff18)}@media (max-width:700px){#findBtn .fbl{display:none}#findP{padding-top:12px}}
 .ctxm{position:fixed;z-index:9500;min-width:230px;max-width:min(320px,calc(100vw - 12px));max-height:calc(100vh - 12px);overflow:auto}.ctxm .ctxt{padding:6px 10px 4px;font-size:12px;font-weight:600;color:var(--mist,#8a8f8c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ctxm hr{border:0;border-top:1px solid var(--line);margin:4px 2px}.ctxm .ctxic{width:18px;text-align:center;flex:none}.ctxon{outline:2px solid var(--terra,#8F4F3B);outline-offset:-2px;border-radius:6px}tr.ctxon td{background:light-dark(#8F4F3B12,#ffffff10)}.xctx{border:0;background:none;color:var(--mist,#8a8f8c);font-size:18px;line-height:1;padding:4px 6px;border-radius:6px;cursor:pointer}.xctx:hover{background:light-dark(#8F4F3B1a,#ffffff18);color:var(--ink)}@media (pointer:coarse){tr[data-open],.tkrow,.mxcard,.hoit{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}.mxcellm{position:fixed}
 .mxdot{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #0003;flex:none}
 .mxlegend{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:8px}.mxlegend span{display:inline-flex;align-items:center;gap:5px}.mxlegend i{width:14px;height:14px;border-radius:3px;border:1px solid #0003;display:inline-block}
@@ -2915,6 +2916,39 @@ async function delRv(id){const r=D.reviews.find(x=>x.id===id);if(!r)return;
       for(const x of [...new Set(L)])await remove(c,x).catch(()=>{})}
     await remove('reviews',id);D.reviews=D.reviews.filter(x=>x.id!==id);render();toast(tt('Review deleted.','Revisión borrada.'))},tt('Delete','Borrar'))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rvdel]');if(!b)return;e.preventDefault();e.stopPropagation();delRv(b.dataset.rvdel)},true);
+/* ================= search all files (v7.14): top-bar button, Ctrl/Cmd+K or "/" ================= */
+const fNorm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const FND={q:'',i:0};
+function findRes(q){const W=fNorm(q).split(/\s+/).filter(Boolean);if(!W.length)return [];const hit=(...a)=>{const t=fNorm(a.join(' '));return W.every(w=>t.includes(w))};const G=[];
+  const R=D.reviews.filter(r=>!r.archived&&hit(r.name,r.project,tyl(r.type),r.main&&r.main.name,...refsOf(r).map(x=>(x.name||'')+' '+(x.label||'')))).sort((a,b)=>(b.up||b.at||0)-(a.up||a.at||0));
+  if(R.length)G.push([tt('Reviews','Revisiones'),R.map(r=>({a:`href="#r-${esc(r.id)}" data-open="${esc(r.id)}"`,ic:'📐',t:r.name,s:[tyl(r.type),r.project,r.status==='done'?tt('Finished','Terminada'):''].filter(Boolean).join(' · ')}))]);
+  const me=vaMe(),H=(D.handoffs||[]).filter(h=>(h.to===me||h.by===me)&&!h.gone&&h.f&&hit(h.f.name,h.project,h.note,nm(h.to),nm(h.by))).sort((a,b)=>b.at-a.at);
+  if(H.length)G.push([tt('Sent and to review','Por revisar y enviados'),H.map(h=>({a:h.rid?`href="#r-${esc(h.rid)}"`:`href="#" data-fho="${esc(h.id)}"`,ic:h.to===me?'📥':'📤',t:h.f.name,s:[h.to===me?tt('From ','De ')+nm(h.by):tt('To ','Para ')+nm(h.to),h.project,h.st==='done'?tt('Done','Listo'):''].filter(Boolean).join(' · ')}))]);
+  const S=D.sheets.filter(s=>hit(s.name,s.project));if(S.length)G.push([tt('Sheets','Hojas'),S.map(s=>({a:`href="#h-${esc(s.id)}" class="fres shcard"`,ic:'⊞',t:s.name,s:s.project||''}))]);
+  const M=D.mtx.filter(m=>hit(m.name,m.project));if(M.length)G.push([tt('Matrices','Matrices'),M.map(m=>({a:`href="#m-${esc(m.id)}" class="fres mxcard"`,ic:'▦',t:m.name,s:m.project||''}))]);
+  const K=(D.tasks||[]).filter(t=>!t.archived&&hit(t.title,t.project,t.notes)).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(b.up||0)-(a.up||0));
+  if(K.length)G.push(['Gotero',K.map(t=>({tag:'div',a:`tabindex="0" role="link" data-tkopen="${esc(t.id)}"`,ic:t.done?'✓':'💧',t:t.title||tt('(untitled)','(sin título)'),s:[t.project,tkWho(t).map(nm).join(', ')].filter(Boolean).join(' · ')}))]);
+  return G}
+function findPaint(){const b=$('#findR');if(!b)return;const G=findRes(FND.q);let n=0;
+  b.innerHTML=!FND.q.trim()?`<p class="small muted fhint">${esc(tt('Search reviews, plans sent or to review, sheets, matrices and Gotero tasks by name, project, file or person.','Busca revisiones, planos por revisar y enviados, hojas, matrices y tareas de Gotero por nombre, proyecto, archivo o persona.'))}</p>`
+   :G.length?G.map(([h,L])=>`<div class="fgrp"><span class="cap">${esc(h)} <span class="muted">${L.length}</span></span>${L.slice(0,30).map(x=>`<${x.tag||'a'} ${x.a.includes('class=')?x.a.replace('class="','class="frow '):x.a+' class="frow"'} data-fi="${n++}"><span class="fic" aria-hidden="true">${x.ic}</span><span class="ftx"><b>${esc(x.t)}</b>${x.s?`<span class="small muted">${esc(x.s)}</span>`:''}</span></${x.tag||'a'}>`).join('')}</div>`).join('')
+   :`<p class="small muted fhint">${esc(tt('Nothing matches.','Nada coincide.'))}</p>`;
+  FND.i=Math.min(FND.i,Math.max(0,n-1));findHi()}
+function findHi(){$$('#findR .frow').forEach(a=>a.classList.toggle('on',+a.dataset.fi===FND.i));const a=$(`#findR .frow[data-fi="${FND.i}"]`);if(a)a.scrollIntoView({block:'nearest'})}
+function findOpen(){let p=$('#findP');if(!p){p=document.createElement('div');p.id='findP';p.innerHTML=`<div class="fbox" role="dialog" aria-label="${esc(tt('Search','Buscar'))}"><div class="row fin"><span aria-hidden="true">🔍</span><input class="inp" id="findQ" type="search" autocomplete="off" placeholder="${esc(tt('Search files, reviews, sheets…','Buscar archivos, revisiones, hojas…'))}"><button type="button" class="btn sm ghost" id="findX">Esc</button></div><div id="findR"></div></div>`;document.body.append(p);
+    p.addEventListener('click',e=>{if(e.target===p||e.target.closest('#findX'))findClose()});
+    $('#findQ').addEventListener('input',e=>{FND.q=e.target.value;FND.i=0;findPaint()});
+    $('#findQ').addEventListener('keydown',e=>{const n=$$('#findR .frow').length;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(n){FND.i=(FND.i+(e.key==='ArrowDown'?1:-1)+n)%n;findHi()}}else if(e.key==='Enter'){e.preventDefault();const a=$(`#findR .frow[data-fi="${FND.i}"]`);if(a)a.click()}else if(e.key==='Escape'){e.preventDefault();findClose()}})}
+  p.hidden=false;const i=$('#findQ');i.value=FND.q;findPaint();setTimeout(()=>{i.focus();i.select()},20)}
+function findClose(){const p=$('#findP');if(p)p.hidden=true}
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;if(T.closest('#findBtn')){e.preventDefault();findOpen();return}
+  const a=T.closest('#findR .frow');if(!a)return;if(a.dataset.fho){e.preventDefault();findClose();location.hash='#';setTimeout(()=>{const b=document.querySelector(`[data-hodone="${CSS.escape(a.dataset.fho)}"],[data-fho2="${CSS.escape(a.dataset.fho)}"]`);const it=b&&b.closest('.hoit');if(it){it.scrollIntoView({block:'center',behavior:'smooth'});it.classList.add('ctxon');setTimeout(()=>it.classList.remove('ctxon'),1600)}},250);return}
+  setTimeout(findClose,0)},true);
+document.addEventListener('keydown',e=>{if(e.isComposing)return;const t=e.target,typing=t&&(t.closest&&t.closest('input,textarea,select,[contenteditable]'));
+  if((e.key==='k'||e.key==='K')&&(e.ctrlKey||e.metaKey)&&!e.altKey){e.preventDefault();findOpen();return}
+  if(e.key==='/'&&!typing&&!e.ctrlKey&&!e.metaKey&&V.view!=='review'&&$('#modal').hidden){e.preventDefault();findOpen()}});
+addEventListener('hashchange',findClose);
+{const me=$('#meBtn');if(me&&!$('#findBtn')){const b=document.createElement('button');b.type='button';b.className='tb';b.id='findBtn';b.title=tt('Search (Ctrl+K)','Buscar (Ctrl+K)');b.setAttribute('aria-label',tt('Search','Buscar'));b.innerHTML='<span aria-hidden="true">🔍</span><span class="fbl">'+esc(tt('Search','Buscar'))+'</span>';me.before(b)}}
 /* ================= right-click / long-press menu on files (v7.14) ================= */
 const rvWho=r=>[...new Set((D.handoffs||[]).filter(h=>h.rid===r.id&&h.st!=='done').map(h=>h.to))];
 const rvWhoHTML=r=>{const L=rvWho(r);return L.length?`<div class="small muted">→ ${esc(L.map(nm).join(', '))}</div>`:''};
@@ -2945,7 +2979,7 @@ function mxDelDoc(m){modal(tt('Delete matrix','Borrar matriz'),`<p>${esc(tt(`Del
   D.mtx=D.mtx.filter(x=>x.id!==m.id);D.mxv=D.mxv.filter(x=>x.mx!==m.id);D.mxp=D.mxp.filter(x=>x.mx!==m.id);renderMtx();for(const x of vs)await del('mxv',x.id);for(const x of ps)await del('mxp',x.id);await del('mtx',m.id)},tt('Delete','Borrar'))}
 /* each entry: [icon, label, fn, {danger, sep}] ; null = separator */
 function ctxItems(el){const w=canWork();let x;
-  if(x=el.closest('tr[data-open]')){const r=D.reviews.find(z=>z.id===x.dataset.open);if(!r)return null;const h='#r-'+r.id;
+  if(x=el.closest('[data-open]')){const r=D.reviews.find(z=>z.id===x.dataset.open);if(!r)return null;const h='#r-'+r.id;
     return {el:x,t:r.name,L:[['↗',tt('Open','Abrir'),()=>{location.hash=h}],['⧉',tt('Open in a new window','Abrir en otra ventana'),()=>open(ctxLink(h),'_blank')],null,
       w&&['✎',tt('Rename','Cambiar nombre'),()=>rvRename(r)],w&&['📁',tt('Move to project…','Mover a proyecto…'),()=>rvMove(r)],
       w&&!r.demo&&['👤',tt('Assign to…','Asignar a…'),()=>sendModal({name:r.name},r.project,r.id)],w&&['💧',tt('Gotero task','Tarea en Gotero'),()=>tkQuickModal({title:tt('Review: ','Revisar: ')+r.name,project:r.project||'',rv:r.id,rvName:r.name})],
@@ -2983,7 +3017,7 @@ document.addEventListener('contextmenu',e=>{const T=e.target;if(!T||!T.closest)r
   const touch=!!LP||(e.pointerType==='touch');lpCancel();let x=e.clientX,y=e.clientY,kb=false;if(!x&&!y){const r=T.getBoundingClientRect();x=r.left+12;y=r.bottom;kb=true}
   if(ctxOpen(T,x,y,kb)){e.preventDefault();if(touch)CTX.hold=true}});
 document.addEventListener('click',e=>{const m=$('#ctxM');if(!m)return;const b=e.target.closest&&e.target.closest('[data-ctxi]');
-  if(b&&CTX){e.preventDefault();e.stopPropagation();const it=CTX.L[+b.dataset.ctxi];ctxClose();try{it&&it[2]()}catch(err){console.error(err)}return}
+  if(b&&CTX){e.preventDefault();e.stopPropagation();const it=CTX.L[+b.dataset.ctxi];ctxClose();findClose();try{it&&it[2]()}catch(err){console.error(err)}return}
   if(!e.target.closest('#ctxM'))ctxClose()},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ctx]');if(!b)return;e.preventDefault();e.stopPropagation();const r=b.getBoundingClientRect();ctxOpen(b,r.right-220,r.bottom+4)},true);
 document.addEventListener('keydown',e=>{const m=$('#ctxM');if(!m)return;if(e.key==='Escape'){ctxClose();e.preventDefault();return}
