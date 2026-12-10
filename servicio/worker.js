@@ -129,7 +129,7 @@ async function geminiModels(env) {
 }
 async function iaCorreos(j, env) {
   const team = (j.team || []).slice(0, 12).map(t => ({ id: clip(t.id, 40), name: clip(t.name, 60) }));
-  const mails = (j.mails || []).slice(0, 15).map(m => ({ id: clip(m.id, 40), from: clip(m.from, 160), to: clip(m.to, 400), cc: clip(m.cc, 400), date: clip(m.date, 60), subject: clip(m.subject, 200), body: clip(m.body, 3000) }));
+  const mails = (j.mails || []).slice(0, 8).map(m => ({ id: clip(m.id, 40), from: clip(m.from, 160), to: clip(m.to, 400), cc: clip(m.cc, 400), date: clip(m.date, 60), subject: clip(m.subject, 200), body: clip(m.body, 1800) }));
   if (!mails.length) return { items: [] };
   const ids = team.map(t => t.id);
   const prompt = `Eres el asistente de Cieloroto, un estudio de arquitectura en Costa Rica. Hoy es ${clip(j.today, 20)}.
@@ -145,10 +145,10 @@ ${JSON.stringify(mails)}`;
     fecha: { type: 'STRING' }, proyecto: { type: 'STRING' }, motivo: { type: 'STRING' } }, required: ['id', 'accion', 'tarea', 'para', 'fecha', 'proyecto', 'motivo'] } } }, required: ['items'] };
   const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
-    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2 } }) });
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2, thinkingConfig: /^gemini-[3-9]/.test(model) ? { thinkingLevel: 'low' } : /^gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : undefined } }) });
   const L = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : await geminiModels(env);
   let r = null;
-  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 503, 500].includes(r.status)) break; if (r.status === 404) MODELS = null; }
+  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404) MODELS = null; }
   if (!r) return { error: 'nomodel' };
   if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
   const g = await r.json();

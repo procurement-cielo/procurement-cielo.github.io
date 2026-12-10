@@ -2654,12 +2654,12 @@ async function maScan(force){
     const all=await __crSync.gmail.recent(q,force?40:25);const S0=maSug();const L=all.filter(m=>(force||!seen.has(m.id))&&!maLinked(m.tid)&&!S0.some(s=>s.tid===m.tid));let err='';
     const team=tkPeople().map(id=>({id,name:nm(id)}));const projects=pjNames().map(pjLabel);
     const S=maSug();
-    for(let i=0;i<L.length;i+=12){const part=L.slice(i,i+12);
+    const retry=new Set();for(let i=0;i<L.length;i+=6){const part=L.slice(i,i+6);
       const r=await fetch(__crPush.base.replace(/\/?$/,'/')+'ia/correos',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},
         body:JSON.stringify({me:nm(ME),today:today(),team,projects,mails:part.map(m=>({id:m.id,from:m.from,to:m.to,cc:m.cc,date:m.date,subject:m.subject,body:m.body}))})});
       const j=await r.json().catch(()=>({}));
       if(j.error==='nokey'){err=tt('The Gemini key is missing in the service.','Falta la clave de Gemini en el servicio.');break}
-      if(!r.ok||j.error){err=tt('Gemini couldn’t read the emails now','Gemini no pudo leer los correos ahora')+' ('+(j.error||r.status)+(j.detail?': '+String(j.detail).slice(0,120):'')+')';break}
+      if((!r.ok||j.error)&&!retry.has(i)&&r.status>=500){retry.add(i);i-=6;continue}if(!r.ok||j.error){err=tt('Gemini couldn’t read the emails now','Gemini no pudo leer los correos ahora')+' ('+(j.error||r.status)+(j.detail?': '+String(j.detail).slice(0,120):'')+')';break}
       for(const x of j.items||[]){const m=part.find(y=>y.id===x.id);if(!m)continue;
         if(x.accion&&!S.some(s=>s.tid===m.tid)){S.push({id:m.id,tid:m.tid,from:m.from.replace(/<.*>/,'').replace(/"/g,'').trim(),subject:m.subject,date:m.date,ts:m.ts,snippet:m.snippet,url:m.url,tarea:x.tarea||m.subject,para:x.para||'',fecha:x.fecha||'',proyecto:x.proyecto||'',motivo:x.motivo||''});added++}}
       part.forEach(m=>seen.add(m.id))}
