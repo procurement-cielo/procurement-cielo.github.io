@@ -292,7 +292,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 .perms{display:grid;gap:8px}.permrow{display:grid;grid-template-columns:32px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px}.permrow .pic{font-size:22px;text-align:center}.permrow .pt{display:grid;gap:2px}.pok{color:#2f8a57;font-weight:700;font-size:13px;white-space:nowrap}
 label.row:has(>input[type=checkbox]){flex-wrap:nowrap;align-items:flex-start}label.row>input[type=checkbox]{flex:none;margin-top:3px}
 .msug{display:none}
-.tkdet{align-content:start}.tktitle{field-sizing:content;min-height:2.2em;max-height:40vh}
+.maq{border:1px solid var(--line,#e5e0d6);border-radius:10px;padding:8px 10px;margin-bottom:10px}.maq summary{cursor:pointer;font-weight:600;font-size:14px}.maqrow{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line,#e5e0d6)}.maqrow:first-child{border-top:0}#maQR{max-height:40vh;overflow:auto}.maflash{animation:maf 1.6s}@keyframes maf{0%{background:#f6e7c8}100%{background:transparent}}.mamsg{border-top:1px solid var(--line,#e5e0d6);padding:8px 0}.mamsg:first-child{border-top:0}.matext{white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.45;max-height:46vh;overflow:auto;margin-top:4px}.malinks{display:grid;gap:6px;max-height:50vh;overflow:auto}.malinks .row{gap:8px;align-items:flex-start;font-size:14px}.tkdet{align-content:start}.tkdet>*{flex-shrink:0}.rvlist>.row>span.row{justify-content:flex-end;margin-left:auto}.tktitle{field-sizing:content;min-height:2.2em;height:auto;overflow:hidden;white-space:pre-wrap;word-break:break-word}
 @media (max-width:760px){.sugbtn{display:none}.msug{display:block}main,.home{padding-bottom:84px}.masetup p{display:none}.masetup{padding:10px}}
 @media (max-width:600px){#home .scroll table th:nth-child(2),#home .scroll table td:nth-child(2),#home .scroll table th:nth-child(5),#home .scroll table td:nth-child(5){display:none}#hq{max-width:none!important}.top{gap:8px}.brand svg{width:116px;height:13px}.me .who small{display:none}.me .who b{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tb{min-height:38px;padding:0 9px}.permrow{grid-template-columns:28px 1fr;}.permrow>.btn,.permrow>.pok{grid-column:2;justify-self:start}}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script></head><body>
@@ -2326,7 +2326,7 @@ function tkDetailHTML(t){const w=tkCan(t);const dis=w?'':'disabled';const rv=t.r
     ${w?`<input class="inp" id="tkSubIn" placeholder="${esc(tt('+ Add a step and press Enter','+ Agrega un paso y presiona Enter'))}">`:''}</div>
    <div class="tkl"><span>${esc(tt('Linked','Vínculos'))}</span>
     <div class="tklk">📐 ${rv?`<a class="lnk" href="#r-${esc(rv.id)}">${esc(rv.name)}</a> <small class="muted">${esc(tyl(rv.type))}</small>${w?`<button type="button" class="x" data-tkf-clear="rv" aria-label="${esc(tt('Unlink','Quitar'))}">×</button>`:''}`:`<select class="sel tsel" data-tkf="rv" ${dis}><option value="">${esc(tt('Link a review or plan…','Vincular una revisión o plano…'))}</option>${rvs.map(r=>`<option value="${esc(r.id)}">${esc(r.name)} · ${esc(r.project||'')}</option>`).join('')}</select>`}</div>
-    <div class="tklk">✉️ ${t.mail?`<a class="lnk" href="${esc(t.mail.url||'#')}" target="_blank" rel="noopener">${esc(t.mail.subject||tt('Email','Correo'))}</a> <small class="muted">${esc(t.mail.from||'')}${t.mail.date?' · '+esc(t.mail.date):''}</small>${w?`<button type="button" class="x" data-tkf-clear="mail" aria-label="${esc(tt('Unlink','Quitar'))}">×</button>`:''}${t.mail.snippet?`<p class="small muted" style="margin:4px 0 0">${esc(t.mail.snippet)}</p>`:''}${typeof maAttsHTML==='function'?maAttsHTML(t):''}`:(w?`<button type="button" class="btn sm" data-tkmail="${esc(t.id)}">${esc(tt('Link a Gmail email','Vincular un correo de Gmail'))}</button>`:'—')}</div></div>
+    <div class="tklk">✉️ ${t.mail?`<a class="lnk" href="${esc(t.mail.url||'#')}" data-tkmailv="${esc(t.id)}">${esc(t.mail.subject||tt('Email','Correo'))}</a> <small class="muted">${esc(t.mail.from||'')}${t.mail.date?' · '+esc(t.mail.date):''}</small>${w?`<button type="button" class="x" data-tkf-clear="mail" aria-label="${esc(tt('Unlink','Quitar'))}">×</button>`:''}${t.mail.snippet?`<p class="small muted" style="margin:4px 0 0">${esc(t.mail.snippet)}</p>`:''}${typeof maAttsHTML==='function'?maAttsHTML(t):''}${typeof maLinksHTML==='function'?maLinksHTML(t):''}`:(w?`<button type="button" class="btn sm" data-tkmail="${esc(t.id)}">${esc(tt('Link a Gmail email','Vincular un correo de Gmail'))}</button>`:'—')}</div></div>
    <div class="tkl"><span>${esc(tt('Comments','Comentarios'))}</span>
     ${(t.cm||[]).map(c=>`<div class="tkcm">${avHTML(c.by,22)}<div><b>${esc(nm(c.by))}</b> <small class="muted">${esc(fmtTime(c.at))}</small><p>${esc(c.t)}</p></div></div>`).join('')}
     ${canWork()?`<input class="inp" id="tkCmIn" placeholder="${esc(tt('Write a comment and press Enter','Escribe un comentario y presiona Enter'))}">`:''}</div>
@@ -2512,6 +2512,12 @@ window.__crDrop=()=>tkDrop();
 function tkDrop(){try{if(localStorage.getItem('cr-tk-sound')==='0')return;let i;do{i=Math.floor(Math.random()*TK_DROPS.length)}while(i===tkLast&&TK_DROPS.length>1);tkLast=i;
   const au=tkAus[i]||(tkAus[i]=new Audio(TK_DROPS[i]));au.volume=.8;au.currentTime=0;const pr=au.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}}
 
+/* auto-grow task title (field-sizing not supported on many phones) */
+function tkGrow(el){if(!el||!el.clientWidth)return;el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px'}
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('tktitle'))tkGrow(e.target)});
+const tkRO=window.ResizeObserver?new ResizeObserver(es=>es.forEach(x=>{const el=x.target;if(el.dataset.gw!==String(el.clientWidth)){el.dataset.gw=String(el.clientWidth);tkGrow(el)}})):null;
+new MutationObserver(()=>{document.querySelectorAll('textarea.tktitle:not([data-ro])').forEach(el=>{el.dataset.ro='1';if(tkRO)tkRO.observe(el);requestAnimationFrame(()=>tkGrow(el))})}).observe(document.documentElement,{childList:true,subtree:true});
+
 /* ---- files shared into the app (Android share sheet, "Open with" on desktop) ---- */
 async function shareTake(){const out=[];try{if(!('caches' in window))return out;const c=await caches.open('cr-share');for(const req of await c.keys()){const r=await c.match(req);if(r){const b=await r.blob();const n=decodeURIComponent(r.headers.get('x-name')||'archivo.pdf');out.push(new File([b],n,{type:b.type||'application/pdf'}))}await c.delete(req)}}catch(e){}return out}
 async function shareChooser(files){files=files.filter(f=>/pdf|image/.test(f.type)||/\.(pdf|png|jpe?g)$/i.test(f.name));if(!files.length){toast(tt('That file can’t be opened here.','Ese archivo no se puede abrir aquí.'));return}
@@ -2669,7 +2675,7 @@ async function maSrv(extra={}){if(!maOK()||!navigator.onLine)return null;
   try{const r=await fetch(__crPush.base.replace(/\/?$/,'/')+'ia/cuenta',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},
       body:JSON.stringify({u:ME,ds:maDs(),me:nm(ME),team:tkPeople().map(id=>({id,name:nm(id)})),projects:pjNames().map(pjLabel),sub,...extra})});
     const j=await r.json();maAuto=j;maSet('auto',{on:!!j.on,email:j.email||''});
-    if(j.on){const S=(j.items||[]).filter(x=>!maLinked(x.tid));const before=maSug().length;maSet('sug',S);
+    if(j.on){const S0=(j.items||[]).filter(x=>!maLinked(x.tid));const S=[...maSug().filter(x=>x.man&&!maLinked(x.tid)&&!S0.some(y=>y.tid===x.tid)),...S0];const before=maSug().length;maSet('sug',S);
       if(j.stat)maSet('stat',{at:j.stat.at,n:j.stat.n,a:j.stat.a,t:j.stat.t,err:j.err&&j.err!=='reconectar'?j.err:''});}
     maPaint();return j}catch(e){return null}}
 function maActivate(){const q=new URLSearchParams({u:ME,ds:maDs(),n:nm(ME),k:__crPush.key});const m=localStorage.getItem('cr-off-mail');if(m)q.set('mail',m);
@@ -2701,7 +2707,7 @@ async function maScan(force){
       if(j.error==='nokey'){err=tt('The Gemini key is missing in the service.','Falta la clave de Gemini en el servicio.');break}
       if((!r.ok||j.error)&&!retry.has(i)&&r.status>=500){retry.add(i);i-=6;continue}if(!r.ok||j.error){err=tt('Gemini couldn’t read the emails now','Gemini no pudo leer los correos ahora')+' ('+(j.error||r.status)+(j.detail?': '+String(j.detail).slice(0,120):'')+')';break}
       for(const x of j.items||[]){const m=part.find(y=>y.id===x.id);if(!m)continue;
-        if(x.accion&&!S.some(s=>s.tid===m.tid)){S.push({id:m.id,tid:m.tid,from:m.from.replace(/<.*>/,'').replace(/"/g,'').trim(),subject:m.subject,date:m.date,ts:m.ts,snippet:m.snippet,url:m.url,tarea:x.tarea||m.subject,para:x.para||'',fecha:x.fecha||'',proyecto:x.proyecto||'',motivo:x.motivo||'',atts:m.atts||[]});added++}}
+        if(x.accion&&!S.some(s=>s.tid===m.tid)){S.push({id:m.id,tid:m.tid,from:m.from.replace(/<.*>/,'').replace(/"/g,'').trim(),subject:m.subject,date:m.date,ts:m.ts,snippet:m.snippet,url:m.url,tarea:x.tarea||m.subject,para:x.para||'',fecha:x.fecha||'',proyecto:x.proyecto||'',motivo:x.motivo||'',atts:m.atts||[],links:m.links||[]});added++}}
       part.forEach(m=>seen.add(m.id))}
     maSet('seen',[...seen].slice(-600));maSet('sug',S);if(!err)maSet('last',Date.now());
     maSet('stat',{at:Date.now(),n:all.length,a:L.length,t:added,err});if(err)toast(err);
@@ -2716,14 +2722,14 @@ function maListHTML(){const S=maSug().slice().sort((a,b)=>(b.ts||0)-(a.ts||0));c
   const st=maGet('stat');const stl=st?`<p class="small ${st.err?'':'muted'}" style="margin:0;${st.err?'color:#c0392b':''}">${esc(st.err||tt(`Last check ${new Date(st.at).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'})}: ${st.n} emails, ${st.a} read by Gemini, ${st.t} with tasks. Checks by itself every hour, Mon–Fri 7am–5pm.`,`Última revisión ${new Date(st.at).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'})}: ${st.n} correos, ${st.a} leídos por Gemini, ${st.t} con tareas. Revisa sola cada hora, lunes a viernes de 7 a. m. a 5 p. m.`))}</p>`:'';
   if(!S.length)return head+stl+`<p class="small muted">${esc(tt('No pending emails. 🎉','No hay correos pendientes. 🎉'))}</p>`;
   return head+stl+S.map(s=>`<div class="marow" data-mid="${esc(s.id)}">
-   <div class="small muted">✉️ <a class="lnk" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.subject)}</a> · ${esc(s.from)}${s.date?' · '+esc(s.date):''}</div>
+   <div class="small muted">✉️ <a class="lnk" href="${esc(s.url)}" data-magm="${esc(s.id)}">${esc(s.subject)}</a> · ${esc(s.from)}${s.date?' · '+esc(s.date):''}</div>
    <input class="inp" data-maf="tarea" value="${esc(s.tarea)}">
    ${s.motivo?`<div class="small muted">💡 ${esc(s.motivo)}</div>`:''}
    ${(s.atts||[]).length?`<div class="small">📎 ${s.atts.map(a=>esc(a.name)).join(' · ')}</div>`:''}
    <div class="row mappl">${P.map(i=>`<button type="button" class="chip" data-mato="${esc(i)}" aria-pressed="${s.para===i}">${avHTML(i,18)} ${esc(i===ME?tt('Me','Yo'):nm(i))}</button>`).join('')}</div>
    <div class="row"><input class="inp" type="date" data-maf="fecha" value="${esc(s.fecha)}" style="max-width:170px"><select class="sel" data-maf="proyecto" style="max-width:220px"><option value="">${esc(tt('No project','Sin proyecto'))}</option>${pj.map(p=>`<option ${p===s.proyecto?'selected':''}>${esc(p)}</option>`).join('')}</select>
     <button type="button" class="btn sm pri" data-mago>✓ ${esc(tt('Create task','Crear tarea'))}</button><button type="button" class="btn sm ghost" data-mano>${esc(tt('Ignore','Ignorar'))}</button></div></div>`).join('')}
-function maOpen(){modal(tt('Emails → tasks','Correos → tareas'),`<div id="maList" class="malist">${maListHTML()}</div>`);if(!maSug().length&&!maBusy)maScan(true)}
+function maOpen(){modal(tt('Emails → tasks','Correos → tareas'),`<details class="maq"${maQR.length?' open':''}><summary>🔎 ${esc(tt('Find an email Gemini missed','Buscar un correo que Gemini no detectó'))}</summary><div class="row" id="maQF" style="margin-top:6px"><input class="inp" id="maQ" type="search" style="flex:1;min-width:0" placeholder="${esc(tt('Subject, from:name, words…','Asunto, from:nombre, palabras…'))}" value="${esc(maQv)}"><button class="btn sm pri" type="button" id="maQGo">${esc(tt('Search','Buscar'))}</button></div><div id="maQR">${maQRHTML()}</div></details><div id="maList" class="malist">${maListHTML()}</div>`);if(!maSug().length&&!maBusy)maScan(true)}
 function maUpd(id,patch){maSet('sug',maSug().map(s=>s.id===id?{...s,...patch}:s))}
 document.addEventListener('click',async e=>{const T=e.target;if(!(T instanceof Element))return;let b;
   if(T.closest('#tkMA')){maOpen();return}
@@ -2735,7 +2741,7 @@ document.addEventListener('click',async e=>{const T=e.target;if(!(T instanceof E
   if(T.closest('[data-mano]')){if((maGet('auto')||{}).on)maSrv({del:[id]});maSet('sug',maSug().filter(x=>x.id!==id));row.remove();maPaint();return}
   if(T.closest('[data-mago]')){const s=maSug().find(x=>x.id===id);if(!s)return;const f=k=>(row.querySelector(`[data-maf="${k}"]`)||{}).value||'';
     if(!s.para){toast(tt('Choose who takes it first.','Primero elige a quién le toca.'));return}
-    await tkNew({title:f('tarea').trim()||s.subject,to:s.para,due:f('fecha'),project:f('proyecto'),notes:s.motivo||'',mail:{tid:s.tid,subject:s.subject,from:s.from,date:s.date,snippet:s.snippet,url:s.url,mid:s.id,owner:ME,atts:s.atts||[]}});
+    await tkNew({title:f('tarea').trim()||s.subject,to:s.para,due:f('fecha'),project:f('proyecto'),notes:s.motivo||'',mail:{tid:s.tid,subject:s.subject,from:s.from,date:s.date,snippet:s.snippet,url:s.url,mid:s.id,owner:ME,atts:s.atts||[],links:s.links||[],lk:1}});
     if((maGet('auto')||{}).on)maSrv({del:[id]});    maSet('sug',maSug().filter(x=>x.id!==id));row.remove();maPaint();toast(tt('Task created','Tarea creada'));if(V.view==='tasks')tkR();return}});
 document.addEventListener('change',e=>{const T=e.target;const row=T.closest&&T.closest('.marow');if(!row||!T.dataset.maf)return;maUpd(row.dataset.mid,{[T.dataset.maf]:T.value})});
 // revisa sola cada hora en horario laboral mientras la app está abierta (solo si ya diste permiso de Gmail); al abrirla se pone al día
@@ -2781,10 +2787,88 @@ document.addEventListener('click',async e=>{const T=e.target;if(!(T instanceof E
 
 // tareas creadas antes de la 7.1 desde un correo: les agrega sus adjuntos (solo en el aparato de quien recibió el correo)
 async function maBackfill(){if(!maOK()||!__crSync.gmail.ready()||!__crSync.gmail.threadAtts)return;
-  const L=(D.tasks||[]).filter(t=>t.by===ME&&t.mail&&t.mail.tid&&!t.mail.atts).slice(0,40);if(!L.length)return;const share=[];let n=0;
-  for(const t of L){try{const r=await __crSync.gmail.threadAtts(t.mail.tid);await tkPut(t,{mail:{...t.mail,mid:r.mid,owner:ME,atts:r.atts}});if(r.mid)share.push(r.mid);if(r.atts.length)n++}catch(e){}}
+  const L=(D.tasks||[]).filter(t=>t.by===ME&&t.mail&&t.mail.tid&&(!t.mail.atts||!t.mail.lk)).slice(0,40);if(!L.length)return;const share=[];let n=0;
+  for(const t of L){try{const r=await __crSync.gmail.threadAtts(t.mail.tid);await tkPut(t,{mail:{...t.mail,mid:t.mail.mid||r.mid,owner:t.mail.owner||ME,atts:(t.mail.atts&&t.mail.atts.length)?t.mail.atts:r.atts,links:r.links||[],lk:1}});if(r.mid)share.push(r.mid);if(r.atts.length||(r.links||[]).length)n++}catch(e){}}
   if(share.length&&(maGet('auto')||{}).on)maSrv({del:share});if(n){toast(tt(`📎 Attachments added to ${n} task(s) from emails`,`📎 Se agregaron los adjuntos a ${n} tarea(s) de correos`));if(V.view==='tasks')tkR()}}
 setTimeout(()=>maBackfill(),12000);
+
+
+/* ---- v7.3: plans sent as a Dropbox / Drive link inside the email, and reading the email inside the app ---- */
+const maFS=b=>b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' KB';
+function maLinkLabel(l){const k=l.kind==='dbx'?'Dropbox':l.kind==='wt'?'WeTransfer':'Google Drive';return l.name?l.name:(l.folder?tt(`${k} folder`,`Carpeta de ${k}`):tt(`${k} file`,`Archivo de ${k}`))}
+function maLinksHTML(t){const L=(t.mail&&t.mail.links)||[];if(!L.length)return '';
+  return `<div class="row" style="gap:6px;margin-top:6px">${L.map((l,i)=>`<button type="button" class="btn sm" data-tklink="${esc(t.id)}:${i}">${l.folder?'📁':'📐'} ${esc(maLinkLabel(l))}</button>`).join('')}</div>`}
+// read a .zip (Dropbox folder download) and pull out the PDFs and images
+async function maUnzip(u8){const dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);let e=-1;for(let i=u8.length-22;i>=Math.max(0,u8.length-70000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}if(e<0)throw new Error('zip');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out=[];const td=new TextDecoder();
+  for(let k=0;k<n;k++){if(dv.getUint32(p,true)!==0x02014b50)break;const meth=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    const name=td.decode(u8.subarray(p+46,p+46+nl));p+=46+nl+xl+cl;if(!/\.(pdf|png|jpe?g)$/i.test(name)||/(^|\/)(__MACOSX|\.)/.test(name))continue;
+    const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true);const raw=u8.subarray(ds,ds+cs);
+    out.push({name:name.split('/').pop(),path:name,get:async()=>{let b=raw;if(meth===8){b=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}else if(meth!==0)throw new Error('zip');return new File([b],name.split('/').pop(),{type:/\.pdf$/i.test(name)?'application/pdf':'image/jpeg'})}})}
+  return out}
+async function maFetchLink(l,b){
+  if(l.kind==='g'){const id=(l.url.match(/\/file\/d\/([\w-]+)|[?&]id=([\w-]+)/)||[]).slice(1).find(Boolean);if(!id||!window.__crSync||!__crSync.drv)return null;
+    const u8=await __crSync.drv.bytes(id);const pdf=u8[0]===0x25&&u8[1]===0x50;return [new File([u8],(l.name||'drive')+(pdf&&!/\.pdf$/i.test(l.name)?'.pdf':''),{type:pdf?'application/pdf':'image/jpeg'})]}
+  if(l.kind!=='dbx')return null;
+  const r=await fetch(__crPush.base.replace(/\/?$/,'/')+'ia/enlace',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},body:JSON.stringify({url:l.url})});
+  if(!r.ok)throw new Error('link '+r.status);const tot=+r.headers.get('Content-Length')||0;const rd=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(b)b.textContent=tt('Bringing… ','Trayendo… ')+maFS(got)+(tot?' / '+maFS(tot):'')}
+  const u8=new Uint8Array(got);let o=0;for(const x of parts){u8.set(x,o);o+=x.length}
+  const cd=r.headers.get('Content-Disposition')||'';let fn=(cd.match(/filename\*=UTF-8''([^;]+)/i)||[])[1];fn=fn?decodeURIComponent(fn):((cd.match(/filename="?([^";]+)/i)||[])[1]||l.name||'plano.pdf');
+  if(/text\/html/.test(r.headers.get('Content-Type')||''))throw new Error('html');
+  if(u8[0]===0x50&&u8[1]===0x4b){const F=await maUnzip(u8);if(!F.length)throw Object.assign(new Error('empty'),{code:'empty'});return F}
+  return [new File([u8],fn,{type:u8[0]===0x25?'application/pdf':(r.headers.get('Content-Type')||'application/octet-stream')})]}
+function maPickFiles(F){if(F.length===1)return F[0].get().then(f=>shareChooser([f]));
+  modal(tt('Which file?','¿Cuál archivo?'),`<p class="small muted" style="margin:0 0 6px">${esc(tt('Pick one, or several to join them.','Elige uno, o varios para unirlos.'))}</p><div class="malinks">${F.map((f,i)=>`<label class="row"><input type="checkbox" data-zf="${i}"> <span>${/\.pdf$/i.test(f.name)?'📄':'🖼️'} ${esc(f.path)}</span></label>`).join('')}</div>`,async()=>{const sel=[...document.querySelectorAll('[data-zf]:checked')].map(x=>F[+x.dataset.zf]);if(!sel.length)return false;const fs=[];for(const f of sel)fs.push(await f.get());setTimeout(()=>shareChooser(fs),50)},tt('Continue','Seguir'))}
+document.addEventListener('click',async e=>{const T=e.target;if(!(T instanceof Element))return;const b=T.closest('[data-tklink]');if(!b)return;
+  const [id,i]=b.dataset.tklink.split(':');const t=tkGet(id);const l=t&&t.mail&&(t.mail.links||[])[+i];if(!l)return;const lab=b.innerHTML;b.disabled=true;b.textContent=tt('Bringing…','Trayendo…');
+  try{const F=await maFetchLink(l,b);if(!F){window.open(l.url,'_blank','noopener');return}
+    if(F[0] instanceof File)shareChooser(F);else await maPickFiles(F)}
+  catch(x){toast(x&&x.code==='empty'?tt('That folder has no PDFs or images.','Esa carpeta no tiene PDFs ni imágenes.'):tt('Couldn’t bring it. Opening the link instead.','No se pudo traer. Abro el enlace.'));setTimeout(()=>window.open(l.url,'_blank','noopener'),600)}
+  finally{b.disabled=false;b.innerHTML=lab}});
+
+// open the email: inside the app, with a button to the Gmail app
+const maIOSd=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),maAND=/Android/i.test(navigator.userAgent);
+function maOpenGmail(m){const web=m.url||(`https://mail.google.com/mail/u/0/#all/${m.tid}`);
+  if(maIOSd&&m.tid){let gone=false;const v=()=>{gone=true};document.addEventListener('visibilitychange',v,{once:true});location.href=`googlegmail:///cv=${m.tid}/accountId=1&create-new-tab`;setTimeout(()=>{if(!gone&&!document.hidden)window.open(web,'_blank','noopener')},1600);return}
+  if(maAND){const q=m.subject||'';try{navigator.clipboard&&navigator.clipboard.writeText(q)}catch(e){}toast(tt('Subject copied: paste it in Gmail’s search','Asunto copiado: pégalo en la búsqueda de Gmail'));
+    setTimeout(()=>{location.href='intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.google.android.gm;S.browser_fallback_url='+encodeURIComponent(web)+';end'},700);return}
+  window.open(web,'_blank','noopener')}
+function maLinkify(s){return esc(s).replace(/https?:\/\/[^\s<>"']+/g,u=>`<a class="lnk" href="${u}" target="_blank" rel="noopener">${u.length>60?u.slice(0,57)+'…':u}</a>`)}
+async function maViewMail(t){const m=t.mail;
+  modal(m.subject||tt('Email','Correo'),`<div id="maMail"><p class="small muted">${esc(tt('Loading the email…','Cargando el correo…'))}</p></div><div class="row" style="margin-top:10px;gap:8px"><button type="button" class="btn" id="maGm">✉️ ${esc(tt('Open in Gmail','Abrir en Gmail'))}</button></div>`,null);
+  $('#maGm').onclick=()=>maOpenGmail(m);
+  let msgs=null;
+  try{if((m.owner||t.by)===ME&&window.__crSync&&__crSync.gmail&&__crSync.gmail.thread&&__crSync.gmail.ready&&__crSync.gmail.ready())msgs=await __crSync.gmail.thread(m.tid)}catch(e){}
+  if(!msgs&&m.mid&&m.owner){try{const r=await fetch(__crPush.base.replace(/\/?$/,'/')+'ia/adjunto',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},body:JSON.stringify({u:ME,ds:maDs(),owner:m.owner,mid:m.mid,msg:true})});const j=await r.json();if(j&&!j.error)msgs=[j]}catch(e){}}
+  const box=$('#maMail');if(!box)return;
+  if(!msgs||!msgs.length){box.innerHTML=`<p class="small">${esc(m.from||'')}${m.date?' · '+esc(m.date):''}</p>${m.snippet?`<p>${esc(m.snippet)}</p>`:''}<p class="small muted">${esc(tt('Turn on Automatic emails on this device to read the whole email here.','Activa Correos automáticos en este aparato para leer el correo completo aquí.'))}</p>`;return}
+  box.innerHTML=msgs.slice(-4).reverse().map((x,k)=>`<div class="mamsg"><p class="small" style="margin:0"><b>${esc(String(x.from||'').replace(/<.*>/,'').replace(/"/g,'').trim())}</b> <span class="muted">${x.ts?esc(new Date(x.ts).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):''}</span></p><div class="matext">${maLinkify(String(x.text||'').split(/\n(?:El .{5,120} escribió:|On .{5,120} wrote:|-----Original Message|From: .{3,200}\nSent:|De: .{3,200}\nEnviado)/)[0])}</div></div>`).join('')+(msgs.length>4?`<p class="small muted">${esc(tt('Older messages: open in Gmail.','Mensajes anteriores: abre en Gmail.'))}</p>`:'');
+  // links found now that the task didn't have yet
+  const have=new Set((m.links||[]).map(l=>l.url.replace(/[?#].*$/,'')));const add=[];msgs.forEach(x=>(x.links||[]).forEach(l=>{const k=l.url.replace(/[?#].*$/,'');if(!have.has(k)){have.add(k);add.push(l)}}));
+  if(add.length&&tkCan(t)){await tkPut(t,{mail:{...m,links:[...(m.links||[]),...add].slice(0,6),lk:1}});if(V.view==='tasks')tkR()}}
+document.addEventListener('click',e=>{const T=e.target;if(!(T instanceof Element))return;const b=T.closest('[data-tkmailv]');if(!b)return;e.preventDefault();const t=tkGet(b.dataset.tkmailv);if(t&&t.mail)maViewMail(t)});
+
+
+/* ---- v7.3: search any email by hand and turn it into a task with Gemini ---- */
+let maQR=[],maQv='',maQBusy=false;
+function maQRHTML(){if(maQBusy)return `<p class="small muted">${esc(tt('Searching Gmail…','Buscando en Gmail…'))}</p>`;if(!maQv)return '';if(!maQR.length)return `<p class="small muted">${esc(tt('No emails found.','No se encontraron correos.'))}</p>`;
+  return maQR.map((m,i)=>{const inS=maSug().some(s=>s.tid===m.tid),lk=maLinked(m.tid);return `<div class="maqrow"><div style="min-width:0;flex:1"><b class="small">${esc(m.subject)}</b><div class="small muted">${esc(String(m.from||'').replace(/<.*>/,'').replace(/"/g,'').trim())}${m.date?' · '+esc(m.date):''}${(m.atts||[]).length?' · 📎 '+m.atts.length:''}${(m.links||[]).length?' · 📐 '+m.links.length:''}</div></div>${lk?`<span class="small muted">${esc(tt('Already a task','Ya es tarea'))}</span>`:inS?`<span class="small muted">${esc(tt('In the list','En la lista'))}</span>`:`<button type="button" class="btn sm" data-maqa="${i}">✨ ${esc(tt('Make task','Hacer tarea'))}</button>`}</div>`}).join('')}
+async function maQGo(){const q=($('#maQ').value||'').trim();if(!q)return;maQv=q;maQBusy=true;$('#maQR').innerHTML=maQRHTML();
+  try{maQR=await __crSync.gmail.recent(q+' -in:draft',12)}catch(x){maQR=[];toast(x&&x.code==='gmail_scope'?tt('Tick the Gmail box when Google asks.','Marca la casilla de Gmail cuando Google lo pida.'):tt('Couldn’t search Gmail.','No se pudo buscar en Gmail.'))}
+  maQR.sort((a,b)=>(b.ts||0)-(a.ts||0));maQBusy=false;const r=$('#maQR');if(r)r.innerHTML=maQRHTML()}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='maQ'){e.preventDefault();e.stopPropagation();maQGo()}},true);
+document.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('#maQGo')){e.preventDefault();maQGo()}});
+document.addEventListener('click',async e=>{const T=e.target;if(!(T instanceof Element))return;const b=T.closest('[data-maqa]');if(!b)return;const m=maQR[+b.dataset.maqa];if(!m)return;
+  b.disabled=true;b.textContent=tt('Gemini is reading…','Gemini está leyendo…');let x=null;
+  try{const r=await fetch(__crPush.base.replace(/\/?$/,'/')+'ia/correos',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},
+      body:JSON.stringify({manual:true,me:nm(ME),today:today(),team:tkPeople().map(id=>({id,name:nm(id)})),projects:pjNames().map(pjLabel),mails:[{id:m.id,from:m.from,to:m.to,cc:m.cc,date:m.date,subject:m.subject,body:m.body}]})});
+    const j=await r.json().catch(()=>({}));x=(j.items||[])[0]||null}catch(err){}
+  if(!x)toast(tt('Gemini didn’t answer; fill in the task yourself.','Gemini no respondió; completa la tarea tú.'));
+  const S=maSug().filter(s=>s.tid!==m.tid);S.unshift({id:m.id,tid:m.tid,from:String(m.from||'').replace(/<.*>/,'').replace(/"/g,'').trim(),subject:m.subject,date:m.date,ts:Date.now(),snippet:m.snippet,url:m.url,tarea:(x&&x.tarea)||m.subject,para:(x&&x.para)||'',fecha:(x&&x.fecha)||'',proyecto:(x&&x.proyecto)||'',motivo:(x&&x.motivo)||tt('Added by hand','Agregado a mano'),atts:m.atts||[],links:m.links||[],man:1});
+  maSet('sug',S);maPaint();const r=$('#maQR');if(r)r.innerHTML=maQRHTML();const row=document.querySelector(`.marow[data-mid="${CSS.escape(m.id)}"]`);if(row){row.scrollIntoView({block:'nearest',behavior:'smooth'});row.classList.add('maflash')}},true);
+
+document.addEventListener('click',e=>{const T=e.target;if(!(T instanceof Element))return;const a=T.closest('[data-magm]');if(!a)return;e.preventDefault();const s=maSug().find(x=>x.id===a.dataset.magm);if(s)maOpenGmail(s)});
 
 /*CHG*//* ================= AI change report: previous set (with or without comments) vs updated set ================= */
 const CH={busy:false,prog:'',auto:null};

@@ -1,5 +1,5 @@
 /* Cieloroto offline service worker. Precaches the whole app; fonts are cached on first use. */
-const VER='cr-75b76b5bc1';
+const VER='cr-bf775a11c4';
 const FILES=["./", "dropbox.js", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "index.html", "install.js", "lib/fontkit.umd.min.js", "lib/pdf-lib.min.js", "lib/pdfjs/pdf.min.js", "lib/pdfjs/pdf.worker.min.js", "manifest.webmanifest", "move.js", "push.js", "shim.js", "sync.js", "ver.js"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VER).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:'reload'})).then(r=>{if(!r.ok)throw new Error(f);return c.put(f,r)})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('cr-')&&k!==VER&&k!=='cr-runtime').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

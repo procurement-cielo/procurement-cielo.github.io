@@ -115,6 +115,19 @@ export default {
       if (o.error) return page(esc_(o.error));
       return page(`<b>Listo: revisión automática activada</b><br>${esc_(o.email)}<br><br>Cada hora, de lunes a viernes de 7 a 17, se revisa tu correo y te avisa si hay tareas.<br>Cierra esta ventana y vuelve a la app Cieloroto.`, true);
     }
+    if (u.pathname === '/ia/enlace') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      const j = await req.json().catch(() => ({})); let t; try { t = new URL(String(j.url || '')); } catch (e) { return new Response('url', { status: 400, headers: cors(o) }); }
+      if (t.protocol !== 'https:' || !/^(www\.)?dropbox\.com$/.test(t.hostname)) return new Response('host', { status: 400, headers: cors(o) });
+      t.searchParams.set('dl', '1');
+      const r = await fetch(t.toString(), { redirect: 'follow', headers: { 'User-Agent': 'Mozilla/5.0' } });
+      const fin = new URL(r.url); if (!/(^|\.)(dropbox\.com|dropboxusercontent\.com)$/.test(fin.hostname)) return new Response('host', { status: 400, headers: cors(o) });
+      if (!r.ok) return new Response('dropbox ' + r.status, { status: 502, headers: cors(o) });
+      const h = { ...cors(o), 'Content-Type': r.headers.get('Content-Type') || 'application/octet-stream', 'Access-Control-Expose-Headers': 'Content-Disposition, Content-Length' };
+      if (r.headers.get('Content-Disposition')) h['Content-Disposition'] = r.headers.get('Content-Disposition'); if (r.headers.get('Content-Length')) h['Content-Length'] = r.headers.get('Content-Length');
+      return new Response(r.body, { status: 200, headers: h });
+    }
     if (u.pathname === '/ia/adjunto') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
       if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
@@ -171,7 +184,7 @@ async function iaCorreos(j, env) {
   const ids = team.map(t => t.id);
   const prompt = `Eres el asistente de Cieloroto, un estudio de arquitectura en Costa Rica. Hoy es ${clip(j.today, 20)}.
 El equipo: ${team.map(t => `${t.name} (id: ${t.id})`).join(', ')}. Quien lee estos correos es ${clip(j.me, 60)}.
-Proyectos del estudio: ${(j.projects || []).slice(0, 40).map(p => clip(p, 60)).join('; ') || '—'}.
+Proyectos del estudio: ${(j.projects || []).slice(0, 40).map(p => clip(p, 60)).join('; ') || '—'}.${j.manual ? '\nIMPORTANTE: la persona eligió estos correos a mano porque SÍ tienen una tarea. Marca accion=true en todos y escribe la mejor tarea posible.' + (j.hint ? ' Indicación de la persona: ' + clip(j.hint, 300) : '') : ''}
 Para cada correo decide si alguien del estudio tiene que hacer algo: responder una pregunta o solicitud, dar una opinión, revisar o aprobar un submittal, plano o cotización, enviar información o documentos, pagar o facturar, coordinar una visita o reunión, corregir algo, o cumplir un plazo. Una persona escribiendo directamente al estudio casi siempre espera respuesta: en caso de duda, márcalo como tarea (accion=true).
 No son tareas solo: boletines, publicidad, notificaciones automáticas de sistemas, confirmaciones sin pregunta, o un simple "gracias" o "recibido".
 Si es tarea: escribe un título corto en español que empiece con un verbo (máx. 80 caracteres); elige "para" con el id de la persona a quien le toca si el correo la nombra o es claramente de su área, o "" si no está claro; pon "fecha" (AAAA-MM-DD) solo si el correo menciona un plazo; "proyecto" con el nombre exacto de la lista si se reconoce, o ""; y "motivo" con una frase breve de por qué.
@@ -216,13 +229,25 @@ async function gAccess(env, rec) {
   if (!j.access_token) throw Object.assign(new Error(j.error || 'token'), { gone: j.error === 'invalid_grant' });
   return j.access_token;
 }
-function mailText(p) {
+// links to plans inside the email text (Dropbox, Drive, WeTransfer)
+const LINK_RE = /https?:\/\/(?:www\.)?(?:dropbox\.com\/(?:s|sh|scl\/fi|scl\/fo)\/|drive\.google\.com\/(?:file\/d|drive\/(?:u\/\d+\/)?folders|open\?id)|docs\.google\.com\/[a-z]+\/d\/|we\.tl\/|wetransfer\.com\/downloads\/)[^\s<>"')\]]+/gi;
+function mailLinks(p) {
+  const dec = d => { try { return new TextDecoder().decode(unb64u(String(d || ''))); } catch (e) { return ''; } };
+  let all = ''; const walk = pt => { if (!pt) return; if (/^text\/(plain|html)$/.test(pt.mimeType || '') && pt.body && pt.body.data) all += '\n' + dec(pt.body.data).replace(/&amp;/g, '&'); (pt.parts || []).forEach(walk); }; walk(p);
+  const seen = new Set(), out = [];
+  for (const m of all.match(LINK_RE) || []) { const url = m.replace(/[.,;]+$/, ''); const key = url.replace(/[?#].*$/, ''); if (seen.has(key)) continue; seen.add(key);
+    const kind = /dropbox/.test(url) ? 'dbx' : /we\.tl|wetransfer/.test(url) ? 'wt' : 'g'; const folder = /\/scl\/fo\/|\/sh\/|folders/.test(url);
+    let name = ''; try { name = decodeURIComponent((url.match(/\/(?:s|scl\/fi\/[^/]+)\/([^/?#]+\.[a-z0-9]{2,4})(?:[?#]|$)/i) || [])[1] || ''); } catch (e) {}
+    out.push({ url: url.slice(0, 600), kind, folder, name: clip(name, 160) }); if (out.length >= 6) break; }
+  return out;
+}
+function mailText(p, lim) {
   const dec = d => { try { return new TextDecoder().decode(unb64u(String(d || ''))); } catch (e) { return ''; } };
   let txt = '', html = '';
   const walk = pt => { if (!pt) return; if (pt.mimeType === 'text/plain' && pt.body && pt.body.data && !txt) txt = dec(pt.body.data); else if (pt.mimeType === 'text/html' && pt.body && pt.body.data && !html) html = dec(pt.body.data); (pt.parts || []).forEach(walk); };
   walk(p);
   if (!txt && html) txt = html.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<br\s*\/?>|<\/p>|<\/div>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-  return txt.split(/\n(?:El .{5,120} escribió:|On .{5,120} wrote:|-----Original Message|De: .{3,200}\nEnviado)/)[0].replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1800);
+  return txt.split(/\n(?:El .{5,120} escribió:|On .{5,120} wrote:|-----Original Message|De: .{3,200}\nEnviado)/)[0].replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, lim || 1800);
 }
 const ATT_MIN = 500 * 1024;
 function mailAtts(p) { const out = []; const walk = pt => { if (!pt) return; if (pt.filename && pt.body && pt.body.attachmentId) { const inl = (pt.headers || []).some(h => /^content-id$/i.test(h.name) || (/^content-disposition$/i.test(h.name) && /^\s*inline/i.test(h.value))); const pdf = /\.pdf$/i.test(pt.filename), img = /\.(png|jpe?g)$/i.test(pt.filename); const sz = pt.body.size || 0;
@@ -241,7 +266,7 @@ async function scanUser(env, rec, force) {
   const mails = [];
   for (const mm of ids) {
     try { const m = await gm(`messages/${mm.id}?format=full`); const ts = +m.internalDate || 0;
-      mails.push({ id: m.id, tid: m.threadId, from: hdrOf(m, 'From'), to: hdrOf(m, 'To'), cc: hdrOf(m, 'Cc'), subject: hdrOf(m, 'Subject') || '(sin asunto)', ts, date: ts ? fmtCR(ts) : '', snippet: String(m.snippet || '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').slice(0, 180), body: mailText(m.payload), atts: mailAtts(m.payload) });
+      mails.push({ id: m.id, tid: m.threadId, from: hdrOf(m, 'From'), to: hdrOf(m, 'To'), cc: hdrOf(m, 'Cc'), subject: hdrOf(m, 'Subject') || '(sin asunto)', ts, date: ts ? fmtCR(ts) : '', snippet: String(m.snippet || '').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').slice(0, 180), body: mailText(m.payload), atts: mailAtts(m.payload), links: mailLinks(m.payload) });
     } catch (e) {}
   }
   const add = [];
@@ -250,7 +275,7 @@ async function scanUser(env, rec, force) {
     const out = await iaCorreos({ me: rec.name, today: crNow().date, team: rec.team || [], projects: rec.projects || [], mails: part }, env);
     if (out.error) { rec.err = 'Gemini: ' + out.error; break; }
     for (const x of out.items || []) { const m = part.find(y => y.id === x.id); if (m && x.accion && !have.has(m.tid)) { have.add(m.tid);
-      add.push({ id: m.id, tid: m.tid, from: m.from.replace(/<.*>/, '').replace(/"/g, '').trim(), subject: m.subject, date: m.date, ts: m.ts, snippet: m.snippet, url: `https://mail.google.com/mail/u/0/#all/${m.tid}`, tarea: x.tarea || m.subject, para: x.para || '', fecha: x.fecha || '', proyecto: x.proyecto || '', motivo: x.motivo || '', atts: m.atts || [] }); } }
+      add.push({ id: m.id, tid: m.tid, from: m.from.replace(/<.*>/, '').replace(/"/g, '').trim(), subject: m.subject, date: m.date, ts: m.ts, snippet: m.snippet, url: `https://mail.google.com/mail/u/0/#all/${m.tid}`, tarea: x.tarea || m.subject, para: x.para || '', fecha: x.fecha || '', proyecto: x.proyecto || '', motivo: x.motivo || '', atts: m.atts || [], links: m.links || [] }); } }
     part.forEach(m => seen.add(m.id));
     if (i === 0) rec.err = '';
   }
@@ -298,6 +323,10 @@ async function cuentasFetch(obj, u, req) {
     if (!me || !me.ds.includes(await sha(j.ds || ''))) return Response.json({ error: 'activar' }, { status: 403 });
     const own = await S.get('u:' + clip(j.owner, 40)); if (!own || !own.rt) return Response.json({ error: 'dueño' }, { status: 404 });
     if (!(own.shared || []).includes(j.mid) && !(own.sug || []).some(x => x.id === j.mid)) return Response.json({ error: 'no' }, { status: 403 });
+    if (j.msg) { try { const at = await gAccess(env, own); const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(j.mid)}?format=full`, { headers: { Authorization: 'Bearer ' + at } });
+      if (!r.ok) return Response.json({ error: 'gmail ' + r.status }, { status: 502 }); const m = await r.json();
+      return Response.json({ from: hdrOf(m, 'From'), to: hdrOf(m, 'To'), subject: hdrOf(m, 'Subject'), ts: +m.internalDate || 0, text: mailText(m.payload, 12000), links: mailLinks(m.payload), atts: mailAtts(m.payload) }); }
+      catch (e) { return Response.json({ error: String(e.message || e) }, { status: 502 }); } }
     try { const at = await gAccess(env, own); const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(j.mid)}/attachments/${encodeURIComponent(j.aid)}`, { headers: { Authorization: 'Bearer ' + at } });
       if (!r.ok) return Response.json({ error: 'gmail ' + r.status }, { status: 502 }); const g = await r.json(); return Response.json({ data: g.data || '' }); }
     catch (e) { return Response.json({ error: String(e.message || e) }, { status: 502 }); }
