@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.5", "d": "10 dic 10:35"};
+self.__crVer={"v": "7.6", "d": "10 dic 12:00", "n": ["Ordena las pestañas de arriba a tu gusto: toca tu nombre › Ordenar pestañas de arriba.", "Al actualizar, la app te cuenta qué hay de nuevo (esto que estás leyendo)."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
@@ -16,3 +16,11 @@ if('serviceWorker' in navigator){
   document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'){try{const r=await navigator.serviceWorker.getRegistration();if(r)r.update()}catch(e){}}});
 }
 })();
+
+/* what's new: shown once after an update (not on first install) */
+(function(){const V=self.__crVer||{};let seen=null;try{seen=localStorage.getItem('cr-ver-seen');localStorage.setItem('cr-ver-seen',V.v||'')}catch(e){return}
+  if(!seen||seen===V.v||!(V.n&&V.n.length))return;
+  addEventListener('load',()=>setTimeout(()=>{const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));const d=document.createElement('div');d.id='crNews';
+    d.innerHTML='<b>✨ Novedades de la versión '+esc(V.v)+'</b><ul>'+V.n.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><button type="button">Entendido</button>';
+    const st=document.createElement('style');st.textContent='#crNews{position:fixed;right:14px;bottom:30px;z-index:2147483000;max-width:min(380px,calc(100vw - 28px));background:#0D1F1C;color:#F2EFE9;border-radius:14px;padding:14px 16px;font:14px/1.4 Montserrat,system-ui,sans-serif;box-shadow:0 10px 30px #0006}#crNews ul{margin:8px 0 10px;padding-left:18px}#crNews li{margin:3px 0}#crNews button{background:#8F4F3B;color:#F2EFE9;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}@media print{#crNews{display:none}}';
+    document.head.appendChild(st);document.body.appendChild(d);d.querySelector('button').onclick=()=>d.remove()},900))})();
