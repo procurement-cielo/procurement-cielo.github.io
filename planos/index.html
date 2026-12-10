@@ -2949,6 +2949,71 @@ document.addEventListener('click',e=>{const T=e.target;let b;
   if(T.closest('#lvSummon')){lvSend({t:'summon'});lvViewSend(true);toast(tt('Everyone in this review now follows your view.','Todos en esta revisión ahora siguen tu vista.'));return}
 });
 
+/* ---------- Revisión en vivo con el equipo: un botón abre el plano en la pantalla de inicio de todos ---------- */
+const LVS={docs:[],lb:{},ws:null,tries:0,retryAt:0,subd:false,seen:new Set(),joined:null,want:null,key:''};
+const LVS_MAX=4*3600e3;
+const lvsCur=()=>{const now=Date.now();const m=new Map();for(const d of [...LVS.docs,...Object.values(LVS.lb)])if(d&&d.id&&(!m.has(d.id)||(d.up||0)>(m.get(d.id).up||0)))m.set(d.id,d);
+  return [...m.values()].filter(d=>d.on&&now-(d.at||0)<LVS_MAX).sort((a,b)=>(b.at||0)-(a.at||0))[0]||null};
+const lvsMine=()=>{const s=lvsCur();return s&&s.by===ME?s:null};
+/* team-wide channel: everyone with the app open hears it at once (the saved copy reaches the rest when they sync) */
+const lvsWant=()=>MODE==='live'&&navigator.onLine&&lvBase()&&ME&&ME!=='anon'&&!V.refWin;
+function lvsOpen(){const q=new URLSearchParams({k:__crPush.key||'',u:ME,n:lvName(),c:lvColor(ME)});let ws;
+  try{ws=new WebSocket(lvBase().replace(/^http/,'ws')+'sala/equipo-en-vivo?'+q)}catch(e){LVS.retryAt=Date.now()+15000;return}
+  LVS.ws=ws;ws.onopen=()=>{LVS.tries=0;const s=lvsMine();if(s)lvsSend(s)};
+  ws.onmessage=e=>{let j;try{j=JSON.parse(e.data)}catch(err){return}
+    if(j.t==='peers'){const s=lvsMine();if(s)lvsSend(s);return}
+    if(j.t==='lvs'&&j.d&&typeof j.d.id==='string'){LVS.lb[j.d.id]=j.d;lvsUpd()}};
+  ws.onclose=()=>{if(LVS.ws!==ws)return;LVS.ws=null;LVS.retryAt=Date.now()+Math.min(60000,2000*2**LVS.tries++)}}
+const lvsSend=d=>{const w=LVS.ws;if(w&&w.readyState===1)try{w.send(JSON.stringify({t:'lvs',d}))}catch(e){}};
+setInterval(()=>{
+  if(MODE==='live'&&db&&!LVS.subd){LVS.subd=true;try{db.collection('live').onSnapshot(s=>{LVS.docs=s.docs.map(d=>({...d.data(),id:d.id}));lvsUpd()},()=>{LVS.subd=false})}catch(e){LVS.subd=false}}
+  const w=lvsWant();if(!w&&LVS.ws){const x=LVS.ws;LVS.ws=null;try{x.close()}catch(e){}}else if(w&&!LVS.ws&&Date.now()>LVS.retryAt)lvsOpen();
+  /* entering the live plan (from the button, a notification or the link): follow whoever started it */
+  const s=lvsCur();if(s&&s.by!==ME&&V.view==='review'&&V.rid===s.rv&&LVS.joined!==s.id){LVS.joined=s.id;LVS.want=s.by}
+  if(LVS.want&&LV.ws&&s&&LV.room===s.rv){const p=LV.peers.find(x=>x.id===LVS.want&&x.s!==LV.me);if(p){LVS.want=null;LV.follow=p.s;if(LV.st[p.s]&&LV.st[p.s].v)lvApply(LV.st[p.s].v);lvBar();toast(tt('You are following ','Estás siguiendo la vista de ')+(p.n||'')+tt(' · tap their circle to look around on your own',' · toca su círculo para moverte por tu cuenta'))}}
+  lvsPaint()},1000);
+function lvsUpd(){const s=lvsCur();
+  if(s&&s.by!==ME&&!LVS.seen.has(s.id)){LVS.seen.add(s.id);
+    if(!(V.view==='review'&&V.rid===s.rv)){toast(`🔴 ${nm(s.by)} ${tt('started a live review','inició una revisión en vivo')}: ${s.name||''}`);
+      try{if(typeof sysNotify==='function'&&document.visibilityState!=='visible')sysNotify(tt('Live review with the team','Revisión en vivo con el equipo'),`${nm(s.by)}: ${s.name||''}`,'lvs-'+s.id)}catch(e){}}}
+  LVS.key='';lvsPaint();if(V.view==='home')render();else if(V.view==='review')lvsHead()}
+/* start / end */
+async function lvsStart(){const rv=curRv();if(!rv||rv.demo||MODE!=='live')return;const old=lvsCur();if(old&&old.by===ME&&old.rv!==rv.id)await lvsEnd(true);
+  const id=(old&&old.by===ME&&old.rv===rv.id)?old.id:uid();const d={id,rv:rv.id,name:rv.name||'',project:rv.project||'',by:ME,at:Date.now(),up:Date.now(),on:true};
+  LVS.lb[id]=d;LVS.seen.add(id);lvsSend(d);lvsUpd();const {id:_,...o}=d;await put('live',id,o).catch(()=>{});
+  try{peopleIds().filter(u=>u!==ME).forEach(u=>pushTo(u,`🔴 ${nm(ME)} ${tt('started a live review','inició una revisión en vivo')}`,rv.name||'','lvs-'+id,'#r-'+rv.id))}catch(e){}
+  if(LV.ws){lvSend({t:'summon'});lvViewSend(true)}
+  toast(tt('Live review started: the plan is on everyone’s home screen and they follow your view.','Revisión en vivo iniciada: el plano les sale a todos en Inicio y siguen tu vista.'))}
+async function lvsEnd(quiet){const s=lvsMine();if(!s)return;const d={...s,on:false,up:Date.now(),end:Date.now()};LVS.lb[s.id]=d;lvsSend(d);lvsUpd();const {id:_,...o}=d;await put('live',s.id,o).catch(()=>{});if(!quiet)toast(tt('Live review ended','Revisión en vivo terminada'))}
+/* home screen: the plan everyone is looking at, first thing */
+function lvsHomeHTML(){const s=lvsCur();if(!s)return '';const mine=s.by===ME;const rv=D.reviews.find(r=>r.id===s.rv);
+  return `<section class="lvshome"><span class="lvslive"><i class="lvdot"></i>${esc(tt('LIVE','EN VIVO'))}</span>
+   <div style="flex:1 1 220px"><b>${esc(s.name||(rv&&rv.name)||tt('Plan','Plano'))}</b><div class="small">${esc(mine?tt('You started a live review with the team','Iniciaste una revisión en vivo con el equipo'):nm(s.by)+tt(' is reviewing this plan live with the team',' está revisando este plano en vivo con el equipo'))}${s.project?' · '+esc(s.project):''} · ${esc(fmtTime(s.at))}</div></div>
+   <button class="btn pri" type="button" data-lvsjoin="${esc(s.rv)}">${esc(mine?tt('Back to the plan','Volver al plano'):tt('Join','Unirme'))}</button>${mine?`<button class="btn sm ghost" type="button" data-lvsend="1">⏹ ${esc(tt('End','Terminar'))}</button>`:''}</section>`}
+const _lvsRH=renderHome;renderHome=function(){_lvsRH.apply(this,arguments);const h=$('#home');if(h&&MODE==='live'){const x=lvsHomeHTML();if(x)h.insertAdjacentHTML('afterbegin',x)}};
+/* any other screen: a strip at the top so nobody misses it */
+function lvsPaint(){const s=lvsCur();const show=s&&V.view!=='home'&&!(V.view==='review'&&V.rid===s.rv)&&!V.refWin;const key=show?s.id+':'+V.view+':'+(s.by===ME):'';if(key===LVS.key)return;LVS.key=key;
+  let el=$('#lvsBan');if(!show){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='lvsBan';el.className='lvsban';document.body.appendChild(el)}
+  el.innerHTML=`<span class="lvslive"><i class="lvdot"></i>${esc(tt('LIVE','EN VIVO'))}</span><span class="small" style="flex:1">${esc(s.by===ME?tt('Your live review','Tu revisión en vivo'):nm(s.by))}: <b>${esc(s.name||'')}</b></span><button class="btn sm pri" type="button" data-lvsjoin="${esc(s.rv)}">${esc(s.by===ME?tt('Back','Volver'):tt('Join','Unirme'))}</button>`}
+/* review header: start / end button */
+function lvsHead(){const h=$('#rhead');const rv=curRv();if(!h||!rv)return;let b=$('#lvsBtn');
+  if(rv.demo||MODE!=='live'||!canWork()||V.refWin){if(b)b.remove();return}
+  const s=lvsCur();const here=s&&s.rv===rv.id;const html=here&&s.by===ME?`⏹ ${esc(tt('End live review','Terminar en vivo'))}`:here?`<i class="lvdot"></i> ${esc(tt('Live with ','En vivo con ')+nm(s.by))}`:`🔴 ${esc(tt('Live review with the team','Revisión en vivo con el equipo'))}`;
+  if(!b){h.insertAdjacentHTML('beforeend',`<button class="btn" type="button" id="lvsBtn"></button>`);b=$('#lvsBtn')}
+  b.dataset.mode=here?(s.by===ME?'end':'in'):'start';b.disabled=here&&s.by!==ME;b.className='btn'+(here?' lvson':'');b.innerHTML=html;
+  b.title=here?'':tt('Opens this plan on everyone’s home screen so you can look at it and draw on it together','Abre este plano en la pantalla de inicio de todos para verlo y dibujar sobre él juntos')}
+const _lvsHd=renderHead;renderHead=function(){_lvsHd.apply(this,arguments);try{lvsHead()}catch(e){console.warn(e)}};
+document.addEventListener('click',e=>{const T=e.target;let b;
+  if(b=T.closest('#lvsBtn')){if(b.dataset.mode==='start')lvsStart();else if(b.dataset.mode==='end')modal(tt('End the live review?','¿Terminar la revisión en vivo?'),`<p>${esc(tt('The plan stops showing on everyone’s home screen. Everything drawn stays saved.','El plano deja de salirles en Inicio. Todo lo dibujado queda guardado.'))}</p>`,()=>lvsEnd(),tt('End','Terminar'));return}
+  if(b=T.closest('[data-lvsjoin]')){const s=lvsCur();if(s&&s.by!==ME){LVS.joined=s.id;LVS.want=s.by}location.hash='r-'+b.dataset.lvsjoin;return}
+  if(T.closest('[data-lvsend]')){lvsEnd();return}
+});
+{const st=document.createElement('style');st.textContent=`.lvshome{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px;margin-bottom:16px;border-radius:14px;background:light-dark(#fdf1ee,#3a1f19);border:2px solid #D0342C;box-shadow:0 4px 16px #d0342c22}
+.lvshome b{font-size:18px}.lvslive{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:12px;letter-spacing:.08em;color:#D0342C}
+.lvsban{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:7000;display:flex;align-items:center;gap:10px;max-width:min(560px,94vw);padding:8px 10px 8px 14px;border-radius:14px;background:var(--card);border:2px solid #D0342C;box-shadow:0 6px 20px #0003}
+.lvslive .lvdot,#lvsBtn .lvdot{background:#D0342C;box-shadow:0 0 0 3px #D0342C33}#lvsBtn.lvson{border-color:#D0342C;color:#D0342C}#lvsBtn .lvdot{vertical-align:middle}@media print{.lvsban{display:none}}`;document.head.appendChild(st)}
+
 const GM_MIN=500*1024;
 /* ---------- Traer un archivo adjunto de Gmail (app instalada) ---------- */
 const gmOK=()=>!!(window.__crSync&&__crSync.gmail&&__crSync.gmail.attSearch);

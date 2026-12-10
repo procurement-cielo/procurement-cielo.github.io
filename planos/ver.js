@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.9", "d": "10 dic 12:50", "n": ["Gotero: una tarea puede tener varios responsables (abre la tarea › También asignada a, o escribe @Ricardo @Mariana).", "Si cualquiera de ellos la completa, queda completada para todos y les llega un aviso."]};
+self.__crVer={"v": "7.10", "d": "10 dic 12:50", "n": ["Revisión en vivo con el equipo: dentro de un plano toca 🔴 Revisión en vivo con el equipo y a todos les sale ese plano en Inicio para unirse, ver y dibujar juntos.", "Quien se une sigue tu vista automáticamente. Termínala con ⏹ Terminar en vivo."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
