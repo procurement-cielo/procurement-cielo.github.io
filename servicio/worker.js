@@ -82,6 +82,15 @@ export default {
       const r = await env.SALAS.get(env.SALAS.idFromName('oa-' + st)).fetch(new Request('https://x/oauth/get'));
       return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
+    // Gmail → Gotero: Gemini reads the emails a person sends from their own inbox and proposes tasks
+    if (u.pathname === '/ia/correos') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      const H = { ...cors(o), 'Content-Type': 'application/json' };
+      if (!env.GEMINI_KEY) return new Response(JSON.stringify({ error: 'nokey' }), { status: 503, headers: H });
+      let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
+      return new Response(JSON.stringify(await iaCorreos(j, env)), { headers: H });
+    }
     const m = u.pathname.match(/^\/sala\/([A-Za-z0-9_-]{1,80})$/);
     if (m) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
@@ -100,6 +109,34 @@ export default {
     return new Response(JSON.stringify({ ok: true, status: out, gone: subs.filter((s, i) => out[i] === 404 || out[i] === 410).map(s => s.endpoint) }), { headers: { ...cors(o), 'Content-Type': 'application/json' } });
   }
 };
+
+// ---------- Correos → tareas (Gemini) ----------
+async function iaCorreos(j, env) {
+  const team = (j.team || []).slice(0, 12).map(t => ({ id: clip(t.id, 40), name: clip(t.name, 60) }));
+  const mails = (j.mails || []).slice(0, 15).map(m => ({ id: clip(m.id, 40), from: clip(m.from, 160), to: clip(m.to, 400), cc: clip(m.cc, 400), date: clip(m.date, 60), subject: clip(m.subject, 200), body: clip(m.body, 3000) }));
+  if (!mails.length) return { items: [] };
+  const ids = team.map(t => t.id);
+  const prompt = `Eres el asistente de Cieloroto, un estudio de arquitectura en Costa Rica. Hoy es ${clip(j.today, 20)}.
+El equipo: ${team.map(t => `${t.name} (id: ${t.id})`).join(', ')}. Quien lee estos correos es ${clip(j.me, 60)}.
+Proyectos del estudio: ${(j.projects || []).slice(0, 40).map(p => clip(p, 60)).join('; ') || '—'}.
+Para cada correo decide si pide una acción concreta del estudio (responder algo puntual, revisar o aprobar un submittal o plano, enviar documentos, pagar, coordinar una visita o reunión, corregir algo, cumplir un plazo).
+No son tareas: boletines, publicidad, notificaciones automáticas, recibos sin acción, ni un simple "gracias" o "recibido".
+Si es tarea: escribe un título corto en español que empiece con un verbo (máx. 80 caracteres); elige "para" con el id de la persona a quien le toca si el correo la nombra o es claramente de su área, o "" si no está claro; pon "fecha" (AAAA-MM-DD) solo si el correo menciona un plazo; "proyecto" con el nombre exacto de la lista si se reconoce, o ""; y "motivo" con una frase breve de por qué.
+Correos (JSON):
+${JSON.stringify(mails)}`;
+  const schema = { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+    id: { type: 'STRING' }, accion: { type: 'BOOLEAN' }, tarea: { type: 'STRING' }, para: { type: 'STRING', enum: [...ids, ''] },
+    fecha: { type: 'STRING' }, proyecto: { type: 'STRING' }, motivo: { type: 'STRING' } }, required: ['id', 'accion', 'tarea', 'para', 'fecha', 'proyecto', 'motivo'] } } }, required: ['items'] };
+  const model = env.GEMINI_MODEL || 'gemini-2.5-flash-lite';
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2 } }) });
+  if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
+  const g = await r.json();
+  let out; try { out = JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')); } catch (e) { return { error: 'parse' }; }
+  const ok = new Set(mails.map(m => m.id));
+  return { items: (out.items || []).filter(x => x && ok.has(x.id)).map(x => ({ id: x.id, accion: !!x.accion, tarea: clip(x.tarea, 120), para: ids.includes(x.para) ? x.para : '', fecha: /^\d{4}-\d{2}-\d{2}$/.test(x.fecha || '') ? x.fecha : '', proyecto: clip(x.proyecto, 80), motivo: clip(x.motivo, 200) })) };
+}
 
 // ---------- Revisión en vivo: una sala por revisión ----------
 const clip = (s, n) => String(s || '').slice(0, n);
