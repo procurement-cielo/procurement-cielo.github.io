@@ -2374,6 +2374,8 @@ function mlErrText(e){const c=e&&e.code;if(c==='gmail_scope')return tt('Gmail pe
   if(c==='gmail_off')return tt('The Gmail API is not enabled for this app’s Google project.','La API de Gmail no está activada en el proyecto de Google de la app.');
   if(typeof mcpErr==='function'&&mlMcp())return mcpErr(e,'Gmail');if(!navigator.onLine)return tt('No signal.','Sin señal.');return tt('Gmail didn’t answer. Try again.','Gmail no respondió. Intenta de nuevo.')}
 
+/* v7.19.1: the red number counts only unread inbox email that matters: no promotions/social/updates/forums, no automatic senders (Google account alerts, Workspace reports, no-reply…) */
+const ML_RELQ='in:inbox is:unread -category:promotions -category:social -category:updates -category:forums -from:(noreply OR no-reply OR donotreply OR do-not-reply OR notifications OR notification OR mailer-daemon OR postmaster OR workspace-noreply OR googleworkspace-noreply OR accounts.google.com OR payments-noreply OR newsletter OR marketing OR alerts)';
 /* ---------- backend ---------- */
 const MB={
   async list(q,pt){
@@ -2403,8 +2405,8 @@ const MB={
   async spam(id,undo){if(mlRest())return MB.mod(id,undo?['INBOX']:['SPAM'],undo?['SPAM']:['INBOX']);return tool('Gmail',undo?'unmark_thread_spam':'mark_thread_spam',{threadId:id})},
   async labels(){if(mlRest()){const j=await mlApi('labels');return j.labels||[]}const j=await tool('Gmail','list_labels',{})||{};return j.labels||[]},
   async newLabel(name){if(mlRest())return mlApi('labels',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,labelListVisibility:'labelShow',messageListVisibility:'show'})});return tool('Gmail','create_label',{name})},
-  async unread(){if(mlRest()){const j=await mlApi('labels/INBOX',{},__crSync.gmail.has('modify')?'modify':'read');return j.threadsUnread||0}
-    const j=await tool('Gmail','search_threads',{query:'in:inbox is:unread',pageSize:50,view:'THREAD_VIEW_IDS_ONLY'})||{};const n=(j.threads||[]).length;return j.nextPageToken?n+'+':n},
+  async unread(){if(mlRest()){const j=await mlApi('threads?'+new URLSearchParams({q:ML_RELQ,maxResults:'100'}),{},__crSync.gmail.has('modify')?'modify':'read');const n=(j.threads||[]).length;return j.nextPageToken?'99+':n}
+    const j=await tool('Gmail','search_threads',{query:ML_RELQ,pageSize:50,view:'THREAD_VIEW_IDS_ONLY'})||{};const n=(j.threads||[]).length;return j.nextPageToken?n+'+':n},
   async att(mid,aid){const j=await mlApi(`messages/${mid}/attachments/${aid}`);const s=atob(j.data.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u},
   // o = {to[],cc[],bcc[],subject,body,files[{name,mime,bytes}],reply:{tid,id,mid,refs}}
   async send(o){
@@ -2442,13 +2444,13 @@ async function mlOpen(id){ML.tid=id;ML.th=null;ML.thLoading=true;mlDraw();
   mlDraw();const r=$('.mlread');if(r)r.scrollTop=0}
 
 /* ---------- drawing ---------- */
-const ML_SYS=[['in:inbox','INBOX','Inbox','Recibidos','📥'],['is:starred','STARRED','Starred','Destacados','★'],['in:sent','SENT','Sent','Enviados','➤'],['in:anywhere -in:trash -in:spam','','All mail','Todos','🗂'],['in:spam','SPAM','Spam','Spam','⚠'],['in:trash','TRASH','Trash','Papelera','🗑']];
+const ML_SYS=[[ML_RELQ,'REL','To read','Por leer','●'],['in:inbox','INBOX','Inbox','Recibidos','📥'],['is:starred','STARRED','Starred','Destacados','★'],['in:sent','SENT','Sent','Enviados','➤'],['in:anywhere -in:trash -in:spam','','All mail','Todos','🗂'],['in:spam','SPAM','Spam','Spam','⚠'],['in:trash','TRASH','Trash','Papelera','🗑']];
 const mlUserLabels=()=>ML.labels.filter(l=>l.type==='user'||(l.type!=='system'&&!/^[A-Z_]+$/.test(l.id||''))).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
 const mlLabQ=n=>'label:"'+String(n).replace(/"/g,'')+'"';
 const mlLabName=id=>{const l=ML.labels.find(x=>x.id===id);return l&&(l.type==='user'||!/^[A-Z_]+$/.test(id))?l.name:''};
 function mlSide(){const cur=ML.box;
   return `<button type="button" class="btn pri mlnew" data-mlnew>✎ ${esc(tt('Compose','Redactar'))}</button>
-  <nav class="mlboxes">${ML_SYS.map(([q,id,en,es,ic])=>`<button type="button" class="mlbox${cur===q?' on':''}" data-mlbox="${esc(q)}"><span class="mlic">${ic}</span>${esc(tt(en,es))}${id==='INBOX'&&ML.unread&&ML.unread!=='0'?`<b>${esc(String(ML.unread))}</b>`:''}</button>`).join('')}
+  <nav class="mlboxes">${ML_SYS.map(([q,id,en,es,ic])=>`<button type="button" class="mlbox${cur===q?' on':''}" data-mlbox="${esc(q)}"><span class="mlic">${ic}</span>${esc(tt(en,es))}${id==='REL'&&ML.unread&&ML.unread!=='0'?`<b>${esc(String(ML.unread))}</b>`:''}</button>`).join('')}
   ${mlUserLabels().length?`<div class="mllh">${esc(tt('Labels','Etiquetas'))}</div>${mlUserLabels().map(l=>`<button type="button" class="mlbox${cur===mlLabQ(l.name)?' on':''}" data-mlbox="${esc(mlLabQ(l.name))}"><span class="mlic">🏷</span>${esc(l.name)}</button>`).join('')}`:''}
   <button type="button" class="mlbox mlnl" data-mlnewlab>＋ ${esc(tt('New label','Nueva etiqueta'))}</button></nav>`}
 function mlRow(t){const ck=ML.sel.has(t.id);const labs=t.labels.map(mlLabName).filter(Boolean).slice(0,3);
