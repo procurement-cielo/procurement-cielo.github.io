@@ -246,15 +246,15 @@ async function putFile(file,onp,par){if(!navigator.onLine)throw new Error('offli
     x.onerror=()=>no(new Error('offline'));x.send(file)})}
 function markG(){if(!localStorage.getItem('cr-off-google')){localStorage.setItem('cr-off-google','1');paint()}}
 /* Gmail for Gotero (search an email to link it to a task, send to TickTick). Asked only when used. */
-const SC={read:'https://www.googleapis.com/auth/gmail.readonly',send:'https://www.googleapis.com/auth/gmail.send',cal:'https://www.googleapis.com/auth/calendar.readonly',compose:'https://www.googleapis.com/auth/gmail.compose'};
+const SC={read:'https://www.googleapis.com/auth/gmail.readonly',send:'https://www.googleapis.com/auth/gmail.send',cal:'https://www.googleapis.com/auth/calendar.readonly',compose:'https://www.googleapis.com/auth/gmail.compose',contacts:'https://www.googleapis.com/auth/contacts.readonly https://www.googleapis.com/auth/contacts.other.readonly'};
 // one token that grows: each feature asks only for its own permission, the first time it's used
 let gtok=null,gexp=0,gsc='';{const j=TK('cr-off-gtok');if(j){gtok=j.t;gexp=j.e;gsc=localStorage.getItem('cr-off-gsc')||''}}
-const gHas=k=>!!gtok&&Date.now()<gexp-60000&&gsc.split(' ').includes(SC[k]);
+const gHas=k=>!!gtok&&Date.now()<gexp-60000&&SC[k].split(' ').every(x=>gsc.split(' ').includes(x));
 async function gToken(k){if(gHas(k))return gtok;if(!configured())throw Object.assign(new Error('nocfg'),{code:'gmail_off'});if(IOSPWA)return relayAuth(SC[k],'g');await gis();
   const hint=localStorage.getItem('cr-off-mail')||undefined;
   return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SC[k],include_granted_scopes:true,hint,login_hint:hint,
     callback:r=>{if(r.error)return no(Object.assign(new Error(r.error),{code:'gmail_scope'}));gtok=r.access_token;gexp=Date.now()+r.expires_in*1000;gsc=r.scope||'';TKset('cr-off-gtok',gtok,r.expires_in);try{localStorage.setItem('cr-off-gsc',gsc)}catch(e){}
-      if(!google.accounts.oauth2.hasGrantedAllScopes(r,SC[k]))return no(Object.assign(new Error('scope'),{code:'gmail_scope'}));ok(gtok)},
+      if(!google.accounts.oauth2.hasGrantedAllScopes(r,...SC[k].split(' ')))return no(Object.assign(new Error('scope'),{code:'gmail_scope'}));ok(gtok)},
     error_callback:e=>no(Object.assign(new Error(e&&e.type||'auth'),{code:'gmail_scope'}))});c.requestAccessToken({prompt:''})})}
 const LINK_RE=/https?:\/\/(?:www\.)?(?:dropbox\.com\/(?:s|sh|scl\/fi|scl\/fo)\/|drive\.google\.com\/(?:file\/d|drive\/(?:u\/\d+\/)?folders|open\?id)|docs\.google\.com\/[a-z]+\/d\/|we\.tl\/|wetransfer\.com\/downloads\/)[^\s<>"')\]]+/gi;
 function gDec(d){try{const s2=atob(String(d||'').replace(/-/g,'+').replace(/_/g,'/'));return decodeURIComponent(escape(s2))}catch(e){return ''}}
@@ -267,7 +267,7 @@ function mailBody(p,lim){let txt='',html='';const walk=pt=>{if(!pt)return;if(pt.
   return txt.replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim().slice(0,lim||12000)}
 async function gm(path,opt={},k='read'){const t=await gToken(k);const r=await fetch(/^https:/.test(path)?path:'https://gmail.googleapis.com/gmail/v1/users/me/'+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
   if(r.status===401){gtok=null;localStorage.removeItem('cr-off-gtok');throw Object.assign(new Error('auth'),{code:'gmail_scope'})}
-  if(r.status===403&&!/accessNotConfigured|has not been used|SERVICE_DISABLED/.test(await r.clone().text().catch(()=>''))){gsc=gsc.split(' ').filter(x=>x!==SC[k]).join(' ');throw Object.assign(new Error('scope'),{code:'gmail_scope'})}
+  if(r.status===403&&!/accessNotConfigured|has not been used|SERVICE_DISABLED/.test(await r.clone().text().catch(()=>''))){gsc=gsc.split(' ').filter(x=>!SC[k].split(' ').includes(x)).join(' ');throw Object.assign(new Error('scope'),{code:'gmail_scope'})}
   if(!r.ok){const tx=await r.text().catch(()=>'');throw Object.assign(new Error('gmail '+r.status),{code:/accessNotConfigured|has not been used|SERVICE_DISABLED/.test(tx)?'gmail_off':'gmail_err'})}return r.json()}
 const hdr=(m,n)=>((m.payload&&m.payload.headers)||[]).find(h=>h.name.toLowerCase()===n.toLowerCase())?.value||'';
 const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -321,6 +321,13 @@ const gmail={
     else L.push('Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',txt);
     const j=await gm('https://gmail.googleapis.com/upload/gmail/v1/users/me/drafts?uploadType=media',{method:'POST',headers:{'Content-Type':'message/rfc822'},body:L.join('\r\n')},'compose');
     const mid=j&&j.message&&j.message.id;return {id:j&&j.id,url:mid?'https://mail.google.com/mail/u/0/#drafts?compose='+mid:'https://mail.google.com/mail/u/0/#drafts'}},
+  // v7.18.1: Google Contacts (saved + "other contacts" Gmail collects) and contact labels, for distribution lists
+  contacts:async()=>{const P='https://people.googleapis.com/v1/';const L=new Map(),G=[];const put=(p,grp)=>{const n=((p.names||[])[0]||{}).displayName||'';const o=((p.organizations||[])[0]||{}).name||'';const g=grp?(p.memberships||[]).map(m=>(m.contactGroupMembership||{}).contactGroupResourceName).filter(Boolean):[];
+      for(const em of p.emailAddresses||[]){const e=String(em.value||'').trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))continue;const k=e.toLowerCase();const c=L.get(k);if(c){if(!c.n&&n)c.n=n;if(!c.o&&o)c.o=o;c.g=[...new Set([...c.g,...g])]}else L.set(k,{e,n,o,g})}};
+    let pt='';do{const j=await gm(P+'people/me/connections?'+new URLSearchParams({personFields:'names,emailAddresses,organizations,memberships',pageSize:'1000',...(pt?{pageToken:pt}:{})}),{},'contacts');(j.connections||[]).forEach(p=>put(p,true));pt=j.nextPageToken||''}while(pt);
+    pt='';do{const j=await gm(P+'otherContacts?'+new URLSearchParams({readMask:'names,emailAddresses',pageSize:'1000',...(pt?{pageToken:pt}:{})}),{},'contacts');(j.otherContacts||[]).forEach(p=>put(p,false));pt=j.nextPageToken||''}while(pt);
+    try{const j=await gm(P+'contactGroups?pageSize=200',{},'contacts');(j.contactGroups||[]).forEach(g=>{if(g.groupType==='USER_CONTACT_GROUP')G.push({id:g.resourceName,n:g.formattedName||g.name})})}catch(e){}
+    return {L:[...L.values()].sort((a,b)=>(a.n||a.e).localeCompare(b.n||b.e)),G}},
   send:async(to,subject,body)=>{const raw=['To: '+to,'Subject: =?UTF-8?B?'+btoa(unescape(encodeURIComponent(subject)))+'?=','MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: 8bit','',body].join('\r\n');
     return gm('messages/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({raw:b64u(raw)})},'send')}
 };
