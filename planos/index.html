@@ -430,6 +430,11 @@ html:has(#mlp:not([hidden])),body:has(#mlp:not([hidden])){overflow:hidden}
 .mlwrap{grid-template-rows:minmax(0,1fr);overflow:hidden}
 .mlside,.mlcol,.mlview{min-height:0}
 .mllist{min-height:0;-webkit-overflow-scrolling:touch}
+/* v7.20.3 floating PDF preview */
+div.mlpdf{overflow:auto;height:min(68vh,900px);background:#525659;padding:8px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px}
+div.mlpdf canvas{background:#fff;box-shadow:0 2px 8px #0006;max-width:100%}
+.mlabs{background:transparent;color:#D0342C;border-color:#D0342C}
+@media (max-width:860px){div.mlpdf{height:58vh;padding:4px}}
 .mxwrap{padding:18px 22px 40px;max-width:1500px;margin:0 auto}
 .mxhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.mxhead h1{margin:0;font-size:24px}.mxhead h1 small{font-size:14px;font-weight:500}
 .mxintro{max-width:760px}.mxcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
@@ -2769,13 +2774,15 @@ function mlAttMenu(a,u,m,direct){const isPdf=/pdf/.test(a.mime)||/\.pdf$/i.test(
   const mime=a.mime&&a.mime!=='application/octet-stream'?a.mime:isPdf?'application/pdf':isImg?(/\.png$/i.test(a.name)?'image/png':'image/jpeg'):'application/octet-stream';
   const url=URL.createObjectURL(new Blob([u],{type:mime}));setTimeout(()=>URL.revokeObjectURL(url),30*60000);
   const can=typeof canWork==='function'&&canWork(),adm=typeof isAdmin==='function'&&isAdmin(),work=(isPdf||isImg)&&typeof newModal==='function';
-  if(!direct)modal(a.name,`${isPdf?`<iframe class="mlpdf" src="${url}#view=FitH" title="${esc(a.name)}"></iframe>`:isImg?`<img class="mlimg" src="${url}" alt="${esc(a.name)}">`:`<p class="muted">${esc(tt('This file type can’t be shown here.','Este tipo de archivo no se puede ver aquí.'))}</p>`}
-   ${mlIsSub(a.name,((ML.th||[])[0]||{}).subject)&&work&&can&&adm?`<p class="mlsug">✍️ ${esc(tt('This looks like a submittal. Open it as a submittal to approve and sign it; then “Reply to the email” sends it back signed.','Parece un submittal. Ábrelo como submittal para aprobarlo y firmarlo; luego “Responder al correo” lo devuelve firmado.'))}</p>`:''}
-   <div class="row mlattact" style="gap:8px;flex-wrap:wrap">${work&&can&&adm?`<button type="button" class="btn pri" data-mlasub>✍️ ${esc(tt('Approve / sign as submittal','Aprobar y firmar como submittal'))}</button>`:''}${work&&can?`<button type="button" class="btn" data-mlarev>📐 ${esc(tt('Review plan','Revisar plano'))}</button><button type="button" class="btn" data-mlashop>🛠 ${esc(tt('Shop drawing','Plano de taller'))}</button>`:''}<button type="button" class="btn ghost" data-mlasave>⬇ ${esc(tt('Download','Descargar'))}</button></div>`,null);
+  const kd=mlKind(a,m);
+  if(!direct)modal(a.name,`${isPdf?`<div class="mlpdf" id="mlPdfV"><p class="muted" style="padding:20px">${esc(tt('Loading preview…','Cargando vista previa…'))}</p></div>`:isImg?`<img class="mlimg" src="${url}" alt="${esc(a.name)}">`:`<p class="muted">${esc(tt('This file type can’t be shown here.','Este tipo de archivo no se puede ver aquí.'))}</p>`}
+   ${kd&&work&&can?`<p class="mlsug">${ML_KIND[kd][1]} ${esc(tt('The email or file mentions it: suggested ','El correo o el archivo lo menciona: sugerencia '))}<b>${esc(ML_KIND[kd][0])}</b>. ${esc(tt('Choose below how to open it.','Elige abajo cómo abrirlo.'))}</p>`:work&&can?`<p class="mlsug muted">${esc(tt('How do you want to open it?','¿Cómo quieres abrirlo?'))}</p>`:''}
+   <div class="row mlattact" style="gap:8px;flex-wrap:wrap">${work&&can&&adm?`<button type="button" class="btn${kd==='sub'?' pri':''}" data-mlasub>✍️ ${esc(tt('Approve / sign as submittal','Aprobar y firmar como submittal'))}</button>`:''}${work&&can?`<button type="button" class="btn${kd==='rev'?' pri':''}" data-mlarev>📐 ${esc(tt('Review plan','Revisar plano'))}</button><button type="button" class="btn${kd==='shop'?' pri':''}" data-mlashop>🛠 ${esc(tt('Shop drawing','Plano de taller'))}</button>`:''}<button type="button" class="btn ghost" data-mlasave>⬇ ${esc(tt('Download','Descargar'))}</button></div>`,null);
   if(!direct)$('#mForm').classList.add('wide');
   const go=type=>{const f=new File([u],a.name,{type:mime});const th=ML.th||[];window.__mlSrc={file:a.name,at:Date.now(),tid:ML.tid,id:m.id,mid:m.mid||'',refs:m.refs||'',from:m.from||'',to:m.to||'',cc:m.cc||'',subject:((th[0]||{}).subject)||m.subject||''};closeModal();newModal(type);setTimeout(()=>{const i=$('#mBody input[type=file][name=f1]');if(i){try{const dt=new DataTransfer();dt.items.add(f);i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}
       const n=$('#mBody input[name=name]');if(n&&!n.value)n.value=a.name.replace(/\.[a-z0-9]+$/i,'');const p=$('#mBody input[name=project]');if(p&&!p.value){const sub=((ML.th||[])[0]||{}).subject||'';const L=typeof projList==='function'?projList():[];const hit=L.find(x=>x&&sub.toLowerCase().includes(String(x).toLowerCase()));if(hit)p.value=hit}},60)};
   if(direct)return go(direct);
+  if(isPdf)mlPdfPrev(u);
   const box=$('#mBody');box.onclick=e=>{const T=e.target;if(T.closest('[data-mlasub]'))go('sub');else if(T.closest('[data-mlarev]'))go('rev');else if(T.closest('[data-mlashop]'))go('shop');else if(T.closest('[data-mlasave]'))mlSave(url,a.name)}}
 
 // v7.19.5: one list of the attachments a person cares about (no inline pictures, no Outlook signature logos)
@@ -2783,11 +2790,13 @@ function mlAtts(m){return (m&&m.atts||[]).filter(a=>!(a.inline&&/^image\//.test(
 const ML_KIND={sub:[tt('Submittal','Submittal'),'✍️'],rev:[tt('Plan review','Revisión de plano'),'📐'],shop:[tt('Shop drawing','Plano de taller'),'🛠']};
 // what an attachment probably is, from its name, the subject and what the email says
 function mlKind(a,m){const n=String(a&&a.name||'');if(!/pdf/.test(a.mime||'')&&!/\.(pdf|png|jpe?g)$/i.test(n))return null;
-  const th=ML.th||[],subj=((th[0]||{}).subject)||(m&&m.subject)||'',txt=String(m&&m.text||'').slice(0,800);
-  if(/shop ?drawing|plano[s]? de taller|planos? taller|fabricaci[oó]n/i.test(n+' '+subj))return 'shop';
-  if(mlIsSub(n,subj+' '+txt)||/ficha|t[eé]cnic|data ?sheet|cat[aá]log|cotizaci|propuesta|muestra|llav[ií]n|cerradur/i.test(n))return 'sub';
-  if(/plano|l[aá]mina|sheet|planta|corte|elevaci|detalle|\b[A-Z]{1,2}[-_]?\d{2,3}\b|dwg|set\b/i.test(n))return 'rev';
-  return /\.pdf$/i.test(n)?'sub':null}
+  // v7.20.3: only suggest when the file or the email says so; otherwise no guess
+  const th=ML.th||[],subj=((th[0]||{}).subject)||(m&&m.subject)||'',txt=String((m&&(m.text||String(m.html||'').replace(/<style[\s\S]*?<\/style>/gi,' ').replace(/<[^>]+>/g,' ')))||'').slice(0,1500);
+  const all=n+' '+subj+' '+txt;
+  if(/shop ?drawing|plano[s]? de taller|planos? taller/i.test(all))return 'shop';
+  if(/submittal|sometimiento|\bsub[-_ ]?\d/i.test(all))return 'sub';
+  if(/revisi[oó]n de plano|para revisi[oó]n|for (your )?review|para comentarios|for comments/i.test(all))return 'rev';
+  return null}
 // sticky bar under the email: attachments of the message you are on, changing as you scroll through the thread
 function mlBarMsg(){const r=$('.mlread'),th=ML.th||[];if(!r||!th.length)return null;
   if(ML.barPick&&ML.barPick.tid===ML.tid&&Math.abs(r.scrollTop-ML.barPick.y)<80){const m=th.find(x=>x.id===ML.barPick.id);if(m)return m}
@@ -2806,8 +2815,15 @@ function mlBar(){const b=$('#mlAttBar');if(!b)return;const m=mlBarMsg();const A=
   b.hidden=false;mlBarPos();if(b.dataset.mid===m.id)return;b.dataset.mid=m.id;
   const can=typeof canWork==='function'&&canWork(),adm=typeof isAdmin==='function'&&isAdmin();
   b.innerHTML=`<div class="mlabh"><b>📎 ${esc(mlName(m.from))}</b> <span class="muted">· ${esc(new Date(m.ts).toLocaleString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))} · ${A.length} ${esc(A.length>1?tt('files','adjuntos'):tt('file','adjunto'))}</span></div>
-   <div class="mlabl">${A.map((a,k)=>{const kd=mlKind(a,m),ok=kd&&a.aid&&(kd==='sub'?adm&&can:can);const id=`${esc(m.id)}|${k}`;
-    return `<div class="mlabi"><button type="button" class="mlatt" ${a.aid?`data-mlatt="${id}"`:`data-mlweb="${esc(m.url||'')}"`} title="${esc(a.name)}">📄 <span>${esc(a.name)}</span>${a.size?` <small>${Math.max(1,Math.round(a.size/1024))} KB</small>`:''}</button>${ok?`<button type="button" class="mlabs" data-mlatt="${id}" data-mlgo="${kd}" title="${esc(tt('Suggested','Sugerencia'))}">${ML_KIND[kd][1]} ${esc(ML_KIND[kd][0])} →</button>`:kd?`<span class="mlabs off">${ML_KIND[kd][1]} ${esc(ML_KIND[kd][0])}?</span>`:''}</div>`}).join('')}</div>`;mlBarPos()}
+   <div class="mlabl">${A.map((a,k)=>{const kd=mlKind(a,m);const id=`${esc(m.id)}|${k}`;
+    return `<div class="mlabi"><button type="button" class="mlatt" ${a.aid?`data-mlatt="${id}"`:`data-mlweb="${esc(m.url||'')}"`} title="${esc(a.name)}">📄 <span>${esc(a.name)}</span>${a.size?` <small>${Math.max(1,Math.round(a.size/1024))} KB</small>`:''}</button>${kd&&a.aid?`<button type="button" class="mlabs" data-mlatt="${id}" title="${esc(tt('Suggested: preview it first','Sugerencia: primero ves la vista previa'))}">${ML_KIND[kd][1]} ${esc(ML_KIND[kd][0])}?</button>`:''}</div>`}).join('')}</div>`;mlBarPos()}
+// floating preview: pages drawn with pdf.js so it works on phones too
+async function mlPdfPrev(u){const box=$('#mlPdfV');if(!box)return;try{const lib=await pdfjs();const doc=await lib.getDocument({data:new Uint8Array(u).slice()}).promise;if(!$('#mlPdfV'))return;box.innerHTML='';
+  const W=Math.max(280,box.clientWidth-16),n=Math.min(doc.numPages,30);
+  for(let i=1;i<=n;i++){if(!document.body.contains(box))return;const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const sc=W/v0.width,dpr=Math.min(2,devicePixelRatio||1);const vp=pg.getViewport({scale:sc*dpr});
+    const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=Math.round(vp.width/dpr)+'px';box.appendChild(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
+  if(doc.numPages>n){const p=document.createElement('p');p.className='muted';p.style.padding='10px';p.textContent=tt(`+${doc.numPages-n} more pages`,`+${doc.numPages-n} páginas más`);box.appendChild(p)}}
+  catch(e){console.warn('pdf prev',e);box.innerHTML=`<p class="muted" style="padding:20px">${esc(tt('Can’t show the preview here; use Download.','No se pudo mostrar la vista previa aquí; usa Descargar.'))}</p>`}}
 const mlIsSub=(name,subj)=>/submittal|sometimiento|shop ?drawing|plano[s]? de taller|\bsub[-_ ]?\d/i.test(String(name||'')+' '+String(subj||''));
 // review made from an email attachment → export it signed and answer that email with the PDF attached
 async function mlReplyFromReview(){const rv=curRv();if(!rv||!rv.mail||!rv.mail.tid)return;

@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.20.2", "d": "11 dic", "n": ["📜 Mail: los correos largos ya se pueden leer hasta el final (antes se cortaban).", "📱 Al bajar por la lista o por un correo ya no se traba: la actualización automática del fondo ya no redibuja ni te devuelve arriba, y no borra los correos de “Cargar más”."]};
+self.__crVer={"v": "7.20.3", "d": "11 dic", "n": ["👀 Mail: al tocar un adjunto se abre primero una vista previa flotante del PDF (también en el celular). Desde ahí eliges si va como submittal, revisión de plano o plano de taller, o lo descargas.", "✍️ Ya no supone que todo es submittal: solo lo sugiere cuando el correo o el nombre del archivo lo dicen."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
