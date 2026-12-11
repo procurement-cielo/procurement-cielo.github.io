@@ -1,6 +1,7 @@
 /* Cieloroto offline runtime: a local stand-in for window.claude (db, assets, user, downloads)
    backed by IndexedDB. Every write is also queued in an outbox for team sync. */
 (function(){
+if(self.__crExt)return; // external reviewer link (ext.js): none of this runs
 'use strict';
 const DBN='cieloroto-offline',VER=1;
 let idbP=null;

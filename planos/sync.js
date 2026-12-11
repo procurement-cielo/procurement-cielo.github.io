@@ -1,6 +1,7 @@
 /* Cieloroto team sync through a folder in the RANCHO CIELO shared drive.
    Each device uploads its own change files and reads everyone else's. Works whenever there is signal. */
 (function(){
+if(self.__crExt)return; // external reviewer link (ext.js): none of this runs
 'use strict';
 const CFG={
   clientId:'310535897145-8mmr8gu88rsfo6en4g60pbplrmfekagp.apps.googleusercontent.com',          // OAuth client (Google Cloud, type "Internal")

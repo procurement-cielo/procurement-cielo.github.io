@@ -3,6 +3,7 @@
    Chrome/Edge: catches beforeinstallprompt and shows one big "Instalar" button.
    Other browsers or already installed: shows what to do instead. */
 (function(){
+if(self.__crExt)return; // external reviewer link (ext.js): none of this runs
   var want=/[?&#]instalar\b/.test(location.search+location.hash);
   var standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone;
   var evt=null,box=null,done=false;

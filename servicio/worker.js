@@ -1,5 +1,6 @@
 // Cieloroto · servicio en la nube (Cloudflare Workers, plan gratis)
 //  1) Avisos (Web Push) para Gotero: POST /  → cifra y entrega notificaciones.
+//  3) Revisión con externos: /ext/<clave>/… (ver extFetch)
 //  2) Revisión en vivo: GET /sala/<id> (WebSocket) → todos los que tienen abierta la misma revisión
 //     ven cursores, trazos y comentarios de los demás al instante. Cada sala es un Durable Object.
 // La llave privada de avisos NO está aquí: se guarda como Secret "VAPID_PRIVATE_JWK" en Cloudflare.
@@ -149,6 +150,20 @@ export default {
       if (!env.GOOGLE_CLIENT_SECRET) return new Response(JSON.stringify({ on: false, nocfg: true }), { headers: { ...cors(o), 'Content-Type': 'application/json' } });
       const r = await cuentas(env).fetch(new Request('https://x/cu/app', { method: 'POST', body: await req.text() }));
       return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json' } });
+    }
+    // Revisión con externos: un enlace con una clave secreta abre una sola revisión, sin cuenta (solo nombre)
+    const xm = u.pathname.match(/^\/ext\/([A-Za-z0-9]{24,64})\/(s|put|init|off|a)(?:\/([A-Za-z0-9_.-]{1,100}))?$/);
+    if (xm) {
+      const xh = { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key', 'Access-Control-Max-Age': '86400' };
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: xh });
+      const getA = req.method === 'GET' && xm[2] === 'a';
+      if (!getA && !ORIGINS.includes(o)) return new Response('no', { status: 403, headers: xh });
+      const team = req.headers.get('X-CR-Key') === APP_KEY;
+      if ((xm[2] === 'init' || xm[2] === 'off') && !team) return new Response('no', { status: 403, headers: xh });
+      const r = await env.SALAS.get(env.SALAS.idFromName('ext-' + xm[1])).fetch(new Request('https://x/ext/' + xm[2] + (xm[3] ? '/' + xm[3] : '') + u.search, {
+        method: req.method, headers: { 'X-Team': team ? '1' : '0' }, body: req.method === 'GET' ? null : req.body }));
+      const h = { ...xh }; for (const k of ['Content-Type', 'Content-Length', 'Cache-Control']) if (r.headers.get(k)) h[k] = r.headers.get(k);
+      return new Response(r.body, { status: r.status, headers: h });
     }
     const m = u.pathname.match(/^\/sala\/([A-Za-z0-9_-]{1,80})$/);
     if (m) {
@@ -385,6 +400,87 @@ async function cuentasFetch(obj, u, req) {
   return new Response('no', { status: 404 });
 }
 
+// ---------- Revisión con externos (una sala "ext-<clave>" por enlace) ----------
+// d:<ruta> = documento actual · l:<n> = registro de cambios · a:<id>:<i> = trozos de archivo · am:<id> = datos del archivo
+const EXT_DAYS = 90, EXT_CHUNK = 1600000, XK = ['rep', 'up', 'upBy', 'sh']; // XK: lo único que un externo puede cambiar en un comentario ajeno (sus respuestas)
+const pad9 = n => String(n).padStart(9, '0');
+const sinKeys = (o, ks) => { const c = { ...(o || {}) }; for (const k of ks) delete c[k]; return JSON.stringify(c, Object.keys(c).sort()); };
+async function extFetch(so, u, req) {
+  const S = so.ctx.storage, team = req.headers.get('X-Team') === '1';
+  const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  const op = u.pathname.split('/')[2], arg = u.pathname.split('/')[3] || '';
+  const keep = () => S.setAlarm(Date.now() + EXT_DAYS * 864e5);
+  let meta = await S.get('meta');
+  if (op === 'init') {
+    const j = await req.json().catch(() => ({}));
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(j.rid || '')) return J({ error: 'bad' }, 400);
+    if (meta && meta.rid !== j.rid) return J({ error: 'taken' }, 409);
+    const names = {}; for (const [k, v] of Object.entries(j.names || {}).slice(0, 80)) if (/^[A-Za-z0-9_.-]{1,60}$/.test(k)) names[k] = clip(v, 60);
+    meta = { rid: j.rid, by: clip(j.by, 40), at: (meta && meta.at) || Date.now(), names, rn: clip(j.rn, 160), bn: clip(j.bn, 60) };
+    await S.put('meta', meta); await keep(); return J({ ok: true });
+  }
+  if (!meta) return J({ error: 'off' }, 410);
+  if (op === 'off') { await S.deleteAlarm(); await S.deleteAll(); return J({ ok: true }); }
+  if (op === 'a') {
+    if (!/^[A-Za-z0-9_.-]{1,100}$/.test(arg)) return J({ error: 'bad' }, 400);
+    if (req.method === 'GET') {
+      const am = await S.get('am:' + arg); if (!am) return new Response('no', { status: 404 });
+      let i = 0;
+      const body = new ReadableStream({ async pull(c) { if (i >= am.n) { c.close(); return; } const b = await S.get('a:' + arg + ':' + i++); if (!b) { c.error(new Error('falta')); return; } c.enqueue(new Uint8Array(b)); } });
+      return new Response(body, { headers: { 'Content-Type': am.type || 'application/octet-stream', 'Content-Length': String(am.size), 'Cache-Control': 'private, max-age=31536000, immutable' } });
+    }
+    const i = +u.searchParams.get('i') || 0, n = +u.searchParams.get('n') || 1, type = clip(u.searchParams.get('t'), 80) || 'application/octet-stream', size = +u.searchParams.get('z') || 0;
+    if (!team && (n > 4 || !/^image\//.test(type) || !arg.startsWith('off-') || (await S.get('am:' + arg)))) return J({ error: 'no' }, 403);
+    if (i < 0 || i >= n || n > 400) return J({ error: 'bad' }, 400);
+    const b = await req.arrayBuffer(); if (b.byteLength > EXT_CHUNK + 1000) return J({ error: 'big' }, 413);
+    await S.put('a:' + arg + ':' + i, b);
+    if (i === n - 1) { await S.put('am:' + arg, { n, type, size: size || (i * EXT_CHUNK + b.byteLength) }); await keep(); }
+    return J({ ok: true });
+  }
+  if (op === 's') {
+    const since = Math.max(0, +u.searchParams.get('since') || 0), seq = (await S.get('seq')) || 0;
+    const out = { rid: meta.rid, names: meta.names, rn: meta.rn, bn: meta.bn, seq };
+    if (team) out.as = [...(await S.list({ prefix: 'am:' })).keys()].map(k => k.slice(3));
+    if (!since && !u.searchParams.get('log')) { out.docs = {}; for (const [k, v] of await S.list({ prefix: 'd:' })) out.docs[k.slice(2)] = v; return J(out); }
+    if (since > seq) { out.reset = true; return J(out); }
+    out.ch = [...(await S.list({ prefix: 'l:', start: 'l:' + pad9(since + 1), limit: 300 })).values()];
+    if (out.ch.length) out.seq = out.ch[out.ch.length - 1].s;
+    return J(out);
+  }
+  if (op === 'put' && req.method === 'POST') {
+    const t = await req.text(); if (t.length > 2e6) return J({ error: 'big' }, 413);
+    let j; try { j = JSON.parse(t); } catch (e) { return J({ error: 'bad' }, 400); }
+    const by = String(j.by || ''), ch = Array.isArray(j.ch) ? j.ch.slice(0, 60) : [];
+    if (team ? !/^[A-Za-z0-9_-]{1,60}$/.test(by) : !/^ext-[a-z0-9-]{1,60}$/.test(by)) return J({ error: 'who' }, 403);
+    let seq = (await S.get('seq')) || 0; const ok = [], at = Date.now();
+    for (const c of ch) {
+      const p = String(c && c.p || ''), d = c && c.d != null && typeof c.d === 'object' ? c.d : null;
+      if (d && JSON.stringify(d).length > 400000) continue;
+      const pf = p.match(/^data\/users\/([A-Za-z0-9_-]{1,64})\/perfil$/), dm = p.match(/^(marks|items|reviews)\/[A-Za-z0-9_-]{1,100}$/);
+      if (!pf && !dm) continue;
+      const old = await S.get('d:' + p);
+      if (!team) {
+        if (pf) { if (pf[1] !== by || !d) continue; }
+        else if (dm[1] === 'reviews') continue;
+        else if (d) {
+          if (d.rv !== meta.rid) continue;
+          if (old ? (old.by !== by && sinKeys(old, XK) !== sinKeys(d, XK)) : d.by !== by) continue;
+        } else if (!old || old.by !== by) continue;
+      } else if (d && dm && dm[1] !== 'reviews' && d.rv !== meta.rid) continue;
+      else if (dm && dm[1] === 'reviews' && p !== 'reviews/' + meta.rid) continue;
+      if (!d && !old) continue;
+      const doc = pf && !team ? { name: clip(d.name, 60) } : d;
+      seq++;
+      if (doc) await S.put('d:' + p, doc); else await S.delete('d:' + p);
+      await S.put('l:' + pad9(seq), { s: seq, p, d: doc, by, at });
+      ok.push(p);
+    }
+    if (ok.length) { await S.put('seq', seq); await keep(); }
+    return J({ ok, seq });
+  }
+  return J({ error: 'no' }, 404);
+}
+
 // ---------- Revisión en vivo: una sala por revisión ----------
 const clip = (s, n) => String(s || '').slice(0, n);
 export class Sala extends DurableObject {
@@ -393,6 +489,7 @@ export class Sala extends DurableObject {
   async fetch(req) {
     const u = new URL(req.url);
     if (u.pathname.startsWith('/cu/')) return cuentasFetch(this, u, req);
+    if (u.pathname.startsWith('/ext/')) return extFetch(this, u, req);
     if (u.pathname === '/oauth/put') { const j = await req.json(); await this.ctx.storage.put('tok', { t: j.t, ex: +j.ex || 3600, sc: String(j.sc || ''), at: Date.now() }); await this.ctx.storage.setAlarm(Date.now() + 5 * 60000); return new Response('ok'); }
     if (u.pathname === '/oauth/get') { const v = await this.ctx.storage.get('tok'); if (!v || Date.now() - v.at > 5 * 60000) return new Response('{}', { status: 202 }); await this.ctx.storage.deleteAll(); return new Response(JSON.stringify(v)); }
     const [client, server] = Object.values(new WebSocketPair());

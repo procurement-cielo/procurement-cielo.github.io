@@ -2,6 +2,7 @@
    The Dropbox app "Cieloroto Planos" only has the scopes account_info.read, files.metadata.read and files.content.read,
    and this file only calls list, search, temporary link and download. Nothing can be uploaded, moved or deleted. */
 (function(){
+if(self.__crExt)return; // external reviewer link (ext.js): none of this runs
 'use strict';
 const KEY='n77q9eg8kxmevro';
 if(!KEY||KEY.startsWith('%%'))return;
