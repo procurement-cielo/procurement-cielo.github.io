@@ -386,6 +386,19 @@ input.shn{text-align:right;font-variant-numeric:tabular-nums}input.shf{color:#2b
 .mlrow.go[data-sw]::after{opacity:1}
 .mlrow[data-sw=r]::after{content:'✉ No leído / leído';right:100%;justify-content:flex-end;padding-right:18px;background:#2563C9}
 .mlrow[data-sw=l]::after{content:'💧 Gotero';left:100%;padding-left:18px;background:var(--terra)}
+/* v7.19.4 inline reply (white, like Gmail) */
+.mlrp{background:#fff;color:#202124;border:1px solid #dadce0;border-radius:12px;box-shadow:0 1px 3px #0002;margin:6px 0 14px;display:flex;flex-direction:column;color-scheme:light}
+.mlrp.big{position:fixed;right:24px;bottom:24px;width:min(820px,calc(100vw - 32px));height:min(680px,calc(100dvh - 90px));z-index:60;margin:0;box-shadow:0 12px 40px #0006}
+.mlrph{display:flex;align-items:center;gap:8px;padding:8px 10px 4px 14px;color:#444}.mlrpk{color:#666}
+.mlrpto{border:0;background:none;color:#202124;font:inherit;font-size:14px;cursor:pointer;padding:4px 6px;border-radius:6px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mlrpto:hover{background:#f1f3f4}.mlrpto span{color:#888;font-size:11px}
+.mlrpb{border:0;background:none;color:#5f6368;font-size:16px;cursor:pointer;width:32px;height:32px;border-radius:50%;display:inline-grid;place-items:center}.mlrpb:hover{background:#f1f3f4}
+.mlrpflds{display:grid;gap:2px;padding:0 14px 6px;border-bottom:1px solid #eee}.mlrpflds label{display:flex;gap:8px;align-items:center;font-size:13px;color:#5f6368}.mlrpflds input{flex:1;border:0;border-bottom:1px solid #eee;background:#fff;color:#202124;font:14px Arial,Helvetica,sans-serif;padding:6px 2px;outline:none}
+.mlrpls{display:flex;gap:6px;flex-wrap:wrap;padding-top:4px}.mlrpls button{border:1px solid #dadce0;background:#fff;color:#3c4043;border-radius:14px;font-size:12px;padding:3px 9px;cursor:pointer}
+.mlrpta{border:0;outline:none;resize:vertical;min-height:140px;padding:10px 14px;background:#fff;color:#202124;font:14px/1.45 Arial,Helvetica,sans-serif}.mlrp.big .mlrpta{flex:1;resize:none}
+.mlrpq{align-self:flex-start;margin:0 14px 6px;border:0;background:#e8eaed;color:#5f6368;border-radius:6px;padding:0 8px;font-weight:700;cursor:pointer;line-height:16px}
+.mlrpquote{margin:0 14px 8px;padding-left:10px;border-left:2px solid #dadce0;color:#5f6368;white-space:pre-wrap;font:13px/1.4 Arial,Helvetica,sans-serif;max-height:260px;overflow:auto}
+.mlrpfl{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px}.mlrpfile{font-size:12.5px;background:#f1f3f4;color:#202124;border-radius:6px;padding:3px 8px}.mlrpfile button{border:0;background:none;color:#888;cursor:pointer}
+.mlrpf{display:flex;gap:8px;align-items:center;padding:8px 12px 10px}
 .mxwrap{padding:18px 22px 40px;max-width:1500px;margin:0 auto}
 .mxhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.mxhead h1{margin:0;font-size:24px}.mxhead h1 small{font-size:14px;font-weight:500}
 .mxintro{max-width:760px}.mxcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
@@ -2458,7 +2471,7 @@ async function mlLoad(more,quiet){if(!mlAvail())return;if(ML.loading)return;ML.l
   catch(e){console.warn('mail',e);if(e&&e.code==='gmail_scope'){ML.need=true;ML.err=''}else if(!quiet)ML.err=mlErrText(e)}
   ML.loading=false;mlDraw();if(ML.box===ML_INBOX&&!ML.q.trim())setTimeout(mlAiRun,300);if(!ML.labels.length&&!ML.need)MB.labels().then(L=>{ML.labels=L;mlDraw()}).catch(()=>{});mlCount()}
 async function mlConnect(){try{await __crSync.gmail.api('labels/INBOX',{},'modify');ML.need=false;toast(tt('Gmail connected','Gmail conectado'));mlLoad()}catch(e){ML.err=mlErrText(e);mlDraw()}}
-async function mlOpen(id){ML.tid=id;ML.th=null;ML.thLoading=true;mlDraw();
+async function mlOpen(id){if(ML.rp&&ML.rp.tid!==id&&!ML.rp.sending&&!(ML.rp.body.trim()))ML.rp=null;ML.tid=id;ML.th=null;ML.thLoading=true;mlDraw();
   try{ML.th=await MB.thread(id)}catch(e){console.warn('mail thread',e);ML.thLoading=false;ML.err=mlErrText(e);ML.tid=null;mlDraw();return}ML.thLoading=false;
   const it=ML.list.find(x=>x.id===id);if(it&&it.unread&&mlFull()){it.unread=false;MB.mod(id,[],['UNREAD']).then(mlCount).catch(()=>{})}
   mlDraw();const r=$('.mlread');if(r)r.scrollTop=0}
@@ -2539,7 +2552,7 @@ function mlMsgHTML(m,i,n){const last=i===n-1;const open=last||m.labels.includes(
   else{const [a,b]=mlSplitQuote(m.text);body=`<div class="mltxt">${mlLinkify(a)}</div>${b.trim()?`<details class="mlq"><summary>···</summary><div class="mltxt">${mlLinkify(b)}</div></details>`:''}`}
   return `<article class="mlmsg">${head}<div class="mlbody">${body}</div>
    ${atts.length?`<div class="mlatts">${atts.map((a,k)=>`<button type="button" class="mlatt" ${a.aid?`data-mlatt="${esc(m.id)}|${k}"`:`data-mlweb="${esc(m.url||'')}"`} title="${esc(a.name)}">📎 <span>${esc(a.name)}</span>${a.size?` <small>${Math.max(1,Math.round(a.size/1024))} KB</small>`:''}${/\.pdf$/i.test(a.name)&&a.aid?' <em>'+esc(tt('open','abrir'))+'</em>':''}</button>`).join('')}</div>`:''}
-   ${last?`<div class="mlacts"><button type="button" class="btn sm" data-mlrep="one">↩ ${esc(tt('Reply','Responder'))}</button><button type="button" class="btn sm" data-mlrep="all">↩↩ ${esc(tt('Reply all','Responder a todos'))}</button><button type="button" class="btn sm" data-mlrep="fwd">↪ ${esc(tt('Forward','Reenviar'))}</button></div>`:''}</article>`}
+   ${last&&!(ML.rp&&ML.rp.tid===ML.tid)?`<div class="mlacts"><button type="button" class="btn sm" data-mlrep="one">↩ ${esc(tt('Reply','Responder'))}</button><button type="button" class="btn sm" data-mlrep="all">↩↩ ${esc(tt('Reply all','Responder a todos'))}</button><button type="button" class="btn sm" data-mlrep="fwd">↪ ${esc(tt('Forward','Reenviar'))}</button></div>`:''}</article>`}
 function mlReadHTML(){if(!ML.tid)return `<div class="mlempty muted mlnone">${esc(tt('Choose an email to read it.','Elige un correo para leerlo.'))}</div>`;
   const it=ML.list.find(x=>x.id===ML.tid)||{};const th=ML.th||[];const subj=(th[0]&&th[0].subject)||it.subject||'';const labs=new Set(th.flatMap(m=>m.labels));
   const tr=labs.has('TRASH'),inb=labs.has('INBOX'),sp=labs.has('SPAM');
@@ -2550,7 +2563,7 @@ function mlReadHTML(){if(!ML.tid)return `<div class="mlempty muted mlnone">${esc
    <a class="btn sm ghost" href="${esc(it.url||(th[0]&&th[0].url)||'https://mail.google.com/mail/u/0/#all/'+ML.tid)}" target="_blank" rel="noopener" title="${esc(tt('Open in Gmail','Abrir en Gmail'))}">↗ Gmail</a></div>`;
   const ul=[...labs].map(mlLabName).filter(Boolean);
   return `${bar}<div class="mlread"><h2 class="mlsubj">${esc(subj||tt('(no subject)','(sin asunto)'))}${ul.map(l=>` <span class="mllab">${esc(l)}</span>`).join('')}</h2>
-   ${ML.thLoading?`<p class="muted">${esc(tt('Loading…','Cargando…'))}</p>`:th.map((m,i)=>mlMsgHTML(m,i,th.length)).join('')}</div>`}
+   ${ML.thLoading?`<p class="muted">${esc(tt('Loading…','Cargando…'))}</p>`:th.map((m,i)=>mlMsgHTML(m,i,th.length)).join('')+mlRpHTML()}</div>`}
 function mlFill(){(ML.th||[]).forEach(m=>{const f=$(`iframe[data-mlfr="${CSS.escape(m.id)}"]`);if(!f||f.dataset.done)return;f.dataset.done='1';
   let h=m.html.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'');
   if(mlRest()&&m.cids&&Object.keys(m.cids).length)h=h.replace(/src=["']cid:([^"']+)["']/gi,(x,c)=>m.cids[c]?`data-mlcid="${esc(c)}" src=""`:x);
@@ -2569,7 +2582,7 @@ function mlDraw(){const el=$('#mlp');if(!el)return;mlBadge();if(V.view!=='mail')
      ${ML.err&&ML.list.length?`<p class="err small" style="margin:6px 10px">${esc(ML.err)}</p>`:''}${mlBulk()}<div class="mllist">${mlForYouHTML()}${mlListHTML()}</div></section>
    <section class="mlview">${mlReadHTML()}</section></div>`;
   const s2=$('.mllist',el);if(s2)s2.scrollTop=top;const r2=$('.mlread',el);if(r2&&rtop)r2.scrollTop=rtop;
-  if(act){const q=$('#mlQ');q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}mlFill()}
+  if(act){const q=$('#mlQ');q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}mlFill();mlRpFiles()}
 function renderMail(){if(!ML.box)ML.box=ML_INBOX;mlBadge();if(!mlAvail()){mlDraw();return}
   if(!ML.lastFetch&&!ML.loading){if(mlRest()&&!mlFull()){ML.need=true;mlDraw()}else mlLoad()}else mlDraw();mlTick()}
 
@@ -2597,15 +2610,39 @@ const emSplitML=s=>String(s||'').split(/[,;\s]+/).map(x=>x.trim().replace(/^<|>$
 function mlFl(){const e=$('#mlFl');if(e)e.innerHTML=(ML.files||[]).map((f,i)=>`<span class="chip">${esc(f.name)} <button type="button" class="mlx" data-mlfx="${i}" aria-label="${esc(tt('Remove','Quitar'))}">✕</button></span>`).join(' ')}
 const mlQuote=(m)=>`\n\n${tt('On','El')} ${new Date(m.ts).toLocaleString(LANG==='es'?'es-CR':'en-US',{dateStyle:'medium',timeStyle:'short'})}, ${mlName(m.from)} <${mlAddr(m.from)}> ${tt('wrote','escribió')}:\n`+String(m.text||mlH2T(m.html)).replace(/\n{3,}/g,'\n\n').trim().split('\n').map(l=>'> '+l).join('\n');
 async function mlReply(kind){const th=ML.th||[];const m=th[th.length-1];if(!m)return;const me=mlMyMail();
-  const re=s=>/^(re|r|aw|rv):/i.test(s)?s:(tt('Re: ','Re: ')+s),fw=s=>/^(fw|fwd|rv):/i.test(s)?s:('Fwd: '+s);
+  const re=s=>/^(re|r|aw|rv):/i.test(s)?s:('Re: '+s),fw=s=>/^(fw|fwd|rv):/i.test(s)?s:('Fwd: '+s);
   const subj=(th[0]&&th[0].subject)||m.subject||'';
-  if(kind==='fwd'){let files=[];if(mlRest()&&m.atts.some(a=>a.aid&&!a.inline)){toast(tt('Getting attachments…','Trayendo adjuntos…'));try{files=await Promise.all(m.atts.filter(a=>a.aid&&!a.inline).map(async a=>({name:a.name,mime:a.mime,bytes:await MB.att(m.id,a.aid)})))}catch(e){files=[]}}
-    const hd=`\n\n---------- ${tt('Forwarded message','Mensaje reenviado')} ---------\n${tt('From','De')}: ${m.from}\n${tt('Date','Fecha')}: ${new Date(m.ts).toLocaleString()}\n${tt('Subject','Asunto')}: ${subj}\n${tt('To','Para')}: ${m.to}\n\n`;
-    const txt=m.text||mlH2T(m.html);
-    return mlCompose({title:tt('Forward','Reenviar'),subject:fw(subj),body:hd+mlEnt(txt).replace(/\n{3,}/g,'\n\n').trim(),files})}
+  // v7.19.4: inline reply under the thread, white like Gmail; the previous email goes quoted at the end only when sent
+  if(kind==='fwd'){const hd=`---------- ${tt('Forwarded message','Mensaje reenviado')} ---------\n${tt('From','De')}: ${m.from}\n${tt('Date','Fecha')}: ${new Date(m.ts).toLocaleString()}\n${tt('Subject','Asunto')}: ${subj}\n${tt('To','Para')}: ${m.to}\n\n`;
+    ML.rp={kind,tid:ML.tid,to:'',cc:'',bcc:'',subject:fw(subj),body:'',quote:hd+mlEnt(m.text||mlH2T(m.html)).replace(/\n{3,}/g,'\n\n').trim(),files:[],edit:true,big:false,reply:null};mlDraw();mlRpFocus(true);
+    if(mlRest()&&m.atts.some(a=>a.aid&&!a.inline)){const rp=ML.rp;try{const F=await Promise.all(m.atts.filter(a=>a.aid&&!a.inline).map(async a=>({name:a.name,mime:a.mime,bytes:await MB.att(m.id,a.aid)})));if(ML.rp===rp){rp.files=F.concat(rp.files);mlRpFiles()}}catch(e){}}return}
   const from=mlAddr(m.replyTo||m.from);const mine=from.toLowerCase()===me;
   let to=mine?mlAddrs(m.to):[from];let cc=[];if(kind==='all'){const all=[...mlAddrs(m.to),...mlAddrs(m.cc)];cc=all.filter(x=>x.toLowerCase()!==me&&!to.map(y=>y.toLowerCase()).includes(x.toLowerCase()))}
-  mlCompose({title:kind==='all'?tt('Reply all','Responder a todos'):tt('Reply','Responder'),to,cc:[...new Set(cc)],subject:re(subj),body:mlQuote(m),reply:{tid:ML.tid,id:m.id,mid:m.mid,refs:m.refs}})}
+  const keep=ML.rp&&ML.rp.tid===ML.tid&&ML.rp.kind!=='fwd'?ML.rp:null;
+  ML.rp={kind,tid:ML.tid,to:to.join(', '),cc:[...new Set(cc)].join(', '),bcc:'',subject:re(subj),body:keep?keep.body:'',quote:mlQuote(m).trim(),files:keep?keep.files:[],edit:false,big:keep?keep.big:false,reply:{tid:ML.tid,id:m.id,mid:m.mid,refs:m.refs}};
+  mlDraw();mlRpFocus(true)}
+function mlRpFocus(scroll){setTimeout(()=>{const t=$('#mlp [data-mlrpbody]');if(!t)return;if(scroll)t.closest('.mlrp').scrollIntoView({block:'nearest',behavior:'smooth'});t.focus();try{t.setSelectionRange(t.value.length,t.value.length)}catch(e){}},40)}
+const mlShort=list=>{const L=emSplitML(list);const nmOf=e=>{const t=ML.list.find(x=>x.fromAddr&&x.fromAddr.toLowerCase()===e.toLowerCase());const n=t&&t.from&&!/,/.test(t.from)?t.from:e.split('@')[0];return n};return L.map(nmOf)};
+function mlRpHTML(){const r=ML.rp;if(!r||r.tid!==ML.tid)return '';const ic=r.kind==='fwd'?'↪':r.kind==='all'?'↩↩':'↩';
+  const who=[...mlShort(r.to),...mlShort(r.cc)];const whoTxt=r.kind==='fwd'&&!who.length?tt('Add recipients','Agrega destinatarios'):who.slice(0,3).join(', ')+(who.length>3?` +${who.length-3}`:'');
+  return `<div class="mlrp${r.big?' big':''}" role="group" aria-label="${esc(tt('Reply','Respuesta'))}">
+   <div class="mlrph"><span class="mlrpk">${ic}</span><button type="button" class="mlrpto" data-mlrpto title="${esc(tt('Edit recipients','Editar destinatarios'))}">${esc(whoTxt)} <span>▾</span></button><span style="flex:1"></span>
+    <button type="button" class="mlrpb" data-mlrpbig title="${esc(r.big?tt('Make smaller','Hacer pequeño'):tt('Make bigger','Hacer grande'))}">${r.big?'⤡':'⤢'}</button><button type="button" class="mlrpb" data-mlrpx title="${esc(tt('Discard','Descartar'))}">✕</button></div>
+   ${r.edit?`<div class="mlrpflds"><label>${esc(tt('To','Para'))}<input data-mlrpf="to" list="mlDl2" value="${esc(r.to)}" autocomplete="off"></label><label>Cc<input data-mlrpf="cc" list="mlDl2" value="${esc(r.cc)}" autocomplete="off"></label><label>${esc(tt('Bcc','Cco'))}<input data-mlrpf="bcc" list="mlDl2" value="${esc(r.bcc)}" autocomplete="off"></label>${r.kind==='fwd'?`<label>${esc(tt('Subject','Asunto'))}<input data-mlrpf="subject" value="${esc(r.subject)}"></label>`:''}<datalist id="mlDl2">${mlSugg().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+     ${(typeof dlLists==='function'?dlLists():[]).length?`<div class="mlrpls">${dlLists().map((l,i)=>`<button type="button" data-mlrpls="${i}">＋ ${esc(l.n)}</button>`).join('')}</div>`:''}</div>`:''}
+   <textarea class="mlrpta" data-mlrpbody placeholder="${esc(tt('Write your reply…','Escribe tu respuesta…'))}">${esc(r.body)}</textarea>
+   ${r.quote?`<button type="button" class="mlrpq" data-mlrpq title="${esc(tt('Show the quoted email','Ver el correo citado'))}">···</button>${r.showQ?`<pre class="mlrpquote">${esc(r.quote)}</pre>`:''}`:''}
+   <div class="mlrpfl" id="mlRpFl"></div>
+   <div class="mlrpf"><button type="button" class="btn pri" data-mlrpsend>${esc(tt('Send','Enviar'))}</button><label class="mlrpb" title="${esc(tt('Attach','Adjuntar'))}">📎<input type="file" multiple hidden data-mlrpfiles></label><span class="small" style="color:#888">Ctrl+Enter</span></div></div>`}
+function mlRpFiles(){const e=$('#mlRpFl');if(!e||!ML.rp)return;e.innerHTML=ML.rp.files.map((f,i)=>`<span class="mlrpfile">📎 ${esc(f.name)} <button type="button" data-mlrpfx="${i}">✕</button></span>`).join('')}
+async function mlRpSend(){const r=ML.rp;if(!r||r.sending)return;const to=emSplitML(r.to),cc=emSplitML(r.cc),bcc=emSplitML(r.bcc);
+  if(!to.length&&!cc.length&&!bcc.length){r.edit=true;mlDraw();toast(tt('Add at least one valid email address.','Agrega al menos un correo válido.'));return}
+  if(!r.body.trim()&&r.kind!=='fwd'){toast(tt('Write something first.','Primero escribe algo.'));mlRpFocus();return}
+  if(r.files.reduce((a,f)=>a+f.bytes.length,0)>24*1024*1024){toast(tt('Attachments are over 25 MB.','Los adjuntos pasan de 25 MB.'));return}
+  r.sending=true;const b=$('#mlp [data-mlrpsend]');if(b){b.disabled=true;b.textContent=tt('Sending…','Enviando…')}
+  try{await MB.send({to,cc,bcc,subject:r.subject,body:r.body.replace(/\s+$/,'')+(r.quote?'\n\n'+r.quote:''),files:r.files,reply:r.reply})}
+  catch(e){r.sending=false;if(b){b.disabled=false;b.textContent=tt('Send','Enviar')}toast(e&&e.code==='gmail_scope'?tt('Gmail asked for permission again. Tap Send once more.','Gmail pidió permiso otra vez. Toca Enviar de nuevo.'):mlErrText(e));return}
+  ML.rp=null;toast(tt('Email sent','Correo enviado'));if(ML.tid)mlOpen(ML.tid)}
 
 /* ---------- labels picker ---------- */
 function mlLabelPick(ids){const L=mlUserLabels();const on=new Set();ids.forEach(id=>{const t=ML.list.find(x=>x.id===id);(t?t.labels:(ML.th||[]).flatMap(m=>m.labels)).forEach(l=>on.add(l))});
@@ -2652,6 +2689,14 @@ document.addEventListener('click',async ev=>{const T=ev.target;if(!T.closest)ret
   if(T.closest('[data-mllist]')&&$('#mBody input[name=to]')){const l=(typeof dlLists==='function'?dlLists():[])[+T.closest('[data-mllist]').dataset.mllist];if(l){const i=$('#mBody input[name=to]');const cur=emSplitML(i.value);i.value=[...new Set(cur.concat(l.e))].join(', ')}return}
   if(T.closest('[data-mlfx]')){ML.files.splice(+T.closest('[data-mlfx]').dataset.mlfx,1);mlFl();return}
   const P=T.closest('#mlp');if(!P)return;let x;
+  if(T.closest('[data-mlrpsend]'))return mlRpSend();
+  if(T.closest('[data-mlrpx]')){if(ML.rp&&(ML.rp.body.trim()||ML.rp.files.length)&&!confirmDiscard())return;ML.rp=null;mlDraw();return}
+  if(T.closest('[data-mlrpbig]')){ML.rp.big=!ML.rp.big;mlDraw();mlRpFocus();return}
+  if(T.closest('[data-mlrpto]')){ML.rp.edit=!ML.rp.edit;mlDraw();if(ML.rp.edit)setTimeout(()=>{const i=$('#mlp [data-mlrpf=to]');i&&i.focus()},40);return}
+  if(T.closest('[data-mlrpq]')){ML.rp.showQ=!ML.rp.showQ;mlDraw();return}
+  if(x=T.closest('[data-mlrpfx]')){ML.rp.files.splice(+x.dataset.mlrpfx,1);mlRpFiles();return}
+  if(x=T.closest('[data-mlrpls]')){const l=dlLists()[+x.dataset.mlrpls];if(l){const cur=emSplitML(ML.rp.to);ML.rp.to=[...new Set(cur.concat(l.e))].join(', ');mlDraw()}return}
+  if(T.closest('.mlrp'))return;
   if(T.closest('[data-mlconnect]'))return mlConnect();
   if(T.closest('[data-mlnew]'))return mlCompose();
   if(T.closest('[data-mlfy]')){try{localStorage.setItem('cr-ml-fy',localStorage.getItem('cr-ml-fy')==='0'?'1':'0')}catch(e){}mlDrawList();return}
@@ -2674,13 +2719,15 @@ document.addEventListener('click',async ev=>{const T=ev.target;if(!T.closest)ret
 function mlSave(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove()}
 document.addEventListener('change',async ev=>{const T=ev.target;
   if(T.matches&&T.matches('[data-mlfiles]')){for(const f of T.files)ML.files.push({name:f.name,mime:f.type||'application/octet-stream',bytes:new Uint8Array(await f.arrayBuffer())});T.value='';mlFl();return}
+  if(T.matches&&T.matches('[data-mlrpfiles]')&&ML.rp){for(const f of T.files)ML.rp.files.push({name:f.name,mime:f.type||'application/octet-stream',bytes:new Uint8Array(await f.arrayBuffer())});T.value='';mlRpFiles();return}
   if(T.matches&&T.matches('[data-mlboxsel]')){ML.box=T.value;ML.tid=null;ML.th=null;ML.list=[];ML.next=null;mlLoad()}});
-let mlQT;document.addEventListener('input',ev=>{if(ev.target.id!=='mlQ')return;ML.q=ev.target.value;clearTimeout(mlQT);mlQT=setTimeout(()=>{ML.tid=null;ML.th=null;mlLoad()},450)});
-document.addEventListener('keydown',ev=>{if(V.view!=='mail'||!$('#modal').hidden)return;const tg=ev.target;if(tg&&(tg.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))){if(ev.key==='Escape'&&tg.id==='mlQ'){tg.blur()}return}if(ev.metaKey||ev.ctrlKey||ev.altKey)return;
+let mlQT;document.addEventListener('input',ev=>{const T=ev.target;if(ML.rp&&T.matches){if(T.matches('[data-mlrpbody]')){ML.rp.body=T.value;return}if(T.matches('[data-mlrpf]')){ML.rp[T.dataset.mlrpf]=T.value;return}}if(ev.target.id!=='mlQ')return;ML.q=ev.target.value;clearTimeout(mlQT);mlQT=setTimeout(()=>{ML.tid=null;ML.th=null;mlLoad()},450)});
+document.addEventListener('keydown',ev=>{if(V.view!=='mail'||!$('#modal').hidden)return;if(ev.key==='Enter'&&(ev.ctrlKey||ev.metaKey)&&ev.target.closest&&ev.target.closest('.mlrp')){ev.preventDefault();mlRpSend();return}const tg=ev.target;if(tg&&(tg.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))){if(ev.key==='Escape'&&tg.id==='mlQ'){tg.blur()}return}if(ev.metaKey||ev.ctrlKey||ev.altKey)return;
   const i=ML.list.findIndex(t=>t.id===ML.tid);
   if(ev.key==='c'){ev.preventDefault();mlCompose()}else if(ev.key==='e'&&ML.tid)mlAct('archive',[ML.tid]);else if(ev.key==='#'&&ML.tid)mlAct('trash',[ML.tid]);else if(ev.key==='r'&&ML.tid&&ML.th)mlReply('one');else if(ev.key==='a'&&ML.tid&&ML.th)mlReply('all');else if(ev.key==='f'&&ML.tid&&ML.th)mlReply('fwd');
   else if((ev.key==='j'||ev.key==='ArrowDown')&&ML.list.length){ev.preventDefault();const n=ML.list[Math.min(ML.list.length-1,i+1)];if(n)mlOpen(n.id)}else if((ev.key==='k'||ev.key==='ArrowUp')&&ML.list.length){ev.preventDefault();const n=ML.list[Math.max(0,i-1)];if(n)mlOpen(n.id)}
   else if(ev.key==='Escape'&&ML.tid){ML.tid=null;ML.th=null;mlDraw()}else if(ev.key==='/'&&false){}});
+function confirmDiscard(){return window.confirm?confirm(tt('Discard this reply?','¿Descartar esta respuesta?')):true}
 function mlLabelNew(){modal(tt('New label','Nueva etiqueta'),`<label class="fld">${esc(tt('Name','Nombre'))}<input class="inp" name="n" required></label>`,async fd=>{const n=String(fd.get('n')||'').trim();if(!n)return false;try{await MB.newLabel(n);ML.labels=await MB.labels();mlDraw();toast(tt('Label created','Etiqueta creada'))}catch(e){mErr(mlErrText(e));return false}},tt('Create','Crear'))}
 function mlTask(){const th=ML.th||[];const m=th[th.length-1];if(!m)return;const it=ML.list.find(x=>x.id===ML.tid)||{};const subj=(th[0]&&th[0].subject)||it.subject||'';
   const url=it.url||m.url||'https://mail.google.com/mail/u/0/#all/'+ML.tid;
