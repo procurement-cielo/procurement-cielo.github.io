@@ -330,7 +330,48 @@ input.shn{text-align:right;font-variant-numeric:tabular-nums}input.shf{color:#2b
 #shMenu{min-width:210px}
 @media (max-width:760px){.shfind{width:140px}.shscroll{max-height:calc(100vh - 250px)}.shhint{display:none}}
 @media print{.shscroll{max-height:none;overflow:visible}.shaddrow,.shaddc,.shrs,.shaddimg,.shfind{display:none}}
-.mxpage{padding:0;max-width:none}.mxwrap{padding:18px 22px 40px;max-width:1500px;margin:0 auto}
+.mxpage{padding:0;max-width:none}
+/* v7.19 Mail tab */
+#mlp{padding:0}
+.mlwrap{display:grid;grid-template-columns:200px minmax(300px,400px) 1fr;height:calc(100dvh - 58px);min-height:420px;background:var(--bg)}
+.mlside{border-right:1px solid var(--line);padding:12px 8px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.mlnew{width:100%}.mlboxes{display:grid;gap:1px}
+.mlbox{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;padding:7px 10px;border-radius:8px;cursor:pointer}
+.mlbox:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}.mlbox.on{background:color-mix(in srgb,var(--accent) 16%,transparent);font-weight:700}
+.mlbox b{margin-left:auto;font-size:12px}.mlic{width:18px;text-align:center;opacity:.8}.mllh{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);padding:10px 10px 2px}.mlnl{color:var(--mute);font-size:13px}
+.mlcol{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--line)}
+.mlsearch{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line);align-items:center}.mlsearch .inp{flex:1;min-width:0}
+.mlboxsel,.mlnew2{display:none}
+.mllist{flex:1;overflow:auto}
+.mlrow{display:grid;grid-template-columns:22px 20px 1fr;gap:4px;align-items:start;padding:9px 10px;border-bottom:1px solid var(--line);cursor:pointer;color:var(--mute)}
+.mlrow:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}.mlrow.cur{background:color-mix(in srgb,var(--accent) 12%,transparent)}.mlrow.ck{background:color-mix(in srgb,#3b82f6 10%,transparent)}
+.mlrow.un{color:var(--ink)}.mlrow.un .mlfrom,.mlrow.un .mlsub{font-weight:800}
+.mlck{margin-top:3px}.mlstar{border:0;background:none;cursor:pointer;color:var(--mute);font-size:15px;padding:0;line-height:1.2}.mlstar.on{color:#E0A100}
+.mlmain{min-width:0}.mltop{display:flex;gap:8px;align-items:baseline}.mlfrom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:var(--ink)}.mlfrom small{color:var(--mute);font-weight:400}
+.mldate{font-size:12px;white-space:nowrap;margin-left:auto}.mlsub{font-size:13.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mlsnip{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mllab{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink);margin-right:5px;vertical-align:1px}
+.mlbulk{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);background:color-mix(in srgb,#3b82f6 8%,transparent);font-size:13px}
+.mlmore{padding:12px;text-align:center}.mlempty{padding:30px 20px;text-align:center;display:grid;gap:12px;justify-items:center}
+.mlview{display:flex;flex-direction:column;min-width:0;min-height:0}
+.mlrbar{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);align-items:center}.mlback{display:none}
+.mlread{flex:1;overflow:auto;padding:16px 20px 60px}.mlnone{margin:auto}
+.mlsubj{font-size:20px;margin:0 0 14px;line-height:1.3}
+.mlmsg{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:10px;overflow:hidden}
+.mlmsg.closed .mlmh{cursor:pointer}.mlmh{display:flex;gap:10px;padding:10px 14px;cursor:pointer}.mlmhw{flex:1;min-width:0}
+.mlav{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--jungle);color:var(--bone);font-weight:700}
+.mlbody{padding:0 14px 12px}.mlfr{width:100%;border:0;border-radius:8px;background:#fff;min-height:60px;display:block}
+.mltxt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.mlq summary{cursor:pointer;color:var(--mute);width:fit-content;padding:0 8px;border-radius:6px;background:color-mix(in srgb,var(--ink) 8%,transparent);list-style:none}
+.mlatts{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 12px}
+.mlatt{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;max-width:280px}
+.mlatt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mlatt small,.mlatt em{color:var(--mute);font-style:normal}
+.mlacts{display:flex;gap:8px;flex-wrap:wrap;padding:4px 14px 14px}
+.mlta{font:14px/1.5 var(--font);resize:vertical;min-height:180px}.mlx{border:0;background:none;cursor:pointer;color:var(--mute);padding:0 0 0 4px}
+.mllabpick{display:grid;gap:6px;max-height:260px;overflow:auto}
+@media (max-width:1100px){.mlwrap{grid-template-columns:170px minmax(260px,340px) 1fr}}
+@media (max-width:860px){.mlwrap{grid-template-columns:1fr;height:calc(100dvh - 58px)}.mlside{display:none}.mlboxsel,.mlnew2{display:block}.mlboxsel{max-width:42%}
+  .mlwrap .mlview{display:none}.mlwrap.reading .mlcol{display:none}.mlwrap.reading .mlview{display:flex}.mlback{display:inline-flex}.mlread{padding:12px 10px 90px}.mlcol{border-right:0}}
+.mxwrap{padding:18px 22px 40px;max-width:1500px;margin:0 auto}
 .mxhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.mxhead h1{margin:0;font-size:24px}.mxhead h1 small{font-size:14px;font-weight:500}
 .mxintro{max-width:760px}.mxcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .mxcard{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px;color:var(--ink);text-decoration:none}.mxcard b{font-size:16px}
@@ -396,7 +437,7 @@ label.mxrow.on{border-left-color:var(--terra)}.mxrow.done>span{text-decoration:l
 </svg>
 <header class="top">
   <a class="brand" href="#" aria-label="Cieloroto"><svg aria-hidden="true"><use href="#wm"/></svg><span id="bSub"></span></a>
-  <nav class="nav"><a href="#" id="navHome"></a><a href="#revisiones" id="navList"></a><a href="#tareas" id="navTasks"><svg class="nvi" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.2C6 4.3 3.3 7.3 3.3 10.1a4.7 4.7 0 0 0 9.4 0C12.7 7.3 10 4.3 8 1.2z"/></svg> Gotero</a><a href="#matrices" id="navMtx">▦ Matrices</a><a href="#hojas" id="navSh">⊞ Hojas</a></nav>
+  <nav class="nav"><a href="#" id="navHome"></a><a href="#revisiones" id="navList"></a><a href="#tareas" id="navTasks"><svg class="nvi" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1.2C6 4.3 3.3 7.3 3.3 10.1a4.7 4.7 0 0 0 9.4 0C12.7 7.3 10 4.3 8 1.2z"/></svg> Gotero</a><a href="#matrices" id="navMtx">▦ Matrices</a><a href="#hojas" id="navSh">⊞ Hojas</a><a href="#mail" id="navMail">✉ Mail</a></nav>
   <div class="sp"></div>
   <button type="button" class="tb me" id="meBtn" aria-haspopup="true"></button><a href="#ajustes" class="tb gear" id="navSet"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.7 7.7 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.7 7.7 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.7 7.7 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.7 7.7 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></a><div class="lang dd"><button type="button" id="langBtn" aria-haspopup="true" aria-expanded="false"></button><div class="lmenu" id="langMenu" hidden><button type="button" data-lang="es">Español</button><button type="button" data-lang="en">English</button></div></div>
 </header>
@@ -418,6 +459,7 @@ label.mxrow.on{border-left-color:var(--terra)}.mxrow.done>span{text-decoration:l
 <main id="tasks" class="tkpage" hidden></main>
 <main id="mtx" class="mxpage" hidden></main>
 <main id="shp" class="mxpage" hidden></main>
+<main id="mlp" class="mxpage" hidden></main>
 <button class="sugbtn" id="sugBtn" type="button"></button>
 <aside class="drawer" id="sug" hidden></aside>
 <aside class="drawer" id="cloud" hidden></aside>
@@ -854,8 +896,8 @@ function render(){
   $('#navHome').setAttribute('aria-current',V.view==='home'&&V.sub!=='list'?'page':'false');$('#navList').setAttribute('aria-current',(V.view==='home'&&V.sub==='list')||V.view==='review'?'page':'false');$('#navSet').setAttribute('aria-current',V.view==='settings'?'page':'false');$('#home').classList.toggle('only-list',V.sub==='list');$('#home').classList.toggle('only-start',V.sub!=='list');
   $$('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===LANG));
   $('#sugBtn').textContent=tt('Suggestions','Sugerencias');
-  $('#home').hidden=V.view!=='home';$('#rv').hidden=V.view!=='review';$('#set').hidden=V.view!=='settings';$('#insp').hidden=V.view!=='insp';$('#tasks').hidden=V.view!=='tasks';$('#mtx').hidden=V.view!=='mtx';$('#shp').hidden=V.view!=='sh';$('#navSh').setAttribute('aria-current',V.view==='sh'?'page':'false');$('#navMtx').setAttribute('aria-current',V.view==='mtx'?'page':'false');tkBadge();
-  if(V.view==='home')renderHome();else if(V.view==='review')renderReview();else if(V.view==='insp')renderInsp();else if(V.view==='tasks')renderTasks();else if(V.view==='mtx')renderMtx();else if(V.view==='sh')renderSheets();else renderSettings();
+  $('#home').hidden=V.view!=='home';$('#rv').hidden=V.view!=='review';$('#set').hidden=V.view!=='settings';$('#insp').hidden=V.view!=='insp';$('#tasks').hidden=V.view!=='tasks';$('#mtx').hidden=V.view!=='mtx';$('#shp').hidden=V.view!=='sh';$('#mlp').hidden=V.view!=='mail';$('#navSh').setAttribute('aria-current',V.view==='sh'?'page':'false');$('#navMtx').setAttribute('aria-current',V.view==='mtx'?'page':'false');tkBadge();
+  if(V.view==='home')renderHome();else if(V.view==='review')renderReview();else if(V.view==='insp')renderInsp();else if(V.view==='tasks')renderTasks();else if(V.view==='mtx')renderMtx();else if(V.view==='sh')renderSheets();else if(V.view==='mail')renderMail();else renderSettings();
   if(!$('#sug').hidden)renderSug();
   applyNav();renderMe();renderMeMenu();if(TS.on)tutRender();if(MODE!=='connecting')tutMaybeAuto();
 }
@@ -1959,6 +2001,7 @@ function route(){
   if(h==='ajustes'){V.view='settings'}
   else if(h==='tareas'){V.view='tasks'}
   else if(h==='matrices'||h.startsWith('m-')){V.view='mtx';const nm=h.startsWith('m-')?h.slice(2):null;if(nm!==V.mid){V.mid=nm;MX.a=null;MX.v=null}}
+  else if(h==='mail'){V.view='mail'}
   else if(h==='hojas'||h.startsWith('h-')){V.view='sh';V.shid=h.startsWith('h-')?h.slice(2):null}
   else if(h.startsWith('i-')){V.view='insp';V.iid=h.slice(2)}
   else if(h.startsWith('r-')||h.startsWith('ref-')){const rw=h.startsWith('ref-');const id=h.slice(rw?4:2);if(V.rid!==id||V.view!=='review'||V.refWin!==rw){V.view='review';enterReview(id);V.refWin=rw}}
@@ -2285,6 +2328,267 @@ document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.c
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);const s=shCur();if(!s||Math.abs(w-w0)<3)return;const L=clone(s.cols||[]);const c=L.find(x=>x.id===h.dataset.shrs);if(c){c.w=Math.round(w);shPut(s,{cols:L})}};
   addEventListener('pointermove',mv);addEventListener('pointerup',up)});
 
+/*MAIL*//* ================= Mail: Gmail dentro de la app (v7.19) =================
+   Installed app: Gmail REST through __crSync.gmail.api (gmail.modify, asked the first time).
+   Artifact (claude.ai): the Gmail connector through tool('Gmail',…). */
+const ML={box:'in:inbox',boxName:'',q:'',list:[],next:null,loading:false,err:'',tid:null,th:null,thLoading:false,labels:[],unread:0,sel:new Set(),need:false,tm:null,lastFetch:0};
+const mlRest=()=>!!(window.__crSync&&__crSync.gmail&&__crSync.gmail.api);
+const mlMcp=()=>!mlRest()&&typeof mcp!=='undefined'&&!!mcp;
+const mlAvail=()=>mlRest()||mlMcp();
+const mlReady=()=>mlRest()?!!(__crSync.gmail.has&&(__crSync.gmail.has('modify')||__crSync.gmail.has('read'))):mlMcp();
+const mlFull=()=>mlRest()?!!(__crSync.gmail.has&&__crSync.gmail.has('modify')):true;
+const mlApi=(p,o,k)=>__crSync.gmail.api(p,o,k||'modify');
+const mlHdr=(m,n)=>(((m.payload||{}).headers||[]).find(h=>h.name.toLowerCase()===n.toLowerCase())||{}).value||'';
+const mlDec=d=>{try{const b=atob(String(d||'').replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new TextDecoder().decode(u)}catch(e){return ''}};
+const mlName=s=>{s=String(s||'');const m=s.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>/);return m?(m[1].trim()||m[2]):s.replace(/<|>/g,'').trim()};
+const mlAddr=s=>{const m=String(s||'').match(/<([^>]+)>/);return (m?m[1]:String(s||'')).trim()};
+const mlAddrs=s=>String(s||'').split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(mlAddr).filter(x=>/@/.test(x));
+const mlH2T=h=>mlEnt(String(h||'').replace(/<(style|head|script)[\s\S]*?<\/\1>/gi,'').replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d|table)>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ')).replace(/[ \t]+\n/g,'\n');
+const mlEnt=s=>String(s||'').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+function mlWhen(ts){if(!ts)return '';const d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return d.toLocaleTimeString(LANG==='es'?'es-CR':'en-US',{hour:'numeric',minute:'2-digit'});
+  return d.toLocaleDateString(LANG==='es'?'es-CR':'en-US',d.getFullYear()===n.getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'numeric'})}
+const mlTs=x=>{if(x==null||x==='')return 0;if(typeof x==='number')return x;const n=+x;if(n>1e11)return n;const t=Date.parse(x);return isNaN(t)?0:t};
+const mlMyMail=()=>(localStorage.getItem('cr-off-mail')||'').toLowerCase();
+function mlErrText(e){const c=e&&e.code;if(c==='gmail_scope')return tt('Gmail permission was not given. Tap “Connect Gmail”.','No se dio el permiso de Gmail. Toca “Conectar Gmail”.');
+  if(c==='gmail_off')return tt('The Gmail API is not enabled for this app’s Google project.','La API de Gmail no está activada en el proyecto de Google de la app.');
+  if(typeof mcpErr==='function'&&mlMcp())return mcpErr(e,'Gmail');if(!navigator.onLine)return tt('No signal.','Sin señal.');return tt('Gmail didn’t answer. Try again.','Gmail no respondió. Intenta de nuevo.')}
+
+/* ---------- backend ---------- */
+const MB={
+  async list(q,pt){
+    if(mlRest()){const p=new URLSearchParams({maxResults:'30'});if(q)p.set('q',q);if(pt)p.set('pageToken',pt);if(/\bin:(trash|spam)\b/.test(q||''))p.set('includeSpamTrash','true');
+      const j=await mlApi('threads?'+p);const L=await Promise.all((j.threads||[]).map(async t=>{try{const x=await mlApi(`threads/${t.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date&metadataHeaders=To`);
+        const ms=x.messages||[],last=ms[ms.length-1]||{},first=ms[0]||{};const lb=new Set(ms.flatMap(m=>m.labelIds||[]));
+        const ppl=[...new Set(ms.map(m=>mlName(mlHdr(m,'From'))))];
+        return {id:t.id,from:ppl.slice(-3).join(', '),fromAddr:mlAddr(mlHdr(last,'From')),to:mlHdr(last,'To'),subject:mlHdr(first,'Subject')||tt('(no subject)','(sin asunto)'),snippet:mlEnt(last.snippet||t.snippet||''),ts:+last.internalDate||0,n:ms.length,unread:lb.has('UNREAD'),star:lb.has('STARRED'),labels:[...lb]}}catch(e){return null}}));
+      return {list:L.filter(Boolean),next:j.nextPageToken||null}}
+    const a={pageSize:30,view:'THREAD_VIEW_SUMMARY'};if(q)a.query=q;if(pt)a.pageToken=pt;if(/\bin:trash\b/.test(q||''))a.includeTrash=true;
+    const j=await tool('Gmail','search_threads',a)||{};
+    return {list:(j.threads||[]).map(t=>{const ms=t.messages||[],m=ms[ms.length-1]||{};const lb=new Set(ms.flatMap(x=>x.labelIds||[]).concat(t.labelIds||[]));const dn=(m.addressDisplayNames||{});
+      const snd=m.sender||'';return {id:t.id,from:dn[snd]||mlName(snd),fromAddr:mlAddr(snd),to:(m.toRecipients||[]).join(', '),subject:m.subject||t.subject||tt('(no subject)','(sin asunto)'),snippet:mlEnt(m.snippet||t.snippet||''),ts:mlTs(m.date||t.date),n:t.messageCount||ms.length||1,unread:lb.has('UNREAD'),star:lb.has('STARRED'),labels:[...lb],url:t.viewUrl||''}}),next:j.nextPageToken||null}},
+  async thread(id){
+    if(mlRest()){const t=await mlApi(`threads/${id}?format=full`);return (t.messages||[]).map(m=>{let txt='',html='';const atts=[],cids={};
+        const walk=pt=>{if(!pt)return;const cid=((pt.headers||[]).find(h=>/^content-id$/i.test(h.name))||{}).value;
+          if(pt.filename&&pt.body&&pt.body.attachmentId){if(cid&&/^image\//.test(pt.mimeType))cids[cid.replace(/[<>]/g,'')]={aid:pt.body.attachmentId,mime:pt.mimeType};atts.push({name:pt.filename,aid:pt.body.attachmentId,size:pt.body.size||0,mime:pt.mimeType||'',inline:!!cid})}
+          else if(pt.mimeType==='text/plain'&&pt.body&&pt.body.data&&!txt)txt=mlDec(pt.body.data);else if(pt.mimeType==='text/html'&&pt.body&&pt.body.data&&!html)html=mlDec(pt.body.data);(pt.parts||[]).forEach(walk)};walk(m.payload);
+        return {id:m.id,from:mlHdr(m,'From'),to:mlHdr(m,'To'),cc:mlHdr(m,'Cc'),subject:mlHdr(m,'Subject'),ts:+m.internalDate||0,text:txt,html,atts,cids,labels:m.labelIds||[],mid:mlHdr(m,'Message-ID'),refs:mlHdr(m,'References'),replyTo:mlHdr(m,'Reply-To'),snippet:mlEnt(m.snippet||'')}})}
+    const t=await tool('Gmail','get_thread',{threadId:id,messageFormat:'FULL_CONTENT'})||{};
+    return (t.messages||[]).map(m=>{const dn=m.addressDisplayNames||{};const fa=a=>(a||[]).map(x=>dn[x]?`${dn[x]} <${x}>`:x).join(', ');
+      return {id:m.id,from:fa([m.sender]),to:fa(m.toRecipients),cc:fa(m.ccRecipients),subject:m.subject||'',ts:mlTs(m.date),text:m.plaintextBody||'',html:m.htmlBody||'',atts:(m.attachments||[]).map(a=>({name:a.filename||a.name||'adjunto',size:a.size||0,mime:a.mimeType||''})),cids:{},labels:m.labelIds||[],url:m.viewUrl||t.viewUrl||'',snippet:mlEnt(m.snippet||'')}})},
+  async mod(id,add,rem){add=add||[];rem=rem||[];
+    if(mlRest())return mlApi(`threads/${id}/modify`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({addLabelIds:add,removeLabelIds:rem})});
+    if(add.length)await tool('Gmail','label_thread',{threadId:id,labelIds:add});if(rem.length)await tool('Gmail','unlabel_thread',{threadId:id,labelIds:rem})},
+  async trash(id,undo){if(mlRest())return mlApi(`threads/${id}/${undo?'untrash':'trash'}`,{method:'POST'});return tool('Gmail',undo?'untrash_thread':'trash_thread',{threadId:id})},
+  async spam(id,undo){if(mlRest())return MB.mod(id,undo?['INBOX']:['SPAM'],undo?['SPAM']:['INBOX']);return tool('Gmail',undo?'unmark_thread_spam':'mark_thread_spam',{threadId:id})},
+  async labels(){if(mlRest()){const j=await mlApi('labels');return j.labels||[]}const j=await tool('Gmail','list_labels',{})||{};return j.labels||[]},
+  async newLabel(name){if(mlRest())return mlApi('labels',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,labelListVisibility:'labelShow',messageListVisibility:'show'})});return tool('Gmail','create_label',{name})},
+  async unread(){if(mlRest()){const j=await mlApi('labels/INBOX',{},__crSync.gmail.has('modify')?'modify':'read');return j.threadsUnread||0}
+    const j=await tool('Gmail','search_threads',{query:'in:inbox is:unread',pageSize:50,view:'THREAD_VIEW_IDS_ONLY'})||{};const n=(j.threads||[]).length;return j.nextPageToken?n+'+':n},
+  async att(mid,aid){const j=await mlApi(`messages/${mid}/attachments/${aid}`);const s=atob(j.data.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u},
+  // o = {to[],cc[],bcc[],subject,body,files[{name,mime,bytes}],reply:{tid,id,mid,refs}}
+  async send(o){
+    if(mlRest()){const bd='crm'+Math.random().toString(36).slice(2);const enc=x=>/^[\x20-\x7e]*$/.test(x)?x:'=?UTF-8?B?'+btoa(unescape(encodeURIComponent(x)))+'?=';
+      const b64=u=>{let x='';for(let i=0;i<u.length;i+=0x8000)x+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(x).replace(/.{76}/g,'$&\r\n')};
+      const me=mlMyMail();const L=[];if(me)L.push('From: '+me);L.push('To: '+o.to.join(', '));if(o.cc&&o.cc.length)L.push('Cc: '+o.cc.join(', '));if(o.bcc&&o.bcc.length)L.push('Bcc: '+o.bcc.join(', '));
+      L.push('Subject: '+enc(o.subject||''),'MIME-Version: 1.0');if(o.reply&&o.reply.mid){L.push('In-Reply-To: '+o.reply.mid,'References: '+((o.reply.refs?o.reply.refs+' ':'')+o.reply.mid))}
+      const txt=b64(new TextEncoder().encode(o.body||''));const F=o.files||[];
+      if(F.length){L.push(`Content-Type: multipart/mixed; boundary="${bd}"`,'','--'+bd,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',txt);
+        for(const f of F){const n=enc(f.name).replace(/"/g,'');L.push('--'+bd,`Content-Type: ${f.mime||'application/octet-stream'}; name="${n}"`,`Content-Disposition: attachment; filename="${n}"`,'Content-Transfer-Encoding: base64','',b64(f.bytes))}L.push('--'+bd+'--')}
+      else L.push('Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',txt);
+      const raw=btoa(L.join('\r\n')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');const body={raw};if(o.reply&&o.reply.tid)body.threadId=o.reply.tid;
+      return mlApi('messages/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+    const atts=(o.files||[]).map(f=>({content:bytesToB64(f.bytes),filename:f.name,mimeType:f.mime||'application/octet-stream'}));
+    if(o.reply&&o.reply.id){const a={messageId:o.reply.id,body:o.body,to:o.to};if(o.cc&&o.cc.length)a.cc=o.cc;if(o.bcc&&o.bcc.length)a.bcc=o.bcc;if(atts.length)a.attachments=atts;return tool('Gmail','reply',a)}
+    const a={to:o.to,subject:o.subject||'',body:o.body};if(o.cc&&o.cc.length)a.cc=o.cc;if(o.bcc&&o.bcc.length)a.bcc=o.bcc;if(atts.length)a.attachments=atts;return tool('Gmail','send_message',a)}
+};
+
+/* ---------- unread badge ---------- */
+function mlBadge(){const a=$('#navMail');if(!a)return;const n=ML.unread;a.innerHTML=`<svg class="nvi" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M2 3.8h12v8.4H2zM2.4 4.2 8 8.6l5.6-4.4"/></svg> Mail${n&&n!=='0'?` <span class="nbadge">${esc(String(n))}</span>`:''}`;a.setAttribute('aria-current',V.view==='mail'?'page':'false')}
+async function mlCount(){if(!mlAvail()||!mlReady())return;try{const n=await MB.unread();if(String(n)!==String(ML.unread)){ML.unread=n;mlBadge();const sd=$('#mlp .mlside');if(sd&&V.view==='mail')sd.innerHTML=mlSide()}}catch(e){}}
+function mlTick(){clearTimeout(ML.tm);ML.tm=setTimeout(async()=>{if(!document.hidden){await mlCount();if(V.view==='mail'&&!ML.tid&&!ML.loading&&Date.now()-ML.lastFetch>55000)mlLoad(false,true)}mlTick()},V.view==='mail'?60000:180000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)mlCount()});
+
+/* ---------- loading ---------- */
+const mlQuery=()=>[ML.box,ML.q.trim()].filter(Boolean).join(' ');
+async function mlLoad(more,quiet){if(!mlAvail())return;if(ML.loading)return;ML.loading=true;if(!quiet&&!more){ML.err='';mlDraw()}
+  try{const r=await MB.list(mlQuery(),more?ML.next:null);ML.list=more?ML.list.concat(r.list):r.list;ML.next=r.next;ML.err='';ML.need=false;ML.lastFetch=Date.now();if(!more)ML.sel.clear()}
+  catch(e){console.warn('mail',e);if(e&&e.code==='gmail_scope'){ML.need=true;ML.err=''}else if(!quiet)ML.err=mlErrText(e)}
+  ML.loading=false;mlDraw();if(!ML.labels.length&&!ML.need)MB.labels().then(L=>{ML.labels=L;mlDraw()}).catch(()=>{});mlCount()}
+async function mlConnect(){try{await __crSync.gmail.api('labels/INBOX',{},'modify');ML.need=false;toast(tt('Gmail connected','Gmail conectado'));mlLoad()}catch(e){ML.err=mlErrText(e);mlDraw()}}
+async function mlOpen(id){ML.tid=id;ML.th=null;ML.thLoading=true;mlDraw();
+  try{ML.th=await MB.thread(id)}catch(e){console.warn('mail thread',e);ML.thLoading=false;ML.err=mlErrText(e);ML.tid=null;mlDraw();return}ML.thLoading=false;
+  const it=ML.list.find(x=>x.id===id);if(it&&it.unread&&mlFull()){it.unread=false;MB.mod(id,[],['UNREAD']).then(mlCount).catch(()=>{})}
+  mlDraw();const r=$('.mlread');if(r)r.scrollTop=0}
+
+/* ---------- drawing ---------- */
+const ML_SYS=[['in:inbox','INBOX','Inbox','Recibidos','📥'],['is:starred','STARRED','Starred','Destacados','★'],['in:sent','SENT','Sent','Enviados','➤'],['in:anywhere -in:trash -in:spam','','All mail','Todos','🗂'],['in:spam','SPAM','Spam','Spam','⚠'],['in:trash','TRASH','Trash','Papelera','🗑']];
+const mlUserLabels=()=>ML.labels.filter(l=>l.type==='user'||(l.type!=='system'&&!/^[A-Z_]+$/.test(l.id||''))).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+const mlLabQ=n=>'label:"'+String(n).replace(/"/g,'')+'"';
+const mlLabName=id=>{const l=ML.labels.find(x=>x.id===id);return l&&(l.type==='user'||!/^[A-Z_]+$/.test(id))?l.name:''};
+function mlSide(){const cur=ML.box;
+  return `<button type="button" class="btn pri mlnew" data-mlnew>✎ ${esc(tt('Compose','Redactar'))}</button>
+  <nav class="mlboxes">${ML_SYS.map(([q,id,en,es,ic])=>`<button type="button" class="mlbox${cur===q?' on':''}" data-mlbox="${esc(q)}"><span class="mlic">${ic}</span>${esc(tt(en,es))}${id==='INBOX'&&ML.unread&&ML.unread!=='0'?`<b>${esc(String(ML.unread))}</b>`:''}</button>`).join('')}
+  ${mlUserLabels().length?`<div class="mllh">${esc(tt('Labels','Etiquetas'))}</div>${mlUserLabels().map(l=>`<button type="button" class="mlbox${cur===mlLabQ(l.name)?' on':''}" data-mlbox="${esc(mlLabQ(l.name))}"><span class="mlic">🏷</span>${esc(l.name)}</button>`).join('')}`:''}
+  <button type="button" class="mlbox mlnl" data-mlnewlab>＋ ${esc(tt('New label','Nueva etiqueta'))}</button></nav>`}
+function mlRow(t){const ck=ML.sel.has(t.id);const labs=t.labels.map(mlLabName).filter(Boolean).slice(0,3);
+  return `<div class="mlrow${t.unread?' un':''}${ML.tid===t.id?' cur':''}${ck?' ck':''}" data-mlopen="${esc(t.id)}" tabindex="0">
+   <input type="checkbox" class="mlck" data-mlck="${esc(t.id)}" ${ck?'checked':''} aria-label="${esc(tt('Select','Seleccionar'))}">
+   <button type="button" class="mlstar${t.star?' on':''}" data-mlstar="${esc(t.id)}" title="${esc(tt('Star','Destacar'))}">${t.star?'★':'☆'}</button>
+   <div class="mlmain"><div class="mltop"><span class="mlfrom">${esc(t.from||t.fromAddr)}${t.n>1?` <small>${t.n}</small>`:''}</span><span class="mldate">${esc(mlWhen(t.ts))}</span></div>
+   <div class="mlsub">${labs.map(l=>`<span class="mllab">${esc(l)}</span>`).join('')}${esc(t.subject)}</div><div class="mlsnip">${esc(t.snippet)}</div></div></div>`}
+function mlBulk(){const n=ML.sel.size;if(!n)return '';const tr=/in:trash/.test(ML.box),sp=/in:spam/.test(ML.box);
+  return `<div class="mlbulk"><b>${n} ${esc(tt('selected','seleccionados'))}</b>
+   ${tr?`<button type="button" class="btn sm" data-mlb="untrash">↩ ${esc(tt('Restore','Restaurar'))}</button>`:sp?`<button type="button" class="btn sm" data-mlb="unspam">${esc(tt('Not spam','No es spam'))}</button>`:`<button type="button" class="btn sm" data-mlb="archive">🗄 ${esc(tt('Archive','Archivar'))}</button><button type="button" class="btn sm" data-mlb="trash">🗑 ${esc(tt('Delete','Eliminar'))}</button>`}
+   <button type="button" class="btn sm" data-mlb="read">${esc(tt('Mark read','Marcar leído'))}</button><button type="button" class="btn sm" data-mlb="unread">${esc(tt('Mark unread','Marcar no leído'))}</button>
+   <button type="button" class="btn sm" data-mlb="label">🏷 ${esc(tt('Label','Etiquetar'))}</button><button type="button" class="btn sm ghost" data-mlb="none">✕</button></div>`}
+function mlListHTML(){
+  if(ML.need)return `<div class="mlempty"><p>${esc(tt('Connect your Gmail once to read and answer your email here. Google will ask for permission to read, send and organise your mail.','Conecta tu Gmail una vez para leer y contestar tu correo aquí. Google te pedirá permiso para leer, enviar y ordenar tu correo.'))}</p><button type="button" class="btn pri" data-mlconnect>${esc(tt('Connect Gmail','Conectar Gmail'))}</button></div>`;
+  if(ML.err&&!ML.list.length)return `<div class="mlempty"><p class="err">${esc(ML.err)}</p><button type="button" class="btn" data-mlrefresh>${esc(tt('Try again','Intentar de nuevo'))}</button></div>`;
+  if(ML.loading&&!ML.list.length)return `<p class="mlempty muted">${esc(tt('Loading…','Cargando…'))}</p>`;
+  if(!ML.list.length)return `<p class="mlempty muted">${esc(ML.q?tt('No email matches.','Ningún correo coincide.'):tt('Nothing here.','No hay nada aquí.'))}</p>`;
+  return ML.list.map(mlRow).join('')+(ML.next?`<div class="mlmore"><button type="button" class="btn sm" data-mlmore ${ML.loading?'disabled':''}>${esc(ML.loading?tt('Loading…','Cargando…'):tt('Load more','Cargar más'))}</button></div>`:'')}
+function mlLinkify(s){return esc(s).replace(/(https?:\/\/[^\s<>"']+)/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`)}
+function mlSplitQuote(t){const m=String(t||'').search(/\n\s*(?:El .{5,160} escribió:|On .{5,160} wrote:|-{3,} ?(?:Original Message|Mensaje original|Forwarded message|Mensaje reenviado))/);return m>40?[t.slice(0,m),t.slice(m)]:[t,'']}
+function mlMsgHTML(m,i,n){const last=i===n-1;const open=last||m.labels.includes('UNREAD')||ML.openIdx&&ML.openIdx.has(m.id);
+  const head=`<div class="mlmh" data-mltog="${esc(m.id)}"><div class="mlav">${esc((mlName(m.from)||'?').trim().charAt(0).toUpperCase())}</div><div class="mlmhw"><div class="mltop"><b>${esc(mlName(m.from))}</b> <span class="muted small">&lt;${esc(mlAddr(m.from))}&gt;</span><span class="mldate">${esc(new Date(m.ts).toLocaleString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</span></div>
+   ${open?`<div class="small muted">${esc(tt('to','para'))} ${esc(mlAddrs(m.to).concat(mlAddrs(m.cc)).join(', ')||'—')}</div>`:`<div class="mlsnip">${esc(m.snippet)}</div>`}</div></div>`;
+  if(!open)return `<article class="mlmsg closed">${head}</article>`;
+  const atts=m.atts.filter(a=>!a.inline||!/^image\//.test(a.mime));
+  let body;if(m.html){body=`<iframe class="mlfr" data-mlfr="${esc(m.id)}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="${esc(m.subject||'mail')}"></iframe>`}
+  else{const [a,b]=mlSplitQuote(m.text);body=`<div class="mltxt">${mlLinkify(a)}</div>${b.trim()?`<details class="mlq"><summary>···</summary><div class="mltxt">${mlLinkify(b)}</div></details>`:''}`}
+  return `<article class="mlmsg">${head}<div class="mlbody">${body}</div>
+   ${atts.length?`<div class="mlatts">${atts.map((a,k)=>`<button type="button" class="mlatt" ${a.aid?`data-mlatt="${esc(m.id)}|${k}"`:`data-mlweb="${esc(m.url||'')}"`} title="${esc(a.name)}">📎 <span>${esc(a.name)}</span>${a.size?` <small>${Math.max(1,Math.round(a.size/1024))} KB</small>`:''}${/\.pdf$/i.test(a.name)&&a.aid?' <em>'+esc(tt('open','abrir'))+'</em>':''}</button>`).join('')}</div>`:''}
+   ${last?`<div class="mlacts"><button type="button" class="btn sm" data-mlrep="one">↩ ${esc(tt('Reply','Responder'))}</button><button type="button" class="btn sm" data-mlrep="all">↩↩ ${esc(tt('Reply all','Responder a todos'))}</button><button type="button" class="btn sm" data-mlrep="fwd">↪ ${esc(tt('Forward','Reenviar'))}</button></div>`:''}</article>`}
+function mlReadHTML(){if(!ML.tid)return `<div class="mlempty muted mlnone">${esc(tt('Choose an email to read it.','Elige un correo para leerlo.'))}</div>`;
+  const it=ML.list.find(x=>x.id===ML.tid)||{};const th=ML.th||[];const subj=(th[0]&&th[0].subject)||it.subject||'';const labs=new Set(th.flatMap(m=>m.labels));
+  const tr=labs.has('TRASH'),inb=labs.has('INBOX'),sp=labs.has('SPAM');
+  const bar=`<div class="mlrbar"><button type="button" class="btn sm ghost mlback" data-mlback>‹ ${esc(tt('Back','Volver'))}</button>
+   ${tr?`<button type="button" class="btn sm" data-mla="untrash">↩ ${esc(tt('Restore','Restaurar'))}</button>`:sp?`<button type="button" class="btn sm" data-mla="unspam">${esc(tt('Not spam','No es spam'))}</button>`:`${inb?`<button type="button" class="btn sm" data-mla="archive" title="E">🗄 ${esc(tt('Archive','Archivar'))}</button>`:`<button type="button" class="btn sm" data-mla="inbox">📥 ${esc(tt('Move to inbox','Mover a recibidos'))}</button>`}<button type="button" class="btn sm" data-mla="trash" title="#">🗑 ${esc(tt('Delete','Eliminar'))}</button>`}
+   <button type="button" class="btn sm" data-mla="unread">${esc(tt('Unread','No leído'))}</button><button type="button" class="btn sm" data-mla="label">🏷 ${esc(tt('Labels','Etiquetas'))}</button>
+   ${sp||tr?'':`<button type="button" class="btn sm ghost" data-mla="spam">⚠ Spam</button>`}${typeof tkQuickModal==='function'?`<button type="button" class="btn sm ghost" data-mla="task" title="${esc(tt('Make a Gotero task from this email','Crear una tarea de Gotero con este correo'))}">💧 Gotero</button>`:''}
+   <a class="btn sm ghost" href="${esc(it.url||(th[0]&&th[0].url)||'https://mail.google.com/mail/u/0/#all/'+ML.tid)}" target="_blank" rel="noopener" title="${esc(tt('Open in Gmail','Abrir en Gmail'))}">↗ Gmail</a></div>`;
+  const ul=[...labs].map(mlLabName).filter(Boolean);
+  return `${bar}<div class="mlread"><h2 class="mlsubj">${esc(subj||tt('(no subject)','(sin asunto)'))}${ul.map(l=>` <span class="mllab">${esc(l)}</span>`).join('')}</h2>
+   ${ML.thLoading?`<p class="muted">${esc(tt('Loading…','Cargando…'))}</p>`:th.map((m,i)=>mlMsgHTML(m,i,th.length)).join('')}</div>`}
+function mlFill(){(ML.th||[]).forEach(m=>{const f=$(`iframe[data-mlfr="${CSS.escape(m.id)}"]`);if(!f||f.dataset.done)return;f.dataset.done='1';
+  let h=m.html.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'');
+  if(mlRest()&&m.cids&&Object.keys(m.cids).length)h=h.replace(/src=["']cid:([^"']+)["']/gi,(x,c)=>m.cids[c]?`data-mlcid="${esc(c)}" src=""`:x);
+  const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
+  f.srcdoc=`<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><meta name="referrer" content="no-referrer"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}blockquote{margin:0 0 0 8px;padding-left:8px;border-left:2px solid #ccc}${dark?'':''}</style></head><body>${h}</body></html>`;
+  const fit=()=>{try{const d=f.contentDocument;if(d&&d.body)f.style.height=Math.min(Math.max(d.documentElement.scrollHeight,60),20000)+'px'}catch(e){f.style.height='520px'}};
+  f.onload=()=>{fit();try{const d=f.contentDocument;d.querySelectorAll('img').forEach(im=>im.addEventListener('load',fit));
+    d.querySelectorAll('[data-mlcid]').forEach(async im=>{const c=m.cids[im.dataset.mlcid];try{const u=await MB.att(m.id,c.aid);im.src=URL.createObjectURL(new Blob([u],{type:c.mime}));im.onload=fit}catch(e){}})}catch(e){}setTimeout(fit,400);setTimeout(fit,1500)}})}
+function mlDraw(){const el=$('#mlp');if(!el)return;mlBadge();if(V.view!=='mail')return;
+  if(!mlAvail()){el.innerHTML=`<div class="mxwrap"><header class="mxhead"><h1>✉ Mail</h1></header><p class="empty">${esc(tt('Mail works in the installed Cieloroto app (signed in with Google) or in Claude with the Gmail connector.','El correo funciona en la app instalada de Cieloroto (con Google conectado) o en Claude con el conector de Gmail.'))}</p></div>`;return}
+  const act=document.activeElement&&document.activeElement.id==='mlQ';const pos=act?document.activeElement.selectionStart:0;
+  const sc=$('.mllist',el);const top=sc?sc.scrollTop:0;const rd=$('.mlread',el);const rtop=rd?rd.scrollTop:0;
+  el.innerHTML=`<div class="mlwrap${ML.tid?' reading':''}"><aside class="mlside">${mlSide()}</aside>
+   <section class="mlcol"><div class="mlsearch"><select class="sel mlboxsel" data-mlboxsel aria-label="${esc(tt('Folder','Carpeta'))}">${ML_SYS.map(([q,,en,es])=>`<option value="${esc(q)}" ${ML.box===q?'selected':''}>${esc(tt(en,es))}</option>`).join('')}${mlUserLabels().map(l=>`<option value="${esc(mlLabQ(l.name))}" ${ML.box===mlLabQ(l.name)?'selected':''}>🏷 ${esc(l.name)}</option>`).join('')}</select>
+     <input class="inp" id="mlQ" type="search" placeholder="${esc(tt('Search mail','Buscar correo'))}" value="${esc(ML.q)}" autocomplete="off"><button type="button" class="btn sm ghost" data-mlrefresh title="${esc(tt('Refresh','Actualizar'))}">⟳</button><button type="button" class="btn sm pri mlnew2" data-mlnew>✎</button></div>
+     ${ML.err&&ML.list.length?`<p class="err small" style="margin:6px 10px">${esc(ML.err)}</p>`:''}${mlBulk()}<div class="mllist">${mlListHTML()}</div></section>
+   <section class="mlview">${mlReadHTML()}</section></div>`;
+  const s2=$('.mllist',el);if(s2)s2.scrollTop=top;const r2=$('.mlread',el);if(r2&&rtop)r2.scrollTop=rtop;
+  if(act){const q=$('#mlQ');q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}mlFill()}
+function renderMail(){mlBadge();if(!mlAvail()){mlDraw();return}
+  if(!ML.lastFetch&&!ML.loading){if(mlRest()&&!mlFull()){ML.need=true;mlDraw()}else mlLoad()}else mlDraw();mlTick()}
+
+/* ---------- compose ---------- */
+function mlSugg(){const s=new Set();try{(cfg().members||[]).forEach(m=>{if(m.email)s.add(m.email)})}catch(e){}try{if(typeof dlLists==='function')dlLists().forEach(l=>l.e.forEach(x=>s.add(x)))}catch(e){}
+  ML.list.forEach(t=>{if(t.fromAddr&&/@/.test(t.fromAddr))s.add(t.fromAddr)});return [...s].slice(0,300)}
+function mlCompose(pre={}){const lists=typeof dlLists==='function'?dlLists():[];ML.files=(pre.files||[]).slice();
+  modal(pre.title||tt('New email','Nuevo correo'),`<datalist id="mlDl">${mlSugg().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+   <label class="fld">${esc(tt('To','Para'))}<input class="inp" name="to" list="mlDl" value="${esc((pre.to||[]).join(', '))}" placeholder="nombre@correo.com, …" autocomplete="off"></label>
+   ${lists.length?`<div class="row mllists" style="gap:6px;flex-wrap:wrap"><span class="small muted">${esc(tt('Lists:','Listas:'))}</span>${lists.map((l,i)=>`<button type="button" class="chip" data-mllist="${i}">＋ ${esc(l.n)}</button>`).join('')}</div>`:''}
+   <details ${pre.cc&&pre.cc.length?'open':''}><summary class="small muted">Cc / Cco</summary><div style="display:grid;gap:8px;margin-top:6px"><label class="fld">Cc<input class="inp" name="cc" list="mlDl" value="${esc((pre.cc||[]).join(', '))}" autocomplete="off"></label><label class="fld">${esc(tt('Bcc','Cco'))}<input class="inp" name="bcc" list="mlDl" autocomplete="off"></label></div></details>
+   <label class="fld">${esc(tt('Subject','Asunto'))}<input class="inp" name="sub" value="${esc(pre.subject||'')}"></label>
+   <label class="fld">${esc(tt('Message','Mensaje'))}<textarea class="inp mlta" name="body" rows="11">${esc(pre.body||'')}</textarea></label>
+   <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><label class="btn sm">📎 ${esc(tt('Attach','Adjuntar'))}<input type="file" multiple hidden data-mlfiles></label><span class="small muted" id="mlFl"></span></div>`,
+  async fd=>{const sp=k=>emSplitML(fd.get(k));const to=sp('to'),cc=sp('cc'),bcc=sp('bcc');
+    if(!to.length&&!cc.length&&!bcc.length){mErr(tt('Add at least one valid email address.','Agrega al menos un correo válido.'));return false}
+    const tot=ML.files.reduce((a,f)=>a+f.bytes.length,0);if(tot>24*1024*1024){mErr(tt('Attachments are over 25 MB.','Los adjuntos pasan de 25 MB.'));return false}
+    $('#mOk').textContent=tt('Sending…','Enviando…');
+    try{await MB.send({to,cc,bcc,subject:String(fd.get('sub')||''),body:String(fd.get('body')||''),files:ML.files,reply:pre.reply||null})}
+    catch(e){console.warn(e);if(e&&e.code==='gmail_scope'&&mlRest()){mErr(tt('Gmail asked for permission again. Tap Send once more.','Gmail pidió permiso otra vez. Toca Enviar de nuevo.'))}else mErr(mlErrText(e));$('#mOk').textContent=tt('Send','Enviar');return false}
+    ML.files=[];toast(tt('Email sent','Correo enviado'));if(pre.reply&&pre.reply.tid&&ML.tid===pre.reply.tid)mlOpen(ML.tid);else if(/in:sent/.test(ML.box))mlLoad(false,true)},tt('Send','Enviar'));
+  $('#mForm').classList.add('wide');mlFl();
+  const ta=$('#mBody textarea[name=body]');if(ta&&pre.reply){setTimeout(()=>{ta.focus();ta.setSelectionRange(0,0);ta.scrollTop=0},40)}}
+const emSplitML=s=>String(s||'').split(/[,;\s]+/).map(x=>x.trim().replace(/^<|>$/g,'')).filter(x=>/^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/.test(x));
+function mlFl(){const e=$('#mlFl');if(e)e.innerHTML=(ML.files||[]).map((f,i)=>`<span class="chip">${esc(f.name)} <button type="button" class="mlx" data-mlfx="${i}" aria-label="${esc(tt('Remove','Quitar'))}">✕</button></span>`).join(' ')}
+const mlQuote=(m)=>`\n\n${tt('On','El')} ${new Date(m.ts).toLocaleString(LANG==='es'?'es-CR':'en-US',{dateStyle:'medium',timeStyle:'short'})}, ${mlName(m.from)} <${mlAddr(m.from)}> ${tt('wrote','escribió')}:\n`+String(m.text||mlH2T(m.html)).replace(/\n{3,}/g,'\n\n').trim().split('\n').map(l=>'> '+l).join('\n');
+async function mlReply(kind){const th=ML.th||[];const m=th[th.length-1];if(!m)return;const me=mlMyMail();
+  const re=s=>/^(re|r|aw|rv):/i.test(s)?s:(tt('Re: ','Re: ')+s),fw=s=>/^(fw|fwd|rv):/i.test(s)?s:('Fwd: '+s);
+  const subj=(th[0]&&th[0].subject)||m.subject||'';
+  if(kind==='fwd'){let files=[];if(mlRest()&&m.atts.some(a=>a.aid&&!a.inline)){toast(tt('Getting attachments…','Trayendo adjuntos…'));try{files=await Promise.all(m.atts.filter(a=>a.aid&&!a.inline).map(async a=>({name:a.name,mime:a.mime,bytes:await MB.att(m.id,a.aid)})))}catch(e){files=[]}}
+    const hd=`\n\n---------- ${tt('Forwarded message','Mensaje reenviado')} ---------\n${tt('From','De')}: ${m.from}\n${tt('Date','Fecha')}: ${new Date(m.ts).toLocaleString()}\n${tt('Subject','Asunto')}: ${subj}\n${tt('To','Para')}: ${m.to}\n\n`;
+    const txt=m.text||mlH2T(m.html);
+    return mlCompose({title:tt('Forward','Reenviar'),subject:fw(subj),body:hd+mlEnt(txt).replace(/\n{3,}/g,'\n\n').trim(),files})}
+  const from=mlAddr(m.replyTo||m.from);const mine=from.toLowerCase()===me;
+  let to=mine?mlAddrs(m.to):[from];let cc=[];if(kind==='all'){const all=[...mlAddrs(m.to),...mlAddrs(m.cc)];cc=all.filter(x=>x.toLowerCase()!==me&&!to.map(y=>y.toLowerCase()).includes(x.toLowerCase()))}
+  mlCompose({title:kind==='all'?tt('Reply all','Responder a todos'):tt('Reply','Responder'),to,cc:[...new Set(cc)],subject:re(subj),body:mlQuote(m),reply:{tid:ML.tid,id:m.id,mid:m.mid,refs:m.refs}})}
+
+/* ---------- labels picker ---------- */
+function mlLabelPick(ids){const L=mlUserLabels();const on=new Set();ids.forEach(id=>{const t=ML.list.find(x=>x.id===id);(t?t.labels:(ML.th||[]).flatMap(m=>m.labels)).forEach(l=>on.add(l))});
+  modal(tt('Labels','Etiquetas'),`${L.length?`<div class="mllabpick">${L.map(l=>`<label class="row" style="gap:8px"><input type="checkbox" name="lab" value="${esc(l.id)}" ${on.has(l.id)?'checked':''}> ${esc(l.name)}</label>`).join('')}</div>`:`<p class="muted">${esc(tt('No labels yet.','Todavía no hay etiquetas.'))}</p>`}
+   <label class="fld">${esc(tt('New label','Nueva etiqueta'))}<input class="inp" name="nl" placeholder="${esc(tt('Optional','Opcional'))}"></label>`,
+  async fd=>{const want=new Set(fd.getAll('lab').map(String));const nl=String(fd.get('nl')||'').trim();
+    try{if(nl){const r=await MB.newLabel(nl);const id=r&&(r.id||(r.label&&r.label.id));if(id)want.add(id);ML.labels=await MB.labels()}
+      const add=[...want].filter(x=>!on.has(x)),rem=L.map(l=>l.id).filter(x=>on.has(x)&&!want.has(x));
+      for(const id of ids)await MB.mod(id,add,rem);toast(tt('Labels updated','Etiquetas actualizadas'));ML.sel.clear();if(ML.tid)mlOpen(ML.tid);mlLoad(false,true)}catch(e){mErr(mlErrText(e));return false}},tt('Apply','Aplicar'))}
+
+/* ---------- actions ---------- */
+async function mlAct(kind,ids){if(!ids.length)return;const rm=()=>{ML.list=ML.list.filter(t=>!ids.includes(t.id));if(ids.includes(ML.tid)){ML.tid=null;ML.th=null}ML.sel.clear();mlDraw()};
+  try{if(kind==='archive'){await Promise.all(ids.map(id=>MB.mod(id,[],['INBOX'])));if(/in:inbox/.test(ML.box))rm();toast(tt('Archived','Archivado'))}
+    else if(kind==='trash'){await Promise.all(ids.map(id=>MB.trash(id)));rm();mlUndo(tt('Moved to trash','Movido a la papelera'),()=>Promise.all(ids.map(id=>MB.trash(id,true))))}
+    else if(kind==='untrash'){await Promise.all(ids.map(id=>MB.trash(id,true)));rm();toast(tt('Restored','Restaurado'))}
+    else if(kind==='spam'){await Promise.all(ids.map(id=>MB.spam(id)));rm();toast(tt('Marked as spam','Marcado como spam'))}
+    else if(kind==='unspam'){await Promise.all(ids.map(id=>MB.spam(id,true)));rm();toast(tt('Moved to inbox','Movido a recibidos'))}
+    else if(kind==='inbox'){await Promise.all(ids.map(id=>MB.mod(id,['INBOX'],[])));toast(tt('Moved to inbox','Movido a recibidos'));if(ML.tid)mlOpen(ML.tid)}
+    else if(kind==='read'||kind==='unread'){await Promise.all(ids.map(id=>kind==='read'?MB.mod(id,[],['UNREAD']):MB.mod(id,['UNREAD'],[])));ML.list.forEach(t=>{if(ids.includes(t.id))t.unread=kind==='unread'});
+      if(kind==='unread'&&ids.includes(ML.tid)){ML.tid=null;ML.th=null}ML.sel.clear();mlDraw()}
+    else if(kind==='label')return mlLabelPick(ids);
+    mlCount()}catch(e){console.warn(e);toast(mlErrText(e))}}
+function mlUndo(msg,fn){toast(msg);const e=$('#toast');if(!e)return;const b=document.createElement('button');b.type='button';b.className='btn sm ghost';b.style.marginLeft='10px';b.style.color='inherit';b.style.borderColor='currentColor';b.textContent=tt('Undo','Deshacer');
+  b.onclick=async()=>{e.hidden=true;try{await fn();toast(tt('Undone','Deshecho'));mlLoad(false,true)}catch(x){toast(mlErrText(x))}};e.append(b)}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async ev=>{const T=ev.target;if(!T.closest)return;
+  if(T.closest('[data-mllist]')&&$('#mBody input[name=to]')){const l=(typeof dlLists==='function'?dlLists():[])[+T.closest('[data-mllist]').dataset.mllist];if(l){const i=$('#mBody input[name=to]');const cur=emSplitML(i.value);i.value=[...new Set(cur.concat(l.e))].join(', ')}return}
+  if(T.closest('[data-mlfx]')){ML.files.splice(+T.closest('[data-mlfx]').dataset.mlfx,1);mlFl();return}
+  const P=T.closest('#mlp');if(!P)return;let x;
+  if(T.closest('[data-mlconnect]'))return mlConnect();
+  if(T.closest('[data-mlnew]'))return mlCompose();
+  if(T.closest('[data-mlnewlab]'))return mlLabelNew();
+  if(T.closest('[data-mlrefresh]')){ML.labels=[];return mlLoad()}
+  if(T.closest('[data-mlmore]'))return mlLoad(true);
+  if(x=T.closest('[data-mlbox]')){ML.box=x.dataset.mlbox;ML.tid=null;ML.th=null;ML.list=[];ML.next=null;return mlLoad()}
+  if(x=T.closest('[data-mlck]')){ev.stopPropagation();const id=x.dataset.mlck;x.checked?ML.sel.add(id):ML.sel.delete(id);mlDraw();return}
+  if(x=T.closest('[data-mlstar]')){ev.stopPropagation();const t=ML.list.find(y=>y.id===x.dataset.mlstar);if(!t)return;t.star=!t.star;mlDraw();try{await (t.star?MB.mod(t.id,['STARRED'],[]):MB.mod(t.id,[],['STARRED']))}catch(e){t.star=!t.star;mlDraw();toast(mlErrText(e))}return}
+  if(x=T.closest('[data-mlb]')){const k=x.dataset.mlb;if(k==='none'){ML.sel.clear();mlDraw();return}return mlAct(k,[...ML.sel])}
+  if(x=T.closest('[data-mla]')){const k=x.dataset.mla;if(k==='task')return mlTask();return mlAct(k,[ML.tid])}
+  if(x=T.closest('[data-mlrep]'))return mlReply(x.dataset.mlrep);
+  if(T.closest('[data-mlback]')){ML.tid=null;ML.th=null;mlDraw();return}
+  if(x=T.closest('[data-mltog]')){ML.openIdx=ML.openIdx||new Set();const id=x.dataset.mltog;const th=ML.th||[];if(th.length&&th[th.length-1].id===id)return;ML.openIdx.has(id)?ML.openIdx.delete(id):ML.openIdx.add(id);mlDraw();return}
+  if(x=T.closest('[data-mlweb]')){const u=x.dataset.mlweb||('https://mail.google.com/mail/u/0/#all/'+ML.tid);window.open(u,'_blank','noopener');return}
+  if(x=T.closest('[data-mlatt]')){const [mid,k]=x.dataset.mlatt.split('|');const m=(ML.th||[]).find(y=>y.id===mid);const a=m&&m.atts.filter(z=>!z.inline||!/^image\//.test(z.mime))[+k];if(!a)return;
+    x.disabled=true;try{const u=await MB.att(mid,a.aid);const url=URL.createObjectURL(new Blob([u],{type:a.mime||'application/octet-stream'}));
+      if(/pdf|^image\//.test(a.mime)||/\.(pdf|png|jpe?g)$/i.test(a.name)){window.open(url,'_blank')||mlSave(url,a.name)}else mlSave(url,a.name);setTimeout(()=>URL.revokeObjectURL(url),120000)}catch(e){toast(mlErrText(e))}x.disabled=false;return}
+  if(x=T.closest('[data-mlopen]'))return mlOpen(x.dataset.mlopen)});
+function mlSave(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove()}
+document.addEventListener('change',async ev=>{const T=ev.target;
+  if(T.matches&&T.matches('[data-mlfiles]')){for(const f of T.files)ML.files.push({name:f.name,mime:f.type||'application/octet-stream',bytes:new Uint8Array(await f.arrayBuffer())});T.value='';mlFl();return}
+  if(T.matches&&T.matches('[data-mlboxsel]')){ML.box=T.value;ML.tid=null;ML.th=null;ML.list=[];ML.next=null;mlLoad()}});
+let mlQT;document.addEventListener('input',ev=>{if(ev.target.id!=='mlQ')return;ML.q=ev.target.value;clearTimeout(mlQT);mlQT=setTimeout(()=>{ML.tid=null;ML.th=null;mlLoad()},450)});
+document.addEventListener('keydown',ev=>{if(V.view!=='mail'||!$('#modal').hidden)return;const tg=ev.target;if(tg&&(tg.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))){if(ev.key==='Escape'&&tg.id==='mlQ'){tg.blur()}return}if(ev.metaKey||ev.ctrlKey||ev.altKey)return;
+  const i=ML.list.findIndex(t=>t.id===ML.tid);
+  if(ev.key==='c'){ev.preventDefault();mlCompose()}else if(ev.key==='e'&&ML.tid)mlAct('archive',[ML.tid]);else if(ev.key==='#'&&ML.tid)mlAct('trash',[ML.tid]);else if(ev.key==='r'&&ML.tid&&ML.th)mlReply('one');else if(ev.key==='a'&&ML.tid&&ML.th)mlReply('all');else if(ev.key==='f'&&ML.tid&&ML.th)mlReply('fwd');
+  else if((ev.key==='j'||ev.key==='ArrowDown')&&ML.list.length){ev.preventDefault();const n=ML.list[Math.min(ML.list.length-1,i+1)];if(n)mlOpen(n.id)}else if((ev.key==='k'||ev.key==='ArrowUp')&&ML.list.length){ev.preventDefault();const n=ML.list[Math.max(0,i-1)];if(n)mlOpen(n.id)}
+  else if(ev.key==='Escape'&&ML.tid){ML.tid=null;ML.th=null;mlDraw()}else if(ev.key==='/'&&false){}});
+function mlLabelNew(){modal(tt('New label','Nueva etiqueta'),`<label class="fld">${esc(tt('Name','Nombre'))}<input class="inp" name="n" required></label>`,async fd=>{const n=String(fd.get('n')||'').trim();if(!n)return false;try{await MB.newLabel(n);ML.labels=await MB.labels();mlDraw();toast(tt('Label created','Etiqueta creada'))}catch(e){mErr(mlErrText(e));return false}},tt('Create','Crear'))}
+function mlTask(){const th=ML.th||[];const m=th[th.length-1];if(!m)return;const it=ML.list.find(x=>x.id===ML.tid)||{};const subj=(th[0]&&th[0].subject)||it.subject||'';
+  const url=it.url||m.url||'https://mail.google.com/mail/u/0/#all/'+ML.tid;
+  tkQuickModal({title:subj,notes:`${mlName(m.from)}: ${m.snippet||''}`.slice(0,400),mail:{tid:ML.tid,subject:subj,from:m.from,date:new Date(m.ts).toLocaleString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}),snippet:m.snippet||'',url,mid:m.id,owner:ME,atts:(m.atts||[]).filter(a=>a.aid&&!a.inline).map(a=>({aid:a.aid,name:a.name,mime:a.mime,size:a.size})).slice(0,12),links:[],lk:1}})}
+setTimeout(()=>{mlBadge();mlCount();mlTick()},2500);
+
 /*MATRICES*//* ================= Matrices de planos: lo que incluye cada vista de SJ y lo que ya dibujamos ================= */
 const MX_SEED={"groups":[{"n":"Dibujo general","i":["Perímetro de vista","Cotas generales","Cotas específicas","Profundidades","Ejes y alineamientos","Pendientes","Niveles (NPT y NCT)","Materialidad y dirección de veta","Desplante de piezas","Unión de piezas","Isométrico"]},{"n":"Eléctrico","i":["Tomacorrientes","Apagadores","Luminarias","Aires acondicionados","Abanicos","Voz y datos","Tableros eléctricos","Calentadores de agua","Sistema de audio","Sistema de seguridad","Otros eléctricos"]},{"n":"Mecánico","i":["Loza sanitaria","Grifería","Equipos de cocina","Otros equipos","Desagues y sifones","Sistemas de gas","Accesorios"]},{"n":"Mobiliario","i":["Mobiliario fijo","Mobiliario suelto","Sobres","Iluminación integrada","Herrajes","Sistemas de apertura","Piezas de arte","Nichos"]},{"n":"Puertas y ventanas","i":["Ventanería","Puertas","Tipo de apertura","Código","Mosquiteros y cortinas","Herrajes"]}],"areas":[["G1 Lounge",[["A","ooo_ono_o_onncoonnn__nnnnnn_npnncnn_nno____"],["B","ooo_ono_o_onncoonnn__nnnnnn_npnncnn_nno____"],["C","ooo_ono_o_ooocoonnn__nnnnnn_npnncnn_nno____"],["D","ooo_ono_o_onncnonnn__nnnnnn_npnncnn_nno____"]]],["G2 DJ",[["A","ooo_ono_o_oonconnnn__nnnnnn_nooocnn_n______"],["B","ooo_ono_o_oonconnnn__nnnnnn_nonocnn_n______"],["C","ooo_ono_o_ooncnnnnn__nnnnnn_nnoocnn_n______"],["D","ooo_ono_o_oonconnnn__nnnnnn_nnoncnn_n______"]]],["G3 Bar",[["P","ooonono_n_noocnnnnn_nnooooonoo_ocnonn______"],["A","ooo_ono_o_ooncnnnnn_nnooooonoonocnonn____n_"],["B","ooo_ono_o_onncnnnnn_nnooooonoonocnonn____n_"],["C","ooooono_o_ooncnnnnn_nnnnooonnonocnnnn____n_"],["D","ooo_ono_o_onocnnnnn_nnooooonoonocnonn____n_"]]],["G4 Baño",[["A","ooo_ono_o_onocnnnnn__nonnnn_oonncnn_n______"],["B","ooo_ono_o_onncnnnnn__noonoo_oonncnn_n______"],["C","ooo_ono_o_onncnnnnn__noonno_oonncnn_n______"],["D","ooo_ono_o_onncnnnnn__noonoo_oonncnn_n______"]]],["G5 Powder",[["A","ooo_ono_n_onncnnnnn__noonno_oooocnn_n______"],["B","ooo_ono_o_onocnnnnn__nnnnnn_nnnncnn_n______"],["C","ooo_ono_o_onncnnnnn__noonno_oonocnn_n______"],["D","ooo_ono_o_onncnnnnn__noonno_oonocnn_n______"]]],["G6 Comedor",[["A","_____________c__n_n_____n_______c__________"],["B","_____________c__n_n_____n_______c__________"],["C","_____________c__n_n_____n_______c__________"],["D","_____________c__n_n_____n_______c__________"]]],["G7 Cocina",[["A","ooo_ono_o_ooocnonnn__nnnnnn_nooocnn_nono___"],["B","ooo_ono_o_onncoonnn__nnnnnn_nonocnn_nooo___"],["C","ooo_ono_o_ooncoonnn__nnnonn_nonncno_nno____"],["D","ooo_ono_o_onncoonnn__nnnonn_nonocnn_non____"]]],["G7 Cocina Isla",[["P","o_______n____coonnnnnn__________c____o_____"],["A","o____no_n_o__coonnnnnn__________c____o_____"],["B","o____no_n_o__coonnnnnn__________c____o_____"],["C","ooo_ono_n_o__coonnnnnn__________c____o_____"],["D","ooo_ono_n_onncoonnnnnn__oo__nonocnn_no_____"]]],["G8 Alacena",[["A","ooo_ono_o_oonconnnnnnnooononnonocnonnno____"],["B","ooo_ono_o_onnconnnnnnnoonnonnonocnnnnno____"],["C","ooo_ono_o_ooncnnnnnnnnnoonnnnonocnonono____"],["D","ooo_ono_o_ooocnnnnnnnnnnnnnnnnnncnonono____"]]],["G9 Comedor 2",[["A","_____________c__n_n_____________c__________"],["B","_____________c__n_n_____________c__________"],["C","_____________c__n_n_____________c__________"],["D","_____________c__n_n_____________c__________"]]],["G10 Sótano",[["A","_____________c__________________c____n___n_"],["B","_____________c__________________c____n___n_"],["C","_____________c__________________c____n___n_"],["D","_____________c__________________c____n___n_"]]]],"pend":["Detalles de muebles de onix en baños","Altura de piso a plaquería","Revisar correo Re: FW: Planos Cuarto Frío/Congelado - Rancho Cielo","Modelar en 3D elementos que se vean en isos","Detalles o lámina para horno pizza y sink","Detalle mamparas","Tablas en cielo --","Planta general","Vigas de cimiento bajo rodapies","Revisar incorporar correcciones de Stephan","Cambiar sobres a 3 cm de espesor, dejar 1 cm entre equipo y sobre","Corte redondeado para aprons de ss en cocina. Aprobación sujeta a muestra en sitio","Revisar actualizaciones de dj y cocina"],"rev":[["SALA","Cambios en cielos. A espera de definición por SJ, LOOP y Hannes",""],["SALA","Elevación 3. Definición de luces por ONP",""],["SALA","Modelado de mueble corregido",""],["AREA DE DJ","Me queda la duda de si la barra de madera del bar también pasa a 30mm de espesor? Las estanterías cambian también?",""],["AREA DE DJ","La ubicación del tomacorriente de piso se mantiene o hay que reubicar debido a cambios?","Cambia y es una caja, quien define eso? Hannes, Sebastián "],["AREA DE DJ","Iluminación en pared detrás de dj donde va una pieza de arte?","Si, dejamos previstas porque hay cielo, no importa mucho ubicación exacta "],["AREA DE DJ","No hay elevación D actualizada con rediseño de parte de SJ. Cómo procedemos?","Eliminamos arte y pared normal de cladding en la parte nueva"],["AREA DE DJ","","Pared detrás del DJ es de 300mm"],["BAR","OPS tienen que confirmar estación de cocteles",""],["BAR","Repisas de 30 o 40mm de espesor?","40"],["BAR","Estación de cocteles choca con borde de mueble. Ver planta e iso","TBC con barb, la idea es un solo hueco con divisiones internas en brass tbd"],["BAR","Hacer sección de ventana entre bar y lounge","Se mantiene 1250mm (bar bien)"],["BAR","En general esconder 3D de ONP en isos y elevaciones",""],["BAÑO","Corte de columna entre ventanas, en elevación 4, debería estar a 90cm de altura",""],["BAÑO","Definir tubería desague lavatorio",""],["BAÑO","Se añadieron cielos",""],["BAÑO","En elevación 2 cómo queda pared donde antes habían ventanas?",""],["POWDER ROOM","Se hicieron los cambios basados en planta y comentarios ya que no había elevaciones actualizadas de este espacio",""],["COCINA","No queda claro rodapie debajo de horno en isla. SJ porfa aclarar",""],["COCINA","Control de abanicos? Remoto, pared o ambos?",""],["COCINA","Se extendió 40mm pared entre ventana GW13 y mueble alto. La tabla en el medio pasa de 180 a 220mm",""],["COCINA","Operaciones define organización interna de mueble alto y la cantidad y ubicación de tomacorrientes",""],["COCINA","Se confirman refris de 24\"",""],["ALACENA","Pendiente revisión/visto bueno de SJ para nicho entre alacena y horno de pizza",""],["ALACENA","Pendientes specs y confirmación de tomacorrientes de coffee station. Dónde encuentro esa info?",""],["ALACENA","Profundidad de coffee station? Ver sección de elevación C de SJ",""],["ALACENA","No hemos recibido respuesta sobre profundidad de nicho. Favor confirmar",""],["PIZZA","Pendientes detalles de SJ",""]]};
 const MXST=[['pend','To draw','Pendiente de dibujar','#ffffff'],['proc','In progress','En proceso','#FFE598'],['ok','Done','Finalizado','#C5E0B3'],['urg','Urgent','Urgente','#F28B82'],['cam','Change','Cambio','#F7CAAC'],['na','Not applicable','No aplica','#D8D8D8']];
@@ -2481,7 +2785,7 @@ document.addEventListener('input',e=>{const T=e.target;if(T.classList&&T.classLi
 document.addEventListener('focusout',e=>{if(V.view==='mtx'&&MX.dirty&&e.target.closest&&e.target.closest('#mtx'))setTimeout(()=>{const ae=document.activeElement;if(!(ae&&$('#mtx').contains(ae)&&/^(INPUT|TEXTAREA)$/.test(ae.tagName)&&ae.type!=='checkbox'))renderMtx()},60)});
 
 /*NAVORDER*//* ================= top tabs in the order each person likes ================= */
-const NAVIDS=['navHome','navList','navTasks','navMtx','navSh'];
+const NAVIDS=['navHome','navList','navTasks','navMtx','navSh','navMail'];
 function navOrder(){const p=(D.profile||{}).navOrder;let o=Array.isArray(p)?p:[];if(!o.length){try{o=JSON.parse(localStorage.getItem('cr-nav')||'[]')}catch(e){o=[]}}o=o.filter(x=>NAVIDS.includes(x));return [...new Set([...o,...NAVIDS])]}
 function applyNav(){const n=$('.top .nav');if(!n)return;const o=navOrder();const cur=[...n.children].map(a=>a.id).join();if(cur===o.join())return;o.forEach(id=>{const a=document.getElementById(id);a&&n.appendChild(a)})}
 let NAVTMP=null;
@@ -3697,7 +4001,7 @@ function tkQuickModal(pre={}){const P=tkPeople();
    <div class="fld"><span>${esc(tt('Also assigned to','También asignada a'))} <span class="small muted">${esc(tt('(if anyone completes it, it’s done for all)','(si alguno la completa, queda para todos)'))}</span></span><div class="row small" style="gap:10px;flex-wrap:wrap">${P.map(i=>`<label class="row" style="gap:4px"><input type="checkbox" name="also" value="${esc(i)}" ${(pre.also||[]).includes(i)?'checked':''}>${esc(nm(i))}</label>`).join('')}</div></div>
    <label class="fld">${esc(tt('Description','Descripción'))}<textarea class="inp" name="notes" rows="3">${esc(pre.notes||'')}</textarea></label>
    ${pre.rvName?`<p class="small muted" style="margin:0">📐 ${esc(pre.rvName)}</p>`:''}`,async fd=>{const title=String(fd.get('title')||'').trim();if(!title){mErr(tt('Write the task.','Escribe la tarea.'));return false}
-    const to=String(fd.get('to')||'');const also=[...new Set(fd.getAll('also').map(String))].filter(x=>x&&x!==to);await tkNew({title,to,also,toBy:ME,toAt:Date.now(),due:String(fd.get('due')||''),prio:String(fd.get('prio')||''),project:String(fd.get('project')||'').trim(),notes:String(fd.get('notes')||'').trim(),...(pre.rv?{rv:pre.rv}:{})});
+    const to=String(fd.get('to')||'');const also=[...new Set(fd.getAll('also').map(String))].filter(x=>x&&x!==to);await tkNew({title,to,also,toBy:ME,toAt:Date.now(),due:String(fd.get('due')||''),prio:String(fd.get('prio')||''),project:String(fd.get('project')||'').trim(),notes:String(fd.get('notes')||'').trim(),...(pre.rv?{rv:pre.rv}:{}),...(pre.mail?{mail:pre.mail}:{})});
     toast(also.length?tt(`Task assigned to ${[to,...also].map(nm).join(', ')}`,`Tarea asignada a ${[to,...also].map(nm).join(', ')}`):to&&to!==ME?tt(`Task assigned to ${nm(to)}`,`Tarea asignada a ${nm(to)}`):tt('Task created','Tarea creada'));if(V.view==='tasks')tkR();else if(V.view==='home')render()},tt('Create','Crear'))}
 
 
@@ -4427,6 +4731,7 @@ const TUT=[
  {id:'mandar',sel:'#home .modes',go:'home',t:['Send for review 📨','Mandar a revisión 📨'],b:['Plan ready? Use “Send for review” (inside a review, or on a project file) and tick who should check it, or Everyone. They get it in “Plans to review” on their home screen and choose to review it alone or compare it.','¿Plano listo? Usa “Mandar a revisión” (dentro de una revisión o en un archivo del proyecto) y marca quién lo revisa, o Todos. Les llega en “Planos por revisar” en su inicio y escogen revisarlo solo o compararlo.'],k:'mandar enviar revision revisar planos por revisar notificacion compañero todos'},
  {id:'pendientes',sel:'.todo:not(.inbox)',go:'home',t:['My to-dos','Mis pendientes'],b:['On the home screen you see everything assigned to you across all reviews, as a checklist. Tick it from there too.','En el inicio ves todo lo que te asignaron en todas las revisiones, como checklist. Lo puedes marcar desde ahí mismo.'],k:'mis pendientes checklist inicio asignado'},
  {id:'matrices',sel:'#navMtx',t:['Drawing matrices','Matrices de planos'],b:['One matrix per project, with its areas (G1 Lounge, G2 DJ…) and views (A, B, C, D). In each view: 1) mark what the Studio Jencquel view includes, 2) tick each item as you draw ours, 3) before exporting, “Check before exporting” shows what is missing. Each view has its drawing to-dos, and the project has general to-dos with their answers.','Una matriz por proyecto, con sus áreas (G1 Lounge, G2 DJ…) y vistas (A, B, C, D). En cada vista: 1) marcas lo que incluye la vista de Studio Jencquel, 2) le das check a cada cosa mientras dibujas la nuestra, 3) antes de exportar, “Revisar antes de exportar” te dice qué falta. Cada vista tiene sus pendientes de dibujo y el proyecto tiene pendientes generales con su respuesta.'],k:'matriz matrices vista elevacion checklist sj incluye tomacorrientes pendientes dibujo exportar'},
+ {id:'mail',sel:'#navMail',t:['Mail: your Gmail inside the app','Mail: tu Gmail dentro de la app'],b:['Read, answer, forward and write email without leaving the app. Search like in Gmail, archive, delete, star and use labels. The red number on the tab is your unread inbox email. Shortcuts: c new, r reply, a reply all, f forward, e archive, # delete, j/k next/previous. 💧 Gotero turns an email into a task.','Lee, contesta, reenvía y escribe correos sin salir de la app. Busca como en Gmail, archiva, elimina, destaca y usa etiquetas. El número rojo en la pestaña son tus correos sin leer de Recibidos. Atajos: c nuevo, r responder, a responder a todos, f reenviar, e archivar, # eliminar, j/k siguiente/anterior. 💧 Gotero convierte un correo en tarea.'],k:'mail correo gmail email bandeja recibidos responder reenviar etiquetas archivar no leidos'},
  {id:'hojas',sel:'#navSh',t:['Sheets: Excel-style lists','Hojas: listas tipo Excel'],b:['Shared spreadsheets for the whole team: plan reviews with images, general lists, quantities. Create one from a template or import an Excel (pictures included). Paste ranges from Excel, use formulas like =SUM(E2:E9), and download it back as Excel.','Hojas de cálculo compartidas con todo el equipo: revisiones de planos con imágenes, listas generales, cantidades. Crea una desde una plantilla o importa un Excel (con sus imágenes). Pega rangos desde Excel, usa fórmulas como =SUMA(E2:E9) y descárgala otra vez en Excel.'],k:'hojas hoja excel tabla lista listas planilla calculo formulas importar exportar'},
  {id:'gotero',sel:'#navTasks',t:['Gotero: team tasks','Gotero: tareas del equipo'],b:['Write a task and press Enter. Smart words work: “tomorrow 3pm @Ricardo #Rancho !high”. You get list, project and calendar views, checklists, comments and links to plans and Gmail emails. Whoever gets a task sees an alert.','Escribe una tarea y presiona Enter. Entiende palabras: “mañana 3pm @Ricardo #Rancho !alta”. Tienes vista de lista, por proyecto y calendario, pasos, comentarios y vínculos a planos y correos de Gmail. A quien le asignas una tarea le sale un aviso.'],k:'gotero tareas tarea asignar calendario ticktick pendiente'},
  {id:'correosAuto',off:true,go:'tasks',sel:'#tkMA',t:['Emails become tasks 📧','Los correos se vuelven tareas 📧'],b:['Every hour, Mon–Fri from 7 to 5, Gemini reads your new emails and suggests tasks. Tap 📧 Emails › Turn on, sign in with your @cielorotocr.com account and tick the Gmail box. Then you choose who takes each task: you, Ricardo or Mariana.','Cada hora, de lunes a viernes de 7 a 5, Gemini lee tus correos nuevos y propone tareas. Toca 📧 Correos › Activar, entra con tu cuenta @cielorotocr.com y marca la casilla de Gmail. Después eliges a quién le toca cada tarea: a ti, a Ricardo o a Mariana.'],k:'correos gmail gemini automatico tareas activar'},

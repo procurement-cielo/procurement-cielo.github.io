@@ -246,10 +246,10 @@ async function putFile(file,onp,par){if(!navigator.onLine)throw new Error('offli
     x.onerror=()=>no(new Error('offline'));x.send(file)})}
 function markG(){if(!localStorage.getItem('cr-off-google')){localStorage.setItem('cr-off-google','1');paint()}}
 /* Gmail for Gotero (search an email to link it to a task, send to TickTick). Asked only when used. */
-const SC={read:'https://www.googleapis.com/auth/gmail.readonly',send:'https://www.googleapis.com/auth/gmail.send',cal:'https://www.googleapis.com/auth/calendar.readonly',compose:'https://www.googleapis.com/auth/gmail.compose',contacts:'https://www.googleapis.com/auth/contacts.readonly https://www.googleapis.com/auth/contacts.other.readonly'};
+const SC={read:'https://www.googleapis.com/auth/gmail.readonly',send:'https://www.googleapis.com/auth/gmail.send',cal:'https://www.googleapis.com/auth/calendar.readonly',compose:'https://www.googleapis.com/auth/gmail.compose',modify:'https://www.googleapis.com/auth/gmail.modify',contacts:'https://www.googleapis.com/auth/contacts.readonly https://www.googleapis.com/auth/contacts.other.readonly'};
 // one token that grows: each feature asks only for its own permission, the first time it's used
 let gtok=null,gexp=0,gsc='';{const j=TK('cr-off-gtok');if(j){gtok=j.t;gexp=j.e;gsc=localStorage.getItem('cr-off-gsc')||''}}
-const gHas=k=>!!gtok&&Date.now()<gexp-60000&&SC[k].split(' ').every(x=>gsc.split(' ').includes(x));
+const gHas=k=>!!gtok&&Date.now()<gexp-60000&&(SC[k].split(' ').every(x=>gsc.split(' ').includes(x))||(/^(read|send|compose)$/.test(k)&&gsc.split(' ').includes(SC.modify)));
 async function gToken(k){if(gHas(k))return gtok;if(!configured())throw Object.assign(new Error('nocfg'),{code:'gmail_off'});if(IOSPWA)return relayAuth(SC[k],'g');await gis();
   const hint=localStorage.getItem('cr-off-mail')||undefined;
   return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:SC[k],include_granted_scopes:true,hint,login_hint:hint,
@@ -284,8 +284,10 @@ async function grantAll(hint){if(!configured())throw new Error('nocfg');
 async function whoAmI(t){const r=await fetch(API+'/about?fields=user(emailAddress,displayName)',{headers:{Authorization:'Bearer '+t}});const j=await r.json();const u=j.user||{};
   if(u.emailAddress)localStorage.setItem('cr-off-mail',u.emailAddress);return {email:(u.emailAddress||'').toLowerCase(),name:u.displayName||''}}
 async function signIn(){const t=await grantAll(undefined);return whoAmI(t)}
-const perms=()=>({drive:!!token&&Date.now()<tokenExp-60000||!!localStorage.getItem('cr-off-google'),read:gsc.split(' ').includes(SC.read),send:gsc.split(' ').includes(SC.send),cal:gsc.split(' ').includes(SC.cal)});
+const perms=()=>({drive:!!token&&Date.now()<tokenExp-60000||!!localStorage.getItem('cr-off-google'),read:gsc.split(' ').includes(SC.read),send:gsc.split(' ').includes(SC.send),cal:gsc.split(' ').includes(SC.cal),modify:gsc.split(' ').includes(SC.modify)});
 const gmail={
+  // v7.19 Mail tab: raw Gmail REST call (scope key, default modify) and permission check
+  api:(p,o,k)=>gm(p,o||{},k||'modify'),has:k=>gHas(k),
   ready:()=>gHas('read'),
   search:async q=>{const j=await gm('threads?'+new URLSearchParams({q,maxResults:'15'}));const L=j.threads||[];
     return Promise.all(L.map(async th=>{const t=await gm(`threads/${th.id}?format=metadata&metadataHeaders=Subject&metadataHeaders=From&metadataHeaders=Date`);const m=(t.messages||[])[0]||{};const d=Date.parse(hdr(m,'Date'))||+m.internalDate||0;
