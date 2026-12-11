@@ -402,6 +402,13 @@ input.shn{text-align:right;font-variant-numeric:tabular-nums}input.shf{color:#2b
 /* v7.19.4 attachment viewer */
 .mlpdf{width:100%;height:min(72vh,900px);border:0;border-radius:8px;background:#fff}.mlimg{max-width:100%;max-height:72vh;display:block;margin:auto;border-radius:8px}
 #mForm.wide:has(.mlpdf),#mForm.wide:has(.mlimg){width:min(1100px,100%)}
+.mlsug{margin:0;padding:8px 12px;border-radius:8px;background:color-mix(in srgb,var(--accent) 14%,transparent);font-size:13.5px}.mlsubtag{font-size:10.5px;background:var(--terra);color:#fff;border-radius:4px;padding:0 5px}
+/* v7.19.4: page never scrolls in Mail */
+html:has(#mlp:not([hidden])),body:has(#mlp:not([hidden])){overflow:hidden}
+.mllist,.mlread,.mlside{overscroll-behavior:contain}
+/* v7.19.4: the open email stays visible in the list (sticks to the top or bottom edge) with a strong border */
+.mllist>.mlrow.cur{position:sticky;top:0;bottom:0;z-index:3;background:var(--card);box-shadow:inset 4px 0 0 #D0342C,inset 0 0 0 2px #D0342C,0 4px 12px #0004}
+.mlatt{max-width:400px}.mlatt small,.mlatt em,.mlsubtag{white-space:nowrap;flex:none}
 .mxwrap{padding:18px 22px 40px;max-width:1500px;margin:0 auto}
 .mxhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.mxhead h1{margin:0;font-size:24px}.mxhead h1 small{font-size:14px;font-weight:500}
 .mxintro{max-width:760px}.mxcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
@@ -985,7 +992,7 @@ function renderHead(){
   $('#rhead').innerHTML=`${tabsHTML()}<a class="btn sm ghost" href="#">← ${esc(tt('Back','Volver'))}</a>
   <div style="flex:1 1 240px"><div class="row"><h2>${esc(rv.name)}</h2>${statusPill(rv)}</div><div class="small muted">${esc(tyl(rv.type))}${rv.project?' · '+esc(rv.project):''}</div></div>
   ${rv.type!=='sub'?`<button class="btn" type="button" id="expRep">${esc(tt('Export report','Exportar reporte'))}</button><button class="btn" type="button" id="mailBtn">✉️ ${esc(tt('Email text','Texto para correo'))}</button>${curRv()&&!curRv().demo?`<button class="btn" type="button" id="rvTask">💧 ${esc(tt('Task','Tarea'))}</button><button class="btn" type="button" id="sendRv">📨 ${esc(tt('Send for review','Mandar a revisión'))}</button>`:''}`:''}
-  <button class="btn ${rv.type==='sub'?'':'pri'}" type="button" id="expPdf">${esc(tt('Export PDF','Exportar PDF'))}</button>
+  <button class="btn ${rv.type==='sub'?'':'pri'}" type="button" id="expPdf">${esc(tt('Export PDF','Exportar PDF'))}</button>${rv.mail&&rv.mail.tid&&window.__crSync?`<button class="btn pri" type="button" id="mlRpRv" title="${esc(rv.mail.subject||'')}">↩ ${esc(tt('Reply to the email','Responder al correo'))}</button>`:''}
   ${canWork()&&rv.type!=='sub'?`<button class="btn sm ghost" type="button" id="doneBtn">${esc(rv.status==='done'?tt('Reopen','Reabrir'):tt('Mark finished','Marcar terminada'))}</button>`:''}`;
 }
 function renderTools(){
@@ -1639,7 +1646,7 @@ function newModal(type){
     if(type==='cmp'&&!rows.length){mErr(tt('Add at least one reference PDF.','Agrega al menos un PDF de referencia.'));return false}
     $('#mOk').textContent=tt('Uploading…','Subiendo…');
     const ok=x=>x&&x.size?x:null;const main=await fileMeta(ok(f1),s1,keep);
-    const id=uid(),now=Date.now();const r={type,project:String(fd.get('project')||'').trim(),name:String(fd.get('name')||'').trim()||baseName(main.name),main,status:'open',by:ME,at:now,up:now,archived:false};
+    const id=uid(),now=Date.now();const r={type,project:String(fd.get('project')||'').trim(),name:String(fd.get('name')||'').trim()||baseName(main.name),main,status:'open',by:ME,at:now,up:now,archived:false};if(window.__mlSrc&&Date.now()-__mlSrc.at<3600e3&&main.name===__mlSrc.file){const{file,at,...ms}=__mlSrc;r.mail=ms;window.__mlSrc=null}
     if(type!=='sub'&&rows.length){r.refs=[];for(const x of rows){const m=await fileMeta(ok(x.f),x.s,keep);r.refs.push({id:uid(),...m,label:x.l||(x.s&&x.s.lab)||''})}}
     await put('reviews',id,r);hoLink(id);location.hash='r-'+id;
   },tt('Create','Crear'));
@@ -2554,7 +2561,7 @@ function mlMsgHTML(m,i,n){const last=i===n-1;const open=last||m.labels.includes(
   let body;if(m.html){body=`<iframe class="mlfr" data-mlfr="${esc(m.id)}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="${esc(m.subject||'mail')}"></iframe>`}
   else{const [a,b]=mlSplitQuote(m.text);body=`<div class="mltxt">${mlLinkify(a)}</div>${b.trim()?`<details class="mlq"><summary>···</summary><div class="mltxt">${mlLinkify(b)}</div></details>`:''}`}
   return `<article class="mlmsg">${head}<div class="mlbody">${body}</div>
-   ${atts.length?`<div class="mlatts">${atts.map((a,k)=>`<button type="button" class="mlatt" ${a.aid?`data-mlatt="${esc(m.id)}|${k}"`:`data-mlweb="${esc(m.url||'')}"`} title="${esc(a.name)}">📎 <span>${esc(a.name)}</span>${a.size?` <small>${Math.max(1,Math.round(a.size/1024))} KB</small>`:''}${/\.pdf$/i.test(a.name)&&a.aid?' <em>'+esc(tt('open','abrir'))+'</em>':''}</button>`).join('')}</div>`:''}
+   ${atts.length?`<div class="mlatts">${atts.map((a,k)=>`<button type="button" class="mlatt" ${a.aid?`data-mlatt="${esc(m.id)}|${k}"`:`data-mlweb="${esc(m.url||'')}"`} title="${esc(a.name)}">📎 <span>${esc(a.name)}</span>${mlIsSub(a.name,m.subject)&&/\.pdf$/i.test(a.name)?` <b class="mlsubtag">Submittal</b>`:''}${a.size?` <small>${Math.max(1,Math.round(a.size/1024))} KB</small>`:''}${/\.pdf$/i.test(a.name)&&a.aid?' <em>'+esc(tt('open','abrir'))+'</em>':''}</button>`).join('')}</div>`:''}
    ${last&&!(ML.rp&&ML.rp.tid===ML.tid)?`<div class="mlacts"><button type="button" class="btn sm" data-mlrep="one">↩ ${esc(tt('Reply','Responder'))}</button><button type="button" class="btn sm" data-mlrep="all">↩↩ ${esc(tt('Reply all','Responder a todos'))}</button><button type="button" class="btn sm" data-mlrep="fwd">↪ ${esc(tt('Forward','Reenviar'))}</button></div>`:''}</article>`}
 function mlReadHTML(){if(!ML.tid)return `<div class="mlempty muted mlnone">${esc(tt('Choose an email to read it.','Elige un correo para leerlo.'))}</div>`;
   const it=ML.list.find(x=>x.id===ML.tid)||{};const th=ML.th||[];const subj=(th[0]&&th[0].subject)||it.subject||'';const labs=new Set(th.flatMap(m=>m.labels));
@@ -2575,6 +2582,10 @@ function mlFill(){(ML.th||[]).forEach(m=>{const f=$(`iframe[data-mlfr="${CSS.esc
   const fit=()=>{try{const d=f.contentDocument;if(d&&d.body)f.style.height=Math.min(Math.max(d.documentElement.scrollHeight,60),20000)+'px'}catch(e){f.style.height='520px'}};
   f.onload=()=>{fit();try{const d=f.contentDocument;d.querySelectorAll('img').forEach(im=>im.addEventListener('load',fit));
     d.querySelectorAll('[data-mlcid]').forEach(async im=>{const c=m.cids[im.dataset.mlcid];try{const u=await MB.att(m.id,c.aid);im.src=URL.createObjectURL(new Blob([u],{type:c.mime}));im.onload=fit}catch(e){}})}catch(e){}setTimeout(fit,400);setTimeout(fit,1500)}})}
+
+// v7.19.4: the Mail screen fills the window below the top bar and never scrolls the page; only the list and the email scroll, each on its own
+function mlFit(){const w=$('#mlp .mlwrap');if(!w||V.view!=='mail')return;if(window.scrollY)window.scrollTo(0,0);const t=Math.max(0,w.getBoundingClientRect().top);w.style.height=Math.max(320,innerHeight-t)+'px'}
+addEventListener('resize',()=>{if(V.view==='mail')mlFit()});
 function mlDraw(){const el=$('#mlp');if(!el)return;mlBadge();if(V.view!=='mail')return;
   if(!mlAvail()){el.innerHTML=`<div class="mxwrap"><header class="mxhead"><h1>✉ Mail</h1></header><p class="empty">${esc(tt('Mail works in the installed Cieloroto app (signed in with Google) or in Claude with the Gmail connector.','El correo funciona en la app instalada de Cieloroto (con Google conectado) o en Claude con el conector de Gmail.'))}</p></div>`;return}
   const act=document.activeElement&&document.activeElement.id==='mlQ';const pos=act?document.activeElement.selectionStart:0;
@@ -2584,7 +2595,7 @@ function mlDraw(){const el=$('#mlp');if(!el)return;mlBadge();if(V.view!=='mail')
      <input class="inp" id="mlQ" type="search" placeholder="${esc(tt('Search mail','Buscar correo'))}" value="${esc(ML.q)}" autocomplete="off"><button type="button" class="btn sm ghost" data-mlrefresh title="${esc(tt('Refresh','Actualizar'))}">⟳</button><button type="button" class="btn sm pri mlnew2" data-mlnew>✎</button></div>
      ${ML.err&&ML.list.length?`<p class="err small" style="margin:6px 10px">${esc(ML.err)}</p>`:''}${mlBulk()}<div class="mllist">${mlForYouHTML()}${mlListHTML()}</div></section>
    <section class="mlview">${mlReadHTML()}</section></div>`;
-  const s2=$('.mllist',el);if(s2)s2.scrollTop=top;const r2=$('.mlread',el);if(r2&&rtop)r2.scrollTop=rtop;
+  mlFit();  const s2=$('.mllist',el);if(s2)s2.scrollTop=top;const r2=$('.mlread',el);if(r2&&rtop)r2.scrollTop=rtop;
   if(act){const q=$('#mlQ');q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}mlFill();mlRpFiles()}
 function renderMail(){if(!ML.box)ML.box=ML_INBOX;mlBadge();if(!mlAvail()){mlDraw();return}
   if(!ML.lastFetch&&!ML.loading){if(mlRest()&&!mlFull()){ML.need=true;mlDraw()}else mlLoad()}else mlDraw();mlTick()}
@@ -2725,11 +2736,25 @@ function mlAttMenu(a,u,m){const isPdf=/pdf/.test(a.mime)||/\.pdf$/i.test(a.name)
   const url=URL.createObjectURL(new Blob([u],{type:mime}));setTimeout(()=>URL.revokeObjectURL(url),30*60000);
   const can=typeof canWork==='function'&&canWork(),adm=typeof isAdmin==='function'&&isAdmin(),work=(isPdf||isImg)&&typeof newModal==='function';
   modal(a.name,`${isPdf?`<iframe class="mlpdf" src="${url}#view=FitH" title="${esc(a.name)}"></iframe>`:isImg?`<img class="mlimg" src="${url}" alt="${esc(a.name)}">`:`<p class="muted">${esc(tt('This file type can’t be shown here.','Este tipo de archivo no se puede ver aquí.'))}</p>`}
+   ${mlIsSub(a.name,((ML.th||[])[0]||{}).subject)&&work&&can&&adm?`<p class="mlsug">✍️ ${esc(tt('This looks like a submittal. Open it as a submittal to approve and sign it; then “Reply to the email” sends it back signed.','Parece un submittal. Ábrelo como submittal para aprobarlo y firmarlo; luego “Responder al correo” lo devuelve firmado.'))}</p>`:''}
    <div class="row mlattact" style="gap:8px;flex-wrap:wrap">${work&&can&&adm?`<button type="button" class="btn pri" data-mlasub>✍️ ${esc(tt('Approve / sign as submittal','Aprobar y firmar como submittal'))}</button>`:''}${work&&can?`<button type="button" class="btn" data-mlarev>📐 ${esc(tt('Review plan','Revisar plano'))}</button><button type="button" class="btn" data-mlashop>🛠 ${esc(tt('Shop drawing','Plano de taller'))}</button>`:''}<button type="button" class="btn ghost" data-mlasave>⬇ ${esc(tt('Download','Descargar'))}</button></div>`,null);
   $('#mForm').classList.add('wide');
-  const go=type=>{const f=new File([u],a.name,{type:mime});closeModal();newModal(type);setTimeout(()=>{const i=$('#mBody input[type=file][name=f1]');if(i){try{const dt=new DataTransfer();dt.items.add(f);i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}
+  const go=type=>{const f=new File([u],a.name,{type:mime});const th=ML.th||[];window.__mlSrc={file:a.name,at:Date.now(),tid:ML.tid,id:m.id,mid:m.mid||'',refs:m.refs||'',from:m.from||'',to:m.to||'',cc:m.cc||'',subject:((th[0]||{}).subject)||m.subject||''};closeModal();newModal(type);setTimeout(()=>{const i=$('#mBody input[type=file][name=f1]');if(i){try{const dt=new DataTransfer();dt.items.add(f);i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}
       const n=$('#mBody input[name=name]');if(n&&!n.value)n.value=a.name.replace(/\.[a-z0-9]+$/i,'');const p=$('#mBody input[name=project]');if(p&&!p.value){const sub=((ML.th||[])[0]||{}).subject||'';const L=typeof projList==='function'?projList():[];const hit=L.find(x=>x&&sub.toLowerCase().includes(String(x).toLowerCase()));if(hit)p.value=hit}},60)};
   const box=$('#mBody');box.onclick=e=>{const T=e.target;if(T.closest('[data-mlasub]'))go('sub');else if(T.closest('[data-mlarev]'))go('rev');else if(T.closest('[data-mlashop]'))go('shop');else if(T.closest('[data-mlasave]'))mlSave(url,a.name)}}
+
+const mlIsSub=(name,subj)=>/submittal|sometimiento|shop ?drawing|plano[s]? de taller|\bsub[-_ ]?\d/i.test(String(name||'')+' '+String(subj||''));
+// review made from an email attachment → export it signed and answer that email with the PDF attached
+async function mlReplyFromReview(){const rv=curRv();if(!rv||!rv.mail||!rv.mail.tid)return;
+  const r=await exportPlan({sc:'all',cm:'all',lst:false,noSave:true});if(!r)return;
+  const st=rv.type==='sub'?(rv.decision||rv.stamp||''):'';
+  location.hash='mail';ML.box=ML_INBOX;await new Promise(z=>setTimeout(z,80));
+  await mlOpen(rv.mail.tid);if(!ML.th||!ML.th.length){toast(tt('That email is not in your Gmail anymore.','Ese correo ya no está en tu Gmail.'));return}
+  await mlReply('all');if(!ML.rp)return;
+  ML.rp.files=[{name:r.name,mime:'application/pdf',bytes:r.bytes}];
+  ML.rp.body=rv.type==='sub'?tt('Hi,\n\nAttached is the reviewed and signed submittal.\n\nRegards,','Buenas,\n\nAdjunto el submittal revisado y firmado.\n\nSaludos,'):tt('Hi,\n\nAttached are our comments on the plan.\n\nRegards,','Buenas,\n\nAdjunto nuestros comentarios sobre el plano.\n\nSaludos,');
+  mlDraw();mlRpFocus(true);toast(tt('Reply ready with the signed PDF attached. Check it and send.','Respuesta lista con el PDF firmado adjunto. Revísala y envíala.'))}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#mlRpRv'))mlReplyFromReview()});
 function mlSave(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove()}
 document.addEventListener('change',async ev=>{const T=ev.target;
   if(T.matches&&T.matches('[data-mlfiles]')){for(const f of T.files)ML.files.push({name:f.name,mime:f.type||'application/octet-stream',bytes:new Uint8Array(await f.arrayBuffer())});T.value='';mlFl();return}
