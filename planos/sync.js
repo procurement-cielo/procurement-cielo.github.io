@@ -227,12 +227,14 @@ const drv={
   children:async(id,fo)=>{if(!navigator.onLine)throw new Error('offline');await getToken(false);markG();return (await list(`'${id}' in parents and trashed=false${fo?" and mimeType='application/vnd.google-apps.folder'":''}`,FIELDS)).map(mapF)},
   recent:async id=>{if(!navigator.onLine)throw new Error('offline');await getToken(false);markG();const out=[];let lvl=[id];for(let d=0;d<5&&lvl.length;d++){const nx=[];for(const p of lvl){for(const f of (await list(`'${p}' in parents and trashed=false`,FIELDS)).map(mapF)){if(f.folder)nx.push(f.id);else if(/\.(pdf|png|jpe?g)$/i.test(f.name))out.push(f)}}lvl=nx.slice(0,60)}return out.sort((a,b)=>String(b.mod).localeCompare(String(a.mod))).slice(0,80)},
   bytes:async id=>new Uint8Array(await (await g(`${API}/files/${id}?${qs({alt:'media'})}`)).arrayBuffer()),
-  put:(file,onp)=>putFile(file,onp)
+  put:(file,onp)=>putFile(file,onp),
+  putTo:(file,parent,onp)=>putFile(file,onp,parent),
+  mkdir:async(name,parent)=>{await getToken(true);return mkdir(name,parent)}
 };
 /* upload a dropped plan to the app folder › "para revisión" (resumable, with progress), so the reviewer opens it from Drive */
 async function revFolder(){const f=await folders();let id=await meta('revFolder');if(id)return id;
   const x=(await list(`name='para revisión' and mimeType='application/vnd.google-apps.folder' and trashed=false and '${f.root}' in parents`))[0];id=x?x.id:await mkdir('para revisión',f.root);await meta('revFolder',id);return id}
-async function putFile(file,onp){if(!navigator.onLine)throw new Error('offline');await getToken(true);markG();const parent=await revFolder();
+async function putFile(file,onp,par){if(!navigator.onLine)throw new Error('offline');await getToken(true);markG();const parent=par||await revFolder();
   const type=file.type||'application/octet-stream';
   const r=await g(`${UP}/files?${qs({uploadType:'resumable',fields:'id,webViewLink'})}`,{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':type,'X-Upload-Content-Length':String(file.size)},body:JSON.stringify({name:file.name,parents:[parent]})});
   const loc=r.headers.get('Location');
@@ -244,7 +246,7 @@ async function putFile(file,onp){if(!navigator.onLine)throw new Error('offline')
     x.onerror=()=>no(new Error('offline'));x.send(file)})}
 function markG(){if(!localStorage.getItem('cr-off-google')){localStorage.setItem('cr-off-google','1');paint()}}
 /* Gmail for Gotero (search an email to link it to a task, send to TickTick). Asked only when used. */
-const SC={read:'https://www.googleapis.com/auth/gmail.readonly',send:'https://www.googleapis.com/auth/gmail.send',cal:'https://www.googleapis.com/auth/calendar.readonly'};
+const SC={read:'https://www.googleapis.com/auth/gmail.readonly',send:'https://www.googleapis.com/auth/gmail.send',cal:'https://www.googleapis.com/auth/calendar.readonly',compose:'https://www.googleapis.com/auth/gmail.compose'};
 // one token that grows: each feature asks only for its own permission, the first time it's used
 let gtok=null,gexp=0,gsc='';{const j=TK('cr-off-gtok');if(j){gtok=j.t;gexp=j.e;gsc=localStorage.getItem('cr-off-gsc')||''}}
 const gHas=k=>!!gtok&&Date.now()<gexp-60000&&gsc.split(' ').includes(SC[k]);
@@ -311,6 +313,14 @@ const gmail={
   msg:async mid=>{const m=await gm(`messages/${mid}?format=full`);const h=n=>(((m.payload||{}).headers||[]).find(x=>x.name.toLowerCase()===n)||{}).value||'';return {from:h('from'),to:h('to'),subject:h('subject'),ts:+m.internalDate||0,text:mailBody(m.payload),links:mailLinks(m.payload)}},
   thread:async tid=>{const t=await gm(`threads/${tid}?format=full`);return (t.messages||[]).map(m=>{const h=n=>(((m.payload||{}).headers||[]).find(x=>x.name.toLowerCase()===n)||{}).value||'';return {id:m.id,from:h('from'),to:h('to'),subject:h('subject'),ts:+m.internalDate||0,text:mailBody(m.payload),links:mailLinks(m.payload)}})},
   attBytes:async(mid,aid)=>{const j=await gm(`messages/${mid}/attachments/${aid}`);const s2=atob(j.data.replace(/-/g,'+').replace(/_/g,'/'));const u=new Uint8Array(s2.length);for(let i=0;i<s2.length;i++)u[i]=s2.charCodeAt(i);return u},
+  // v7.18: a Gmail DRAFT (never sent) with a PDF attached; asks for the "compose" permission the first time
+  draft:async(to,cc,subject,body,att)=>{const bd='crb'+Math.random().toString(36).slice(2);const enc=x=>'=?UTF-8?B?'+btoa(unescape(encodeURIComponent(x)))+'?=';
+    const b64=u=>{let x='';for(let i=0;i<u.length;i+=0x8000)x+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(x).replace(/.{76}/g,'$&\r\n')};
+    const L=['To: '+to.join(', ')];if(cc&&cc.length)L.push('Cc: '+cc.join(', '));L.push('Subject: '+enc(subject),'MIME-Version: 1.0');const txt=b64(new TextEncoder().encode(body));
+    if(att)L.push(`Content-Type: multipart/mixed; boundary="${bd}"`,'','--'+bd,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',txt,'--'+bd,`Content-Type: application/pdf; name="${att.name}"`,`Content-Disposition: attachment; filename="${att.name}"`,'Content-Transfer-Encoding: base64','',b64(att.bytes),'--'+bd+'--');
+    else L.push('Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',txt);
+    const j=await gm('https://gmail.googleapis.com/upload/gmail/v1/users/me/drafts?uploadType=media',{method:'POST',headers:{'Content-Type':'message/rfc822'},body:L.join('\r\n')},'compose');
+    const mid=j&&j.message&&j.message.id;return {id:j&&j.id,url:mid?'https://mail.google.com/mail/u/0/#drafts?compose='+mid:'https://mail.google.com/mail/u/0/#drafts'}},
   send:async(to,subject,body)=>{const raw=['To: '+to,'Subject: =?UTF-8?B?'+btoa(unescape(encodeURIComponent(subject)))+'?=','MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: 8bit','',body].join('\r\n');
     return gm('messages/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({raw:b64u(raw)})},'send')}
 };

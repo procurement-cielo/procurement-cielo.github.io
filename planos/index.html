@@ -625,10 +625,10 @@ function prims(m,W,H,fs,sw){
     case 'check':{const [x,y]=P[0],k=fs*1.6;path(`M ${x-k*.9} ${y} L ${x-k*.25} ${y+k*.7} L ${x+k} ${y-k*.85}`,{w:k*.2});break}
     case 'xmark':{const [x,y]=P[0],k=fs*1.1;path(`M ${x-k} ${y-k} L ${x+k} ${y+k} M ${x+k} ${y-k} L ${x-k} ${y+k}`,{w:k*.24});break}
     case 'arrow':{const a=P[0],b=P[1]||P[0];path(L(a,b));const ang=Math.atan2(b[1]-a[1],b[0]-a[0]),hl=sw*8,hw=sw*4;const p1=[b[0]-hl*Math.cos(ang)+hw*Math.sin(ang),b[1]-hl*Math.sin(ang)-hw*Math.cos(ang)],p2=[b[0]-hl*Math.cos(ang)-hw*Math.sin(ang),b[1]-hl*Math.sin(ang)+hw*Math.cos(ang)];path(`M ${b[0]} ${b[1]} L ${p1[0]} ${p1[1]} L ${p2[0]} ${p2[1]} Z`,{fill:c,w:sw*.5});break}
-    case 'rect':case 'cloud':{const a=P[0],b=P[1]||P[0];const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]),w=Math.abs(b[0]-a[0]),h=Math.abs(b[1]-a[1]);path(m.kind==='rect'?`M ${x} ${y} L ${x+w} ${y} L ${x+w} ${y+h} L ${x} ${y+h} Z`:cloudD(x,y,w,h,fs*.6));break}
+    case 'rect':case 'cloud':{const a=P[0],b=P[1]||P[0];const x=Math.min(a[0],b[0]),y=Math.min(a[1],b[1]),w=Math.abs(b[0]-a[0]),h=Math.abs(b[1]-a[1]);path(m.kind==='rect'?`M ${x} ${y} L ${x+w} ${y} L ${x+w} ${y+h} L ${x} ${y+h} Z`:cloudD(x,y,w,h,fs*.6),m.fill?{fill:c,fop:m.fo??.25}:{});break}
     case 'pen':path('M '+P.map(p=>p[0]+' '+p[1]).join(' L '));break;
     case 'dist':case 'cal':{const a=P[0],b=P[1]||P[0];path(L(a,b),{w:sw*1.1,dash:m.kind==='cal'?[sw*5,sw*3]:null});const t=fs*.5;for(const q of [a,b])path(`M ${q[0]-t} ${q[1]+t} L ${q[0]+t} ${q[1]-t}`,{w:sw*1.7});const lb=m.kind==='dist'&&measTxt(m);if(lb){let nx=-(b[1]-a[1]),ny=b[0]-a[0];const n=Math.hypot(nx,ny)||1;nx/=n;ny/=n;if(ny>0){nx=-nx;ny=-ny}o.push({t:'label',x:(a[0]+b[0])/2+nx*fs*1.25,y:(a[1]+b[1])/2+ny*fs*1.25,s:fs*1.4,color:c,...lb})}break}
-    case 'area':{if(P.length<2)break;path('M '+P.map(p=>p[0]+' '+p[1]).join(' L ')+' Z',{fill:c,fop:.13});const lb=measTxt(m);if(lb){const cx=P.reduce((s,p)=>s+p[0],0)/P.length,cy=P.reduce((s,p)=>s+p[1],0)/P.length;o.push({t:'label',x:cx,y:cy,s:fs*1.6,color:c,...lb})}break}
+    case 'area':{if(P.length<2)break;path('M '+P.map(p=>p[0]+' '+p[1]).join(' L ')+' Z',{fill:c,fop:m.fill?(m.fo??.25):.13});const lb=measTxt(m);if(lb){const cx=P.reduce((s,p)=>s+p[0],0)/P.length,cy=P.reduce((s,p)=>s+p[1],0)/P.length;o.push({t:'label',x:cx,y:cy,s:fs*1.6,color:c,...lb})}break}
     case 'al':{const a=P[0],b=P[1]||P[0];path(L(a,b),{w:sw*1.4,dash:[sw*9,sw*3,sw*2,sw*3]});for(const q of [a,b]){o.push({t:'circle',cx:q[0],cy:q[1],r:fs*.95,stroke:c,w:sw,fill:'#FFFFFF'});o.push({t:'text',x:q[0],y:q[1],s:fs*.8,str:'AL',color:c})}break}
   }
   return o;
@@ -657,7 +657,7 @@ function renderMarks(){
   for(const m0 of pageMarks()){const m=V.editMark&&V.editMark.id===m0.id?V.editMark:V.mv&&V.mv[m0.id]?{...m0,pts:V.mv[m0.id]}:m0;const on=m.id===V.selId||SELS.has(m.id);if(on)for(const p of prims(m,W,H,fs,sw))svg+=primSvg({...p,stroke:'#F2EFE9',w:(p.w||sw)*3,fill:p.fill?'#F2EFE9':null,dash:null});
     svg+=prims(m,W,H,fs,sw).map(primSvg).join('');
     if(hasBox(m)&&m.ext&&!on){const a=anchorOf(m,W,H);bx+=`<div class="gbox pin" data-m="${esc(m.id)}" title="${esc(m.text||'')}" style="left:${a[0]}px;top:${a[1]}px;font-size:${fs}px;--c:${esc(m.color||COLORS[0])}"><b>${nums[m.id]}</b>${m.done?' ✓':''}</div>`}else if(hasBox(m)){const a=anchorOf(m,W,H),off=m.off||[2,-6];bx+=`<div class="gbox ${on?'on':''}" data-m="${esc(m.id)}" style="left:${a[0]+off[0]*fs}px;top:${a[1]+off[1]*fs}px;font-size:${fs}px;--c:${esc(m.color||COLORS[0])}"><b>${nums[m.id]}.</b> ${esc(m.text||'')}${(m.shots||[]).map(s=>`<img src="${esc(urlOf(s))}" alt="">`).join('')}</div>`}}
-  const d=V.draft;if(d&&d.pts&&d.pts.length)svg+=prims({...d,color:V.color},W,H,fs,sw).map(primSvg).join('');
+  const d=V.draft;if(d&&d.pts&&d.pts.length)svg+=prims({...d,color:V.color,...fillNow(d.kind)},W,H,fs,sw).map(primSvg).join('');
   const sm=V.selId&&canWork()&&!V.refWin&&(V.editMark&&V.editMark.id===V.selId?V.editMark:pageMarks().find(m=>m.id===V.selId));if(sm&&['dist','area','line','arrow','al','note','check','xmark'].includes(sm.kind))bx+=sm.pts.map((p,i)=>`<div class="hdl" data-h="${i}" style="left:${p[0]*W}px;top:${p[1]*H}px"></div>`).join('');
   if(sm){const xs=sm.pts.map(p=>p[0]*W),ys=sm.pts.map(p=>p[1]*H);bx+=`<button type="button" class="hdel" id="hdel" style="left:${Math.max(...xs)}px;top:${Math.min(...ys)}px" aria-label="${esc(tt('Delete','Eliminar'))}">${esc(tt('Delete','Eliminar'))}</button>`}
   bx+=multiDelHTML(W,H);A.svg.setAttribute('viewBox',`0 0 ${W} ${H}`);A.svg.innerHTML=svg;A.bx.innerHTML=bx+stampHTML(fs);
@@ -755,7 +755,7 @@ function hoverMeasure(v,ev){if(!A||v!==A)return;LASTP={clientX:ev.clientX,client
   if(d&&d.kind==='area'&&!d.done){const P=d.pts;d.pts[P.length-1]=measPoint(v,ev,P.length>1?P[P.length-2]:null);renderMarks();return}
   measPoint(v,ev,null)}
 function segD(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const L=dx*dx+dy*dy||1;const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
-function hitMark(e){if(!A)return null;const p=A.rel(e);const q=[p[0]*A.W,p[1]*A.H];const tol=9/A.s;for(const m of pageMarks().slice().reverse()){const P0=m.pts.map(x=>[x[0]*A.W,x[1]*A.H]);const P=(m.kind==='rect'||m.kind==='cloud')&&P0.length>1?[[P0[0][0],P0[0][1]],[P0[1][0],P0[0][1]],[P0[1][0],P0[1][1]],[P0[0][0],P0[1][1]],[P0[0][0],P0[0][1]]]:P0;if(m.kind==='note'){if(Math.hypot(q[0]-P[0][0],q[1]-P[0][1])<tol*1.4)return m;continue}if(m.kind==='check'||m.kind==='xmark'){if(Math.hypot(q[0]-P[0][0],q[1]-P[0][1])<Math.max(tol*1.6,Math.min(A.W,A.H)*FS*TSc()*1.4))return m;continue}const segs=[];for(let i=0;i<P.length-1;i++)segs.push([P[i],P[i+1]]);if(m.kind==='area'&&P.length>2)segs.push([P[P.length-1],P[0]]);if(segs.some(([a,b])=>segD(q,a,b)<tol))return m;
+function hitMark(e){if(!A)return null;const p=A.rel(e);const q=[p[0]*A.W,p[1]*A.H];const tol=9/A.s;for(const m of pageMarks().slice().reverse()){const P0=m.pts.map(x=>[x[0]*A.W,x[1]*A.H]);const P=(m.kind==='rect'||m.kind==='cloud')&&P0.length>1?[[P0[0][0],P0[0][1]],[P0[1][0],P0[0][1]],[P0[1][0],P0[1][1]],[P0[0][0],P0[1][1]],[P0[0][0],P0[0][1]]]:P0;if((m.kind==='rect'||m.kind==='cloud')&&m.fill&&P0.length>1&&q[0]>=Math.min(P0[0][0],P0[1][0])&&q[0]<=Math.max(P0[0][0],P0[1][0])&&q[1]>=Math.min(P0[0][1],P0[1][1])&&q[1]<=Math.max(P0[0][1],P0[1][1]))return m;if(m.kind==='note'){if(Math.hypot(q[0]-P[0][0],q[1]-P[0][1])<tol*1.4)return m;continue}if(m.kind==='check'||m.kind==='xmark'){if(Math.hypot(q[0]-P[0][0],q[1]-P[0][1])<Math.max(tol*1.6,Math.min(A.W,A.H)*FS*TSc()*1.4))return m;continue}const segs=[];for(let i=0;i<P.length-1;i++)segs.push([P[i],P[i+1]]);if(m.kind==='area'&&P.length>2)segs.push([P[P.length-1],P[0]]);if(segs.some(([a,b])=>segD(q,a,b)<tol))return m;
     if(m.kind==='area'){let ins=false;for(let i=0,j=P.length-1;i<P.length;j=i++){if(((P[i][1]>q[1])!==(P[j][1]>q[1]))&&q[0]<(P[j][0]-P[i][0])*(q[1]-P[i][1])/(P[j][1]-P[i][1])+P[i][0])ins=!ins}if(ins)return m}}return null}
 /* ---------- loupe ---------- */
 const LU={busy:false,want:null,task:null,hi:null};
@@ -925,7 +925,7 @@ function renderTools(){
   <button class="ib" type="button" data-z="-1" aria-label="${esc(tt('Zoom out','Alejar'))}">−</button><span id="zoomPct" class="small" style="min-width:46px;text-align:center">${Math.round((A?A.s:1)*100)}%</span><button class="ib" type="button" data-z="1" aria-label="${esc(tt('Zoom in','Acercar'))}">+</button><button class="btn sm" type="button" data-z="0">${esc(tt('Fit','Ajustar'))}</button>
   <button class="btn sm ${V.loupeOn?'':'ghost'}" type="button" id="loupeBtn" aria-pressed="${V.loupeOn}" title="${esc(tt('Magnifier while measuring or placing notes','Lupa al medir o colocar notas'))}">${esc(tt('Magnifier','Lupa'))} ${V.loupeOn?'✓':''}</button>
   <button class="btn sm" type="button" id="scaleBtn" title="${esc(tt('Analyze and set scale','Analizar y fijar escala'))}">${A&&scaleOf(A.page)?esc(tt('Scale','Escala')+' '+fmtScale(scaleOf(A.page))):esc(tt('Analyze and set scale','Analizar y fijar escala'))}</button>
-  ${MEAS.includes(V.tool)?`<label class="row small" style="gap:6px"><input type="checkbox" id="snapChk" ${V.snap?'checked':''}>${esc(tt('Snap to corners','Snap a esquinas'))}</label>`:''}
+  ${FILLK.includes(V.tool)&&w?fillBarHTML():''}${MEAS.includes(V.tool)?`<label class="row small" style="gap:6px"><input type="checkbox" id="snapChk" ${V.snap?'checked':''}>${esc(tt('Snap to corners','Snap a esquinas'))}</label>`:''}
   <label class="row small" style="gap:6px" title="${esc(tt('Size of comments, dimensions and texts on the plan (for everyone in this review)','Tamaño de comentarios, cotas y textos sobre el plano (para todos en esta revisión)'))}">${esc(tt('Text size','Tamaño de textos'))}<button type="button" class="btn sm" data-ts="-1" aria-label="${esc(tt('Smaller','Más pequeño'))}">A−</button><input type="range" id="tsR" min="20" max="200" step="5" value="${Math.round(TSc()*100)}" style="width:90px;accent-color:var(--terra)"><button type="button" class="btn sm" data-ts="1" aria-label="${esc(tt('Bigger','Más grande'))}">A+</button><output id="tsV" style="min-width:3.2em;font-variant-numeric:tabular-nums">${Math.round(TSc()*100)}%</output></label>
   <label class="row small" style="gap:6px" title="${esc(tt('Tracing paper over the sheet','Papel de calco sobre la lámina'))}">${esc(tt('Tracing paper','Papel de calco'))}<input type="range" id="traceR" min="0" max="100" step="5" value="${Math.round(V.trace*100)}" style="width:110px;accent-color:var(--terra)"><output id="traceV" style="min-width:3.2em;font-variant-numeric:tabular-nums">${Math.round(V.trace*100)}%</output></label>
   ${B?`<button type="button" class="btn sm" data-tool="clip" aria-pressed="${V.tool==='clip'}" ${w?'':'disabled'} title="${esc(tt('Drag a box on the reference to paste it into a comment','Arrastra un recuadro en la referencia para pegarlo en un comentario'))}">${esc(tt('Clip reference','Recortar referencia'))}</button>`:''}
@@ -1034,7 +1034,7 @@ function renderPanel(){
   if(V.refWin){$('#panel').innerHTML=`<div class="box"><span class="cap">${esc(tt('Reference window','Ventana de referencia'))}</span><a class="btn pri" href="#r-${esc(V.rid)}">↩ ${esc(tt('Back to one window','Volver a una sola ventana'))}</a><p class="small" style="margin:0">${esc(tt('Leave this window on your second monitor. Choose “Clip to comment” and drag a box: the clip appears in the comment you are writing in the main window (or waits there until you click the drawing).','Deja esta ventana en tu segundo monitor. Elige “Recortar a comentario” y arrastra un recuadro: el recorte aparece en el comentario que estás escribiendo en la ventana principal (o espera ahí hasta que hagas clic en el plano).'))}</p></div>`+refsHTML(rv);return}
   if(V.draft&&V.draft.done)h+=composerHTML();
   else if(V.selId&&D.marks.find(m=>m.id===V.selId))h+=editorHTML(D.marks.find(m=>m.id===V.selId));
-  else if(multiSel().length>1)h+=selMultiHTML(multiSel());
+  else if(multiSel().length>1)h+=selMultiHTML(multiSel())+selFillHTML(multiSel(),true);
   if(rv.type==='sub')h+=decisionHTML(rv);
   h+=chgHTML(rv);h+=annHTML(rv);h+=cmHTML(rv);h+=diffHTML(rv);
   if(rv.type==='cmp')h+=reportHTML(rv);
@@ -1055,7 +1055,7 @@ function editorHTML(m){const own=canWork();
   return `<div class="box" style="border-color:var(--accent)"><span class="cap">${esc(tt('Selected markup','Marca seleccionada'))}</span>
   <textarea id="editT" data-mid="${esc(m.id)}" placeholder="${esc(tt('Comment on what you drew (saves by itself)','Comenta lo que dibujaste (se guarda solo)'))}" ${own?'':'readonly'}>${esc(m.text||'')}</textarea>
   <div class="att">${(m.shots||[]).map((s,i)=>`<span style="position:relative"><img src="${esc(urlOf(s))}" alt="">${own?`<button class="lnk" type="button" data-rmshot="${i}" style="position:absolute;top:-6px;right:-6px;background:var(--card);border-radius:50%;padding:0 6px">×</button>`:''}</span>`).join('')}</div>
-  ${own?`<div class="row">${COLORS.map(c=>`<button class="sw" type="button" data-mcolor="${c}" style="background:${c}" aria-pressed="${(m.color||COLORS[0])===c}" aria-label="${c}"></button>`).join('')}</div>
+  ${own?`<div class="row">${COLORS.map(c=>`<button class="sw" type="button" data-mcolor="${c}" style="background:${c}" aria-pressed="${(m.color||COLORS[0])===c}" aria-label="${c}"></button>`).join('')}</div>${selFillHTML([m.id],false)}
   <div class="row"><button class="btn pri sm" type="button" id="saveEdit">${esc(tt('Save','Guardar'))}</button>${sample?`<button class="lnk ai" type="button" data-ai="edit">✦ ${esc(tt('Tidy wording','Mejorar redacción'))}</button>`:''}<label class="lnk" style="cursor:pointer">${esc(tt('Attach image','Adjuntar imagen'))}<input type="file" accept="image/*" id="attEdit" hidden></label><button class="lnk" type="button" id="delMark">${esc(tt('Delete','Eliminar'))}</button><button class="lnk" type="button" id="deselect">${esc(tt('Close','Cerrar'))}</button></div><span class="small muted">${esc(tt('Drag the note box on the sheet to move it. Ctrl+V pastes a screenshot here.','Arrastra el recuadro en la lámina para moverlo. Ctrl+V pega una captura aquí.'))}</span>`:''}</div>`}
 function listHTML(){const nums=numbers();const L=fKeep(rvMarks()).filter(hasBox);
   return `<div style="display:grid;gap:8px">${fSelHTML()}<div class="row" style="justify-content:space-between"><span class="cap">${esc(tt('Comments on the plan','Comentarios en el plano'))} (${L.length})</span>${L.length?`<button class="lnk" type="button" id="bySheet" title="${esc(tt('Comments grouped by sheet number, to work them in Revit','Comentarios agrupados por número de lámina, para trabajarlos en Revit'))}">▤ ${esc(tt('By sheet','Por lámina'))}</button>`:''}</div>${L.map(m=>`<article class="mk-item ${m.id===V.selId?'on':''}" data-sel="${esc(m.id)}" style="--c:${esc(m.color||COLORS[0])}"><div class="row"><span class="num">${nums[m.id]}</span><span class="small muted">${esc(nm(m.by))} · ${esc(refTag(m))}${esc(markSh(m)||tt('p.','lám.')+' '+(m.page||1))} · ${esc(fmtTime(m.at))}</span></div><p>${esc(m.text||'')}</p>${(m.shots||[]).length?`<div class="att">${m.shots.map(s=>`<img src="${esc(urlOf(s))}" alt="">`).join('')}</div>`:''}${taskRow('marks',m)}${RVT.btn(m)}${mcp&&D.profile&&D.profile.tt?`<div class="row"><button class="lnk" type="button" data-tick="${esc(m.id)}">${esc(tt('Send to TickTick','Enviar a TickTick'))}</button></div>`:''}</article>`).join('')||`<p class="small muted" style="margin:0">${esc(tt('No comments yet. Pick a tool and click or drag on the sheet.','Aún no hay comentarios. Elige una herramienta y haz clic o arrastra sobre la lámina.'))}</p>`}</div>`}
@@ -1078,7 +1078,7 @@ function reportHTML(rv){const L=D.items.filter(i=>i.rv===rv.id).sort((a,b)=>a.at
 async function saveMark(){
   const d=V.draft,rv=curRv();if(!d||!rv)return;const text=V.compose.trim();
   if(d.kind==='note'&&!text&&!V.shots.length){toast(tt('Write the comment first.','Escribe primero el comentario.'));return}
-  const id=uid();const m={rv:rv.id,page:A.page,kind:d.kind,pts:d.pts.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]),text,shots:V.shots.slice(),color:V.color,off:[2,-6],by:ME,at:Date.now()};if(V.onRef&&curRef())m.rf=curRef().id;if(d.dim)m.dim=d.dim.map(n=>+n.toFixed(3));if(d.mpp)m.mpp=d.mpp;if(V.compTo&&peopleIds().includes(V.compTo)){m.to=V.compTo;m.toBy=ME;m.toAt=Date.now()}V.compTo='';
+  const id=uid();const m={rv:rv.id,page:A.page,kind:d.kind,pts:d.pts.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]),text,shots:V.shots.slice(),color:V.color,off:[2,-6],by:ME,at:Date.now()};Object.assign(m,fillNow(d.kind));if(V.onRef&&curRef())m.rf=curRef().id;if(d.dim)m.dim=d.dim.map(n=>+n.toFixed(3));if(d.mpp)m.mpp=d.mpp;if(V.compTo&&peopleIds().includes(V.compTo)){m.to=V.compTo;m.toBy=ME;m.toAt=Date.now()}V.compTo='';
   V.draft=null;V.compose='';V.shots=[];V.undo.push(id);
   await put('marks',id,m).catch(()=>{});putRv(rv,{}).catch(()=>{});
   if(MODE==='live'&&!D.marks.some(x=>x.id===id)){D.marks.push({...m,id});renderMarks();renderPanel()}
@@ -1228,13 +1228,16 @@ function drawPrimPdf(lib,pg,p,Hd){const o={borderColor:hex(lib,p.stroke||p.color
   else if(p.t==='label'){const f=pg.__hand||pg.__bold;const tx=f===pg.__bold?clean:(t=>t);const wf=(t,s)=>f.widthOfTextAtSize(tx(t),s);const g=labelGeo(p,wf);pg.drawRectangle({x:g.bx,y:Hd-g.by-g.bh,width:g.bw,height:g.bh,color:lib.rgb(1,1,1),opacity:.86});pg.drawText(tx(p.str),{x:p.x-g.w/2,y:Hd-p.y-p.s*.33,size:p.s,font:f,color:hex(lib,p.color)});if(p.sup)pg.drawText(tx(p.sup),{x:p.x-g.w/2+wf(p.str,p.s)+p.s*.05,y:Hd-p.y-p.s*.33+p.s*.32,size:p.s*.6,font:f,color:hex(lib,p.color)})}
   else if(p.t==='circle')pg.drawCircle({x:p.cx,y:Hd-p.cy,size:p.r,...o,color:p.fill?hex(lib,p.fill):undefined});
   else if(p.t==='text'){const f=pg.__bold;const w=f.widthOfTextAtSize(p.str,p.s);pg.drawText(p.str,{x:p.x-w/2,y:Hd-p.y-p.s*.35,size:p.s,font:f,color:hex(lib,p.color)})}}
-async function exportPlan(){
-  const rv=curRv();if(!rv||V.busy)return;V.busy=true;toast(tt('Preparing PDF…','Preparando PDF…'));
+async function exportPlan(o){
+  o=o||{};const rv=curRv();if(!rv||V.busy)return null;V.busy=true;toast(tt('Preparing PDF…','Preparando PDF…'));
   try{
     const lib=await pdflib();const {PDFDocument,StandardFonts,rgb,pushGraphicsState,popGraphicsState,concatTransformationMatrix}=lib;
-    let doc;if(rv.main.type==='pdf')doc=await PDFDocument.load(await bytesOf(rv.main.asset),{ignoreEncryption:true});else{doc=await PDFDocument.create();const im=await embedImg(doc,rv.main.asset);const pg=doc.addPage([im.width*.75,im.height*.75]);pg.drawImage(im,{x:0,y:0,width:im.width*.75,height:im.height*.75})}
+    const one=o.sc==='cur'&&A;const od=one?aDoc():rv.main;const opg=one?A.page:0;const orf=one&&V.onRef&&curRef()?curRef().id:null;
+    let doc;
+    if(one){doc=await PDFDocument.create();if(od.type==='pdf'){const src=await PDFDocument.load(await bytesOf(od.asset),{ignoreEncryption:true});const [cp]=await doc.copyPages(src,[opg-1]);doc.addPage(cp)}else{const im=await embedImg(doc,od.asset);const pg=doc.addPage([im.width*.75,im.height*.75]);pg.drawImage(im,{x:0,y:0,width:im.width*.75,height:im.height*.75})}}
+    else if(rv.main.type==='pdf')doc=await PDFDocument.load(await bytesOf(rv.main.asset),{ignoreEncryption:true});else{doc=await PDFDocument.create();const im=await embedImg(doc,rv.main.asset);const pg=doc.addPage([im.width*.75,im.height*.75]);pg.drawImage(im,{x:0,y:0,width:im.width*.75,height:im.height*.75})}
     const font=await doc.embedFont(StandardFonts.Helvetica),bold=await doc.embedFont(StandardFonts.HelveticaBold);
-    const nums=numbers();const marks=fKeep(rvMarks());const pages=doc.getPages();let hand=null;
+    const nums=numbers();let marks=o.keep?o.keep(rvMarks()):fKeep(rvMarks());if(o.cm==='none')marks=[];const noBox=o.cm==='draw';const pages=doc.getPages();let hand=null;
     if(marks.some(m=>m.kind==='dist'||m.kind==='area')){try{const [fk,fb]=await handFont();doc.registerFontkit(fk);hand=await doc.embedFont(fb,{subset:false})}catch(e){console.warn('hand font',e)}}
     const paint=async(pg,list,st)=>{pg.__bold=bold;pg.__hand=hand;const cb=pg.getCropBox();const rot=((pg.getRotation().angle%360)+360)%360;const sw=rot===90||rot===270;const Wd=sw?cb.height:cb.width,Hd=sw?cb.width:cb.height;
       const M=rot===90?[0,1,-1,0,Hd,0]:rot===180?[-1,0,0,-1,Wd,Hd]:rot===270?[0,-1,1,0,0,Wd]:[1,0,0,1,0,0];M[4]+=cb.x;M[5]+=cb.y;
@@ -1242,7 +1245,7 @@ async function exportPlan(){
       const fs=Math.min(Wd,Hd)*FS*TSc(),swd=Math.min(Wd,Hd)*SWR;
       if(V.trace>0)pg.drawRectangle({x:0,y:0,width:Wd,height:Hd,color:rgb(1,1,1),opacity:V.trace});
       for(const m of list)for(const p of prims(m,Wd,Hd,fs,swd))drawPrimPdf(lib,pg,p,Hd);
-      for(const m of list){if(!hasBox(m)||m.ext)continue;const c=hex(lib,m.color||COLORS[0]);const a=anchorOf(m,Wd,Hd),off=m.off||[2,-6];
+      for(const m of list){if(!hasBox(m)||m.ext||noBox)continue;const c=hex(lib,m.color||COLORS[0]);const a=anchorOf(m,Wd,Hd),off=m.off||[2,-6];
         const pre=`${nums[m.id]}. `,pw=bold.widthOfTextAtSize(pre,fs);const lines=m.text?wrap(font,m.text,fs,22*fs-1.1*fs,pw):[];
         const tw=Math.max(pw,...lines.map((l,j)=>font.widthOfTextAtSize(l,fs)+(j===0?pw:0)));
         const imgs=[];for(const s of (m.shots||[])){try{const im=await embedImg(doc,s);imgs.push(im)}catch(e){}}
@@ -1257,18 +1260,166 @@ async function exportPlan(){
       }
       if(st)await drawStampPdf(lib,doc,pg,rv,Wd,Hd,fs,font,bold);
       pg.pushOperators(popGraphicsState());};
+    let listed=[];
+    if(one){const list=marks.filter(m=>(orf?m.rf===orf:!m.rf)&&(m.page||1)===opg);const st=!orf&&rv.type==='sub'&&rv.decision&&rv.stamp&&rv.stamp.page===opg;
+      if(list.length||st||V.trace>0)await paint(pages[0],list,st);listed=list}
+    else{
     for(let i=0;i<pages.length;i++){
       const list=marks.filter(m=>!m.rf&&(m.page||1)===i+1);const st=rv.type==='sub'&&rv.decision&&rv.stamp&&rv.stamp.page===i+1;if(!list.length&&!st&&!(V.trace>0))continue;
-      await paint(pages[i],list,st);
+      await paint(pages[i],list,st);listed.push(...list);
     }
     for(const rf of refsOf(rv)){const RM=marks.filter(m=>m.rf===rf.id);if(!RM.length)continue;
       try{const pgs=[...new Set(RM.map(m=>m.page||1))].sort((a,b)=>a-b);
         if(rf.type==='pdf'){const src=await PDFDocument.load(await bytesOf(rf.asset),{ignoreEncryption:true});const cp=await doc.copyPages(src,pgs.map(p=>p-1));for(let j=0;j<cp.length;j++){const pg=doc.addPage(cp[j]);await paint(pg,RM.filter(m=>(m.page||1)===pgs[j]),false)}}
         else{const im=await embedImg(doc,rf.asset);const pg=doc.addPage([im.width*.75,im.height*.75]);pg.drawImage(im,{x:0,y:0,width:im.width*.75,height:im.height*.75});await paint(pg,RM,false)}
+        listed.push(...RM);
       }catch(e){console.warn('ref export',e);toast(tt('Reference sheets could not be added: open the reference on this computer.','No se pudieron agregar las láminas de referencia: abre la referencia en esta computadora.'))}}
-    const bytes=await doc.save();await saveFile(`${ymd()}_${baseName(rv.main.name)}${fSuf()}.pdf`,bytes);
-  }catch(e){console.error(e);toast(tt('The PDF could not be made. If the file is protected, try another copy.','No se pudo crear el PDF. Si el archivo está protegido, prueba otra copia.'))}finally{V.busy=false}
+    }
+    const LC=listed.filter(hasBox).sort((a,b)=>(nums[a.id]||0)-(nums[b.id]||0));
+    if(o.lst&&LC.length)xpListPages(lib,doc,font,bold,rv,LC,nums,one?xpSheetLab(od,opg,orf):'');
+    const name=one?`${ymd()}_${baseName(xpSheetLab(od,opg,orf)||baseName(od.name)+'_'+tt('p','lam')+opg)}_${baseName(rv.project||rv.name).slice(0,40)}${o.suf||''}.pdf`.replace(/\s+/g,'_'):`${ymd()}_${baseName(rv.main.name)}${o.suf!=null?o.suf:fSuf()}.pdf`;
+    const bytes=await doc.save();
+    if(!o.noSave)await saveFile(name,bytes);
+    return {bytes,name,list:LC,nums,sheet:one?xpSheetLab(od,opg,orf):''};
+  }catch(e){console.error(e);toast(tt('The PDF could not be made. If the file is protected, try another copy.','No se pudo crear el PDF. Si el archivo está protegido, prueba otra copia.'));return null}finally{V.busy=false}
 }
+/*XP718*//* ===== v7.18: Export PDF dialog (this sheet or the whole set, comments filter by author/responsible, list page) → download / upload to the project's Drive folder / Gmail draft with distribution lists ===== */
+function xpSheetLab(d,p,rf){const rv=curRv();let s='';try{if(!rf&&rv&&rv.sheetMap&&rv.sheetMap[p])s=rv.sheetMap[p];else if(d&&d.type==='pdf')s=sheetNo(d.asset,p)||''}catch(e){}return s}
+function xpSheetFull(d,p,rf){let t='';try{if(d&&d.type==='pdf')t=sheetName(d.asset,p)||''}catch(e){}const n=xpSheetLab(d,p,rf);return t||(n?n:tt('sheet ','lámina ')+p)}
+function xpKeep(by,to){const grow=(L,S)=>{L.forEach(m=>{if(S.has(m.id)&&Array.isArray(m.of))m.of.forEach(i=>S.add(i))});return L.filter(m=>S.has(m.id))};
+  return L=>{let K=L;if(by.length)K=grow(K,new Set(K.filter(m=>by.includes(m.by||'')).map(m=>m.id)));if(to.length)K=grow(K,new Set(K.filter(m=>hasBox(m)&&to.includes(m.to||'-')).map(m=>m.id)));return K}}
+function xpListPages(lib,doc,font,bold,rv,L,nums,sheet){const PW=612,PH=792,M=48,ink=lib.rgb(.043,.122,.161),mist=lib.rgb(.45,.5,.52);let pg,y;
+  const head=clean(`${tt('Comments','Comentarios')}${sheet?' · '+sheet:''} · ${rv.name}`).slice(0,90);
+  const np=()=>{pg=doc.addPage([PW,PH]);try{pg.drawSvgPath(WMD,{x:M,y:PH-M+4,scale:.042,color:ink})}catch(e){}pg.drawText(clean(dmy()),{x:PW-M-50,y:PH-M-6,size:9,font,color:ink});y=PH-M-40;pg.drawText(head,{x:M,y,size:13,font:bold,color:ink});y-=24};np();
+  for(const m of L){const c=hex(lib,m.color||COLORS[0]);const pre=`${nums[m.id]||''}. `;const pw=bold.widthOfTextAtSize(pre,10.5);const lines=wrap(font,m.text||(m.shots&&m.shots.length?tt('(image)','(imagen)'):''),10.5,PW-2*M-8,pw);
+    const meta=clean([nm(m.by),m.to?tt('Responsible: ','Responsable: ')+nm(m.to):'',markSh(m)||tt('p. ','lám. ')+(m.page||1),m.done?'✓ '+tt('done','resuelto'):''].filter(Boolean).join(' · '));
+    const need=lines.length*14+20;if(y-need<M)np();
+    pg.drawText(pre,{x:M,y,size:10.5,font:bold,color:c});lines.forEach((l,j)=>{pg.drawText(l,{x:M+(j===0?pw:0),y,size:10.5,font,color:ink});y-=14});
+    pg.drawText(meta.slice(0,120),{x:M+pw,y:y+2,size:8,font,color:mist});y-=16}}
+/* Drive: guess the project folder (shared drive RANCHO CIELO) and the folder inside it */
+const XPD={projs:null,subs:{}};
+async function xpProjs(){if(XPD.projs)return XPD.projs;const all=await drvChildren(PJ_DRIVE,true);const want=pjNames();XPD.projs=want.map(n=>all.find(f=>f.name.toLowerCase()===n.toLowerCase())).filter(Boolean);return XPD.projs}
+async function xpSubs(pid){if(XPD.subs[pid])return XPD.subs[pid];const L=(await drvChildren(pid,true)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));XPD.subs[pid]=L;return L}
+function xpGuessProj(rv,L){const words=s=>pjKey(s).split(' ').filter(Boolean);const txt=words([rv.project,rv.name,rv.main&&rv.main.name].filter(Boolean).join(' '));let best=null,bs=0;
+  for(const p of L){const k=pjKey(p.name);if(!k)continue;let s=0;if(pjKey(rv.project)===k)s=1000;else{const w=k.split(' ').filter(x=>x.length>1&&x!=='casita'&&x!=='site');const all=k.split(' ');if(all.every(x=>txt.includes(x)))s=100+k.length;else if(w.length&&w.every(x=>txt.includes(x)))s=10+k.length}
+    if(s>bs){bs=s;best=p}}return best}
+const xpMem=()=>{try{return JSON.parse(localStorage.getItem('cr-xpdir')||'{}')}catch(e){return {}}};
+const xpRVX=/revisi|coment|review|markup|redline|observ/i;const XP_NEW='REVISIONES';
+async function xpFillDrive(pidWanted){const box=$('#xpDrv');if(!box)return;const st=box.querySelector('.xpst'),sp=box.querySelector('[name=dproj]'),sd=box.querySelector('[name=ddir]');const rv=curRv();
+  st.textContent=tt('Looking for the project folder…','Buscando la carpeta del proyecto…');
+  try{const L=await xpProjs();const mem=xpMem();const r=mem['rv:'+rv.id];const g=pidWanted?L.find(p=>p.id===pidWanted):(r&&L.find(p=>p.id===r.pid))||xpGuessProj(rv,L)||L[0];
+    sp.innerHTML=L.map(p=>`<option value="${esc(p.id)}" ${g&&g.id===p.id?'selected':''}>${esc(pjLabel(p.name))}</option>`).join('');if(!g){st.textContent=tt('No project folders found.','No se encontraron carpetas de proyecto.');return}
+    const S=await xpSubs(g.id);const pick=(r&&r.pid===g.id&&r.id)||(mem['p:'+g.id]&&mem['p:'+g.id].id)||((S.find(f=>xpRVX.test(f.name))||{}).id)||'new';
+    sd.innerHTML=`<option value="${esc(g.id)}" ${pick===g.id?'selected':''}>📂 ${esc(g.name)} (${esc(tt('project root','raíz del proyecto'))})</option>${S.map(f=>`<option value="${esc(f.id)}" ${pick===f.id?'selected':''}>› ${esc(f.name)}</option>`).join('')}${S.some(f=>f.name.toUpperCase()===XP_NEW)?'':`<option value="new" ${pick==='new'?'selected':''}>＋ ${esc(tt('New folder','Carpeta nueva'))} “${XP_NEW}”</option>`}`;
+    st.textContent=r&&r.pid===g.id?tt('Same folder as last time for this review.','La misma carpeta de la última vez para esta revisión.'):tt('Picked from the review’s project. Change it if needed; I’ll remember it.','Elegida por el proyecto de la revisión. Cámbiala si hace falta; la recuerdo.')}
+  catch(e){st.textContent=pjErr(e)}}
+async function xpUpload(name,bytes,pid,dir){const rv=curRv();let id=dir,path='';const P=(XPD.projs||[]).find(p=>p.id===pid);const S=XPD.subs[pid]||[];
+  if(dir==='new'){const ex=S.find(f=>f.name.toUpperCase()===XP_NEW);id=ex?ex.id:(offDrv()&&offDrv().mkdir?await offDrv().mkdir(XP_NEW,pid):await gdFolder(XP_NEW,pid));delete XPD.subs[pid];path=XP_NEW}else path=(S.find(f=>f.id===dir)||{}).name||'';
+  let r;if(offDrv()&&offDrv().putTo)r=await offDrv().putTo(new File([bytes],name,{type:'application/pdf'}),id);
+  else{const j=await tool('Google Drive','create_file',{title:name,base64Content:bytesToB64(bytes),contentMimeType:'application/pdf',disableConversionToGoogleType:true,parentId:id});r={id:j&&j.id,view:(j&&(j.viewUrl||j.webViewLink||j.alternateLink))||''}}
+  const mem=xpMem();mem['rv:'+rv.id]={pid,id};mem['p:'+pid]={id};try{localStorage.setItem('cr-xpdir',JSON.stringify(mem))}catch(e){}
+  return {...r,where:[P?pjLabel(P.name):'',path].filter(Boolean).join(' › ')}}
+async function xpDl(name,bytes){if(downloads){try{await downloads.save({filename:name,data:new Blob([bytes])});toast(tt('Saved ','Guardado ')+name)}catch(e){if(e&&e.code!=='declined')toast(tt('The file could not be saved here.','No se pudo guardar el archivo aquí.'))}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download=name;document.body.append(a);a.click();a.remove()}
+const xpGmail=()=>!!((window.__crSync&&__crSync.gmail&&__crSync.gmail.draft)||mcp);
+function expModal(){const rv=curRv();if(!rv||V.busy)return;const ML=rvMarks();const d=aDoc();const pg=A?A.page:1;const rf=V.onRef&&curRef()?curRef().id:null;
+  const pref=(()=>{try{return JSON.parse(localStorage.getItem('cr-xp')||'{}')}catch(e){return {}}})();const P={sc:'cur',cm:'all',lst:false,dl:true,drv:false,mail:false,...pref};
+  const by=[...new Set(ML.map(m=>m.by).filter(Boolean))];const to=[...new Set(ML.filter(hasBox).map(m=>m.to||'-'))];
+  const chk=(n,v,l,on)=>`<label class="chip" style="cursor:pointer;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="${n}" value="${esc(v)}" ${on?'checked':''}>${esc(l)}</label>`;
+  const rad=(n,v,l,on)=>`<label class="row small" style="gap:8px;cursor:pointer"><input type="radio" name="${n}" value="${v}" ${on?'checked':''}>${l}</label>`;
+  const sheet=xpSheetFull(d,pg,rf);const thisN=ML.filter(m=>(rf?m.rf===rf:!m.rf)&&(m.page||1)===pg).length;
+  modal(tt('Export PDF','Exportar PDF'),`
+  <div style="display:grid;gap:4px"><span class="cap">${esc(tt('What to export','Qué exportar'))}</span>${rad('sc','cur',`<b>${esc(tt('Only this sheet','Solo esta lámina'))}</b>&nbsp;<span class="muted">· ${esc(sheet.length>60?sheet.slice(0,58)+'…':sheet)}${rf?' · '+esc(tt('reference','referencia')):''} (${thisN} ${esc(tt('markups','marcas'))})</span>`,P.sc!=='all')}${rad('sc','all',esc(tt('The whole set (every sheet with markups)','Todo el set (todas las láminas con marcas)')),P.sc==='all')}</div>
+  <div style="display:grid;gap:4px"><span class="cap">${esc(tt('Comments','Comentarios'))}</span>${rad('cm','all',esc(tt('Drawings and comment boxes','Dibujos y recuadros de comentarios')),P.cm==='all')}${rad('cm','draw',esc(tt('Only the drawings (no comment text)','Solo los dibujos (sin el texto de los comentarios)')),P.cm==='draw')}${rad('cm','none',esc(tt('Clean sheet, nothing on it','Lámina limpia, sin nada')),P.cm==='none')}
+   <label class="row small" style="gap:8px;cursor:pointer"><input type="checkbox" name="lst" ${P.lst?'checked':''}>${esc(tt('Add a page with the numbered comment list','Agregar una hoja con la lista numerada de comentarios'))}</label></div>
+  ${by.length>1?`<div style="display:grid;gap:6px"><span class="cap">${esc(tt('Made by (none ticked = everyone)','Hecho por (sin marcar = todos)'))}</span><div class="row" style="gap:6px;flex-wrap:wrap">${by.map(i=>chk('by',i,nm(i),false)).join('')}</div></div>`:''}
+  ${to.length&&(to.length>1||to[0]!=='-')?`<div style="display:grid;gap:6px"><span class="cap">${esc(tt('Responsible (none ticked = everyone)','Responsable (sin marcar = todos)'))}</span><div class="row" style="gap:6px;flex-wrap:wrap">${to.map(i=>chk('to',i,(isDraw(i)?'✏️ ':'')+fNm(i),(V.fTo||[]).includes(i))).join('')}</div></div>`:''}
+  <div style="display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px"><span class="cap">${esc(tt('Then','Después'))}</span>
+   <label class="row small" style="gap:8px;cursor:pointer"><input type="checkbox" name="dl" ${P.dl?'checked':''}>⬇️ ${esc(tt('Download to this computer','Descargar a esta computadora'))}</label>
+   ${canDrive()?`<label class="row small" style="gap:8px;cursor:pointer"><input type="checkbox" name="drv" id="xpDrvChk" ${P.drv?'checked':''}>📁 ${esc(tt('Upload to the project folder in Drive','Subir a la carpeta del proyecto en Drive'))}</label>
+   <div id="xpDrv" style="display:grid;gap:6px;margin-left:26px" ${P.drv?'':'hidden'}><label class="row small" style="gap:6px">${esc(tt('Project','Proyecto'))}<select class="sel" name="dproj" style="flex:1"></select></label><label class="row small" style="gap:6px">${esc(tt('Folder','Carpeta'))}<select class="sel" name="ddir" style="flex:1"></select></label><span class="small muted xpst"></span></div>`:''}
+   ${xpGmail()?`<label class="row small" style="gap:8px;cursor:pointer"><input type="checkbox" name="mail" ${P.mail?'checked':''}>✉️ ${esc(tt('Create a Gmail draft with the PDF attached (you write and send it)','Crear un borrador en Gmail con el PDF adjunto (tú lo escribes y lo envías)'))}</label>`:''}
+  </div>`,async fd=>{
+    const o={sc:fd.get('sc')||'cur',cm:fd.get('cm')||'all',lst:!!fd.get('lst'),dl:!!fd.get('dl'),drv:!!fd.get('drv'),mail:!!fd.get('mail')};
+    if(!o.dl&&!o.drv&&!o.mail){mErr(tt('Tick at least one: download, Drive or email.','Marca al menos una: descargar, Drive o correo.'));return false}
+    try{localStorage.setItem('cr-xp',JSON.stringify(o))}catch(e){}
+    const B=fd.getAll('by').map(String),T=fd.getAll('to').map(String);const pid=String(fd.get('dproj')||''),dir=String(fd.get('ddir')||'');
+    if(o.drv&&(!pid||!dir)){mErr(tt('Pick the Drive folder first (or untick Drive).','Elige primero la carpeta de Drive (o desmarca Drive).'));return false}
+    const names=[...B.map(nm),...T.map(fNm)];const suf=names.length?'_'+(names.length>2?tt('several','varios'):baseName(names.join('-'))).replace(/[\\/:*?"<>|\s,]+/g,'-'):'';
+    const r=await exportPlan({sc:o.sc,cm:o.cm,lst:o.lst,keep:xpKeep(B,T),suf,noSave:true});if(!r)return false;
+    if(o.dl)await xpDl(r.name,r.bytes);
+    let up=null;if(o.drv){toast(tt('Uploading to Drive…','Subiendo a Drive…'));try{up=await xpUpload(r.name,r.bytes,pid,dir);toast(tt('Uploaded to Drive: ','Subido a Drive: ')+up.where)}catch(e){console.warn(e);toast(tt('Drive upload failed: ','No se pudo subir a Drive: ')+pjErr(e))}}
+    if(o.mail){xpMail(r,up);return false}},tt('Export','Exportar'))
+  if(P.drv&&canDrive())xpFillDrive()}
+document.addEventListener('change',e=>{const T=e.target;
+  if(T.id==='xpDrvChk'){const b=$('#xpDrv');if(b){b.hidden=!T.checked;if(T.checked&&!b.querySelector('[name=dproj]').options.length)xpFillDrive()}return}
+  if(T.name==='dproj'&&T.closest('#xpDrv')){xpFillDrive(T.value);return}});
+/* distribution lists (team-wide, in config): "Atelier: a@x.com, b@y.com" one per line */
+const dlLists=()=>Array.isArray(cfg().mailLists)?cfg().mailLists:[];
+const dlText=()=>dlLists().map(l=>`${l.n}: ${l.e.join(', ')}`).join('\n');
+const EMRX=/^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$/;
+const emSplit=s=>String(s||'').split(/[,;\s]+/).map(x=>x.trim().replace(/^<|>$/g,'')).filter(x=>EMRX.test(x));
+function dlParse(t){return String(t||'').split('\n').map(l=>{const i=l.indexOf(':');if(i<1)return null;const n=l.slice(0,i).trim(),e=[...new Set(emSplit(l.slice(i+1)))];return n&&e.length?{n:n.slice(0,60),e}:null}).filter(Boolean)}
+function dlEditHTML(){return `<textarea id="dlT" rows="5" class="inp" style="width:100%;font-family:inherit" placeholder="Atelier: ana@atelier.com, luis@atelier.com&#10;Sphera: equipo@sphera.cr">${esc(dlText())}</textarea><div class="row" style="gap:8px"><button type="button" class="btn sm" id="dlSave">${esc(tt('Save lists','Guardar listas'))}</button><span class="small muted">${esc(tt('One list per line: Name: emails separated by commas. The whole team sees them.','Una lista por línea: Nombre: correos separados por coma. Todo el equipo las ve.'))}</span></div>`}
+function dlSetHTML(){return `<section class="sec"><h2>${esc(tt('Distribution lists','Listas de distribución'))}</h2><p class="small muted">${esc(tt('Used when you export a sheet and create the email draft (Export PDF › Gmail draft).','Se usan al exportar una lámina y crear el borrador de correo (Exportar PDF › borrador en Gmail).'))}</p>${dlEditHTML()}</section>`}
+const dlChips=()=>dlLists().map((l,i)=>`<button type="button" class="chip" data-xpdl="${i}" aria-pressed="false" title="${esc(l.e.join(', '))}">👥 ${esc(l.n)} <span class="muted">(${l.e.length})</span></button>`).join('');
+function xpMailText(r,up){const rv=curRv();const L=[tt('Hi,','Hola,'),'',tt(`Attached is ${r.sheet?'sheet '+r.sheet:'the set'}${rv.project?' of '+rv.project:''} with our comments.`,`Adjunto ${r.sheet?'la lámina '+r.sheet:'el set'}${rv.project?' de '+rv.project:''} con nuestros comentarios.`)];
+  if(r.list.length){L.push('');r.list.forEach(m=>L.push(`${r.nums[m.id]||'•'}. ${String(m.text||tt('(see image)','(ver imagen)')).replace(/\s*\n\s*/g,' ')}${m.to?' — '+nm(m.to):''}`))}
+  if(up&&okUrl(up.view))L.push('',tt('Also in Drive: ','También en Drive: ')+up.view);
+  L.push('',tt('Let us know any questions.','Quedamos atentos a cualquier duda.'),'',tt('Best,','Saludos,'),nm(ME));return L.join('\n')}
+let XPM=null;
+function xpMail(r,up){const rv=curRv();XPM={r,up,undo:null};const big=r.bytes.length>24*1048576;const last=(()=>{try{return JSON.parse(localStorage.getItem('cr-xpmail')||'{}')}catch(e){return {}}})();
+  modal(tt('Email draft','Borrador de correo'),`
+  ${dlLists().length?`<div style="display:grid;gap:6px"><span class="cap">${esc(tt('Distribution lists','Listas de distribución'))}</span><div class="row" style="gap:6px;flex-wrap:wrap">${dlChips()}</div></div>`:''}
+  <details ${dlLists().length?'':'open'}><summary class="small" style="cursor:pointer">${esc(dlLists().length?tt('Edit lists','Editar listas'):tt('Create distribution lists (Atelier, Sphera…)','Crear listas de distribución (Atelier, Sphera…)'))}</summary><div style="display:grid;gap:6px;margin-top:6px">${dlEditHTML()}</div></details>
+  <label class="fld">${esc(tt('To','Para'))}<input class="inp" name="to" id="xpTo" placeholder="nombre@empresa.com, otra@empresa.com" value="${esc((last[rv.id]&&last[rv.id].to)||'')}"></label>
+  <label class="fld">CC<input class="inp" name="cc" id="xpCc" value="${esc((last[rv.id]&&last[rv.id].cc)||'')}"></label>
+  <label class="fld">${esc(tt('Subject','Asunto'))}<input class="inp" name="sub" value="${esc([rv.project,r.sheet||rv.name,tt('comments','comentarios')].filter(Boolean).join(' · '))}"></label>
+  <label class="fld">${esc(tt('Message','Mensaje'))}<textarea name="body" id="xpBody" rows="11">${esc(xpMailText(r,up))}</textarea></label>
+  ${sample?`<div class="row" style="gap:8px"><button type="button" class="lnk ai" id="xpAi">✦ ${esc(tt('Improve with AI','Mejorar con IA'))}</button><span class="small muted" id="xpAiSt"></span></div>`:''}
+  <p class="small muted" style="margin:0">📎 ${esc(r.name)} (${(r.bytes.length/1048576).toFixed(1)} MB)${big?' · '+esc(up&&okUrl(up.view)?tt('Too big to attach: the Drive link goes in the text.','Muy grande para adjuntar: va el link de Drive en el texto.'):tt('Too big to attach (over 24 MB). Upload it to Drive too and send the link.','Muy grande para adjuntar (más de 24 MB). Súbelo también a Drive y manda el link.')):''}</p>
+  <p class="small" style="margin:0">${esc(tt('This only creates a draft in your Gmail. Nothing is sent: you review it and press Send there.','Esto solo crea un borrador en tu Gmail. No se envía nada: lo revisas y le das Enviar allá.'))}</p>`,async fd=>{
+    const to=emSplit(fd.get('to')),cc=emSplit(fd.get('cc'));if(!to.length){mErr(tt('Add at least one valid email (or pick a list).','Agrega al menos un correo válido (o elige una lista).'));return false}
+    if(big&&!(up&&okUrl(up.view))){mErr(tt('The PDF is too big to attach. Go back and tick “Upload to Drive” too.','El PDF es muy grande para adjuntar. Vuelve y marca también “Subir a Drive”.'));return false}
+    const sub=String(fd.get('sub')||''),body=String(fd.get('body')||'');const fname=r.name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.\-]+/g,'_');
+    try{const L=JSON.parse(localStorage.getItem('cr-xpmail')||'{}');L[rv.id]={to:to.join(', '),cc:cc.join(', ')};localStorage.setItem('cr-xpmail',JSON.stringify(L))}catch(e){}
+    let url='';
+    try{if(window.__crSync&&__crSync.gmail&&__crSync.gmail.draft){const d=await __crSync.gmail.draft(to,cc,sub,body,big?null:{name:fname,bytes:r.bytes});url=d&&d.url||''}
+      else{const args={to,subject:sub,body};if(cc.length)args.cc=cc;if(!big)args.attachments=[{content:bytesToB64(r.bytes),filename:fname,mimeType:'application/pdf'}];const d=await tool('Gmail','create_draft',args);url=d&&(d.viewUrl||(d.message&&d.message.viewUrl))||''}}
+    catch(e){console.warn(e);mErr(e&&e.code==='gmail_scope'?tt('Tick the Gmail box when Google asks, then try again.','Marca la casilla de Gmail cuando Google lo pida y prueba otra vez.'):e&&e.code==='gmail_off'?tt('Gmail is not enabled for the app yet.','Gmail todavía no está activado para la app.'):mcpErr(e,'Gmail'));return false}
+    modal(tt('Draft ready','Borrador listo'),`<p style="margin:0">${esc(tt('The draft is in your Gmail with the PDF attached. Nothing was sent.','El borrador está en tu Gmail con el PDF adjunto. No se envió nada.'))}</p>${okUrl(url)?`<a class="btn pri" href="${esc(url)}" target="_blank" rel="noopener">✉️ ${esc(tt('Open the draft in Gmail','Abrir el borrador en Gmail'))}</a>`:`<a class="btn pri" href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noopener">✉️ ${esc(tt('Open Gmail drafts','Abrir borradores de Gmail'))}</a>`}`,null);return false},tt('Create Gmail draft','Crear borrador en Gmail'))}
+document.addEventListener('click',async e=>{const T=e.target;let b;
+  if(b=T.closest('[data-xpdl]')){const l=dlLists()[+b.dataset.xpdl];const inp=$('#xpTo');if(!l||!inp)return;const cur=emSplit(inp.value);const on=b.getAttribute('aria-pressed')==='true';
+    const nx=on?cur.filter(x=>!l.e.map(y=>y.toLowerCase()).includes(x.toLowerCase())):[...cur,...l.e.filter(x=>!cur.map(y=>y.toLowerCase()).includes(x.toLowerCase()))];inp.value=nx.join(', ');b.setAttribute('aria-pressed',String(!on));return}
+  if(T.closest('#dlSave')){const t=$('#dlT');if(!t)return;const L=dlParse(t.value);T.disabled=true;try{await saveCfg({...cfg(),mailLists:L});toast(tt('Lists saved','Listas guardadas')+' ('+L.length+')');const box=T.closest('details');const ch=$('#mBody')&&$('#mBody').querySelector('.row [data-xpdl]');if(box&&XPM){const host=ch?ch.parentElement:null;if(host)host.innerHTML=dlChips();else box.insertAdjacentHTML('beforebegin',`<div style="display:grid;gap:6px"><span class="cap">${esc(tt('Distribution lists','Listas de distribución'))}</span><div class="row" style="gap:6px;flex-wrap:wrap">${dlChips()}</div></div>`);box.open=false}}catch(err){toast(tt('Could not save the lists.','No se pudieron guardar las listas.'))}T.disabled=false;return}
+  if(T.closest('#xpAi')){const ta=$('#xpBody'),st=$('#xpAiSt');if(!ta||!ta.value.trim())return;const before=ta.value;T.disabled=true;st.textContent=tt('Improving…','Mejorando…');
+    try{const r=await sample(`You help an architecture studio in Costa Rica write emails to consultants and contractors. Improve the email below: clear, warm and professional, short. Fix spelling and grammar. Keep the same language (usually Spanish). Keep EVERY numbered comment, its number, every measurement, code, name and link exactly as written. Do not invent content. Reply with only the email text.\n\n<<<${before}>>>`,{modelTier:'quick',cache:false});const out=String(r.text||'').trim().replace(/^<<<|>>>$/g,'').trim();if(out){ta.value=out;XPM&&(XPM.undo=before);st.innerHTML=`${esc(tt('Done.','Listo.'))} <button type="button" class="lnk" id="xpAiUndo">${esc(tt('Undo','Deshacer'))}</button>`}else st.textContent=''}
+    catch(err){st.textContent='';aiErr(err)}T.disabled=false;return}
+  if(T.closest('#xpAiUndo')){const ta=$('#xpBody');if(ta&&XPM&&XPM.undo!=null){ta.value=XPM.undo;$('#xpAiSt').textContent=tt('Restored.','Restaurado.')}return}});
+/* ===== v7.18: fill for rectangle, cloud and area, with opacity ===== */
+const FILLK=['rect','cloud','area'];
+const FILL={on:(()=>{try{return localStorage.getItem('cr-fill')==='1'}catch(e){return false}})(),fo:(()=>{try{const v=+localStorage.getItem('cr-fo');return v>0&&v<=1?v:.25}catch(e){return .25}})()};
+const fillNow=k=>FILLK.includes(k)&&FILL.on?{fill:1,fo:FILL.fo}:{};
+function fillBarHTML(){return `<label class="row small" style="gap:6px" title="${esc(tt('Fill the shape with its color','Rellenar la figura con su color'))}"><input type="checkbox" id="fillChk" ${FILL.on?'checked':''}>${esc(tt('Fill','Relleno'))}</label><label class="row small" style="gap:6px;${FILL.on?'':'opacity:.5'}" id="fillLb">${esc(tt('Opacity','Opacidad'))}<input type="range" id="fillR" min="5" max="100" step="5" value="${Math.round(FILL.fo*100)}" style="width:90px;accent-color:var(--terra)" ${FILL.on?'':'disabled'}><output id="fillV" style="min-width:3.2em;font-variant-numeric:tabular-nums">${Math.round(FILL.fo*100)}%</output></label>`}
+/* remembered style per tool (color, fill, opacity): what you set before drawing a rectangle is used for the next rectangles */
+const STY=(()=>{try{return JSON.parse(localStorage.getItem('cr-sty')||'{}')}catch(e){return {}}})();
+const STYK=['rect','cloud','area','line','arrow','pen','note','dist','al'];
+function styLoad(t){const s=STY[t];if(!s)return;if(s.color&&COLORS.includes(s.color))V.color=s.color;if(FILLK.includes(t)){FILL.on=!!s.fill;if(s.fo>0)FILL.fo=s.fo}}
+function stySave(){const t=V.tool;if(!STYK.includes(t))return;STY[t]={color:V.color,...(FILLK.includes(t)?{fill:FILL.on,fo:FILL.fo}:{})};try{localStorage.setItem('cr-sty',JSON.stringify(STY))}catch(e){}}
+/* fill / color for the selected shape(s): one or many */
+function selFillHTML(ids,colors){if(!canWork())return '';const L=ids.map(id=>D.marks.find(m=>m.id===id)).filter(Boolean);const F=L.filter(m=>FILLK.includes(m.kind));if(!F.length&&!colors)return '';
+  const on=F.length&&F.every(m=>m.fill),fo=(F.find(m=>m.fill)||{}).fo??FILL.fo,ds=esc(ids.join(','));
+  return `<div style="display:grid;gap:6px">${colors?`<span class="cap">${esc(tt('Color of the selection','Color de la selección'))}</span><div class="row" style="gap:5px">${COLORS.map(c=>`<button class="sw" type="button" data-xcolor="${c}" data-ids="${ds}" style="background:${c}" aria-label="${c}"></button>`).join('')}</div>`:''}
+   ${F.length?`<div class="row small" style="gap:10px;align-items:center"><label class="row" style="gap:6px"><input type="checkbox" id="mFill" data-ids="${ds}" ${on?'checked':''}>${esc(F.length>1?tt(`Fill (${F.length} shapes)`,`Relleno (${F.length} figuras)`):tt('Fill','Relleno'))}</label><label class="row" style="gap:6px;${on?'':'opacity:.5'}">${esc(tt('Opacity','Opacidad'))}<input type="range" id="mFo" data-ids="${ds}" min="5" max="100" step="5" value="${Math.round(fo*100)}" style="width:110px;accent-color:var(--terra)" ${on?'':'disabled'}><output id="mFoV">${Math.round(fo*100)}%</output></label></div>`:''}</div>`}
+async function selApply(ids,f){const L=ids.map(id=>D.marks.find(m=>m.id===id)).filter(Boolean);for(const m of L){const ch=f(m);if(!ch)continue;if(MODE==='live')Object.assign(m,ch);await put('marks',m.id,{...strip(m),...ch}).catch(()=>{})}renderMarks()}
+document.addEventListener('input',e=>{const T=e.target;
+  if(T.id==='fillR'){FILL.fo=+T.value/100;$('#fillV').textContent=T.value+'%';stySave();if(V.draft)renderMarks();return}
+  if(T.id==='mFo'){$('#mFoV').textContent=T.value+'%';T.dataset.ids.split(',').forEach(id=>{const m=D.marks.find(x=>x.id===id);if(m&&FILLK.includes(m.kind))m.fo=+T.value/100});renderMarks();return}});
+document.addEventListener('change',async e=>{const T=e.target;
+  if(T.id==='fillChk'){FILL.on=T.checked;stySave();renderTools();if(V.draft)renderMarks();return}
+  if(T.id==='mFill'||T.id==='mFo'){if(!canWork())return;const ids=T.dataset.ids.split(',');const on=T.id==='mFill'?T.checked:true;const fo=+((T.id==='mFo'?+T.value/100:(+(($('#mFo')||{}).value)||FILL.fo*100)/100).toFixed(2));
+    await selApply(ids,m=>FILLK.includes(m.kind)?(T.id==='mFill'?{fill:on?1:0,fo}:{fill:1,fo}):null);if(T.id==='mFill')renderPanel();return}});
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-xcolor]');if(!b||!canWork())return;const c=b.dataset.xcolor;await selApply(b.dataset.ids.split(','),()=>({color:c}));renderPanel()});
 async function drawStampPdf(lib,doc,pg,rv,Wd,Hd,fs,font,bold){fs=fs/TSc()*(rv.stamp.k||1);const SK=rv.stamp.sk||1;
   const d=rv.decision,dc=DEC[d.d],c=hex(lib,dc[2]);const w=20*fs,p=.6*fs;const x=rv.stamp.x*Wd,y=rv.stamp.y*Hd;
   const head=wrap(bold,tt(dc[0],dc[1]),1.2*fs,w-2*p);const cond=d.cond?wrap(font,d.cond,fs,w-2*p):[];
@@ -1505,7 +1656,7 @@ async function toTickTick(text,ctx,imgs){const to=D.profile&&D.profile.tt;if(!to
 function renderSettings(){
   const ed=isAdmin(),boss=isBoss();const c=cfg();const prof=D.profile||{};
   $('#set').innerHTML=`<h1>${esc(tt('Settings','Ajustes'))}</h1>
-  ${permsHTML()}<section class="sec"><h2>${esc(tt('My signature','Mi firma'))}</h2><p class="small muted">${esc(tt('A PNG of your handwritten signature (transparent background works best). It goes on the submittal stamps you sign. Only you can change it.','Un PNG de tu firma a mano (mejor con fondo transparente). Sale en los sellos de submittal que firmes. Solo tú puedes cambiarla.'))}</p>
+  ${permsHTML()}${dlSetHTML()}<section class="sec"><h2>${esc(tt('My signature','Mi firma'))}</h2><p class="small muted">${esc(tt('A PNG of your handwritten signature (transparent background works best). It goes on the submittal stamps you sign. Only you can change it.','Un PNG de tu firma a mano (mejor con fondo transparente). Sale en los sellos de submittal que firmes. Solo tú puedes cambiarla.'))}</p>
    <div class="row" style="align-items:flex-start;gap:16px"><div style="max-width:320px">${sigStampHTML(prof.sig?urlOf(prof.sig):'')}</div>${prof.sig?'':`<span class="small muted">${esc(tt('No signature yet','Aún sin firma'))}</span>`}</div>
    <div class="row"><label class="btn" style="cursor:pointer">${esc(prof.sig?tt('Replace signature','Cambiar firma'):tt('Upload signature','Subir firma'))}<input type="file" id="sigIn" accept="image/png,image/jpeg,image/webp" hidden></label>${prof.sig?`<button type="button" class="btn ghost" id="sigCrop">✂️ ${esc(tt('Crop it','Recortarla'))}</button>`:''}</div>
    <div class="row" style="gap:8px;align-items:center"><span class="small muted">${esc(tt('Language','Idioma'))}:</span><button type="button" class="btn sm ${LANG==='es'?'pri':''}" data-lang="es">Español</button><button type="button" class="btn sm ${LANG==='en'?'pri':''}" data-lang="en">English</button></div>
@@ -1589,7 +1740,7 @@ document.addEventListener('click',async e=>{
   if(b=T.closest('[data-new]')){if(b.dataset.new==='sub'&&!isAdmin())return;newModal(b.dataset.new);return}
   if(b=T.closest('[data-hf]')){V.filter=b.dataset.hf;renderHome();return}
   if(b=T.closest('[data-open]')){location.hash='r-'+b.dataset.open;return}
-  if(b=T.closest('[data-tool]')){const t=b.dataset.tool;if((t==='dist'||t==='area')&&A&&!scaleOf(A.page)){V.afterScale=t;scaleModal();return}V.tool=t;V.draft=V.draft&&V.draft.done?V.draft:null;loupe(null);if(MEAS.includes(t))snapP([0,0]);else showSnap(null);renderTools();return}
+  if(b=T.closest('[data-tool]')){const t=b.dataset.tool;if((t==='dist'||t==='area')&&A&&!scaleOf(A.page)){V.afterScale=t;scaleModal();return}V.tool=t;styLoad(t);V.draft=V.draft&&V.draft.done?V.draft:null;loupe(null);if(MEAS.includes(t))snapP([0,0]);else showSnap(null);renderTools();return}
   if(T.closest('[data-shfind]')){sheetSearch();return}
   if(b=T.closest('[data-shgo]')){const x=SHRES[+b.dataset.shgo];if(x)goSheet(x);return}
   if(b=T.closest('[data-shname]')){sheetNameModal(b.dataset.shname);return}
@@ -1602,7 +1753,7 @@ document.addEventListener('click',async e=>{
   if(T.closest('#calBtn')){closeModal();V.tool='cal';V.draft=null;snapP([0,0]);renderTools();return}
   if(T.closest('#scAll')){scaleAll();return}
   if(b=T.closest('[data-mdel]')){const id=b.dataset.mdel;if(V.selId===id)V.selId=null;await del('marks',id).catch(()=>{});if(MODE==='live'){D.marks=D.marks.filter(x=>x.id!==id);renderMarks();renderPanel()}return}
-  if(b=T.closest('[data-color]')){V.color=b.dataset.color;renderTools();if(V.draft)renderMarks();return}
+  if(b=T.closest('[data-color]')){V.color=b.dataset.color;stySave();renderTools();if(V.draft)renderMarks();return}
   if(b=T.closest('[data-z]')){const z=+b.dataset.z;z===0?A&&A.fit():A&&A.zoomAt(z>0?1.25:.8);return}
   if(T.closest('#addPaneBtn')){const rv=curRv();const used=new Set([(curRef()||{}).id,...XP.map(x=>x.did)]);const free=refsOf(rv).find(r=>!used.has(r.id));if(!free){toast(tt('Add another reference PDF first.','Primero agrega otro PDF de referencia.'));addRefModal();return}addPane(free.id);V.extra=XP.map(x=>x.did);renderTools();renderLabels();return}
   if(b=T.closest('[data-xrm]')){rmPane(+b.dataset.xrm);renderLabels();return}
@@ -1635,7 +1786,7 @@ document.addEventListener('click',async e=>{
   if(b=T.closest('[data-itick]')){const it=D.items.find(x=>x.id===b.dataset.itick);if(it){b.disabled=true;await toTickTick(it.text,`${tt('Our plan','Nuestro plano')} ${tt('p.','lám.')} ${it.pa} ↔ ${refLab(curRv(),refById(curRv(),it.rf))} ${it.pb}`,[it.sa,it.sb]);b.disabled=false}return}
   if(T.closest('#alignBtn')){if(V.onRef)setSide(false);V.alignPts=V.alignPts?null:[];renderTools();return}
   if(T.closest('#aiMatch')){aiMatch();return}
-  if(T.closest('#expPdf')){exportPlan();return}
+  if(T.closest('#expPdf')){expModal();return}
   if(T.closest('#expRep')){exportReport();return}
   if(T.closest('#refWinBtn')){const rv=curRv();const ext=window.screen&&window.screen.isExtended;modal(tt('Use a second monitor','Usar un segundo monitor'),`${ext===false?`<p style="margin:0;color:#A32A1F"><b>${esc(tt('I can’t detect a second monitor connected to this computer.','No detecto un segundo monitor conectado a esta computadora.'))}</b></p>`:''}<ol style="margin:0;padding-left:20px;display:grid;gap:6px"><li>${esc(tt('Open the app link in another browser window (drag the tab out or Ctrl+N) and move it to the other monitor.','Abre el link de la app en otra ventana del navegador (arrastra la pestaña afuera o Ctrl+N) y llévala al otro monitor.'))}</li><li>${esc(tt('In THAT window open this review and press “Second monitor”.','En ESA ventana abre esta revisión y toca “Segundo monitor”.'))}</li><li>${esc(tt('That window shows only the reference. To undo it, press “Back to one window”.','Esa ventana queda solo con la referencia. Para deshacerlo, toca “Volver a una sola ventana”.'))}</li></ol><p class="small muted" style="margin:0">${esc(tt('Turn THIS window into the reference only if it is the one on the second monitor.','Convierte ESTA ventana en referencia solo si es la que está en el segundo monitor.'))}</p>`,async()=>{location.hash='#ref-'+rv.id},tt('Use this window as reference','Usar esta ventana como referencia'));return}
   if(T.closest('#doneBtn')){const rv=curRv();putRv(rv,{status:rv.status==='done'?'open':'done'}).catch(()=>{});return}
