@@ -1508,9 +1508,20 @@ function openAccount(){
     '<div class="f"><label>New password (8+ characters)</label><input type="password" id="pwNew" autocomplete="new-password"></div>'+
     '<div class="f"><label>New password again</label><input type="password" id="pwNew2" autocomplete="new-password"></div>'+
     '<div class="row"><button class="btn" id="pwGo">Change password</button><span class="sub" id="pwMsg"></span></div></div>':'')+
+    ('<div class="group"><h3>Daily email</h3><p class="sub" style="margin:0 0 8px">'+(S.data.user.role==='payments'?'Every workday at 8:00 AM: payments requested, customs taxes ready and payments coming up.':'Every workday at 8:00 AM: what is in your court today.')+' Only sent when something is pending. Leave empty to turn it off.</p>'+
+    '<div class="f"><label>Send to (one or more emails)</label><input id="dlyTo" placeholder="name@company.com" autocomplete="email"></div>'+
+    '<div class="row"><button class="btn" id="dlyGo">Save</button><button class="btn ghost" id="dlyTest">Send a test now</button><span class="sub" id="dlyMsg"></span></div></div>')+
     '<div class="group"><h3>Sign out</h3><p class="sub" style="margin:0 0 8px">Tip: bookmark this page (or add it to your phone\'s home screen) to come back straight to your tickets.</p><a class="btn ghost" href="'+esc((S.data.portalUrl||'')+'?login=1')+'" target="_top">Sign out</a></div>';
   $('saveBar').style.display='none';
   showPanel(true);
+  call('apiDailyGet').then(function(r){ if($('dlyTo')){ $('dlyTo').value=r.to||''; if(!r.to&&r.suggest) $('dlyTo').placeholder=r.suggest; } }).catch(function(){});
+}
+function dailySave(test){
+  var m=$('dlyMsg'); m.textContent='Saving...';
+  call('apiDailySet', $('dlyTo').value).then(function(r){
+    if(!test){ m.textContent=r.to?'Saved. First email next workday at 8:00 AM.':'Turned off.'; return; }
+    m.textContent='Sending...'; return call('apiDailyTest').then(function(x){ m.textContent='Test sent to '+x.to+'.'; });
+  }).catch(function(x){ m.textContent=x.message||String(x); });
 }
 function changePw(){
   var a=$('pwOld').value, b=$('pwNew').value, c=$('pwNew2').value;
@@ -1618,6 +1629,8 @@ function panelClick(e){
   if(id==='docFiles'){ docFiles(); return true; }
   if(id==='docPrep'){ docPrep(); return true; }
   if(id==='pwGo'){ changePw(); return true; }
+  if(id==='dlyGo'){ dailySave(false); return true; }
+  if(id==='dlyTest'){ dailySave(true); return true; }
   if(id==='docMake'){ docMake(); return true; }
   if(id==='tplGo'){ emailTemplate(); return true; }
   if(id==='tplCopy'){ copyText('To: '+S.data.orderEmail+'\nSubject: '+$('tplS').value+'\n\n'+$('tplB').value); return true; }
@@ -2198,6 +2211,9 @@ function esOn(){ return !!(S.data && S.data.user && S.data.user.role==='logistic
 var ES={
   'My turn':'Mi turno','With alerts':'Con alertas','Open':'Abiertas','Calendar':'Calendario','Closed':'Cerradas',
   'Guide':'Guía','Suggestions':'Sugerencias','Account':'Cuenta','+ New request':'+ Nueva solicitud','New request':'Nueva solicitud',
+  'Daily email':'Correo diario','Send to (one or more emails)':'Enviar a (uno o más correos)','Save':'Guardar','Send a test now':'Enviar una prueba ahora',
+  'Every workday at 8:00 AM: what is in your court today. Only sent when something is pending. Leave empty to turn it off.':'Cada día hábil a las 8:00 AM: lo que está en su cancha hoy. Solo se envía si hay algo pendiente. Déjelo vacío para desactivarlo.',
+  'Saved. First email next workday at 8:00 AM.':'Guardado. El primer correo llega el próximo día hábil a las 8:00 AM.','Turned off.':'Desactivado.',
   'All orders':'Todas las órdenes','All teams':'Todos los equipos','Direct / other':'Directo / otros',' › Fill it in':' › Completar','› Fill it in':'› Completar',
   'All vendors':'Todos los proveedores','All stages':'Todas las etapas','All projects / areas':'Todos los proyectos / áreas','Clear':'Limpiar',
   'Next step:':'Siguiente paso:','Close':'Cerrar','Save changes':'Guardar cambios','Saved':'Guardado','Today':'Hoy','Loading...':'Cargando...','Loading tickets...':'Cargando órdenes...',
