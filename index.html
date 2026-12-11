@@ -1508,18 +1508,23 @@ function openAccount(){
     '<div class="f"><label>New password (8+ characters)</label><input type="password" id="pwNew" autocomplete="new-password"></div>'+
     '<div class="f"><label>New password again</label><input type="password" id="pwNew2" autocomplete="new-password"></div>'+
     '<div class="row"><button class="btn" id="pwGo">Change password</button><span class="sub" id="pwMsg"></span></div></div>':'')+
-    ('<div class="group"><h3>Daily email</h3><p class="sub" style="margin:0 0 8px">'+(S.data.user.role==='payments'?'Every workday at 8:00 AM: payments requested, customs taxes ready and payments coming up.':'Every workday at 8:00 AM: what is in your court today.')+' Only sent when something is pending. Leave empty to turn it off.</p>'+
+    ('<div class="group"><h3>Daily email</h3><p class="sub" style="margin:0 0 8px">'+(S.data.user.role==='payments'?'An email with the payments requested, the customs taxes ready and the payments coming up.':'An email with what is in your court.')+' Only sent when something is pending. Leave the address empty to turn it off.</p>'+
     '<div class="f"><label>Send to (one or more emails)</label><input id="dlyTo" placeholder="name@company.com" autocomplete="email"></div>'+
+    '<div class="f"><label>At (Costa Rica time)</label><select id="dlyH">'+(function(){ var o=''; for(var h=5;h<=20;h++){ o+='<option value="'+h+'"'+(h===8?' selected':'')+'>'+((h%12)||12)+':00 '+(h<12?'AM':'PM')+'</option>'; } return o; })()+'</select></div>'+
+    '<div class="f"><label>On these days</label><div class="multi" id="dlyD">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(d,i){ return '<label><input type="checkbox" value="'+(i+1)+'"'+(i<5?' checked':'')+'> '+d+'</label>'; }).join('')+'</div></div>'+
     '<div class="row"><button class="btn" id="dlyGo">Save</button><button class="btn ghost" id="dlyTest">Send a test now</button><span class="sub" id="dlyMsg"></span></div></div>')+
     '<div class="group"><h3>Sign out</h3><p class="sub" style="margin:0 0 8px">Tip: bookmark this page (or add it to your phone\'s home screen) to come back straight to your tickets.</p><a class="btn ghost" href="'+esc((S.data.portalUrl||'')+'?login=1')+'" target="_top">Sign out</a></div>';
   $('saveBar').style.display='none';
   showPanel(true);
-  call('apiDailyGet').then(function(r){ if($('dlyTo')){ $('dlyTo').value=r.to||''; if(!r.to&&r.suggest) $('dlyTo').placeholder=r.suggest; } }).catch(function(){});
+  call('apiDailyGet').then(function(r){ if($('dlyTo')){ $('dlyTo').value=r.to||''; if(!r.to&&r.suggest) $('dlyTo').placeholder=r.suggest;
+    if(r.hour!=null) $('dlyH').value=String(r.hour);
+    if(r.days) [].slice.call(document.querySelectorAll('#dlyD input')).forEach(function(x){ x.checked=r.days.indexOf(+x.value)>=0; }); } }).catch(function(){});
 }
 function dailySave(test){
   var m=$('dlyMsg'); m.textContent='Saving...';
-  call('apiDailySet', $('dlyTo').value).then(function(r){
-    if(!test){ m.textContent=r.to?'Saved. First email next workday at 8:00 AM.':'Turned off.'; return; }
+  var days=[].slice.call(document.querySelectorAll('#dlyD input')).filter(function(x){ return x.checked; }).map(function(x){ return +x.value; });
+  call('apiDailySet', $('dlyTo').value, +$('dlyH').value, days).then(function(r){
+    if(!test){ m.textContent=r.to?'Saved. You will get it at the time and on the days you chose.':'Turned off.'; return; }
     m.textContent='Sending...'; return call('apiDailyTest').then(function(x){ m.textContent='Test sent to '+x.to+'.'; });
   }).catch(function(x){ m.textContent=x.message||String(x); });
 }
@@ -1948,6 +1953,7 @@ function tourStepsEs(){
   S1.push({ open:'ex', t:function(){ return tourGrp('Ask a question about this order'); }, title:'Hacer una pregunta', html:'<p>¿Algo no está claro en un envío? Escriban la pregunta aquí y toquen <b>Enviar pregunta</b>. Stephan la recibe como correo vinculado a esta orden y les responde. También queda en el Historial.</p>' });
   S1.push({ open:'ex', t:function(){ return tourGrp('Documents'); }, title:'Documentos', html:'<p>Todos los documentos de la orden: factura, comprobante de pago, AWB, papeles de aduana. Solo se muestra la versión final o firmada. Marquen varios y descárguenlos juntos.</p>' });
   S1.push({ open:'ex', t:function(){ return tourGrp('History'); }, title:'Historial', html:'<p>Cada cambio, quién lo hizo y cuándo. No se pierde nada.</p>' });
+  S1.push({ open:'acct', interact:true, t:function(){ return tourGrp('Daily email'); }, title:'Aviso diario por correo (opcional)', html:'<p>Si quieren, el portal les manda un correo con lo que está en su cancha, a la <b>hora</b> y los <b>días</b> que ustedes elijan (por defecto 8:00 AM, de lunes a viernes). Solo llega si hay algo pendiente.</p><p>Pueden hacerlo ahora mismo: escriban su correo aquí, elijan hora y días y toquen <b>Guardar</b> (pueden probar con <b>Enviar una prueba ahora</b>). Para desactivarlo, vacíen el campo y guarden. Lo encuentran siempre en <b>Account</b>.</p>' });
   S1.push({ open:'close', t:tourIdea, title:'Sugerencias', html:'<p>¿Falta algo, algo confunde o es lento? Toquen <b>Sugerencias</b> y cuéntennos. Stephan lee cada una, responde ahí y la marca como Planned o Done.</p><p class="sub">Solo ustedes y Stephan ven sus sugerencias.</p>' });
   S1.push({ open:'close', t:'#guideBtn', title:'Eso es todo', html:'<p>Abran esta guía de nuevo cuando quieran con <b>Guía</b>.</p><p>Consultas: escriban a '+mail+'. En el celular, agreguen el portal a la pantalla de inicio para abrirlo como una app.</p>', last:true });
   S1.forEach(function(s){ s.who=who; s.es=true; });
@@ -2044,6 +2050,7 @@ function tourSteps(p){
   if(p==='admin'){
     S1.push({ open:'ideas', t:'#panel', title:'Suggestions', html:'<p>Every suggestion from the teams lands here (and in your mailbox). Set it to <b>Planned</b>, <b>Done</b> or <b>Not now</b> and reply; the person sees your answer here.</p>' });
   }
+  S1.push({ open:'acct', interact:true, t:function(){ return tourGrp('Daily email'); }, title:'Daily email (optional)', html:function(){ return (p==='ops'?'<p>If you want, the portal emails you the <b>payments requested</b>, the <b>customs taxes ready to pay</b> and the payments coming up.</p>':'<p>If you want, the portal emails you what is in your court. It is only sent when something is pending.</p>')+'<p>You choose the <b>time</b> and the <b>days</b> (default 8:00 AM, Monday to Friday). You can do it right now: type your email here, pick the time and days and tap <b>Save</b> (try <b>Send a test now</b>). To turn it off, clear the field and save. It is always in <b>Account</b>.</p>'; } });
   S1.push({ open:'close', t:tourIdea, title:'Suggestions', html:'<p>Something missing, confusing or slow? Tap <b>Suggestions</b> and tell us. Stephan reads every one, answers here and marks it Planned or Done.</p><p class="sub">Only you and Stephan see your suggestions.</p>' });
   S1.push({ open:'close', t:'#guideBtn', title:'That\'s it', html:'<p>Open this guide again any time with <b>Guide</b>.</p><p>Questions: write to '+mail+'. On the phone, add the portal to your home screen so it opens like an app.</p>', last:true });
   S1.forEach(function(s){ s.who=who; });
@@ -2093,6 +2100,8 @@ function tourShow(){
   if(s.open==='ex'){ var t=tourExT(); if(t && !(pOn && !S.isNew && S.open && S.open['ID']===t['ID'])) openTicket(t['ID']); }
   if(s.open==='new' && !(pOn && title==='New request')) openNew();
   if(s.open==='ideas' && !(pOn && title==='Suggestions')) openIdeas();
+  if(s.open==='acct' && !(pOn && /^Account/.test(title))) openAccount();
+  if($('tourBlock')) $('tourBlock').style.pointerEvents=s.interact?'none':'';
   tourCard(s);
   $('tourHi').style.display='none'; $('tourBlock').classList.add('dim'); tourPlace();
   var t0=Date.now();
@@ -2212,8 +2221,9 @@ var ES={
   'My turn':'Mi turno','With alerts':'Con alertas','Open':'Abiertas','Calendar':'Calendario','Closed':'Cerradas',
   'Guide':'Guía','Suggestions':'Sugerencias','Account':'Cuenta','+ New request':'+ Nueva solicitud','New request':'Nueva solicitud',
   'Daily email':'Correo diario','Send to (one or more emails)':'Enviar a (uno o más correos)','Save':'Guardar','Send a test now':'Enviar una prueba ahora',
-  'Every workday at 8:00 AM: what is in your court today. Only sent when something is pending. Leave empty to turn it off.':'Cada día hábil a las 8:00 AM: lo que está en su cancha hoy. Solo se envía si hay algo pendiente. Déjelo vacío para desactivarlo.',
-  'Saved. First email next workday at 8:00 AM.':'Guardado. El primer correo llega el próximo día hábil a las 8:00 AM.','Turned off.':'Desactivado.',
+  'An email with what is in your court. Only sent when something is pending. Leave the address empty to turn it off.':'Un correo con lo que está en su cancha. Solo se envía si hay algo pendiente. Deje el correo vacío para desactivarlo.',
+  'At (Costa Rica time)':'A las (hora de Costa Rica)','On these days':'Estos días',' Mon':' Lun',' Tue':' Mar',' Wed':' Mié',' Thu':' Jue',' Fri':' Vie',' Sat':' Sáb',' Sun':' Dom','Mon':'Lun','Tue':'Mar','Wed':'Mié','Thu':'Jue','Fri':'Vie','Sat':'Sáb','Sun':'Dom',
+  'Saved. You will get it at the time and on the days you chose.':'Guardado. Le llegará a la hora y los días que eligió.','Turned off.':'Desactivado.',
   'All orders':'Todas las órdenes','All teams':'Todos los equipos','Direct / other':'Directo / otros',' › Fill it in':' › Completar','› Fill it in':'› Completar',
   'All vendors':'Todos los proveedores','All stages':'Todas las etapas','All projects / areas':'Todos los proyectos / áreas','Clear':'Limpiar',
   'Next step:':'Siguiente paso:','Close':'Cerrar','Save changes':'Guardar cambios','Saved':'Guardado','Today':'Hoy','Loading...':'Cargando...','Loading tickets...':'Cargando órdenes...',
