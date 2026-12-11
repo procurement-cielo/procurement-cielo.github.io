@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.19.2", "d": "11 dic", "n": ["✉️ El número rojo de Mail cuenta solo los correos sin leer que importan: deja fuera promociones, notificaciones automáticas, avisos de Google y reportes de Workspace. La carpeta “Por leer” te los muestra.", "📄 Al tocar Revisiones vuelves a la revisión donde estabas, en la misma lámina y con el mismo zoom. Tócalo otra vez para ver la lista.", "🌓 Botón junto a Ajustes para cambiar entre fondo oscuro (el de siempre) y fondo claro.", "💧 El ícono de Gotero ahora es solo el borde, como los demás."]};
+self.__crVer={"v": "7.19.3", "d": "11 dic", "n": ["🔔 Mail esconde los avisos automáticos (Google Chat, notas de Gemini, archivos compartidos, alertas de Google, publicidad) de Recibidos y del número rojo. Los tienes en la carpeta “Avisos”."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};

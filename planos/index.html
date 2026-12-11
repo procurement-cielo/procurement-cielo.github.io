@@ -2353,7 +2353,7 @@ document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.c
 /*MAIL*//* ================= Mail: Gmail dentro de la app (v7.19) =================
    Installed app: Gmail REST through __crSync.gmail.api (gmail.modify, asked the first time).
    Artifact (claude.ai): the Gmail connector through tool('Gmail',…). */
-const ML={box:'in:inbox',boxName:'',q:'',list:[],next:null,loading:false,err:'',tid:null,th:null,thLoading:false,labels:[],unread:0,sel:new Set(),need:false,tm:null,lastFetch:0};
+const ML={box:'',boxName:'',q:'',list:[],next:null,loading:false,err:'',tid:null,th:null,thLoading:false,labels:[],unread:0,sel:new Set(),need:false,tm:null,lastFetch:0};
 const mlRest=()=>!!(window.__crSync&&__crSync.gmail&&__crSync.gmail.api);
 const mlMcp=()=>!mlRest()&&typeof mcp!=='undefined'&&!!mcp;
 const mlAvail=()=>mlRest()||mlMcp();
@@ -2376,7 +2376,12 @@ function mlErrText(e){const c=e&&e.code;if(c==='gmail_scope')return tt('Gmail pe
   if(typeof mcpErr==='function'&&mlMcp())return mcpErr(e,'Gmail');if(!navigator.onLine)return tt('No signal.','Sin señal.');return tt('Gmail didn’t answer. Try again.','Gmail no respondió. Intenta de nuevo.')}
 
 /* v7.19.1: the red number counts only unread inbox email that matters: no promotions/social/updates/forums, no automatic senders (Google account alerts, Workspace reports, no-reply…) */
-const ML_RELQ='in:inbox is:unread -category:promotions -category:social -category:updates -category:forums -from:(noreply OR no-reply OR donotreply OR do-not-reply OR notifications OR notification OR mailer-daemon OR postmaster OR workspace-noreply OR googleworkspace-noreply OR accounts.google.com OR payments-noreply OR newsletter OR marketing OR alerts)';
+// automatic notices (Google Chat, Gemini notes, Drive/Docs/Sheets shares and comments, Google account alerts, Workspace reports, newsletters, no-reply senders): hidden from Recibidos and the red number, kept in "Avisos"
+const ML_NOISE_FROM='(noreply OR no-reply OR donotreply OR do-not-reply OR notifications OR notification OR mailer-daemon OR postmaster OR chat-noreply@google.com OR gemini-notes@google.com OR meet-recordings-noreply@google.com OR drive-shares-dm-noreply@google.com OR drive-shares-noreply@google.com OR comments-noreply@docs.google.com OR workspace-noreply@google.com OR googleworkspace-noreply@google.com OR no-reply@accounts.google.com OR accounts.google.com OR payments-noreply@google.com OR mail.anthropic.com OR newsletter OR marketing OR alerts)';
+const ML_NOISE='-category:promotions -category:social -from:'+ML_NOISE_FROM;
+const ML_INBOX='in:inbox '+ML_NOISE;
+const ML_AVISOS='in:inbox {category:promotions category:social from:'+ML_NOISE_FROM+'}';
+const ML_RELQ='in:inbox is:unread -category:updates -category:forums '+ML_NOISE;
 /* ---------- backend ---------- */
 const MB={
   async list(q,pt){
@@ -2445,7 +2450,7 @@ async function mlOpen(id){ML.tid=id;ML.th=null;ML.thLoading=true;mlDraw();
   mlDraw();const r=$('.mlread');if(r)r.scrollTop=0}
 
 /* ---------- drawing ---------- */
-const ML_SYS=[[ML_RELQ,'REL','To read','Por leer','●'],['in:inbox','INBOX','Inbox','Recibidos','📥'],['is:starred','STARRED','Starred','Destacados','★'],['in:sent','SENT','Sent','Enviados','➤'],['in:anywhere -in:trash -in:spam','','All mail','Todos','🗂'],['in:spam','SPAM','Spam','Spam','⚠'],['in:trash','TRASH','Trash','Papelera','🗑']];
+const ML_SYS=[[ML_RELQ,'REL','To read','Por leer','●'],[ML_INBOX,'INBOX','Inbox','Recibidos','📥'],[ML_AVISOS,'AVISOS','Notices','Avisos','🔔'],['is:starred','STARRED','Starred','Destacados','★'],['in:sent','SENT','Sent','Enviados','➤'],['in:anywhere -in:trash -in:spam','','All mail','Todos','🗂'],['in:spam','SPAM','Spam','Spam','⚠'],['in:trash','TRASH','Trash','Papelera','🗑']];
 const mlUserLabels=()=>ML.labels.filter(l=>l.type==='user'||(l.type!=='system'&&!/^[A-Z_]+$/.test(l.id||''))).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
 const mlLabQ=n=>'label:"'+String(n).replace(/"/g,'')+'"';
 const mlLabName=id=>{const l=ML.labels.find(x=>x.id===id);return l&&(l.type==='user'||!/^[A-Z_]+$/.test(id))?l.name:''};
@@ -2513,7 +2518,7 @@ function mlDraw(){const el=$('#mlp');if(!el)return;mlBadge();if(V.view!=='mail')
    <section class="mlview">${mlReadHTML()}</section></div>`;
   const s2=$('.mllist',el);if(s2)s2.scrollTop=top;const r2=$('.mlread',el);if(r2&&rtop)r2.scrollTop=rtop;
   if(act){const q=$('#mlQ');q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}mlFill()}
-function renderMail(){mlBadge();if(!mlAvail()){mlDraw();return}
+function renderMail(){if(!ML.box)ML.box=ML_INBOX;mlBadge();if(!mlAvail()){mlDraw();return}
   if(!ML.lastFetch&&!ML.loading){if(mlRest()&&!mlFull()){ML.need=true;mlDraw()}else mlLoad()}else mlDraw();mlTick()}
 
 /* ---------- compose ---------- */
@@ -2612,7 +2617,6 @@ function mlTask(){const th=ML.th||[];const m=th[th.length-1];if(!m)return;const 
   const url=it.url||m.url||'https://mail.google.com/mail/u/0/#all/'+ML.tid;
   tkQuickModal({title:subj,notes:`${mlName(m.from)}: ${m.snippet||''}`.slice(0,400),mail:{tid:ML.tid,subject:subj,from:m.from,date:new Date(m.ts).toLocaleString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}),snippet:m.snippet||'',url,mid:m.id,owner:ME,atts:(m.atts||[]).filter(a=>a.aid&&!a.inline).map(a=>({aid:a.aid,name:a.name,mime:a.mime,size:a.size})).slice(0,12),links:[],lk:1}})}
 setTimeout(()=>{mlBadge();mlCount();mlTick()},2500);
-
 /*RVSTATE*//* ================= v7.19.1: back to Revisiones = same review, same sheet, same zoom ================= */
 const RVS_K='cr-rvstate';let RVS=(()=>{try{return JSON.parse(localStorage.getItem(RVS_K)||'{}')}catch(e){return {}}})(),rvsT=null,rvsPend=null;
 function rvsSave(){if(!A||V.view!=='review'||!V.rid||V.rid==='demo'||V.refWin||V.onRef||!A.key||!A.page)return;const d=aDoc();if(!d||!A.key.startsWith(d.asset+':'))return;
