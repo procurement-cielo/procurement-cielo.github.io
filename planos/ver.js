@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.19", "d": "11 dic", "n": ["✉️ Nueva pestaña Mail: tu Gmail dentro de la app. Lee, responde, reenvía, redacta con adjuntos, busca, archiva, elimina, destaca y usa etiquetas. El número rojo son tus correos sin leer. La primera vez te pide permiso de Google.", "💧 Desde un correo, el botón Gotero lo convierte en tarea con el enlace al correo.", "👥 Listas de distribución compartidas: tráelas de tus etiquetas de Google, con nombre y empresa de cada persona; quita o agrega personas y busca cualquier contacto al escribir el correo."]};
+self.__crVer={"v": "7.19.1", "d": "11 dic", "n": ["🏢 Cada contacto sale con su empresa según el correo (cielorotocr.com → Cieloroto). Con “Listas por empresa” creas la lista de una empresa con un clic, y las listas con nombre de empresa se completan solas al traer contactos.", "🔧 Si Google tiene apagada la API de Contactos, la app ahora te muestra el enlace para activarla."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
