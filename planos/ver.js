@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.19.1", "d": "11 dic", "n": ["🏢 Cada contacto sale con su empresa según el correo (cielorotocr.com → Cieloroto). Con “Listas por empresa” creas la lista de una empresa con un clic, y las listas con nombre de empresa se completan solas al traer contactos.", "🔧 Si Google tiene apagada la API de Contactos, la app ahora te muestra el enlace para activarla."]};
+self.__crVer={"v": "7.19.1", "d": "11 dic", "n": ["🏢 Cada contacto sale con su empresa según el correo (cielorotocr.com → Cieloroto). Con “Listas por empresa” creas la lista de una empresa con un clic, y las listas con nombre de empresa se completan solas al traer contactos.", "🔧 Si Google tiene apagada la API de Contactos, la app ahora te muestra el enlace para activarla.", "🖱️ Las ventanas ya no se cierran si seleccionas texto adentro y sueltas el clic afuera; solo se cierran con un clic completo en el fondo."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};

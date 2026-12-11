@@ -580,6 +580,9 @@ function closeModal(){$('#modal').hidden=true;mOk=null}
 function mErr(m){const e=$('#mErr');e.textContent=m;e.hidden=false}
 $('#mCancel').onclick=closeModal;
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+/* v7.19.1: a drag that starts inside a window (e.g. selecting text) and ends on the dark backdrop must not close it: only a press AND release on the backdrop closes */
+{let dT=null;addEventListener('pointerdown',e=>{dT=e.target},true);addEventListener('click',e=>{const t=e.target;if(dT&&t instanceof Element&&dT!==t&&t.contains(dT)&&getComputedStyle(t).position==='fixed'){e.stopImmediatePropagation();e.preventDefault()}dT=null},true)}
+
 $('#mForm').addEventListener('submit',async e=>{e.preventDefault();if(!mOk)return;const b=$('#mOk');b.disabled=true;try{const r=await mOk(new FormData($('#mForm')));if(r!==false)closeModal()}catch(err){console.error(err);mErr(tt('Something went wrong. Try again.','Algo salió mal. Intenta de nuevo.'))}finally{b.disabled=false}});
 
 /* ================= viewer ================= */
