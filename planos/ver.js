@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.20.1", "d": "11 dic", "n": ["🔗 Revisión con externos: en cualquier revisión toca “Externos” y crea un enlace. Quien lo abra solo escribe su nombre y ve únicamente ese plano (y su comparación): puede comentar, responder “Aprobado”, dibujar y medir. Todo se sincroniza con el equipo y sus comentarios salen como “(externo)”.", "⛔ El enlace se puede desactivar cuando quieras desde el mismo botón. Los externos no ven Mail, Gotero, Hojas ni otras revisiones, y no pueden borrar ni cambiar tus comentarios.", "📱 En el celular las pestañas de arriba ahora son solo íconos (Inicio sigue con texto) y el botón claro/oscuro queda arriba junto a Ajustes; la lupa de Buscar es un ícono blanco de línea como los demás."]};
+self.__crVer={"v": "7.20.2", "d": "11 dic", "n": ["📜 Mail: los correos largos ya se pueden leer hasta el final (antes se cortaban).", "📱 Al bajar por la lista o por un correo ya no se traba: la actualización automática del fondo ya no redibuja ni te devuelve arriba, y no borra los correos de “Cargar más”."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};

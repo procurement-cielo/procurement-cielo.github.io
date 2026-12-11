@@ -423,6 +423,13 @@ html:has(#mlp:not([hidden])),body:has(#mlp:not([hidden])){overflow:hidden}
 .mlmsg.barcur{border-color:#D0342C;box-shadow:inset 3px 0 0 #D0342C}
 .mlclip{color:var(--ink);font-weight:600;margin-right:4px}
 @media (max-width:860px){.mlattbar{padding:8px 10px calc(10px + env(safe-area-inset-bottom))}.mlabi .mlatt{max-width:220px}}
+
+/* v7.20 partial redraw wrapper */
+.mlhd{display:contents}
+/* v7.20.2: the columns never grow past the screen, so the list and the email always scroll (phone list was stuck) */
+.mlwrap{grid-template-rows:minmax(0,1fr);overflow:hidden}
+.mlside,.mlcol,.mlview{min-height:0}
+.mllist{min-height:0;-webkit-overflow-scrolling:touch}
 .mxwrap{padding:18px 22px 40px;max-width:1500px;margin:0 auto}
 .mxhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.mxhead h1{margin:0;font-size:24px}.mxhead h1 small{font-size:14px;font-weight:500}
 .mxintro{max-width:760px}.mxcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
@@ -2484,15 +2491,15 @@ const MB={
 };
 
 /* ---------- unread badge ---------- */
-function mlBadge(){const a=$('#navMail');if(!a)return;const n=ML.unread;a.innerHTML=`<svg class="nvi" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M2 3.8h12v8.4H2zM2.4 4.2 8 8.6l5.6-4.4"/></svg> <span class="nvt">Mail</span>${n&&n!=='0'?` <span class="nbadge">${esc(String(n))}</span>`:''}`;a.setAttribute('aria-current',V.view==='mail'?'page':'false')}
-async function mlCount(){if(!mlAvail()||!mlReady())return;try{const n=await MB.unread();if(String(n)!==String(ML.unread)){ML.unread=n;mlBadge();const sd=$('#mlp .mlside');if(sd&&V.view==='mail')sd.innerHTML=mlSide()}}catch(e){}}
+function mlBadge(){const a=$('#navMail');if(!a)return;const n=ML.unread;a.innerHTML=`<svg class="nvi" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M2 3.8h12v8.4H2zM2.4 4.2 8 8.6l5.6-4.4"/></svg> Mail${n&&n!=='0'?` <span class="nbadge">${esc(String(n))}</span>`:''}`;a.setAttribute('aria-current',V.view==='mail'?'page':'false')}
+async function mlCount(){if(!mlAvail()||!mlReady())return;try{const n=await MB.unread();if(String(n)!==String(ML.unread)){ML.unread=n;mlBadge();if(V.view==='mail')mlDraw()}}catch(e){}}
 function mlTick(){clearTimeout(ML.tm);ML.tm=setTimeout(async()=>{if(!document.hidden){await mlCount();if(V.view==='mail'&&!ML.tid&&!ML.loading&&Date.now()-ML.lastFetch>55000)mlLoad(false,true)}mlTick()},V.view==='mail'?60000:180000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)mlCount()});
 
 /* ---------- loading ---------- */
 const mlQuery=()=>[ML.box,ML.q.trim()].filter(Boolean).join(' ');
 async function mlLoad(more,quiet){if(!mlAvail())return;if(ML.loading)return;ML.loading=true;if(!quiet&&!more){ML.err='';mlDraw()}
-  try{const r=await MB.list(mlQuery(),more?ML.next:null);ML.list=more?ML.list.concat(r.list):r.list;ML.next=r.next;ML.err='';ML.need=false;ML.lastFetch=Date.now();if(!more)ML.sel.clear()}
+  try{const r=await MB.list(mlQuery(),more?ML.next:null);if(quiet&&!more&&ML.list.length>r.list.length){const ids=new Set(r.list.map(x=>x.id));ML.list=r.list.concat(ML.list.filter(x=>!ids.has(x.id)))}else{ML.list=more?ML.list.concat(r.list):r.list;ML.next=r.next}ML.err='';ML.need=false;ML.lastFetch=Date.now();if(!more)ML.sel.clear()}
   catch(e){console.warn('mail',e);if(e&&e.code==='gmail_scope'){ML.need=true;ML.err=''}else if(!quiet)ML.err=mlErrText(e)}
   ML.loading=false;mlDraw();if(ML.box===ML_INBOX&&!ML.q.trim())setTimeout(mlAiRun,300);if(!ML.labels.length&&!ML.need)MB.labels().then(L=>{ML.labels=L;mlDraw()}).catch(()=>{});mlCount()}
 async function mlConnect(){try{await __crSync.gmail.api('labels/INBOX',{},'modify');ML.need=false;toast(tt('Gmail connected','Gmail conectado'));mlLoad()}catch(e){ML.err=mlErrText(e);mlDraw()}}
@@ -2537,7 +2544,7 @@ function mlForYouHTML(){if(ML.box!==ML_INBOX||ML.q.trim()||ML.need)return '';con
   return `<div class="mlfy"><button type="button" class="mlfyh" data-mlfy><b>⭐ ${esc(tt('For you','Para ti'))}</b>${L.length?`<span class="nbadge">${L.length}</span>`:''}${st}<span class="mlfyc">${open?'▾':'▸'}</span></button>
    ${open?L.map(x=>`<div class="mlrow mlfyr${x.unread?' un':''}${ML.tid===x.id?' cur':''}" data-mlopen="${esc(x.id)}" tabindex="0"><span class="mlpd ${x.drop?'drop':x.prio}" title="${esc(x.drop?tt('Linked to a Gotero drop','Ligado a una gota de Gotero'):x.motivo||'')}">${x.drop?'💧':''}</span>
      <div class="mlmain"><div class="mltop"><span class="mlfrom">${esc(x.from)}</span>${mlDue(x.fecha)}</div><div class="mlsub">${esc(x.subject)}</div>${x.accion?`<div class="mlact">→ ${esc(x.accion)}</div>`:''}</div></div>`).join(''):''}</div>`}
-function mlDrawList(){const b=$('#mlp .mllist');if(!b||V.view!=='mail'){return}const top=b.scrollTop;b.innerHTML=mlForYouHTML()+mlListHTML();b.scrollTop=top}
+function mlDrawList(){const b=$('#mlp .mllist');if(!b||V.view!=='mail'){return}const top=b.scrollTop;const h=mlForYouHTML()+mlListHTML();if(ML._d)ML._d.list=h;b.innerHTML=h;b.scrollTop=top}
 
 /* ---------- drawing ---------- */
 const ML_SYS=[[ML_RELQ,'REL','To read','Por leer','●'],[ML_INBOX,'INBOX','Inbox','Recibidos','📥'],[ML_AVISOS,'AVISOS','Notices','Avisos','🔔'],['is:starred','STARRED','Starred','Destacados','★'],['in:sent','SENT','Sent','Enviados','➤'],['in:anywhere -in:trash -in:spam','','All mail','Todos','🗂'],['in:spam','SPAM','Spam','Spam','⚠'],['in:trash','TRASH','Trash','Papelera','🗑']];
@@ -2594,8 +2601,8 @@ function mlFill(){(ML.th||[]).forEach(m=>{const f=$(`iframe[data-mlfr="${CSS.esc
   if(mlRest()&&m.cids&&Object.keys(m.cids).length)h=h.replace(/src=["']cid:([^"']+)["']/gi,(x,c)=>m.cids[c]?`data-mlcid="${esc(c)}" src=""`:x);
   const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
   f.srcdoc=`<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><base target="_blank"><meta name="referrer" content="no-referrer"><style>:root{color-scheme:light only}html{margin:0;padding:0}body{margin:0;padding:12px 14px;background:#fff;color:#222;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}blockquote{margin:0 0 0 8px;padding-left:8px;border-left:2px solid #ccc}${dark?'':''}</style></head><body>${h}</body></html>`;
-  const fit=()=>{try{const d=f.contentDocument;if(d&&d.body)f.style.height=Math.min(Math.max(d.documentElement.scrollHeight,60),20000)+'px';mlBar()}catch(e){f.style.height='520px'}};
-  f.onload=()=>{fit();try{const d=f.contentDocument;d.querySelectorAll('img').forEach(im=>im.addEventListener('load',fit));
+  const fit=()=>{try{const d=f.contentDocument;if(d&&d.body){const h=Math.min(Math.max(d.documentElement.scrollHeight,d.body.scrollHeight,60),200000);if(f.offsetHeight!==h){f.style.height=h+'px';(ML.frH||(ML.frH={}))[m.id]=h}}mlBar()}catch(e){f.style.height='520px'}};
+  f.onload=()=>{fit();try{const d=f.contentDocument;if(window.ResizeObserver){const ro=new ResizeObserver(()=>fit());ro.observe(d.body);setTimeout(()=>ro.disconnect(),60000)}d.querySelectorAll('img').forEach(im=>im.addEventListener('load',fit));
     d.querySelectorAll('[data-mlcid]').forEach(async im=>{const c=m.cids[im.dataset.mlcid];try{const u=await MB.att(m.id,c.aid);im.src=URL.createObjectURL(new Blob([u],{type:c.mime}));im.onload=fit}catch(e){}})}catch(e){}setTimeout(fit,400);setTimeout(fit,1500)}})}
 
 // v7.19.4: the Mail screen fills the window below the top bar and never scrolls the page; only the list and the email scroll, each on its own
@@ -2603,15 +2610,25 @@ function mlFit(){const w=$('#mlp .mlwrap');if(!w||V.view!=='mail')return;if(wind
 addEventListener('resize',()=>{if(V.view==='mail')mlFit()});
 function mlDraw(){const el=$('#mlp');if(!el)return;mlBadge();if(V.view!=='mail')return;
   if(!mlAvail()){el.innerHTML=`<div class="mxwrap"><header class="mxhead"><h1>✉ Mail</h1></header><p class="empty">${esc(tt('Mail works in the installed Cieloroto app (signed in with Google) or in Claude with the Gmail connector.','El correo funciona en la app instalada de Cieloroto (con Google conectado) o en Claude con el conector de Gmail.'))}</p></div>`;return}
+  // v7.20: redraw only the parts that changed, so a background refresh never resets the email you are reading or stops the list mid-scroll
   const act=document.activeElement&&document.activeElement.id==='mlQ';const pos=act?document.activeElement.selectionStart:0;
-  const sc=$('.mllist',el);const top=sc?sc.scrollTop:0;const rd=$('.mlread',el);const rtop=rd?rd.scrollTop:0;
-  el.innerHTML=`<div class="mlwrap${ML.tid?' reading':''}"><aside class="mlside">${mlSide()}</aside>
-   <section class="mlcol"><div class="mlsearch"><select class="sel mlboxsel" data-mlboxsel aria-label="${esc(tt('Folder','Carpeta'))}">${ML_SYS.map(([q,,en,es])=>`<option value="${esc(q)}" ${ML.box===q?'selected':''}>${esc(tt(en,es))}</option>`).join('')}${mlUserLabels().map(l=>`<option value="${esc(mlLabQ(l.name))}" ${ML.box===mlLabQ(l.name)?'selected':''}>🏷 ${esc(l.name)}</option>`).join('')}</select>
+  const hd=`<div class="mlsearch"><select class="sel mlboxsel" data-mlboxsel aria-label="${esc(tt('Folder','Carpeta'))}">${ML_SYS.map(([q,,en,es])=>`<option value="${esc(q)}" ${ML.box===q?'selected':''}>${esc(tt(en,es))}</option>`).join('')}${mlUserLabels().map(l=>`<option value="${esc(mlLabQ(l.name))}" ${ML.box===mlLabQ(l.name)?'selected':''}>🏷 ${esc(l.name)}</option>`).join('')}</select>
      <input class="inp" id="mlQ" type="search" placeholder="${esc(tt('Search mail','Buscar correo'))}" value="${esc(ML.q)}" autocomplete="off"><button type="button" class="btn sm ghost" data-mlrefresh title="${esc(tt('Refresh','Actualizar'))}">⟳</button><button type="button" class="btn sm pri mlnew2" data-mlnew>✎</button></div>
-     ${ML.err&&ML.list.length?`<p class="err small" style="margin:6px 10px">${esc(ML.err)}</p>`:''}${mlBulk()}<div class="mllist">${mlForYouHTML()}${mlListHTML()}</div></section>
-   <section class="mlview">${mlReadHTML()}</section></div>`;
-  mlFit();  const s2=$('.mllist',el);if(s2)s2.scrollTop=top;const r2=$('.mlread',el);if(r2&&rtop)r2.scrollTop=rtop;
-  if(act){const q=$('#mlQ');q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}mlFill();mlRpFiles();const r3=$('.mlread',el);if(r3){r3.onscroll=()=>{if(!ML.barRaf)ML.barRaf=requestAnimationFrame(()=>{ML.barRaf=0;mlBar()})};const b=$('#mlAttBar');if(b)b.dataset.mid='';mlBar()}}
+     ${ML.err&&ML.list.length?`<p class="err small" style="margin:6px 10px">${esc(ML.err)}</p>`:''}${mlBulk()}`;
+  let w=$('.mlwrap',el);
+  if(!w){el.innerHTML=`<div class="mlwrap"><aside class="mlside"></aside><section class="mlcol"><div class="mlhd"></div><div class="mllist"></div></section><section class="mlview"></section></div>`;w=$('.mlwrap',el);ML._d={}}
+  const D=ML._d||(ML._d={});w.classList.toggle('reading',!!ML.tid);
+  const put=(k,sel,h)=>{if(D[k]===h)return false;D[k]=h;$(sel,w).innerHTML=h;return true};
+  put('side','.mlside',mlSide());
+  if(D.hd!==hd&&!(act&&D.hd&&D.hdq===ML.q&&D.hd.replace(/value="[^"]*"/,'')===hd.replace(/value="[^"]*"/,''))){D.hd=hd;D.hdq=ML.q;$('.mlhd',w).innerHTML=hd;if(act){const q=$('#mlQ');q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}}
+  const sc=$('.mllist',w),top=sc.scrollTop;if(put('list','.mllist',mlForYouHTML()+mlListHTML()))sc.scrollTop=top;
+  mlFit();
+  const rd=$('.mlread',w),rtop=rd?rd.scrollTop:0;
+  if(put('read','.mlview',mlReadHTML())){
+    (ML.th||[]).forEach(m=>{const h=ML.frH&&ML.frH[m.id];const f=$(`iframe[data-mlfr="${CSS.escape(m.id)}"]`,w);if(f&&h)f.style.height=h+'px'});
+    const r2=$('.mlread',w);if(r2&&rtop&&rd)r2.scrollTop=rtop;
+    mlFill();mlRpFiles();const r3=$('.mlread',w);if(r3){r3.onscroll=()=>{if(!ML.barRaf)ML.barRaf=requestAnimationFrame(()=>{ML.barRaf=0;mlBar()})};const b=$('#mlAttBar');if(b)b.dataset.mid=''}}
+  mlBar()}
 // a click on a message pins its attachments in the bar until you scroll away
 document.addEventListener('pointerdown',e=>{const a=e.target.closest&&e.target.closest('#mlp .mlread .mlmsg[data-mlmid]');if(!a)return;const r=$('.mlread');ML.barPick={id:a.dataset.mlmid,tid:ML.tid,y:r?r.scrollTop:0};mlBar()},true);
 function renderMail(){if(!ML.box)ML.box=ML_INBOX;mlBadge();if(!mlAvail()){mlDraw();return}
