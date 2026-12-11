@@ -381,11 +381,11 @@ input.shn{text-align:right;font-variant-numeric:tabular-nums}input.shf{color:#2b
 .mlrow:not(.mlfyr){grid-template-columns:22px auto 20px 1fr}.mlrow:not(.mlfyr) .mlpd{margin:7px 2px 0 0}
 .mldue{font-size:11.5px;font-weight:700;white-space:nowrap;padding:1px 7px;border-radius:10px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}.mldue.soon{background:#E0A10033;color:var(--ink)}.mldue.late{background:#D0342C;color:#fff}
 /* v7.19.4 swipe */
-.mllist{overflow-x:hidden}.mlrow{position:relative;touch-action:pan-y;background:var(--bg)}.mlrow.sw{user-select:none;z-index:1}
-.mlrow[data-sw]::after{position:absolute;top:0;bottom:0;width:100%;display:flex;align-items:center;font-weight:700;font-size:14px;color:#fff;opacity:.55}
+.mllist{overflow-x:hidden}.mlrow{position:relative;touch-action:pan-y;background:var(--bg)}.mlrow.mlsw{user-select:none;z-index:1}
+.mlrow[data-sw]::after{content:attr(data-swl);position:absolute;top:-1px;bottom:-1px;width:var(--sx,0px);display:flex;align-items:center;overflow:hidden;white-space:nowrap;font-weight:700;font-size:14px;color:#fff;opacity:.7;box-sizing:border-box;transition:opacity .12s}
 .mlrow.go[data-sw]::after{opacity:1}
-.mlrow[data-sw=r]::after{content:'✉ No leído / leído';right:100%;justify-content:flex-end;padding-right:18px;background:#2563C9}
-.mlrow[data-sw=l]::after{content:'💧 Gotero';left:100%;padding-left:18px;background:var(--terra)}
+.mlrow[data-sw=r]::after{right:100%;justify-content:flex-start;padding-left:16px;background:#2563C9}
+.mlrow[data-sw=l]::after{left:100%;justify-content:flex-end;padding-right:16px;background:var(--terra,#C8643C)}
 /* v7.19.4 inline reply (white, like Gmail) */
 .mlrp{background:#fff;color:#202124;border:1px solid #dadce0;border-radius:12px;box-shadow:0 1px 3px #0002;margin:6px 0 14px;display:flex;flex-direction:column;color-scheme:light}
 .mlrp.big{position:fixed;right:24px;bottom:24px;width:min(820px,calc(100vw - 32px));height:min(680px,calc(100dvh - 90px));z-index:60;margin:0;box-shadow:0 12px 40px #0006}
@@ -409,6 +409,20 @@ html:has(#mlp:not([hidden])),body:has(#mlp:not([hidden])){overflow:hidden}
 /* v7.19.4: the open email stays visible in the list (sticks to the top or bottom edge) with a strong border */
 .mllist>.mlrow.cur{position:sticky;top:0;bottom:0;z-index:3;background:var(--card);box-shadow:inset 4px 0 0 #D0342C,inset 0 0 0 2px #D0342C,0 4px 12px #0004}
 .mlatt{max-width:400px}.mlatt small,.mlatt em,.mlsubtag{white-space:nowrap;flex:none}
+/* v7.19.5 sticky attachment bar */
+.mlattbar{flex:none;border-top:2px solid #D0342C;background:var(--card);padding:8px 14px 10px;box-shadow:0 -6px 16px rgba(0,0,0,.18);max-height:38%;overflow:auto}
+.mlattbar[hidden]{display:none}
+.mlabh{font-size:12.5px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mlabl{display:flex;gap:8px;flex-wrap:wrap}
+.mlabi{display:inline-flex;align-items:stretch;border-radius:9px;max-width:100%}
+.mlabi .mlatt{border-top-right-radius:0;border-bottom-right-radius:0;max-width:340px}
+.mlabi .mlatt:last-child{border-radius:8px}
+.mlabs{border:1px solid #D0342C;background:#D0342C;color:#fff;border-radius:0 8px 8px 0;padding:6px 10px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.mlabs:hover{filter:brightness(1.1)}
+.mlabs.off{background:transparent;color:var(--mute);border-color:var(--line);font-weight:400;cursor:default;display:inline-flex;align-items:center}
+.mlmsg.barcur{border-color:#D0342C;box-shadow:inset 3px 0 0 #D0342C}
+.mlclip{color:var(--ink);font-weight:600;margin-right:4px}
+@media (max-width:860px){.mlattbar{padding:8px 10px calc(10px + env(safe-area-inset-bottom))}.mlabi .mlatt{max-width:220px}}
 .mxwrap{padding:18px 22px 40px;max-width:1500px;margin:0 auto}
 .mxhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.mxhead h1{margin:0;font-size:24px}.mxhead h1 small{font-size:14px;font-weight:500}
 .mxintro{max-width:760px}.mxcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
@@ -2435,7 +2449,7 @@ const MB={
   async thread(id){
     if(mlRest()){const t=await mlApi(`threads/${id}?format=full`);return (t.messages||[]).map(m=>{let txt='',html='';const atts=[],cids={};
         const walk=pt=>{if(!pt)return;const cid=((pt.headers||[]).find(h=>/^content-id$/i.test(h.name))||{}).value;
-          if(pt.filename&&pt.body&&pt.body.attachmentId){if(cid&&/^image\//.test(pt.mimeType))cids[cid.replace(/[<>]/g,'')]={aid:pt.body.attachmentId,mime:pt.mimeType};atts.push({name:pt.filename,aid:pt.body.attachmentId,size:pt.body.size||0,mime:pt.mimeType||'',inline:!!cid})}
+          if(pt.filename&&pt.body&&pt.body.attachmentId){if(cid&&/^image\//.test(pt.mimeType))cids[cid.replace(/[<>]/g,'')]={aid:pt.body.attachmentId,mime:pt.mimeType};atts.push({name:pt.filename,aid:pt.body.attachmentId,size:pt.body.size||0,mime:pt.mimeType||'',inline:!!cid&&/^image\//.test(pt.mimeType||'')})}
           else if(pt.mimeType==='text/plain'&&pt.body&&pt.body.data&&!txt)txt=mlDec(pt.body.data);else if(pt.mimeType==='text/html'&&pt.body&&pt.body.data&&!html)html=mlDec(pt.body.data);(pt.parts||[]).forEach(walk)};walk(m.payload);
         return {id:m.id,from:mlHdr(m,'From'),to:mlHdr(m,'To'),cc:mlHdr(m,'Cc'),subject:mlHdr(m,'Subject'),ts:+m.internalDate||0,text:txt,html,atts,cids,labels:m.labelIds||[],mid:mlHdr(m,'Message-ID'),refs:mlHdr(m,'References'),replyTo:mlHdr(m,'Reply-To'),snippet:mlEnt(m.snippet||'')}})}
     const t=await tool('Gmail','get_thread',{threadId:id,messageFormat:'FULL_CONTENT'})||{};
@@ -2556,12 +2570,12 @@ function mlSplitQuote(t){const m=String(t||'').search(/\n\s*(?:El .{5,160} escri
 function mlMsgHTML(m,i,n){const last=i===n-1;const open=last||m.labels.includes('UNREAD')||ML.openIdx&&ML.openIdx.has(m.id);
   const head=`<div class="mlmh" data-mltog="${esc(m.id)}"><div class="mlav">${esc((mlName(m.from)||'?').trim().charAt(0).toUpperCase())}</div><div class="mlmhw"><div class="mltop"><b>${esc(mlName(m.from))}</b> <span class="muted small">&lt;${esc(mlAddr(m.from))}&gt;</span><span class="mldate">${esc(new Date(m.ts).toLocaleString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</span></div>
    ${open?`<div class="small muted">${esc(tt('to','para'))} ${esc(mlAddrs(m.to).concat(mlAddrs(m.cc)).join(', ')||'—')}</div>`:`<div class="mlsnip">${esc(m.snippet)}</div>`}</div></div>`;
-  if(!open)return `<article class="mlmsg closed">${head}</article>`;
-  const atts=m.atts.filter(a=>!a.inline||!/^image\//.test(a.mime));
+  if(!open)return `<article class="mlmsg closed" data-mlmid="${esc(m.id)}">${head.replace('<div class="mlsnip">',mlAtts(m).length?`<div class="mlsnip"><b class="mlclip">📎 ${mlAtts(m).length}</b> `:'<div class="mlsnip">')}</article>`;
+  const atts=mlAtts(m);
   let body;if(m.html){body=`<iframe class="mlfr" data-mlfr="${esc(m.id)}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="${esc(m.subject||'mail')}"></iframe>`}
   else{const [a,b]=mlSplitQuote(m.text);body=`<div class="mltxt">${mlLinkify(a)}</div>${b.trim()?`<details class="mlq"><summary>···</summary><div class="mltxt">${mlLinkify(b)}</div></details>`:''}`}
-  return `<article class="mlmsg">${head}<div class="mlbody">${body}</div>
-   ${atts.length?`<div class="mlatts">${atts.map((a,k)=>`<button type="button" class="mlatt" ${a.aid?`data-mlatt="${esc(m.id)}|${k}"`:`data-mlweb="${esc(m.url||'')}"`} title="${esc(a.name)}">📎 <span>${esc(a.name)}</span>${mlIsSub(a.name,m.subject)&&/\.pdf$/i.test(a.name)?` <b class="mlsubtag">Submittal</b>`:''}${a.size?` <small>${Math.max(1,Math.round(a.size/1024))} KB</small>`:''}${/\.pdf$/i.test(a.name)&&a.aid?' <em>'+esc(tt('open','abrir'))+'</em>':''}</button>`).join('')}</div>`:''}
+  return `<article class="mlmsg" data-mlmid="${esc(m.id)}">${head}<div class="mlbody">${body}</div>
+   ${atts.length?`<div class="mlatts">${atts.map((a,k)=>`<button type="button" class="mlatt" ${a.aid?`data-mlatt="${esc(m.id)}|${k}"`:`data-mlweb="${esc(m.url||'')}"`} title="${esc(a.name)}">📎 <span>${esc(a.name)}</span>${mlKind(a,m)?` <b class="mlsubtag">${esc(ML_KIND[mlKind(a,m)][0])}</b>`:''}${a.size?` <small>${Math.max(1,Math.round(a.size/1024))} KB</small>`:''}${/\.pdf$/i.test(a.name)&&a.aid?' <em>'+esc(tt('open','abrir'))+'</em>':''}</button>`).join('')}</div>`:''}
    ${last&&!(ML.rp&&ML.rp.tid===ML.tid)?`<div class="mlacts"><button type="button" class="btn sm" data-mlrep="one">↩ ${esc(tt('Reply','Responder'))}</button><button type="button" class="btn sm" data-mlrep="all">↩↩ ${esc(tt('Reply all','Responder a todos'))}</button><button type="button" class="btn sm" data-mlrep="fwd">↪ ${esc(tt('Forward','Reenviar'))}</button></div>`:''}</article>`}
 function mlReadHTML(){if(!ML.tid)return `<div class="mlempty muted mlnone">${esc(tt('Choose an email to read it.','Elige un correo para leerlo.'))}</div>`;
   const it=ML.list.find(x=>x.id===ML.tid)||{};const th=ML.th||[];const subj=(th[0]&&th[0].subject)||it.subject||'';const labs=new Set(th.flatMap(m=>m.labels));
@@ -2573,13 +2587,13 @@ function mlReadHTML(){if(!ML.tid)return `<div class="mlempty muted mlnone">${esc
    <a class="btn sm ghost" href="${esc(it.url||(th[0]&&th[0].url)||'https://mail.google.com/mail/u/0/#all/'+ML.tid)}" target="_blank" rel="noopener" title="${esc(tt('Open in Gmail','Abrir en Gmail'))}">↗ Gmail</a></div>`;
   const ul=[...labs].map(mlLabName).filter(Boolean);
   return `${bar}<div class="mlread"><h2 class="mlsubj">${esc(subj||tt('(no subject)','(sin asunto)'))}${ul.map(l=>` <span class="mllab">${esc(l)}</span>`).join('')}</h2>
-   ${ML.thLoading?`<p class="muted">${esc(tt('Loading…','Cargando…'))}</p>`:th.map((m,i)=>mlMsgHTML(m,i,th.length)).join('')+mlRpHTML()}</div>`}
+   ${ML.thLoading?`<p class="muted">${esc(tt('Loading…','Cargando…'))}</p>`:th.map((m,i)=>mlMsgHTML(m,i,th.length)).join('')+mlRpHTML()}</div><div class="mlattbar" id="mlAttBar" hidden></div>`}
 function mlFill(){(ML.th||[]).forEach(m=>{const f=$(`iframe[data-mlfr="${CSS.escape(m.id)}"]`);if(!f||f.dataset.done)return;f.dataset.done='1';
   let h=m.html.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'');
   if(mlRest()&&m.cids&&Object.keys(m.cids).length)h=h.replace(/src=["']cid:([^"']+)["']/gi,(x,c)=>m.cids[c]?`data-mlcid="${esc(c)}" src=""`:x);
   const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
   f.srcdoc=`<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><base target="_blank"><meta name="referrer" content="no-referrer"><style>:root{color-scheme:light only}html{margin:0;padding:0}body{margin:0;padding:12px 14px;background:#fff;color:#222;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}blockquote{margin:0 0 0 8px;padding-left:8px;border-left:2px solid #ccc}${dark?'':''}</style></head><body>${h}</body></html>`;
-  const fit=()=>{try{const d=f.contentDocument;if(d&&d.body)f.style.height=Math.min(Math.max(d.documentElement.scrollHeight,60),20000)+'px'}catch(e){f.style.height='520px'}};
+  const fit=()=>{try{const d=f.contentDocument;if(d&&d.body)f.style.height=Math.min(Math.max(d.documentElement.scrollHeight,60),20000)+'px';mlBar()}catch(e){f.style.height='520px'}};
   f.onload=()=>{fit();try{const d=f.contentDocument;d.querySelectorAll('img').forEach(im=>im.addEventListener('load',fit));
     d.querySelectorAll('[data-mlcid]').forEach(async im=>{const c=m.cids[im.dataset.mlcid];try{const u=await MB.att(m.id,c.aid);im.src=URL.createObjectURL(new Blob([u],{type:c.mime}));im.onload=fit}catch(e){}})}catch(e){}setTimeout(fit,400);setTimeout(fit,1500)}})}
 
@@ -2596,7 +2610,9 @@ function mlDraw(){const el=$('#mlp');if(!el)return;mlBadge();if(V.view!=='mail')
      ${ML.err&&ML.list.length?`<p class="err small" style="margin:6px 10px">${esc(ML.err)}</p>`:''}${mlBulk()}<div class="mllist">${mlForYouHTML()}${mlListHTML()}</div></section>
    <section class="mlview">${mlReadHTML()}</section></div>`;
   mlFit();  const s2=$('.mllist',el);if(s2)s2.scrollTop=top;const r2=$('.mlread',el);if(r2&&rtop)r2.scrollTop=rtop;
-  if(act){const q=$('#mlQ');q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}mlFill();mlRpFiles()}
+  if(act){const q=$('#mlQ');q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}mlFill();mlRpFiles();const r3=$('.mlread',el);if(r3){r3.onscroll=()=>{if(!ML.barRaf)ML.barRaf=requestAnimationFrame(()=>{ML.barRaf=0;mlBar()})};const b=$('#mlAttBar');if(b)b.dataset.mid='';mlBar()}}
+// a click on a message pins its attachments in the bar until you scroll away
+document.addEventListener('pointerdown',e=>{const a=e.target.closest&&e.target.closest('#mlp .mlread .mlmsg[data-mlmid]');if(!a)return;const r=$('.mlread');ML.barPick={id:a.dataset.mlmid,tid:ML.tid,y:r?r.scrollTop:0};mlBar()},true);
 function renderMail(){if(!ML.box)ML.box=ML_INBOX;mlBadge();if(!mlAvail()){mlDraw();return}
   if(!ML.lastFetch&&!ML.loading){if(mlRest()&&!mlFull()){ML.need=true;mlDraw()}else mlLoad()}else mlDraw();mlTick()}
 
@@ -2687,10 +2703,10 @@ function mlUndo(msg,fn){toast(msg);const e=$('#toast');if(!e)return;const b=docu
 let mlSw=null,mlSwJust=0;
 document.addEventListener('pointerdown',e=>{const r=e.target.closest&&e.target.closest('#mlp .mlrow[data-mlopen]');if(!r||e.button>0||e.target.closest('input,button,a'))return;mlSw={r,id:r.dataset.mlopen,x:e.clientX,y:e.clientY,dx:0,on:false,pid:e.pointerId}},true);
 document.addEventListener('pointermove',e=>{if(!mlSw||e.pointerId!==mlSw.pid)return;const dx=e.clientX-mlSw.x,dy=e.clientY-mlSw.y;
-  if(!mlSw.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){mlSw=null;return}if(Math.abs(dx)<14)return;mlSw.on=true;try{mlSw.r.setPointerCapture(e.pointerId)}catch(x){}mlSw.r.classList.add('sw')}
-  e.preventDefault();mlSw.dx=dx;const lim=Math.min(160,mlSw.r.offsetWidth*.6);const d=Math.max(-lim,Math.min(lim,dx));mlSw.r.style.transform=`translateX(${d}px)`;mlSw.r.dataset.sw=d>0?'r':'l';mlSw.r.classList.toggle('go',Math.abs(d)>=Math.min(90,lim*.7))},{passive:false});
+  if(!mlSw.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){mlSw=null;return}if(Math.abs(dx)<14)return;mlSw.on=true;try{mlSw.r.setPointerCapture(e.pointerId)}catch(x){}mlSw.r.classList.add('mlsw')}
+  e.preventDefault();mlSw.dx=dx;const lim=Math.min(160,mlSw.r.offsetWidth*.6);const d=Math.max(-lim,Math.min(lim,dx));mlSw.r.style.transform=`translateX(${d}px)`;mlSw.r.style.setProperty('--sx',Math.abs(d)+'px');if(mlSw.r.dataset.sw!==(d>0?'r':'l')){const t=ML.list.find(x=>x.id===mlSw.id);mlSw.r.dataset.swl=d>0?(t&&t.unread?'✉  '+tt('Read','Leído'):'✉  '+tt('Unread','No leído')):tt('Gotero','Gotero')+'  💧'}mlSw.r.dataset.sw=d>0?'r':'l';mlSw.r.classList.toggle('go',Math.abs(d)>=Math.min(90,lim*.7))},{passive:false});
 async function mlSwEnd(e){if(!mlSw||(e&&e.pointerId!==mlSw.pid))return;const s=mlSw;mlSw=null;if(!s.on)return;mlSwJust=Date.now();const go=s.r.classList.contains('go');
-  s.r.style.transition='transform .18s';s.r.style.transform='';setTimeout(()=>{s.r.style.transition='';s.r.classList.remove('sw','go');delete s.r.dataset.sw},200);if(!go||e.type==='pointercancel')return;
+  s.r.style.transition='transform .18s';s.r.style.transform='';setTimeout(()=>{s.r.style.transition='';s.r.classList.remove('mlsw','go');delete s.r.dataset.sw;delete s.r.dataset.swl;s.r.style.removeProperty('--sx')},200);if(!go||e.type==='pointercancel')return;
   if(s.dx>0){const t=ML.list.find(x=>x.id===s.id);const un=t?!t.unread:true;await mlAct(un?'unread':'read',[s.id]);toast(un?tt('Marked unread','Marcado como no leído'):tt('Marked read','Marcado como leído'))}
   else mlTaskFor(s.id)}
 document.addEventListener('pointerup',mlSwEnd,true);document.addEventListener('pointercancel',mlSwEnd,true);
@@ -2726,23 +2742,51 @@ document.addEventListener('click',async ev=>{const T=ev.target;if(!T.closest)ret
   if(T.closest('[data-mlback]')){ML.tid=null;ML.th=null;mlDraw();return}
   if(x=T.closest('[data-mltog]')){ML.openIdx=ML.openIdx||new Set();const id=x.dataset.mltog;const th=ML.th||[];if(th.length&&th[th.length-1].id===id)return;ML.openIdx.has(id)?ML.openIdx.delete(id):ML.openIdx.add(id);mlDraw();return}
   if(x=T.closest('[data-mlweb]')){const u=x.dataset.mlweb||('https://mail.google.com/mail/u/0/#all/'+ML.tid);window.open(u,'_blank','noopener');return}
-  if(x=T.closest('[data-mlatt]')){const [mid,k]=x.dataset.mlatt.split('|');const m=(ML.th||[]).find(y=>y.id===mid);const a=m&&m.atts.filter(z=>!z.inline||!/^image\//.test(z.mime))[+k];if(!a)return;
-    x.disabled=true;try{const u=await MB.att(mid,a.aid);x.disabled=false;return mlAttMenu(a,u,m)}catch(e){toast(mlErrText(e))}x.disabled=false;return}
+  if(x=T.closest('[data-mlatt]')){const [mid,k]=x.dataset.mlatt.split('|');const m=(ML.th||[]).find(y=>y.id===mid);const a=m&&mlAtts(m)[+k];if(!a)return;const dk=x.dataset.mlgo||'';
+    x.disabled=true;try{const u=await MB.att(mid,a.aid);x.disabled=false;return mlAttMenu(a,u,m,dk)}catch(e){toast(mlErrText(e))}x.disabled=false;return}
   if(x=T.closest('[data-mlopen]'))return mlOpen(x.dataset.mlopen)});
 
 /* ---------- v7.19.4: attachments open inside the app, or become a submittal / plan review ---------- */
-function mlAttMenu(a,u,m){const isPdf=/pdf/.test(a.mime)||/\.pdf$/i.test(a.name),isImg=/^image\//.test(a.mime)||/\.(png|jpe?g)$/i.test(a.name);
+function mlAttMenu(a,u,m,direct){const isPdf=/pdf/.test(a.mime)||/\.pdf$/i.test(a.name),isImg=/^image\//.test(a.mime)||/\.(png|jpe?g)$/i.test(a.name);
   const mime=a.mime&&a.mime!=='application/octet-stream'?a.mime:isPdf?'application/pdf':isImg?(/\.png$/i.test(a.name)?'image/png':'image/jpeg'):'application/octet-stream';
   const url=URL.createObjectURL(new Blob([u],{type:mime}));setTimeout(()=>URL.revokeObjectURL(url),30*60000);
   const can=typeof canWork==='function'&&canWork(),adm=typeof isAdmin==='function'&&isAdmin(),work=(isPdf||isImg)&&typeof newModal==='function';
-  modal(a.name,`${isPdf?`<iframe class="mlpdf" src="${url}#view=FitH" title="${esc(a.name)}"></iframe>`:isImg?`<img class="mlimg" src="${url}" alt="${esc(a.name)}">`:`<p class="muted">${esc(tt('This file type can’t be shown here.','Este tipo de archivo no se puede ver aquí.'))}</p>`}
+  if(!direct)modal(a.name,`${isPdf?`<iframe class="mlpdf" src="${url}#view=FitH" title="${esc(a.name)}"></iframe>`:isImg?`<img class="mlimg" src="${url}" alt="${esc(a.name)}">`:`<p class="muted">${esc(tt('This file type can’t be shown here.','Este tipo de archivo no se puede ver aquí.'))}</p>`}
    ${mlIsSub(a.name,((ML.th||[])[0]||{}).subject)&&work&&can&&adm?`<p class="mlsug">✍️ ${esc(tt('This looks like a submittal. Open it as a submittal to approve and sign it; then “Reply to the email” sends it back signed.','Parece un submittal. Ábrelo como submittal para aprobarlo y firmarlo; luego “Responder al correo” lo devuelve firmado.'))}</p>`:''}
    <div class="row mlattact" style="gap:8px;flex-wrap:wrap">${work&&can&&adm?`<button type="button" class="btn pri" data-mlasub>✍️ ${esc(tt('Approve / sign as submittal','Aprobar y firmar como submittal'))}</button>`:''}${work&&can?`<button type="button" class="btn" data-mlarev>📐 ${esc(tt('Review plan','Revisar plano'))}</button><button type="button" class="btn" data-mlashop>🛠 ${esc(tt('Shop drawing','Plano de taller'))}</button>`:''}<button type="button" class="btn ghost" data-mlasave>⬇ ${esc(tt('Download','Descargar'))}</button></div>`,null);
-  $('#mForm').classList.add('wide');
+  if(!direct)$('#mForm').classList.add('wide');
   const go=type=>{const f=new File([u],a.name,{type:mime});const th=ML.th||[];window.__mlSrc={file:a.name,at:Date.now(),tid:ML.tid,id:m.id,mid:m.mid||'',refs:m.refs||'',from:m.from||'',to:m.to||'',cc:m.cc||'',subject:((th[0]||{}).subject)||m.subject||''};closeModal();newModal(type);setTimeout(()=>{const i=$('#mBody input[type=file][name=f1]');if(i){try{const dt=new DataTransfer();dt.items.add(f);i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}
       const n=$('#mBody input[name=name]');if(n&&!n.value)n.value=a.name.replace(/\.[a-z0-9]+$/i,'');const p=$('#mBody input[name=project]');if(p&&!p.value){const sub=((ML.th||[])[0]||{}).subject||'';const L=typeof projList==='function'?projList():[];const hit=L.find(x=>x&&sub.toLowerCase().includes(String(x).toLowerCase()));if(hit)p.value=hit}},60)};
+  if(direct)return go(direct);
   const box=$('#mBody');box.onclick=e=>{const T=e.target;if(T.closest('[data-mlasub]'))go('sub');else if(T.closest('[data-mlarev]'))go('rev');else if(T.closest('[data-mlashop]'))go('shop');else if(T.closest('[data-mlasave]'))mlSave(url,a.name)}}
 
+// v7.19.5: one list of the attachments a person cares about (no inline pictures, no Outlook signature logos)
+function mlAtts(m){return (m&&m.atts||[]).filter(a=>!(a.inline&&/^image\//.test(a.mime))&&!(/^image\//.test(a.mime)&&/^(image|outlook)\d*\.(png|jpe?g|gif)$/i.test(a.name)&&(a.size||0)<60000))}
+const ML_KIND={sub:[tt('Submittal','Submittal'),'✍️'],rev:[tt('Plan review','Revisión de plano'),'📐'],shop:[tt('Shop drawing','Plano de taller'),'🛠']};
+// what an attachment probably is, from its name, the subject and what the email says
+function mlKind(a,m){const n=String(a&&a.name||'');if(!/pdf/.test(a.mime||'')&&!/\.(pdf|png|jpe?g)$/i.test(n))return null;
+  const th=ML.th||[],subj=((th[0]||{}).subject)||(m&&m.subject)||'',txt=String(m&&m.text||'').slice(0,800);
+  if(/shop ?drawing|plano[s]? de taller|planos? taller|fabricaci[oó]n/i.test(n+' '+subj))return 'shop';
+  if(mlIsSub(n,subj+' '+txt)||/ficha|t[eé]cnic|data ?sheet|cat[aá]log|cotizaci|propuesta|muestra|llav[ií]n|cerradur/i.test(n))return 'sub';
+  if(/plano|l[aá]mina|sheet|planta|corte|elevaci|detalle|\b[A-Z]{1,2}[-_]?\d{2,3}\b|dwg|set\b/i.test(n))return 'rev';
+  return /\.pdf$/i.test(n)?'sub':null}
+// sticky bar under the email: attachments of the message you are on, changing as you scroll through the thread
+function mlBarMsg(){const r=$('.mlread'),th=ML.th||[];if(!r||!th.length)return null;
+  if(ML.barPick&&ML.barPick.tid===ML.tid&&Math.abs(r.scrollTop-ML.barPick.y)<80){const m=th.find(x=>x.id===ML.barPick.id);if(m)return m}
+  const arts=[...r.querySelectorAll('.mlmsg[data-mlmid]')];if(!arts.length)return null;
+  if(r.scrollTop<8&&!(ML.barPick&&ML.barPick.tid===ML.tid)){for(let i=th.length-1;i>=0;i--)if(mlAtts(th[i]).length)return th[i];return th[th.length-1]}
+  if(r.scrollTop+r.clientHeight>=r.scrollHeight-4)return th.find(x=>x.id===arts[arts.length-1].dataset.mlmid);
+  const line=r.getBoundingClientRect().top+r.clientHeight*0.35;let cur=arts[0];for(const a of arts){if(a.getBoundingClientRect().top<=line)cur=a;else break}
+  return th.find(x=>x.id===cur.dataset.mlmid)}
+function mlBar(){const b=$('#mlAttBar');if(!b)return;const m=mlBarMsg();const A=m?mlAtts(m):[];
+  document.querySelectorAll('.mlmsg.barcur').forEach(x=>x.classList.remove('barcur'));
+  if(!A.length){b.hidden=true;b.dataset.mid='';return}
+  const el=document.querySelector(`.mlmsg[data-mlmid="${CSS.escape(m.id)}"]`);if(el)el.classList.add('barcur');
+  if(b.dataset.mid===m.id&&!b.hidden)return;b.dataset.mid=m.id;b.hidden=false;
+  const can=typeof canWork==='function'&&canWork(),adm=typeof isAdmin==='function'&&isAdmin();
+  b.innerHTML=`<div class="mlabh"><b>📎 ${esc(mlName(m.from))}</b> <span class="muted">· ${esc(new Date(m.ts).toLocaleString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))} · ${A.length} ${esc(A.length>1?tt('files','adjuntos'):tt('file','adjunto'))}</span></div>
+   <div class="mlabl">${A.map((a,k)=>{const kd=mlKind(a,m),ok=kd&&a.aid&&(kd==='sub'?adm&&can:can);const id=`${esc(m.id)}|${k}`;
+    return `<div class="mlabi"><button type="button" class="mlatt" ${a.aid?`data-mlatt="${id}"`:`data-mlweb="${esc(m.url||'')}"`} title="${esc(a.name)}">📄 <span>${esc(a.name)}</span>${a.size?` <small>${Math.max(1,Math.round(a.size/1024))} KB</small>`:''}</button>${ok?`<button type="button" class="mlabs" data-mlatt="${id}" data-mlgo="${kd}" title="${esc(tt('Suggested','Sugerencia'))}">${ML_KIND[kd][1]} ${esc(ML_KIND[kd][0])} →</button>`:kd?`<span class="mlabs off">${ML_KIND[kd][1]} ${esc(ML_KIND[kd][0])}?</span>`:''}</div>`}).join('')}</div>`}
 const mlIsSub=(name,subj)=>/submittal|sometimiento|shop ?drawing|plano[s]? de taller|\bsub[-_ ]?\d/i.test(String(name||'')+' '+String(subj||''));
 // review made from an email attachment → export it signed and answer that email with the PDF attached
 async function mlReplyFromReview(){const rv=curRv();if(!rv||!rv.mail||!rv.mail.tid)return;
