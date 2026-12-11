@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.16", "d": "10 dic", "n": ["🔍 Revisiones mandadas desde Revit (complemento 0.3): la app compara sola con la revisión anterior de esas láminas y marca lo que cambió como comentarios Δ. Así revisas solo las diferencias.", "🔎 En Matrices aparece “Revisor Revit” de cada proyecto: lo que el revisor del complemento encontró antes de emitir (cotas, etiquetas vacías, fuentes, vistas sin colocar)."]};
+self.__crVer={"v": "7.17", "d": "11 dic", "n": ["📂 En Archivos por proyecto, nuevo botón “Ver todos los archivos del proyecto”: muestra juntos el Drive del proyecto y las dos carpetas de Dropbox (00_CD Review Process Deliverables y Shooting Stars Team). Navegas por carpetas como en Dropbox, o ves los más recientes, y cada archivo dice en qué carpeta está.", "↔️ En la revisión puedes esconder y volver a mostrar el panel de Comentarios en el plano con la pestaña del borde derecho (o la tecla ]). El plano usa todo el ancho; si empiezas a escribir un comentario, el panel se abre solo."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
