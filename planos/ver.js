@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.20.3", "d": "11 dic", "n": ["👀 Mail: al tocar un adjunto se abre primero una vista previa flotante del PDF (también en el celular). Desde ahí eliges si va como submittal, revisión de plano o plano de taller, o lo descargas.", "✍️ Ya no supone que todo es submittal: solo lo sugiere cuando el correo o el nombre del archivo lo dicen."]};
+self.__crVer={"v": "7.20.4", "d": "11 dic", "n": ["↩️ En el celular, el botón Atrás dentro de un correo te devuelve a la lista de correos. Si tienes abierta la vista previa de un adjunto, primero la cierra."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};

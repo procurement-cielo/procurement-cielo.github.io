@@ -2508,7 +2508,8 @@ async function mlLoad(more,quiet){if(!mlAvail())return;if(ML.loading)return;ML.l
   catch(e){console.warn('mail',e);if(e&&e.code==='gmail_scope'){ML.need=true;ML.err=''}else if(!quiet)ML.err=mlErrText(e)}
   ML.loading=false;mlDraw();if(ML.box===ML_INBOX&&!ML.q.trim())setTimeout(mlAiRun,300);if(!ML.labels.length&&!ML.need)MB.labels().then(L=>{ML.labels=L;mlDraw()}).catch(()=>{});mlCount()}
 async function mlConnect(){try{await __crSync.gmail.api('labels/INBOX',{},'modify');ML.need=false;toast(tt('Gmail connected','Gmail conectado'));mlLoad()}catch(e){ML.err=mlErrText(e);mlDraw()}}
-async function mlOpen(id){if(ML.rp&&ML.rp.tid!==id&&!ML.rp.sending&&!(ML.rp.body.trim()))ML.rp=null;ML.tid=id;ML.th=null;ML.thLoading=true;mlDraw();
+async function mlOpen(id){if(!(history.state&&history.state.mlt))try{history.pushState({mlt:1},'')}catch(e){}
+if(ML.rp&&ML.rp.tid!==id&&!ML.rp.sending&&!(ML.rp.body.trim()))ML.rp=null;ML.tid=id;ML.th=null;ML.thLoading=true;mlDraw();
   try{ML.th=await MB.thread(id)}catch(e){console.warn('mail thread',e);ML.thLoading=false;ML.err=mlErrText(e);ML.tid=null;mlDraw();return}ML.thLoading=false;
   const it=ML.list.find(x=>x.id===id);if(it&&it.unread&&mlFull()){it.unread=false;MB.mod(id,[],['UNREAD']).then(mlCount).catch(()=>{})}
   mlDraw();const r=$('.mlread');if(r)r.scrollTop=0}
@@ -2762,7 +2763,7 @@ document.addEventListener('click',async ev=>{const T=ev.target;if(!T.closest)ret
   if(x=T.closest('[data-mlb]')){const k=x.dataset.mlb;if(k==='none'){ML.sel.clear();mlDraw();return}return mlAct(k,[...ML.sel])}
   if(x=T.closest('[data-mla]')){const k=x.dataset.mla;if(k==='task')return mlTask();return mlAct(k,[ML.tid])}
   if(x=T.closest('[data-mlrep]'))return mlReply(x.dataset.mlrep);
-  if(T.closest('[data-mlback]')){ML.tid=null;ML.th=null;mlDraw();return}
+  if(T.closest('[data-mlback]')){if(history.state&&history.state.mlt){history.back();return}ML.tid=null;ML.th=null;mlDraw();return}
   if(x=T.closest('[data-mltog]')){ML.openIdx=ML.openIdx||new Set();const id=x.dataset.mltog;const th=ML.th||[];if(th.length&&th[th.length-1].id===id)return;ML.openIdx.has(id)?ML.openIdx.delete(id):ML.openIdx.add(id);mlDraw();return}
   if(x=T.closest('[data-mlweb]')){const u=x.dataset.mlweb||('https://mail.google.com/mail/u/0/#all/'+ML.tid);window.open(u,'_blank','noopener');return}
   if(x=T.closest('[data-mlatt]')){const [mid,k]=x.dataset.mlatt.split('|');const m=(ML.th||[]).find(y=>y.id===mid);const a=m&&mlAtts(m)[+k];if(!a)return;const dk=x.dataset.mlgo||'';
@@ -2853,6 +2854,11 @@ function mlTask(){const th=ML.th||[];const m=th[th.length-1];if(!m)return;const 
   const url=it.url||m.url||'https://mail.google.com/mail/u/0/#all/'+ML.tid;
   tkQuickModal({title:subj,notes:`${mlName(m.from)}: ${m.snippet||''}`.slice(0,400),mail:{tid:ML.tid,subject:subj,from:m.from,date:new Date(m.ts).toLocaleString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}),snippet:m.snippet||'',url,mid:m.id,owner:ME,atts:(m.atts||[]).filter(a=>a.aid&&!a.inline).map(a=>({aid:a.aid,name:a.name,mime:a.mime,size:a.size})).slice(0,12),links:[],lk:1}})}
 setTimeout(()=>{mlBadge();mlCount();mlTick()},2500);
+
+/* v7.20.4: phone Back button inside Mail: closes the preview window, then goes back to the list */
+addEventListener('popstate',()=>{if(V.view!=='mail'||!ML.tid||(history.state&&history.state.mlt))return;
+  const md=$('#modal');if(md&&!md.hidden){closeModal();try{history.pushState({mlt:1},'')}catch(e){}return}
+  ML.tid=null;ML.th=null;mlDraw()});
 /*RVSTATE*//* ================= v7.19.1: back to Revisiones = same review, same sheet, same zoom ================= */
 const RVS_K='cr-rvstate';let RVS=(()=>{try{return JSON.parse(localStorage.getItem(RVS_K)||'{}')}catch(e){return {}}})(),rvsT=null,rvsPend=null;
 function rvsSave(){if(!A||V.view!=='review'||!V.rid||V.rid==='demo'||V.refWin||V.onRef||!A.key||!A.page)return;const d=aDoc();if(!d||!A.key.startsWith(d.asset+':'))return;
