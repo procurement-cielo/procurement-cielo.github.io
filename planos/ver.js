@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.19.3", "d": "11 dic", "n": ["🔔 Mail esconde los avisos automáticos (Google Chat, notas de Gemini, archivos compartidos, alertas de Google, publicidad) de Recibidos y del número rojo. Los tienes en la carpeta “Avisos”."]};
+self.__crVer={"v": "7.19.4", "d": "11 dic", "n": ["⭐ Mail tiene arriba “Para ti”: los correos ligados a tus gotas y los que Gemini ve prioritarios, con “Resolver antes del …” cuando mencionan una fecha. Un punto rojo o amarillo marca la prioridad en la lista.", "👉 Desliza un correo a la derecha para marcarlo no leído (o leído) y a la izquierda para crear una gota en Gotero y asignarla.", "🔤 Los correos se leen siempre en fondo blanco con letra oscura, aunque uses el modo oscuro."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};

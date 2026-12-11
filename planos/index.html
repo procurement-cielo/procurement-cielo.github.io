@@ -361,7 +361,7 @@ input.shn{text-align:right;font-variant-numeric:tabular-nums}input.shf{color:#2b
 .mlmsg{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:10px;overflow:hidden}
 .mlmsg.closed .mlmh{cursor:pointer}.mlmh{display:flex;gap:10px;padding:10px 14px;cursor:pointer}.mlmhw{flex:1;min-width:0}
 .mlav{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--jungle);color:var(--bone);font-weight:700}
-.mlbody{padding:0 14px 12px}.mlfr{width:100%;border:0;border-radius:8px;background:#fff;min-height:60px;display:block}
+.mlbody{padding:0 14px 12px}.mlfr{width:100%;border:0;border-radius:8px;background:#fff;min-height:60px;display:block;color-scheme:light only}
 .mltxt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}.mlq summary{cursor:pointer;color:var(--mute);width:fit-content;padding:0 8px;border-radius:6px;background:color-mix(in srgb,var(--ink) 8%,transparent);list-style:none}
 .mlatts{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 12px}
 .mlatt{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;max-width:280px}
@@ -372,6 +372,20 @@ input.shn{text-align:right;font-variant-numeric:tabular-nums}input.shf{color:#2b
 @media (max-width:1100px){.mlwrap{grid-template-columns:170px minmax(260px,340px) 1fr}}
 @media (max-width:860px){.mlwrap{grid-template-columns:1fr;height:calc(100dvh - 58px)}.mlside{display:none}.mlboxsel,.mlnew2{display:block}.mlboxsel{max-width:42%}
   .mlwrap .mlview{display:none}.mlwrap.reading .mlcol{display:none}.mlwrap.reading .mlview{display:flex}.mlback{display:inline-flex}.mlread{padding:12px 10px 90px}.mlcol{border-right:0}}
+/* v7.19.4 Para ti */
+.mlfy{border-bottom:2px solid color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.mlfyh{display:flex;gap:8px;align-items:center;width:100%;border:0;background:none;color:var(--ink);font:inherit;padding:10px 12px;cursor:pointer;text-align:left}.mlfyh .nbadge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#C0392B;color:#fff;font-size:11px}.mlfyc{margin-left:auto;color:var(--mute)}
+.mlfy.empty .mlfyh{cursor:default}
+.mlfyr{grid-template-columns:22px 1fr}.mlact{font-size:12.5px;color:var(--accent-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mlpd{display:inline-block;width:9px;height:9px;border-radius:50%;margin:6px 0 0 6px}.mlpd.alta{background:#D0342C}.mlpd.media{background:#E0A100}.mlpd.drop{width:auto;height:auto;margin:1px 0 0 2px;background:none;font-size:13px}
+.mlrow:not(.mlfyr){grid-template-columns:22px auto 20px 1fr}.mlrow:not(.mlfyr) .mlpd{margin:7px 2px 0 0}
+.mldue{font-size:11.5px;font-weight:700;white-space:nowrap;padding:1px 7px;border-radius:10px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink)}.mldue.soon{background:#E0A10033;color:var(--ink)}.mldue.late{background:#D0342C;color:#fff}
+/* v7.19.4 swipe */
+.mllist{overflow-x:hidden}.mlrow{position:relative;touch-action:pan-y;background:var(--bg)}.mlrow.sw{user-select:none;z-index:1}
+.mlrow[data-sw]::after{position:absolute;top:0;bottom:0;width:100%;display:flex;align-items:center;font-weight:700;font-size:14px;color:#fff;opacity:.55}
+.mlrow.go[data-sw]::after{opacity:1}
+.mlrow[data-sw=r]::after{content:'✉ No leído / leído';right:100%;justify-content:flex-end;padding-right:18px;background:#2563C9}
+.mlrow[data-sw=l]::after{content:'💧 Gotero';left:100%;padding-left:18px;background:var(--terra)}
 .mxwrap{padding:18px 22px 40px;max-width:1500px;margin:0 auto}
 .mxhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.mxhead h1{margin:0;font-size:24px}.mxhead h1 small{font-size:14px;font-weight:500}
 .mxintro{max-width:760px}.mxcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
@@ -2442,12 +2456,50 @@ const mlQuery=()=>[ML.box,ML.q.trim()].filter(Boolean).join(' ');
 async function mlLoad(more,quiet){if(!mlAvail())return;if(ML.loading)return;ML.loading=true;if(!quiet&&!more){ML.err='';mlDraw()}
   try{const r=await MB.list(mlQuery(),more?ML.next:null);ML.list=more?ML.list.concat(r.list):r.list;ML.next=r.next;ML.err='';ML.need=false;ML.lastFetch=Date.now();if(!more)ML.sel.clear()}
   catch(e){console.warn('mail',e);if(e&&e.code==='gmail_scope'){ML.need=true;ML.err=''}else if(!quiet)ML.err=mlErrText(e)}
-  ML.loading=false;mlDraw();if(!ML.labels.length&&!ML.need)MB.labels().then(L=>{ML.labels=L;mlDraw()}).catch(()=>{});mlCount()}
+  ML.loading=false;mlDraw();if(ML.box===ML_INBOX&&!ML.q.trim())setTimeout(mlAiRun,300);if(!ML.labels.length&&!ML.need)MB.labels().then(L=>{ML.labels=L;mlDraw()}).catch(()=>{});mlCount()}
 async function mlConnect(){try{await __crSync.gmail.api('labels/INBOX',{},'modify');ML.need=false;toast(tt('Gmail connected','Gmail conectado'));mlLoad()}catch(e){ML.err=mlErrText(e);mlDraw()}}
 async function mlOpen(id){ML.tid=id;ML.th=null;ML.thLoading=true;mlDraw();
   try{ML.th=await MB.thread(id)}catch(e){console.warn('mail thread',e);ML.thLoading=false;ML.err=mlErrText(e);ML.tid=null;mlDraw();return}ML.thLoading=false;
   const it=ML.list.find(x=>x.id===id);if(it&&it.unread&&mlFull()){it.unread=false;MB.mod(id,[],['UNREAD']).then(mlCount).catch(()=>{})}
   mlDraw();const r=$('.mlread');if(r)r.scrollTop=0}
+
+
+/* ---------- v7.19.4 "Para ti": emails linked to Gotero drops + emails Gemini ranks as priority, with their deadline ---------- */
+const ML_AIK=()=>'cr-ml-ai-'+ME;let MLAI=(()=>{try{return JSON.parse(localStorage.getItem(ML_AIK())||'{}')}catch(e){return {}}})();let mlAiBusy=false,mlAiErr='';
+const mlAiOK=()=>mlRest()&&!!(window.__crPush&&__crPush.base&&__crPush.key);
+const mlAiSave=()=>{const ks=Object.keys(MLAI).sort((a,b)=>(MLAI[b].at||0)-(MLAI[a].at||0));ks.slice(400).forEach(k=>delete MLAI[k]);try{localStorage.setItem(ML_AIK(),JSON.stringify(MLAI))}catch(e){}};
+const mlAiOf=t=>{const a=MLAI[t.id];return a&&a.ts===t.ts?a:null};
+function mlDrops(){const out=new Map();try{(D.tasks||[]).forEach(t=>{if(!t.mail||!t.mail.tid||t.done||t.archived)return;if(typeof tkHas==='function'&&!tkHas(t,ME)&&t.by!==ME)return;out.set(t.mail.tid,t)})}catch(e){}return out}
+async function mlAiRun(){if(!mlAiOK()||mlAiBusy||!navigator.onLine)return;const lim=Date.now()-21*864e5;
+  const C=ML.list.filter(t=>t.ts>lim&&!mlAiOf(t)).slice(0,30);if(!C.length)return;mlAiBusy=true;
+  try{for(let i=0;i<C.length;i+=8){const part=C.slice(i,i+8);
+      const mails=(await Promise.all(part.map(async t=>{try{const x=await mlApi(`threads/${t.id}?format=full`);const ms=x.messages||[];const m=ms[ms.length-1];if(!m)return null;let txt='',html='';
+        const walk=pt=>{if(!pt)return;if(pt.mimeType==='text/plain'&&pt.body&&pt.body.data&&!txt)txt=mlDec(pt.body.data);else if(pt.mimeType==='text/html'&&pt.body&&pt.body.data&&!html)html=mlDec(pt.body.data);(pt.parts||[]).forEach(walk)};walk(m.payload);
+        const body=(txt||mlH2T(html)).split(/\n(?:El .{5,160} escribió:|On .{5,160} wrote:|-{3,} ?(?:Original Message|Mensaje original))/)[0].replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim().slice(0,1600);
+        return {id:t.id,from:mlHdr(m,'From'),to:mlHdr(m,'To'),cc:mlHdr(m,'Cc'),date:new Date(+m.internalDate||t.ts).toISOString().slice(0,16).replace('T',' '),subject:mlHdr(ms[0],'Subject')||t.subject,body}}catch(e){return null}}))).filter(Boolean);
+      if(!mails.length)continue;
+      const r=await fetch(__crPush.base.replace(/\/?$/,'/')+'ia/prioridad',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},
+        body:JSON.stringify({me:typeof nm==='function'?nm(ME):ME,mail:mlMyMail(),today:typeof today==='function'?today():new Date().toISOString().slice(0,10),team:(typeof tkPeople==='function'?tkPeople():[]).map(id=>nm(id)),projects:typeof pjNames==='function'?pjNames().map(x=>typeof pjLabel==='function'?pjLabel(x):x):[],mails})});
+      const j=await r.json().catch(()=>({}));if(!r.ok||j.error){mlAiErr=j.error==='nokey'?tt('The Gemini key is missing in the service.','Falta la clave de Gemini en el servicio.'):tt('Gemini couldn’t rank the emails now.','Gemini no pudo ordenar los correos ahora.');break}mlAiErr='';
+      for(const x of j.items||[]){const t=part.find(y=>y.id===x.id);if(t)MLAI[t.id]={ts:t.ts,prio:x.prio,fecha:x.fecha,accion:x.accion,motivo:x.motivo,at:Date.now(),s:t.subject,f:t.from}}
+      mlAiSave();mlDrawList()}}
+  catch(e){console.warn('mail ia',e)}mlAiBusy=false;mlDrawList()}
+function mlDue(f){if(!f)return '';const d=new Date(f+'T12:00:00'),t=new Date();t.setHours(12,0,0,0);const n=Math.round((d-t)/864e5);
+  const lab=d.toLocaleDateString(LANG==='es'?'es-CR':'en-US',{weekday:'short',day:'numeric',month:'short'});
+  const txt=n<0?tt(`Overdue · ${lab}`,`Vencido · ${lab}`):n===0?tt('Resolve today','Resolver hoy'):n===1?tt('Resolve by tomorrow','Resolver para mañana'):tt(`Resolve by ${lab}`,`Resolver antes del ${lab}`);
+  return `<span class="mldue${n<0?' late':n<=2?' soon':''}">📅 ${esc(txt)}</span>`}
+function mlForYou(){if(ML.box!==ML_INBOX||ML.q.trim())return [];const drops=mlDrops();const seen=new Set(),out=[];
+  drops.forEach((tk,tid)=>{const t=ML.list.find(x=>x.id===tid);const a=t&&mlAiOf(t);seen.add(tid);
+    out.push({id:tid,from:t?t.from:mlName(tk.mail.from||''),subject:t?t.subject:(tk.mail.subject||''),unread:t?t.unread:false,ts:t?t.ts:0,drop:tk,fecha:tk.due||(a&&a.fecha)||'',accion:tk.title||'',prio:'alta'})});
+  ML.list.forEach(t=>{if(seen.has(t.id))return;const a=mlAiOf(t);if(!a)return;if(a.prio==='alta'||(a.fecha&&a.prio!=='baja'))out.push({id:t.id,from:t.from,subject:t.subject,unread:t.unread,ts:t.ts,fecha:a.fecha,accion:a.accion,motivo:a.motivo,prio:a.prio})});
+  const k=x=>x.fecha?Date.parse(x.fecha):9e15;return out.sort((a,b)=>k(a)-k(b)||(b.ts-a.ts))}
+function mlForYouHTML(){if(ML.box!==ML_INBOX||ML.q.trim()||ML.need)return '';const L=mlForYou();const open=localStorage.getItem('cr-ml-fy')!=='0';
+  const st=mlAiBusy?`<span class="small muted">${esc(tt('Gemini is reading…','Gemini está leyendo…'))}</span>`:mlAiErr?`<span class="small err">${esc(mlAiErr)}</span>`:'';
+  if(!L.length&&!mlAiBusy&&!mlAiErr)return mlAiOK()?`<div class="mlfy empty"><div class="mlfyh"><b>⭐ ${esc(tt('For you','Para ti'))}</b><span class="small muted">${esc(tt('Nothing urgent right now.','Nada urgente por ahora.'))}</span></div></div>`:'';
+  return `<div class="mlfy"><button type="button" class="mlfyh" data-mlfy><b>⭐ ${esc(tt('For you','Para ti'))}</b>${L.length?`<span class="nbadge">${L.length}</span>`:''}${st}<span class="mlfyc">${open?'▾':'▸'}</span></button>
+   ${open?L.map(x=>`<div class="mlrow mlfyr${x.unread?' un':''}${ML.tid===x.id?' cur':''}" data-mlopen="${esc(x.id)}" tabindex="0"><span class="mlpd ${x.drop?'drop':x.prio}" title="${esc(x.drop?tt('Linked to a Gotero drop','Ligado a una gota de Gotero'):x.motivo||'')}">${x.drop?'💧':''}</span>
+     <div class="mlmain"><div class="mltop"><span class="mlfrom">${esc(x.from)}</span>${mlDue(x.fecha)}</div><div class="mlsub">${esc(x.subject)}</div>${x.accion?`<div class="mlact">→ ${esc(x.accion)}</div>`:''}</div></div>`).join(''):''}</div>`}
+function mlDrawList(){const b=$('#mlp .mllist');if(!b||V.view!=='mail'){return}const top=b.scrollTop;b.innerHTML=mlForYouHTML()+mlListHTML();b.scrollTop=top}
 
 /* ---------- drawing ---------- */
 const ML_SYS=[[ML_RELQ,'REL','To read','Por leer','●'],[ML_INBOX,'INBOX','Inbox','Recibidos','📥'],[ML_AVISOS,'AVISOS','Notices','Avisos','🔔'],['is:starred','STARRED','Starred','Destacados','★'],['in:sent','SENT','Sent','Enviados','➤'],['in:anywhere -in:trash -in:spam','','All mail','Todos','🗂'],['in:spam','SPAM','Spam','Spam','⚠'],['in:trash','TRASH','Trash','Papelera','🗑']];
@@ -2462,8 +2514,8 @@ function mlSide(){const cur=ML.box;
 function mlRow(t){const ck=ML.sel.has(t.id);const labs=t.labels.map(mlLabName).filter(Boolean).slice(0,3);
   return `<div class="mlrow${t.unread?' un':''}${ML.tid===t.id?' cur':''}${ck?' ck':''}" data-mlopen="${esc(t.id)}" tabindex="0">
    <input type="checkbox" class="mlck" data-mlck="${esc(t.id)}" ${ck?'checked':''} aria-label="${esc(tt('Select','Seleccionar'))}">
-   <button type="button" class="mlstar${t.star?' on':''}" data-mlstar="${esc(t.id)}" title="${esc(tt('Star','Destacar'))}">${t.star?'★':'☆'}</button>
-   <div class="mlmain"><div class="mltop"><span class="mlfrom">${esc(t.from||t.fromAddr)}${t.n>1?` <small>${t.n}</small>`:''}</span><span class="mldate">${esc(mlWhen(t.ts))}</span></div>
+   ${(()=>{const a=mlAiOf(t);return a&&a.prio!=='baja'?`<span class="mlpd ${a.prio}" title="${esc(a.motivo||'')}"></span>`:'<span class="mlpd"></span>'})()}<button type="button" class="mlstar${t.star?' on':''}" data-mlstar="${esc(t.id)}" title="${esc(tt('Star','Destacar'))}">${t.star?'★':'☆'}</button>
+   <div class="mlmain"><div class="mltop"><span class="mlfrom">${esc(t.from||t.fromAddr)}${t.n>1?` <small>${t.n}</small>`:''}</span>${(()=>{const a=mlAiOf(t);return a&&a.fecha&&a.prio!=='baja'?mlDue(a.fecha):''})()}<span class="mldate">${esc(mlWhen(t.ts))}</span></div>
    <div class="mlsub">${labs.map(l=>`<span class="mllab">${esc(l)}</span>`).join('')}${esc(t.subject)}</div><div class="mlsnip">${esc(t.snippet)}</div></div></div>`}
 function mlBulk(){const n=ML.sel.size;if(!n)return '';const tr=/in:trash/.test(ML.box),sp=/in:spam/.test(ML.box);
   return `<div class="mlbulk"><b>${n} ${esc(tt('selected','seleccionados'))}</b>
@@ -2503,7 +2555,7 @@ function mlFill(){(ML.th||[]).forEach(m=>{const f=$(`iframe[data-mlfr="${CSS.esc
   let h=m.html.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,'');
   if(mlRest()&&m.cids&&Object.keys(m.cids).length)h=h.replace(/src=["']cid:([^"']+)["']/gi,(x,c)=>m.cids[c]?`data-mlcid="${esc(c)}" src=""`:x);
   const dark=document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches);
-  f.srcdoc=`<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><meta name="referrer" content="no-referrer"><style>html,body{margin:0;padding:0;background:#fff;color:#222;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}blockquote{margin:0 0 0 8px;padding-left:8px;border-left:2px solid #ccc}${dark?'':''}</style></head><body>${h}</body></html>`;
+  f.srcdoc=`<!doctype html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light only"><base target="_blank"><meta name="referrer" content="no-referrer"><style>:root{color-scheme:light only}html{margin:0;padding:0}body{margin:0;padding:12px 14px;background:#fff;color:#222;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}blockquote{margin:0 0 0 8px;padding-left:8px;border-left:2px solid #ccc}${dark?'':''}</style></head><body>${h}</body></html>`;
   const fit=()=>{try{const d=f.contentDocument;if(d&&d.body)f.style.height=Math.min(Math.max(d.documentElement.scrollHeight,60),20000)+'px'}catch(e){f.style.height='520px'}};
   f.onload=()=>{fit();try{const d=f.contentDocument;d.querySelectorAll('img').forEach(im=>im.addEventListener('load',fit));
     d.querySelectorAll('[data-mlcid]').forEach(async im=>{const c=m.cids[im.dataset.mlcid];try{const u=await MB.att(m.id,c.aid);im.src=URL.createObjectURL(new Blob([u],{type:c.mime}));im.onload=fit}catch(e){}})}catch(e){}setTimeout(fit,400);setTimeout(fit,1500)}})}
@@ -2514,7 +2566,7 @@ function mlDraw(){const el=$('#mlp');if(!el)return;mlBadge();if(V.view!=='mail')
   el.innerHTML=`<div class="mlwrap${ML.tid?' reading':''}"><aside class="mlside">${mlSide()}</aside>
    <section class="mlcol"><div class="mlsearch"><select class="sel mlboxsel" data-mlboxsel aria-label="${esc(tt('Folder','Carpeta'))}">${ML_SYS.map(([q,,en,es])=>`<option value="${esc(q)}" ${ML.box===q?'selected':''}>${esc(tt(en,es))}</option>`).join('')}${mlUserLabels().map(l=>`<option value="${esc(mlLabQ(l.name))}" ${ML.box===mlLabQ(l.name)?'selected':''}>🏷 ${esc(l.name)}</option>`).join('')}</select>
      <input class="inp" id="mlQ" type="search" placeholder="${esc(tt('Search mail','Buscar correo'))}" value="${esc(ML.q)}" autocomplete="off"><button type="button" class="btn sm ghost" data-mlrefresh title="${esc(tt('Refresh','Actualizar'))}">⟳</button><button type="button" class="btn sm pri mlnew2" data-mlnew>✎</button></div>
-     ${ML.err&&ML.list.length?`<p class="err small" style="margin:6px 10px">${esc(ML.err)}</p>`:''}${mlBulk()}<div class="mllist">${mlListHTML()}</div></section>
+     ${ML.err&&ML.list.length?`<p class="err small" style="margin:6px 10px">${esc(ML.err)}</p>`:''}${mlBulk()}<div class="mllist">${mlForYouHTML()}${mlListHTML()}</div></section>
    <section class="mlview">${mlReadHTML()}</section></div>`;
   const s2=$('.mllist',el);if(s2)s2.scrollTop=top;const r2=$('.mlread',el);if(r2&&rtop)r2.scrollTop=rtop;
   if(act){const q=$('#mlQ');q.focus();try{q.setSelectionRange(pos,pos)}catch(e){}}mlFill()}
@@ -2579,6 +2631,22 @@ async function mlAct(kind,ids){if(!ids.length)return;const rm=()=>{ML.list=ML.li
 function mlUndo(msg,fn){toast(msg);const e=$('#toast');if(!e)return;const b=document.createElement('button');b.type='button';b.className='btn sm ghost';b.style.marginLeft='10px';b.style.color='inherit';b.style.borderColor='currentColor';b.textContent=tt('Undo','Deshacer');
   b.onclick=async()=>{e.hidden=true;try{await fn();toast(tt('Undone','Deshecho'));mlLoad(false,true)}catch(x){toast(mlErrText(x))}};e.append(b)}
 
+
+/* ---------- v7.19.4 swipe on a row: right = unread/read, left = Gotero drop ---------- */
+let mlSw=null,mlSwJust=0;
+document.addEventListener('pointerdown',e=>{const r=e.target.closest&&e.target.closest('#mlp .mlrow[data-mlopen]');if(!r||e.button>0||e.target.closest('input,button,a'))return;mlSw={r,id:r.dataset.mlopen,x:e.clientX,y:e.clientY,dx:0,on:false,pid:e.pointerId}},true);
+document.addEventListener('pointermove',e=>{if(!mlSw||e.pointerId!==mlSw.pid)return;const dx=e.clientX-mlSw.x,dy=e.clientY-mlSw.y;
+  if(!mlSw.on){if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){mlSw=null;return}if(Math.abs(dx)<14)return;mlSw.on=true;try{mlSw.r.setPointerCapture(e.pointerId)}catch(x){}mlSw.r.classList.add('sw')}
+  e.preventDefault();mlSw.dx=dx;const lim=Math.min(160,mlSw.r.offsetWidth*.6);const d=Math.max(-lim,Math.min(lim,dx));mlSw.r.style.transform=`translateX(${d}px)`;mlSw.r.dataset.sw=d>0?'r':'l';mlSw.r.classList.toggle('go',Math.abs(d)>=Math.min(90,lim*.7))},{passive:false});
+async function mlSwEnd(e){if(!mlSw||(e&&e.pointerId!==mlSw.pid))return;const s=mlSw;mlSw=null;if(!s.on)return;mlSwJust=Date.now();const go=s.r.classList.contains('go');
+  s.r.style.transition='transform .18s';s.r.style.transform='';setTimeout(()=>{s.r.style.transition='';s.r.classList.remove('sw','go');delete s.r.dataset.sw},200);if(!go||e.type==='pointercancel')return;
+  if(s.dx>0){const t=ML.list.find(x=>x.id===s.id);const un=t?!t.unread:true;await mlAct(un?'unread':'read',[s.id]);toast(un?tt('Marked unread','Marcado como no leído'):tt('Marked read','Marcado como leído'))}
+  else mlTaskFor(s.id)}
+document.addEventListener('pointerup',mlSwEnd,true);document.addEventListener('pointercancel',mlSwEnd,true);
+document.addEventListener('click',e=>{if(Date.now()-mlSwJust<350&&e.target.closest&&e.target.closest('#mlp .mlrow')){e.stopImmediatePropagation();e.preventDefault()}},true);
+async function mlTaskFor(id){if(typeof tkQuickModal!=='function')return;if(ML.tid===id&&ML.th)return mlTask();
+  try{toast(tt('Opening…','Abriendo…'));const th=await MB.thread(id);const keep=[ML.tid,ML.th];ML.tid=id;ML.th=th;mlTask();ML.tid=keep[0];ML.th=keep[1]}catch(e){toast(mlErrText(e))}}
+
 /* ---------- events ---------- */
 document.addEventListener('click',async ev=>{const T=ev.target;if(!T.closest)return;
   if(T.closest('[data-mllist]')&&$('#mBody input[name=to]')){const l=(typeof dlLists==='function'?dlLists():[])[+T.closest('[data-mllist]').dataset.mllist];if(l){const i=$('#mBody input[name=to]');const cur=emSplitML(i.value);i.value=[...new Set(cur.concat(l.e))].join(', ')}return}
@@ -2586,6 +2654,7 @@ document.addEventListener('click',async ev=>{const T=ev.target;if(!T.closest)ret
   const P=T.closest('#mlp');if(!P)return;let x;
   if(T.closest('[data-mlconnect]'))return mlConnect();
   if(T.closest('[data-mlnew]'))return mlCompose();
+  if(T.closest('[data-mlfy]')){try{localStorage.setItem('cr-ml-fy',localStorage.getItem('cr-ml-fy')==='0'?'1':'0')}catch(e){}mlDrawList();return}
   if(T.closest('[data-mlnewlab]'))return mlLabelNew();
   if(T.closest('[data-mlrefresh]')){ML.labels=[];return mlLoad()}
   if(T.closest('[data-mlmore]'))return mlLoad(true);

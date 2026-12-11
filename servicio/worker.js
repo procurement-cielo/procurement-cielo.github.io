@@ -92,6 +92,15 @@ export default {
       let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
       return new Response(JSON.stringify(await iaCorreos(j, env)), { headers: H });
     }
+    // Mail tab "Para ti": Gemini ranks how urgent each email is for this person and finds a deadline
+    if (u.pathname === '/ia/prioridad') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      const H = { ...cors(o), 'Content-Type': 'application/json' };
+      if (!env.GEMINI_KEY) return new Response(JSON.stringify({ error: 'nokey' }), { status: 503, headers: H });
+      let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
+      return new Response(JSON.stringify(await iaPrioridad(j, env)), { headers: H });
+    }
     if (u.pathname === '/gauth/start' && req.method === 'GET') {
       const q = u.searchParams; const uid = q.get('u') || '', ds = q.get('ds') || '';
       if (q.get('k') !== APP_KEY || !/^[a-z0-9-]{1,40}$/.test(uid) || !/^[A-Za-z0-9]{24,80}$/.test(ds)) return page('Enlace no válido. Vuelve a la app e inténtalo de nuevo.');
@@ -205,6 +214,37 @@ ${JSON.stringify(mails)}`;
   let out; try { out = JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')); } catch (e) { return { error: 'parse' }; }
   const ok = new Set(mails.map(m => m.id));
   return { items: (out.items || []).filter(x => x && ok.has(x.id)).map(x => ({ id: x.id, accion: !!x.accion, tarea: clip(x.tarea, 120), para: ids.includes(String(x.para || '').toLowerCase().trim()) ? String(x.para).toLowerCase().trim() : '', fecha: /^\d{4}-\d{2}-\d{2}$/.test(x.fecha || '') ? x.fecha : '', proyecto: clip(x.proyecto, 80), motivo: clip(x.motivo, 200) })) };
+}
+
+// ---------- Mail "Para ti" (Gemini) ----------
+async function iaPrioridad(j, env) {
+  const mails = (j.mails || []).slice(0, 10).map(m => ({ id: clip(m.id, 40), from: clip(m.from, 160), to: clip(m.to, 400), cc: clip(m.cc, 400), date: clip(m.date, 60), subject: clip(m.subject, 200), body: clip(m.body, 1600) }));
+  if (!mails.length) return { items: [] };
+  const prompt = `Eres el asistente de correo de ${clip(j.me, 60)} (${clip(j.mail, 120)}) en Cieloroto, un estudio de arquitectura en Costa Rica. Hoy es ${clip(j.today, 20)}.
+Equipo: ${(j.team || []).slice(0, 15).map(t => clip(t, 60)).join(', ') || '—'}. Proyectos: ${(j.projects || []).slice(0, 40).map(p => clip(p, 60)).join('; ') || '—'}.
+Para cada correo decide qué tan prioritario es PARA ESA PERSONA:
+- "alta": alguien (cliente, consultor, contratista, proveedor o el equipo) le pide o espera algo: responder, decidir, aprobar o revisar planos/submittals/cotizaciones, pagar, enviar documentos, coordinar visita o reunión, o hay un plazo cercano o un problema en obra.
+- "media": trabajo relevante para leer pronto pero sin acción clara ni plazo.
+- "baja": informativo, copia sin pedido, agradecimientos, notificaciones automáticas, boletines o publicidad.
+"fecha": si el correo menciona un plazo, entrega, reunión o fecha para resolverlo, ponla como AAAA-MM-DD (calcula fechas relativas como "el viernes" a partir de hoy y de la fecha del correo); si no, "".
+"accion": qué tiene que hacer, frase corta en español que empiece con verbo (máx. 70 caracteres), o "" si nada.
+"motivo": por qué esa prioridad, máx. 90 caracteres.
+Correos (JSON):
+${JSON.stringify(mails)}`;
+  const schema = { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+    id: { type: 'STRING' }, prio: { type: 'STRING', enum: ['alta', 'media', 'baja'] }, fecha: { type: 'STRING' }, accion: { type: 'STRING' }, motivo: { type: 'STRING' } }, required: ['id', 'prio', 'fecha', 'accion', 'motivo'] } } }, required: ['items'] };
+  const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.1, thinkingConfig: /^gemini-[3-9]/.test(model) ? { thinkingLevel: 'low' } : /^gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : undefined } }) });
+  const L = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : await geminiModels(env);
+  let r = null;
+  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404) MODELS = null; }
+  if (!r) return { error: 'nomodel' };
+  if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
+  const g = await r.json();
+  let out; try { out = JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')); } catch (e) { return { error: 'parse' }; }
+  const ok = new Set(mails.map(m => m.id));
+  return { items: (out.items || []).filter(x => x && ok.has(x.id)).map(x => ({ id: x.id, prio: ['alta', 'media', 'baja'].includes(x.prio) ? x.prio : 'media', fecha: /^\d{4}-\d{2}-\d{2}$/.test(x.fecha || '') ? x.fecha : '', accion: clip(x.accion, 90), motivo: clip(x.motivo, 120) })) };
 }
 
 // ---------- Revisión automática de Gmail (con la app cerrada) ----------
