@@ -410,7 +410,7 @@ html:has(#mlp:not([hidden])),body:has(#mlp:not([hidden])){overflow:hidden}
 .mllist>.mlrow.cur{position:sticky;top:0;bottom:0;z-index:3;background:var(--card);box-shadow:inset 4px 0 0 #D0342C,inset 0 0 0 2px #D0342C,0 4px 12px #0004}
 .mlatt{max-width:400px}.mlatt small,.mlatt em,.mlsubtag{white-space:nowrap;flex:none}
 /* v7.19.5 sticky attachment bar */
-.mlattbar{flex:none;border-top:2px solid #D0342C;background:var(--card);padding:8px 14px 10px;box-shadow:0 -6px 16px rgba(0,0,0,.18);max-height:38%;overflow:auto}
+.mlattbar{position:fixed;bottom:0;z-index:40;box-sizing:border-box;border-top:2px solid #D0342C;background:var(--card);padding:8px 14px 10px;box-shadow:0 -6px 16px rgba(0,0,0,.18);max-height:38%;overflow:auto}
 .mlattbar[hidden]{display:none}
 .mlabh{font-size:12.5px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mlabl{display:flex;gap:8px;flex-wrap:wrap}
@@ -2778,15 +2778,18 @@ function mlBarMsg(){const r=$('.mlread'),th=ML.th||[];if(!r||!th.length)return n
   if(r.scrollTop+r.clientHeight>=r.scrollHeight-4)return th.find(x=>x.id===arts[arts.length-1].dataset.mlmid);
   const line=r.getBoundingClientRect().top+r.clientHeight*0.35;let cur=arts[0];for(const a of arts){if(a.getBoundingClientRect().top<=line)cur=a;else break}
   return th.find(x=>x.id===cur.dataset.mlmid)}
+// the bar is pinned to the bottom of the window under the reading pane, so it shows however tall the email is
+function mlBarPos(){const b=$('#mlAttBar'),v=$('#mlp .mlview'),r=$('.mlread');if(!b||!v)return;const R=v.getBoundingClientRect();b.style.left=R.left+'px';b.style.width=R.width+'px';if(r)r.style.paddingBottom=(b.hidden?60:b.offsetHeight+24)+'px'}
+addEventListener('resize',()=>{if(V.view==='mail')mlBarPos()});
 function mlBar(){const b=$('#mlAttBar');if(!b)return;const m=mlBarMsg();const A=m?mlAtts(m):[];
   document.querySelectorAll('.mlmsg.barcur').forEach(x=>x.classList.remove('barcur'));
-  if(!A.length){b.hidden=true;b.dataset.mid='';return}
+  if(!A.length){b.hidden=true;b.dataset.mid='';mlBarPos();return}
   const el=document.querySelector(`.mlmsg[data-mlmid="${CSS.escape(m.id)}"]`);if(el)el.classList.add('barcur');
-  if(b.dataset.mid===m.id&&!b.hidden)return;b.dataset.mid=m.id;b.hidden=false;
+  b.hidden=false;mlBarPos();if(b.dataset.mid===m.id)return;b.dataset.mid=m.id;
   const can=typeof canWork==='function'&&canWork(),adm=typeof isAdmin==='function'&&isAdmin();
   b.innerHTML=`<div class="mlabh"><b>📎 ${esc(mlName(m.from))}</b> <span class="muted">· ${esc(new Date(m.ts).toLocaleString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))} · ${A.length} ${esc(A.length>1?tt('files','adjuntos'):tt('file','adjunto'))}</span></div>
    <div class="mlabl">${A.map((a,k)=>{const kd=mlKind(a,m),ok=kd&&a.aid&&(kd==='sub'?adm&&can:can);const id=`${esc(m.id)}|${k}`;
-    return `<div class="mlabi"><button type="button" class="mlatt" ${a.aid?`data-mlatt="${id}"`:`data-mlweb="${esc(m.url||'')}"`} title="${esc(a.name)}">📄 <span>${esc(a.name)}</span>${a.size?` <small>${Math.max(1,Math.round(a.size/1024))} KB</small>`:''}</button>${ok?`<button type="button" class="mlabs" data-mlatt="${id}" data-mlgo="${kd}" title="${esc(tt('Suggested','Sugerencia'))}">${ML_KIND[kd][1]} ${esc(ML_KIND[kd][0])} →</button>`:kd?`<span class="mlabs off">${ML_KIND[kd][1]} ${esc(ML_KIND[kd][0])}?</span>`:''}</div>`}).join('')}</div>`}
+    return `<div class="mlabi"><button type="button" class="mlatt" ${a.aid?`data-mlatt="${id}"`:`data-mlweb="${esc(m.url||'')}"`} title="${esc(a.name)}">📄 <span>${esc(a.name)}</span>${a.size?` <small>${Math.max(1,Math.round(a.size/1024))} KB</small>`:''}</button>${ok?`<button type="button" class="mlabs" data-mlatt="${id}" data-mlgo="${kd}" title="${esc(tt('Suggested','Sugerencia'))}">${ML_KIND[kd][1]} ${esc(ML_KIND[kd][0])} →</button>`:kd?`<span class="mlabs off">${ML_KIND[kd][1]} ${esc(ML_KIND[kd][0])}?</span>`:''}</div>`}).join('')}</div>`;mlBarPos()}
 const mlIsSub=(name,subj)=>/submittal|sometimiento|shop ?drawing|plano[s]? de taller|\bsub[-_ ]?\d/i.test(String(name||'')+' '+String(subj||''));
 // review made from an email attachment → export it signed and answer that email with the PDF attached
 async function mlReplyFromReview(){const rv=curRv();if(!rv||!rv.mail||!rv.mail.tid)return;

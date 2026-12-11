@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.19.5", "d": "11 dic", "n": ["📎 En Mail, abajo del correo queda fija una barra con los adjuntos del mensaje en el que estás. Al bajar por el hilo cambia a los del siguiente; si tocas un mensaje, muestra los suyos.", "✍️ Cada adjunto trae una sugerencia (Submittal, Revisión de plano o Plano de taller). Tócala y se abre directo el formulario con el archivo ya cargado.", "📄 Arreglado: los PDF que manda Outlook ya no se esconden, y los mensajes cerrados muestran 📎 con cuántos adjuntos tienen.", "👉 Deslizar en la lista ahora se ve como en Gmail: la fila se corre y detrás aparece “No leído” (a la derecha) o “Gotero” (a la izquierda)."]};
+self.__crVer={"v": "7.19.6", "d": "11 dic", "n": ["📎 Mail: la barra de adjuntos ahora queda pegada al borde de abajo de la ventana, así se ve siempre, aunque el correo sea muy largo.", "✍️ Toca la sugerencia (por ejemplo “Submittal →”) y se abre el formulario con el archivo ya cargado.", "👉 Deslizar en la lista se ve como en Gmail: “No leído” a la derecha y “Gotero” a la izquierda."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
