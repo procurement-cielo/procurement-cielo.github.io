@@ -281,6 +281,34 @@ var google={script:{run:rcRun()}};
   .osel .osO small { display:block; color:var(--muted); font-size:11.5px; }
   .osel .osO mark { background:#F3E3DC; color:inherit; padding:0; }
   .osel .osE { padding:10px; color:var(--muted); font-size:12.5px; }
+  /* v1.18 (11 Dec 2026): guided tour + suggestions */
+  .tourBlock { position:fixed; inset:0; z-index:200; background:transparent; }
+  .tourBlock.dim { background:rgba(13,31,28,.55); }
+  .tourHi { position:fixed; z-index:201; border-radius:10px; box-shadow:0 0 0 9999px rgba(13,31,28,.55), 0 0 0 3px var(--accent-l); pointer-events:none; transition:all .25s; }
+  .tourCard { position:fixed; z-index:202; background:var(--card); color:var(--green); border-radius:12px; box-shadow:0 10px 34px rgba(13,31,28,.35); width:min(400px,calc(100vw - 24px)); padding:16px 18px 12px; font-size:14px; line-height:1.45; max-height:calc(100vh - 24px); overflow:auto; }
+  .tourCard .tk { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:600; }
+  .tourCard h3 { font-family:var(--hh); font-size:19px; margin:4px 0 6px; }
+  .tourCard p { margin:0 0 8px; } .tourCard ul { margin:0 0 8px 18px; padding:0; } .tourCard li { margin:2px 0; }
+  .tourCard .tbar { height:3px; background:var(--line); border-radius:3px; margin:8px 0 10px; overflow:hidden; } .tourCard .tbar i { display:block; height:100%; background:var(--accent); }
+  .tourCard .tnav { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .tourCard .tnav .sp { flex:1; }
+  .tourCard .toff { display:flex; gap:6px; align-items:center; font-size:12px; color:var(--muted); margin-top:8px; }
+  .tourCard .toff input { width:auto; margin:0; }
+  .tourCard select { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--green); max-width:100%; }
+  .tourCard .tip { background:var(--cream); border-radius:8px; padding:7px 10px; font-size:13px; margin:6px 0 8px; }
+  .tourCard code { background:var(--cream); padding:1px 5px; border-radius:4px; font-size:12.5px; }
+  .ideaTab { position:fixed; right:0; top:46%; z-index:50; writing-mode:vertical-rl; transform:rotate(180deg); background:var(--accent); color:#fff; border:0; border-radius:0 8px 8px 0; padding:12px 7px; font-weight:500; font-size:13px; letter-spacing:.04em; box-shadow:0 2px 10px rgba(13,31,28,.25); }
+  .ideaTab b, #ideaBtn b { background:#fff; color:var(--accent); border-radius:999px; padding:0 6px; font-size:11px; margin:4px 0; }
+  #ideaBtn { display:none; }
+  .panel.on ~ .ideaTab { display:none; }
+  .idea { border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 11px; margin-bottom:8px; font-size:13.5px; }
+  .idea .ih { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .idea .st { border-radius:999px; padding:1px 8px; font-size:11.5px; background:var(--cream); color:var(--slate); }
+  .idea .st.New { background:#F3E3DC; color:var(--accent); } .idea .st.Planned { background:#FBF0DC; color:var(--amber); } .idea .st.Done { background:#E3EFE6; color:#2F6B45; }
+  .idea .rp { margin-top:6px; background:var(--cream); border-radius:6px; padding:6px 9px; font-size:13px; }
+  .idea textarea, .ideaF textarea { font:inherit; width:100%; min-height:90px; padding:8px; border:1px solid var(--line); border-radius:6px; background:#FCFBF8; color:var(--green); box-sizing:border-box; }
+  .idea .ia { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:6px; }
+  @media (max-width:700px) { .ideaTab { display:none; } #ideaBtn { display:inline-block; } }
 </style>
 </head>
 <body>
@@ -292,6 +320,8 @@ var google={script:{run:rcRun()}};
     </div>
   </div>
   <span class="who" id="who"></span>
+  <button class="btn hdr" id="guideBtn" title="Step-by-step guide to this portal">&#10067;<span class="lbl">Guide</span></button>
+  <button class="btn hdr" id="ideaBtn" title="Suggestions: tell us what you need">&#128161;<span class="lbl">Suggestions</span> <b id="ideaBtnN" hidden></b></button>
   <button class="btn hdr" id="acctBtn" title="Your account: change password or sign out">&#128100;<span class="lbl">Account</span></button>
   <button class="btn hdr" id="refreshBtn" hidden title="Read new emails now (otherwise automatic Mon-Fri at 8:00, 12:00 and 15:00)">&#8635;<span class="lbl">Refresh emails</span></button>
   <button class="btn" id="newBtn">+ New request</button>
@@ -321,6 +351,7 @@ var google={script:{run:rcRun()}};
 <div class="cap" id="cap"><div class="caph"><b>Photo check</b><button class="btn ghost" style="color:var(--cream);border-color:#3A4A46" id="capX">Close</button></div><div class="capb" id="capBody"></div><div class="capf"><button class="btn big" id="capShot">&#128247; Take photo</button><button class="btn ghost" id="capGal">Gallery</button><button class="btn ghost" id="capDone">Finish</button></div><input type="file" id="capIn" accept="image/*" capture="environment" hidden><input type="file" id="capInG" accept="image/*" multiple hidden></div>
 <div class="appill" id="apPill" hidden></div>
 <div class="toast" id="toast"></div>
+<button class="ideaTab" id="ideaTab" title="Suggestions: tell us what you need">Suggestions <b id="ideaTabN" hidden></b></button>
 <datalist id="dlCountries"></datalist><datalist id="dlSearch"></datalist>
 
 <script>
@@ -386,6 +417,7 @@ function load(){
     if(!$('dlCountries').options.length) $('dlCountries').innerHTML=d.countries.map(function(x){return '<option value="'+esc(x)+'">';}).join('');
     var sf=$('stageF'); if(sf.options.length<2) d.stages.forEach(function(s){ var o=document.createElement('option'); o.value=s; o.textContent=s; sf.appendChild(o); });
     render();
+    esStart(); tourAuto(); if(d.user.role==='admin') call('apiIdeaCount').then(ideaBadge).catch(function(){});
     if(d.chat&&d.chat.files) toast('From the Claude chat: '+d.chat.updated+' ticket(s) updated'+(d.chat.created?', '+d.chat.created+' created':'')+(d.chat.errors?', '+d.chat.errors+' problem(s) (see History)':'')+'.');
   }).catch(function(e){ $('list').innerHTML='<div class="empty">'+esc(e.message||e)+'</div>'; });
 }
@@ -503,7 +535,7 @@ function views(){
 }
 
 function hello(){
-  var d=S.data, T=d.tickets.filter(isOpen), first=String(d.user.name||'').split(' ')[0];
+  var d=S.data, T=d.tickets.filter(isOpen), first=d.user.role==='admin'?String(d.user.name||'').split(' ')[0]:String(d.user.name||'');
   var mine=T.filter(myTurn).length;
   var red=T.filter(function(t){return t._alerts.some(function(a){return a.level==='red';});}).length;
   var bits=[T.length+' open'];
@@ -729,6 +761,7 @@ function openTicket(id){
   var ed=S.data.editable, cols=S.data.cols, h='';
   if(t._alerts.length) h+='<div class="group"><h3>Alerts</h3>'+t._alerts.map(function(a){return '<div class="al '+a.level+'" style="margin:4px 0;display:block">'+esc(a.text)+'</div>';}).join('')+'</div>';
   h+=itemsGroup(t);
+  if(S.data.user.role!=='admin') h+=askBlock();
   if(S.data.user.role==='admin') h+=deliveredBlock(t)+suggestBlock(t)+waBlock(t)+docBlock(t);
   if(S.data.user.role==='admin' || ed.indexOf('Invoice(s)')>=0) h+=uploadBlock(true);
   h+=(S.data.user.role==='receiver'?'':docsGroup())+rcGroup();
@@ -751,7 +784,7 @@ function openTicket(id){
   showPanel(true);
   loadItems(id); if(S.data.user.role!=='receiver') loadDocs(id); if(canReceipts()) loadRc(id);
   call('apiHistory', id).then(function(rows){
-    $('hist').innerHTML = rows.length ? rows.map(function(r){ return '<div>'+esc(r.when)+' · '+esc(r.who)+' · <b>'+esc(r.field)+'</b>'+(r.field==='CREATED'||r.field==='EMAIL'||r.field==='SUGGESTION'||r.field==='DRAFT'?': '+esc(r.after||''):': '+esc(r.before||'-')+' → '+esc(r.after||'-'))+(/^https?:/.test(r.source||'')?' · <a href="'+esc(gl(r.source))+'" target="_blank">email</a>':(r.source==='chat'?' · from chat':''))+'</div>'; }).join('') : 'No changes logged.';
+    $('hist').innerHTML = rows.length ? rows.map(function(r){ return '<div>'+esc(r.when)+' · '+esc(r.who)+' · <b>'+esc(r.field)+'</b>'+(r.field==='CREATED'||r.field==='QUESTION'||r.field==='EMAIL'||r.field==='SUGGESTION'||r.field==='DRAFT'?': '+esc(r.after||''):': '+esc(r.before||'-')+' → '+esc(r.after||'-'))+(/^https?:/.test(r.source||'')?' · <a href="'+esc(gl(r.source))+'" target="_blank">email</a>':(r.source==='chat'?' · from chat':''))+'</div>'; }).join('') : 'No changes logged.';
   }).catch(function(){ $('hist').textContent='Could not load.'; });
 }
 
@@ -1789,6 +1822,417 @@ $('saveBtn').addEventListener('click', function(){
    .catch(function(e){ $('saveMsg').textContent=e.message||String(e); })
    .then(function(){ b.disabled=false; });
 });
+/* ===== v1.18 (Stephan 11 Dec 2026): guided tour per profile + Suggestions =====
+   The guide opens by itself every time someone opens the portal (once per browser session),
+   unless they ticked "Don't show this guide again" (saved on that device, per profile).
+   It moves through the tabs for you and opens a real order with photos as the example. */
+var TOUR={ on:false, i:0, steps:[], p:'', ex:null, exTried:false, timer:0 };
+var TOUR_PERSONAS=[['sj','Studio Jencquel (Miren, Handrean, Luigi)'],['lb','Lindenberg (Diarsa, Denise)'],['ops','Operations (Noelia, Yoselin)'],['log','LaLogistika'],['sph','Sphera (Emiliano)'],['rcv','Receiver (Ricardo)'],['admin','Administrator (you)']];
+function tourOffKey(){ return 'rcTourOff:'+((S.data&&S.data.user&&S.data.user.name)||''); }
+function tourFirst(){ var u=S.data.user, n=lsGet('rcIdeaName'); if(n) return esc(n.split(' ')[0]); return (u.role==='admin'||u.role==='receiver')?esc(String(u.name||'').split(' ')[0]):esc(u.name||'')+' team'; }
+function tourPersona(){
+  var u=S.data.user, who=(u.name+' '+(u.ball||[]).join(' ')).toLowerCase();
+  if(u.role==='admin') return 'admin';
+  if(u.role==='payments') return 'ops';
+  if(u.role==='logistics') return 'log';
+  if(u.role==='viewer') return 'sph';
+  if(u.role==='receiver') return 'rcv';
+  return /diarsa|lindenberg|denise/.test(who) ? 'lb' : 'sj';
+}
+function tourGrp(name){ var es=(typeof ES!=='undefined'&&ES[name])||name; var h=[].slice.call(document.querySelectorAll('#pBody .group > h3')).filter(function(x){ return x.textContent.indexOf(name)===0||x.textContent.indexOf(es)===0; })[0]; return h?h.parentNode:null; }
+function tourFld(label){ var es=(typeof ES!=='undefined'&&ES[label])||label; var l=[].slice.call(document.querySelectorAll('#pBody .f > label')).filter(function(x){ return x.textContent.indexOf(label)===0||x.textContent.indexOf(es)===0; })[0]; return l?l.parentNode:null; }
+function tourVis(el){ if(!el) return false; var r=el.getBoundingClientRect(); return r.width>0 && r.height>0; }
+function tourHas(v){ return views().some(function(x){ return x[0]===v; }); }
+function tourIdea(){ var a=$('ideaTab'), b=$('ideaBtn'); return tourVis(a)?a:b; }
+function tourExT(){
+  var T=S.data.tickets||[], id=TOUR.ex&&TOUR.ex.id;
+  var t=id&&T.filter(function(x){ return x['ID']===id; })[0];
+  return t || T.filter(function(x){ return isOpen(x)&&x['Next action']; })[0] || T.filter(isOpen)[0] || T[0] || null;
+}
+function tourExName(){ var t=tourExT(); return t?'<b>'+esc(t['Vendor']||'')+'</b>'+(t['Description']?' · '+esc(String(t['Description']).slice(0,70)):''):''; }
+function tourExView(){ var t=tourExT(); if(!t) return 'open'; if(S.data.user.role==='receiver') return 'tome'; return isOpen(t)?'open':'closed'; }
+function tourExCard(){ var t=tourExT(); return (t&&document.querySelector('#list .card[data-id="'+t['ID']+'"]')) || document.querySelector('#list .card'); }
+function tourItemsReady(){ var b=$('itemsBox'); return !b || !/^Loading/.test(b.textContent||''); }
+function tourMail(){ var m=(S.data&&S.data.orderEmail)||''; return m?'<b>'+esc(m)+'</b>':'the procurement mailbox'; }
+
+var TOUR_STAGES='<ul><li><b>1 Request received</b>: the order is in; we check the invoice or proforma.</li>'+
+  '<li><b>2 Verification and payment</b>: vendor checked, payment requested and paid.</li>'+
+  '<li><b>3 In production</b>: the vendor makes or prepares the goods.</li>'+
+  '<li><b>4 Ready to ship</b>: boxes, sizes and weights known; transport booked.</li>'+
+  '<li><b>5 In transit</b>: on its way (AWB or BL to track it).</li>'+
+  '<li><b>6 In customs</b>: clearance in Costa Rica, taxes paid.</li>'+
+  '<li><b>7 Received and inspected</b>: in our warehouse and checked.</li>'+
+  '<li><b>8 Delivered to site</b>: at Rancho Cielo. Done.</li></ul>';
+
+function tourTabsText(p){
+  var L={
+    mine:'<b>My turn</b>: orders waiting for something from you. Start here.',
+    tome:'<b>Coming to you</b>: deliveries planned to reach you, soonest first.',
+    wait:'<b>Waiting on others</b>: the ball is with a vendor, a courier, Operations...',
+    alerts:'<b>With alerts</b>: orders with a warning (red = act now, amber = coming up).',
+    pay:'<b>Payments</b>: what has to be paid, and customs taxes.',
+    open:'<b>Open</b>: every open order you can see.',
+    cal:'<b>Calendar</b>: arrivals and due dates for the next 14 days.',
+    closed:'<b>Closed</b>: delivered or cancelled orders (the full history).',
+    email:'<b>Emails to check</b>: emails the robot could not place with confidence.',
+    where:'<b>Where is it</b>: what is at each place (Winmovers, Mr.B, Ricardo, customs...), with printable lists.',
+    lost:'<b>Location unknown</b>: shipments with no confirmed place.',
+    'catch':'<b>Catch up</b>: today\'s summary of what needs you.',
+    users:'<b>Users</b>: activate profiles and copy each team\'s link.'
+  };
+  return '<ul>'+views().map(function(x){ return L[x[0]]?'<li>'+L[x[0]]+'</li>':''; }).join('')+'</ul>'+
+    '<p class="sub">The number on each tab is how many orders are in it.</p>';
+}
+
+/* Each step: v = tab to show, open = 'ex' | 'new' | 'close' | 'ideas', t = what to highlight (selector or function),
+   wait = function that says the content is ready, skip = function that says the step does not apply now. */
+function tourStepsEs(){
+  var mail=tourMail(), S1=[], who='LaLogistika';
+  S1.push({ open:'close', title:'Bienvenidos, equipo de LaLogistika', html:'<p>Este es el <b>portal de procurement de Rancho Cielo</b>: cada orden, desde el ítem aprobado hasta la entrega en sitio, en un solo lugar. <b>Una tarjeta = un envío.</b></p><p>Aquí ven los envíos que LaLogistika transporta o desalmacena, con los documentos en un solo lugar. Stephan sigue siendo su contacto principal.</p><div class="tip">Esta guía recorre el portal por ustedes y usa una orden real como ejemplo. Usen <b>Siguiente</b> y <b>Atrás</b> (o las flechas del teclado). Pueden abrirla de nuevo con <b>Guía</b>, arriba.</div>' });
+  S1.push({ v:'mine', t:'#hello', title:'Su resumen', html:'<p>Cuántos envíos están abiertos, cuántos están <b>en su cancha</b> (esperando algo de ustedes) y cuántos tienen alertas rojas.</p>' });
+  S1.push({ t:'#tabs', title:'Sus pestañas', html:'<ul><li><b>Mi turno</b>: envíos donde esperamos algo de ustedes. Empiecen aquí.</li><li><b>Con alertas</b>: envíos con un aviso (rojo = actuar ya, ámbar = pronto).</li><li><b>Abiertas</b>: todos sus envíos abiertos.</li><li><b>Calendario</b>: llegadas y fechas de los próximos 14 días.</li><li><b>Cerradas</b>: envíos entregados o cancelados.</li></ul><p class="sub">El número de cada pestaña es la cantidad de envíos.</p>' });
+  S1.push({ v:'mine', t:'#list', title:'Mi turno', html:'<p>Cada envío donde la pelota está con LaLogistika: una ETA, la proforma de impuestos, el DUA, una cotización. Ábranlo, hagan el paso y sale de esta pestaña.</p><p class="sub">Si está vacía, no hay nada pendiente de su parte.</p>' });
+  S1.push({ v:tourExView, t:tourExCard, title:'Cómo leer una tarjeta', html:'<ul><li>La etiqueta pequeña dice <b>qué es</b>; luego proveedor y descripción.</li><li><b>Siguiente paso</b>: lo único que tiene que pasar ahora, y para cuándo.</li><li><b>Responsable</b>: quién tiene que actuar (oscuro cuando son ustedes).</li><li>El <b>edificio / área</b> al que va.</li><li><b>Etapa</b> con una barra de 8 pasos, y cuándo se actualizó.</li><li><b>Alertas</b>: rojo = actuar ya, ámbar = pronto.</li></ul><p class="sub">Los nombres de proveedores, descripciones y siguientes pasos se muestran como están escritos (en inglés).</p>' });
+  S1.push({ t:function(){ var c=tourExCard(); return c&&c.querySelector('.stage')?c.querySelector('.stage').parentNode:c; }, title:'Las 8 etapas', html:'<ul><li><b>1 Solicitud recibida</b>: revisamos la factura o proforma.</li><li><b>2 Verificación y pago</b>: proveedor verificado, pago solicitado y hecho.</li><li><b>3 En producción</b>: el proveedor fabrica o prepara.</li><li><b>4 Listo para enviar</b>: bultos, medidas y pesos conocidos; transporte reservado.</li><li><b>5 En tránsito</b>: en camino (AWB o BL).</li><li><b>6 En aduana</b>: desalmacenaje en Costa Rica, impuestos pagados.</li><li><b>7 Recibido e inspeccionado</b>: en nuestra bodega y revisado.</li><li><b>8 Entregado en sitio</b>: en Rancho Cielo. Listo.</li></ul>' });
+  S1.push({ t:'.tools', title:'Búsqueda y filtros', html:'<p>Busquen por proveedor, ítem, AWB o cualquier dato del envío; sugiere mientras escriben. Filtren por proveedor, etapa, fase o edificio. <b>Limpiar</b> los devuelve a la lista.</p>' });
+  S1.push({ open:'ex', t:'#panel .head', title:'Dentro de una orden', html:function(){ return '<p>Toquen cualquier tarjeta para abrirla. Esta es una real: '+tourExName()+'.</p><p>Todo sobre el envío está aquí, de arriba hacia abajo.</p>'; } });
+  S1.push({ open:'ex', t:function(){ return $('itemsBox')?$('itemsBox').parentNode:null; }, wait:tourItemsReady, title:'Ítem por ítem, con fotos', html:function(){ var n=(TOUR.ex&&TOUR.ex.photos)||0; return '<p>Qué es la orden y cada ítem'+(n?' con su foto':'')+'. Sirve para la descripción en aduana y para revisar al recibir.</p>'+(n?'<div class="tip">Toquen una foto para verla grande y deslicen para ver las demás.</div>':''); } });
+  S1.push({ open:'ex', t:function(){ return tourGrp('Tracking'); }, title:'Dónde está la orden', html:'<p><b>Etapa</b>, <b>Responsable</b>, <b>Siguiente acción</b> y su fecha. Léanlo primero: dice qué pasa y quién tiene que moverse.</p>' });
+  S1.push({ open:'ex', t:function(){ return tourGrp('Customs')||tourGrp('Shipping'); }, title:'Lo que ustedes pueden llenar', html:'<p>Pueden actualizar <b>ETA</b>, <b>Proforma de impuestos</b>, <b>DUA</b> y <b>Notas</b>, y luego tocar <b>Guardar cambios</b> abajo.</p><p class="sub">La lista de documentos muestra lo que pide aduana: factura final, lista de empaque, traducción, AWB / BL, EUR.1 y permiso cuando aplican.</p>' });
+  S1.push({ open:'ex', t:function(){ return tourGrp('Ask a question about this order'); }, title:'Hacer una pregunta', html:'<p>¿Algo no está claro en un envío? Escriban la pregunta aquí y toquen <b>Enviar pregunta</b>. Stephan la recibe como correo vinculado a esta orden y les responde. También queda en el Historial.</p>' });
+  S1.push({ open:'ex', t:function(){ return tourGrp('Documents'); }, title:'Documentos', html:'<p>Todos los documentos de la orden: factura, comprobante de pago, AWB, papeles de aduana. Solo se muestra la versión final o firmada. Marquen varios y descárguenlos juntos.</p>' });
+  S1.push({ open:'ex', t:function(){ return tourGrp('History'); }, title:'Historial', html:'<p>Cada cambio, quién lo hizo y cuándo. No se pierde nada.</p>' });
+  S1.push({ open:'close', t:tourIdea, title:'Sugerencias', html:'<p>¿Falta algo, algo confunde o es lento? Toquen <b>Sugerencias</b> y cuéntennos. Stephan lee cada una, responde ahí y la marca como Planned o Done.</p><p class="sub">Solo ustedes y Stephan ven sus sugerencias.</p>' });
+  S1.push({ open:'close', t:'#guideBtn', title:'Eso es todo', html:'<p>Abran esta guía de nuevo cuando quieran con <b>Guía</b>.</p><p>Consultas: escriban a '+mail+'. En el celular, agreguen el portal a la pantalla de inicio para abrirlo como una app.</p>', last:true });
+  S1.forEach(function(s){ s.who=who; s.es=true; });
+  return S1;
+}
+function tourSteps(p){
+  if(p==='log') return tourStepsEs();
+  var mail=tourMail(), S1=[], admin=S.data.user.role==='admin';
+  var who={sj:'Studio Jencquel',lb:'Lindenberg',ops:'Operations',log:'LaLogistika',sph:'Sphera',rcv:'Receiving',admin:'Administrator'}[p];
+  var intro={
+    sj:'For you this replaces most "where is this order?" emails: you see the live status yourself, any time (handy with the 14-hour difference to Costa Rica).',
+    lb:'For you this replaces most "where is this order?" emails: you see the live status of your orders and what we need from you.',
+    ops:'For you: one place with everything that needs paying, with the invoice and the vendor check next to it.',
+    log:'For you: every shipment you clear for Rancho Cielo, with the documents in one place. Stephan stays your main contact.',
+    sph:'For you: a read-only view of every order, with the calendar of arrivals for site planning.',
+    rcv:'For you: what is coming to you, and a camera to check what arrived.',
+    admin:'You can preview the guide each team sees. Pick a profile below.'
+  }[p];
+  S1.push({ open:'close', title:'Welcome, '+tourFirst(), html:'<p>This is the <b>Rancho Cielo procurement portal</b>: every order from the approved item to delivery on site, in one place. <b>One card = one shipment.</b></p>'+
+    '<p>'+intro+'</p><div class="tip">This guide moves through the portal for you and uses a real order as the example. Use <b>Next</b> and <b>Back</b> (or the arrow keys). Open it again any time with <b>Guide</b> at the top.</div>'+
+    (admin?'<p><select id="tourAs">'+TOUR_PERSONAS.map(function(x){ return '<option value="'+x[0]+'"'+(x[0]===p?' selected':'')+'>Guide for: '+esc(x[1])+'</option>'; }).join('')+'</select></p>':'') });
+  S1.push({ v:p==='sph'?'open':(p==='rcv'?'tome':'mine'), t:'#hello', title:'Your summary', html:'<p>How many orders are open'+(p==='sph'?'':', how many are <b>in your court</b> (waiting for you)')+' and how many have red alerts.</p>' });
+  S1.push({ t:'#tabs', title:'Your tabs', html:tourTabsText(p) });
+
+  if(p==='sj'||p==='lb'){
+    S1.push({ v:'mine', t:'#list', title:'My turn: start here', html:'<p>Every order where we are waiting for <b>you</b>: an invoice, the box sizes and weights, an answer'+(p==='lb'?', or where the items go':'')+'. Open it, do the step, and it leaves this tab.</p><p class="sub">Empty means nothing is needed from you right now.</p>' });
+  }
+  if(p==='lb'){
+    S1.push({ open:'close', title:'Orders you pay', html:'<p>When <b>Payment handled by</b> says <b>Diarsa</b>, you take care of the payment and the vendor check yourselves. We only handle the import: shipping, customs, warehouse and delivery to site.</p><p>So you will not see payment steps from us on those orders.</p>' });
+  }
+  if(p==='ops'){
+    S1.push({ v:'pay', t:'#list', title:'Payments', html:'<ul><li><b>To pay</b>: orders in stage 2. "Requested" means Stephan already sent the payment request.</li><li><b>Customs taxes</b>: tax proforma received, DUA still pending.</li><li><b>Recently paid</b>: the last payments with proof.</li></ul>'+
+      '<p>Foreign transfers: <b>Yoselin</b>. Costa Rica (colones, customs taxes, LaLogistika, local transport): <b>Noelia</b>.</p><p class="sub">Orders paid by Diarsa or by Studio Jencquel are not listed here.</p>' });
+    S1.push({ open:'close', title:'Before any payment', html:'<p>Our fraud rule, always:</p><ul><li><b>New vendor</b>, or bank details <b>different</b> from the last verified payment: video call first (vendor confirms the bank details and shows a passport; we take a screenshot).</li>'+
+      '<li>Same beneficiary and same account as before: no new check.</li><li>Any email asking to <b>change bank details</b> or to pay urgently without the check: stop and tell Stephan.</li></ul><p>The order shows <b>Vendor verified</b> in the Payment section.</p>' });
+  }
+  if(p==='rcv'){
+    S1.push({ v:'tome', t:'#rcvBox', skip:function(){ return !$('rcvBox')||!$('rcvBox').innerHTML; }, title:'Receiving a package today?', html:'<p>Pick the order (the most likely one is already chosen) and tap <b>Start photos</b>. Take one photo per box and per item: the portal recognises the order and the items for you.</p>' });
+    S1.push({ t:'#fab', skip:function(){ return !tourVis($('fab')); }, title:'Photo check', html:'<p>This camera button works from any screen. For each item choose <b>No damage</b>, <b>Damaged</b> or <b>Broken</b>, then <b>Finish</b>: the report goes to Stephan.</p>' });
+  }
+  if(p==='admin'){
+    S1.push({ v:'mine', t:'#list', title:'My turn', html:'<p>Everything where the ball is with you, red alerts first. Receiving and photos never show here (they are an optional extra).</p>' });
+  }
+
+  S1.push({ v:tourExView, t:tourExCard, title:'How to read a card', html:'<ul><li>The small label says <b>what it is</b>, then vendor and description.</li><li><b>Next step</b>: the one thing that must happen next, and by when.</li>'+
+    '<li><b>Ball</b>: who has to act now (dark when it is you).</li><li>The <b>building / area</b> where it goes.</li><li><b>Stage</b> with a bar of 8 steps, and when it was last updated.</li>'+
+    '<li><b>Alerts</b>: red = act now, amber = coming up.</li></ul>' });
+  S1.push({ t:function(){ var c=tourExCard(); return c&&c.querySelector('.stage')?c.querySelector('.stage').parentNode:c; }, title:'The 8 stages', html:TOUR_STAGES });
+  S1.push({ t:'.tools', skip:function(){ return p==='rcv'; }, title:'Search and filters', html:'<p>Search by vendor, item, AWB or anything in the order; it suggests as you type. Filter by vendor, stage, phase or building. <b>Clear</b> takes you back.</p>' });
+
+  // the example order
+  S1.push({ open:'ex', t:'#panel .head', title:'Inside an order', html:function(){ return '<p>Tap any card to open it. This is a real one: '+tourExName()+'.</p><p>Everything about the shipment is here, from top to bottom.</p>'; } });
+  S1.push({ open:'ex', t:function(){ return $('itemsBox')?$('itemsBox').parentNode:null; }, wait:tourItemsReady, title:'Item by item, with photos', html:function(){ var n=(TOUR.ex&&TOUR.ex.photos)||0;
+    return '<p>What the order is, and every item in it'+(n?' with its photo':'')+'. Photos come from the invoice, the Studio Jencquel file or the vendor.</p>'+(n?'<div class="tip">Tap a photo to see it big, then swipe (or use the arrows) to go through all of them.</div>':'<p class="sub">This order has no photos yet; they are added from the invoice automatically.</p>')+
+    (p==='sj'||p==='lb'?'<p>You can add a photo yourself with <b>Add photo</b> or <b>Photo from link</b>.</p>':''); } });
+  S1.push({ open:'ex', t:function(){ return tourGrp('Tracking'); }, title:'Where it stands', html:'<p><b>Stage</b>, <b>Ball in court</b>, <b>Next action</b> and its date. Read this first: it tells you what is happening and who has to move.</p>' });
+
+  if(p==='sj'||p==='lb'){
+    S1.push({ open:'ex', t:function(){ var u=$('upF'); return u?u.closest('.group'):null; }, title:'Upload the invoice', html:'<p>Upload the vendor\'s invoice or proforma here (PDF or photo). Claude checks it right away: billed to <b>RC Holdings LLC Limitada</b>, tax ID, address and totals, and tells you what to ask the vendor to fix <b>before</b> anyone pays.</p>' });
+    S1.push({ open:'ex', t:function(){ return tourGrp('Shipping'); }, title:'What you can fill in', html:'<p>In each order you can fill in <b>Invoice(s)</b> (a link), <b>Number of packages</b>, <b>Dimensions and weight of each package</b> and <b>Notes</b>. Then tap <b>Save changes</b> at the bottom.</p>'+
+      '<div class="tip">Boxes: write each one, e.g. <code>Box 1: 120 x 80 x 60 cm, 35 kg</code>. We need this to book transport.</div>' });
+  }
+  if(p==='lb'){
+    S1.push({ open:'ex', t:function(){ return tourFld('Notes')||tourGrp('Receipt and filing'); }, title:'Where does it go?', html:'<p>Your orders do not say which building they are for, so they show in <b>My turn</b> with <i>"Diarsa: please tell us where these items go"</i>.</p><p>Write the building or area here in <b>Notes</b> (e.g. <code>Main House</code>, <code>Casita 3</code>, <code>Wantilan</code>) and save. We tag the order and it leaves My turn.</p>' });
+  }
+  if(p==='ops'){
+    S1.push({ open:'ex', t:function(){ return tourGrp('Payment'); }, title:'Payment section', html:'<p>Amount, currency, invoice, <b>Vendor verified</b> and <b>Payment proof</b>.</p><p>After paying, paste the proof (a link, or the reference) in <b>Payment proof</b> and tap <b>Save changes</b>: the order moves on and Stephan sends the proof to the vendor.</p>' });
+  }
+  if(p==='log'){
+    S1.push({ open:'ex', t:function(){ return tourGrp('Customs')||tourGrp('Shipping'); }, title:'What you can fill in', html:'<p>You see the shipments that LaLogistika transports or clears. You can update <b>ETA</b>, <b>Tax proforma</b>, <b>DUA</b> and <b>Notes</b>, then tap <b>Save changes</b>.</p><p class="sub">The documents list shows what customs needs: final invoice, packing list, translation, AWB / BL, EUR.1 and permit when they apply.</p>' });
+  }
+  if(p==='sph'||p==='rcv'){
+    S1.push({ open:'ex', t:function(){ return tourFld('Notes'); }, title:'Notes', html:'<p>You can write in <b>Notes</b> (then <b>Save changes</b>). Everything else is read-only for you.</p>' });
+  }
+  if(p==='admin'){
+    S1.push({ open:'ex', t:function(){ return tourGrp('Write an email'); }, title:'Your tools in each order', html:'<p>Write an email (Claude drafts it, you create the Gmail draft), the WhatsApp payment message, customs documents and "Delivered?" buttons. None of this is visible to other profiles.</p>' });
+  }
+  if(p!=='admin') S1.push({ open:'ex', t:function(){ return tourGrp('Ask a question about this order'); }, title:'Ask a question', html:'<p>Something unclear about an order? Write your question here and tap <b>Send question</b>. Stephan gets it as an email linked to this order and answers you. It is also saved in the order\'s History.</p>' });
+  if(p!=='rcv') S1.push({ open:'ex', t:function(){ return tourGrp('Documents'); }, title:'Documents', html:'<p>Every document of the order: invoice, payment proof, AWB, customs papers. Only the final or signed version shows; older versions are folded away. Tick several and download them together.</p>' });
+  S1.push({ open:'ex', t:function(){ return tourGrp('History'); }, title:'History', html:'<p>Every change, who made it and when. Nothing gets lost and nobody has to dig through emails.</p>' });
+
+  if(p==='sj'||p==='lb'||p==='admin'){
+    S1.push({ open:'new', t:'#panel', title:'New request', html:'<p>When an item is approved, create the order here with <b>+ New request</b>: upload the invoice or proforma first, then fill in what you know.</p><p>Prefer email? <b>Get email template</b> gives you a ready text to send to '+mail+' and the order is created from it automatically.</p>' });
+    S1.push({ open:'new', t:'#panel', title:'What we need for every order', html:'<ul><li>Vendor and their contact; description and FF&amp;E code; building / area.</li>'+
+      '<li>Invoice or proforma billed to <b>RC Holdings LLC Limitada</b> (with "Limitada"), VAT Number <b>3-102-813-878</b>. Phase 3 (Shooting Star) bills differently: confirm with Noelia first.</li>'+
+      '<li>Who pays: Cieloroto, Diarsa or Studio Jencquel.</li><li>Incoterm and country of origin.</li>'+
+      '<li>Boxes: how many, dimensions (L x W x H) and weight of <b>each</b>, stackable or not, fragile or not.</li>'+
+      '<li>If we pick up: pick-up address and the shipper\'s contact (name, phone, email).</li></ul>' });
+    S1.push({ open:'close', title:'Rules that save weeks', html:'<ul><li><b>Permits</b>: natural fibers, raw wood, liquids, food, plants, chemicals or skincare usually need a permit <b>issued at origin before shipping</b>. Tell Stephan before the vendor ships; it cannot be fixed afterwards.</li>'+
+      '<li><b>No DHL from Germany</b>: use FedEx or another carrier.</li>'+
+      '<li>Write about orders to '+mail+'. Do not copy LaLogistika on vendor emails: Stephan brings them in at the right moment.</li>'+
+      '<li>Never accept a change of bank details by email: tell Stephan.</li></ul>' });
+  }
+  if(p==='admin'){
+    S1.push({ open:'ideas', t:'#panel', title:'Suggestions', html:'<p>Every suggestion from the teams lands here (and in your mailbox). Set it to <b>Planned</b>, <b>Done</b> or <b>Not now</b> and reply; the person sees your answer here.</p>' });
+  }
+  S1.push({ open:'close', t:tourIdea, title:'Suggestions', html:'<p>Something missing, confusing or slow? Tap <b>Suggestions</b> and tell us. Stephan reads every one, answers here and marks it Planned or Done.</p><p class="sub">Only you and Stephan see your suggestions.</p>' });
+  S1.push({ open:'close', t:'#guideBtn', title:'That\'s it', html:'<p>Open this guide again any time with <b>Guide</b>.</p><p>Questions: write to '+mail+'. On the phone, add the portal to your home screen so it opens like an app.</p>', last:true });
+  S1.forEach(function(s){ s.who=who; });
+  return S1;
+}
+
+function tourStart(p){
+  if(!S.data) return;
+  TOUR.p=p||tourPersona(); TOUR.steps=tourSteps(TOUR.p); TOUR.i=0; TOUR.on=true;
+  if(!TOUR.exTried){ TOUR.exTried=true; call('apiTour').then(function(r){ TOUR.ex=(r&&r.examples&&r.examples[0])||null; }).catch(function(){}); }
+  if(!$('tourBlock')){
+    var b=document.createElement('div'); b.id='tourBlock'; b.className='tourBlock'; document.body.appendChild(b);
+    var h=document.createElement('div'); h.id='tourHi'; h.className='tourHi'; document.body.appendChild(h);
+    var c=document.createElement('div'); c.id='tourCard'; c.className='tourCard'; c.setAttribute('role','dialog'); document.body.appendChild(c);
+    c.addEventListener('click', tourClick); c.addEventListener('change', tourChange);
+    window.addEventListener('resize', function(){ if(TOUR.on) tourPlace(); });
+    window.addEventListener('scroll', function(){ if(TOUR.on) tourPlace(); }, true);
+    document.addEventListener('keydown', function(e){ if(!TOUR.on) return; if(e.key==='ArrowRight') tourGo(1); else if(e.key==='ArrowLeft') tourGo(-1); else if(e.key==='Escape') tourEnd(); });
+  }
+  $('tourBlock').style.display='block'; $('tourCard').style.display='block';
+  tourShow();
+}
+function tourEnd(){
+  TOUR.on=false; clearTimeout(TOUR.timer);
+  ['tourBlock','tourHi','tourCard'].forEach(function(id){ var e=$(id); if(e) e.style.display='none'; });
+  showPanel(false);
+}
+function tourGo(d){
+  var i=TOUR.i+d;
+  while(i>=0 && i<TOUR.steps.length && tourSkip(TOUR.steps[i])) i+=d;
+  if(i>=TOUR.steps.length){ tourEnd(); return; }
+  if(i<0) return;
+  TOUR.i=i; tourShow();
+}
+function tourSkip(s){
+  var v=typeof s.v==='function'?s.v():s.v;
+  if(v && !tourHas(v)) return true;
+  if(s.open==='ex' && !tourExT()) return true;
+  return !!(s.skip && s.skip());
+}
+function tourShow(){
+  var s=TOUR.steps[TOUR.i]; clearTimeout(TOUR.timer);
+  var v=typeof s.v==='function'?s.v():s.v;
+  if(v){ showPanel(false); if(S.view!==v){ S.view=v; if(S.q||S.stage||S.vendor||S.bld){ S.q=S.stage=S.vendor=S.bld=''; $('q').value=''; $('stageF').value=''; fillFilters(); } render(); } window.scrollTo(0,0); }
+  if(s.open==='close') showPanel(false);
+  var pOn=$('panel').classList.contains('on'), title=$('pTitle').textContent;
+  if(s.open==='ex'){ var t=tourExT(); if(t && !(pOn && !S.isNew && S.open && S.open['ID']===t['ID'])) openTicket(t['ID']); }
+  if(s.open==='new' && !(pOn && title==='New request')) openNew();
+  if(s.open==='ideas' && !(pOn && title==='Suggestions')) openIdeas();
+  tourCard(s);
+  $('tourHi').style.display='none'; $('tourBlock').classList.add('dim'); tourPlace();
+  var t0=Date.now();
+  (function wait(){
+    if(!TOUR.on || TOUR.steps[TOUR.i]!==s) return;
+    if(s.wait && !s.wait() && Date.now()-t0<8000){ TOUR.timer=setTimeout(wait,250); return; }
+    if(s.open==='ex' && !TOUR.ex && Date.now()-t0<2500){ TOUR.timer=setTimeout(wait,250); return; }
+    var el=tourEl(s);
+    if(el && tourVis(el)){ var r=el.getBoundingClientRect(); el.scrollIntoView({block: r.height>innerHeight*0.6?'start':'center'}); }
+    TOUR.timer=setTimeout(function(){ if(TOUR.steps[TOUR.i]===s){ if(typeof s.html==='function') tourCard(s); tourPlace(); } },320);
+  })();
+}
+function tourCard(s){
+  var n=TOUR.steps.filter(function(x){ return !tourSkip(x); }).length, k=TOUR.steps.slice(0,TOUR.i+1).filter(function(x){ return !tourSkip(x); }).length;
+  var html=typeof s.html==='function'?s.html():s.html, off=!!lsGet(tourOffKey());
+  var es=!!s.es, admin=S.data.user.role==='admin';
+  var sel=(admin&&k===1)?'<p><select id="tourAs">'+TOUR_PERSONAS.map(function(x){ return '<option value="'+x[0]+'"'+(x[0]===TOUR.p?' selected':'')+'>Guide for: '+esc(x[1])+'</option>'; }).join('')+'</select></p>':'';
+  $('tourCard').innerHTML='<div class="tk">'+(es?'Guía '+esc(s.who)+' · paso '+k+' de '+n:esc(s.who)+' guide · step '+k+' of '+n)+'</div><h3>'+esc(s.title)+'</h3>'+html+(html.indexOf('id="tourAs"')<0?sel:'')+
+    '<div class="tbar"><i style="width:'+Math.round(100*k/n)+'%"></i></div>'+
+    '<div class="tnav">'+(k>1?'<button class="btn ghost" data-tg="-1">'+(es?'Atrás':'Back')+'</button>':'')+'<span class="sp"></span><button class="btn ghost" data-tg="x">'+(s.last?(es?'Cerrar':'Close'):(es?'Saltar guía':'Skip guide'))+'</button><button class="btn" data-tg="1">'+(s.last?(es?'Terminar':'Finish'):(es?'Siguiente':'Next'))+'</button></div>'+
+    '<label class="toff"><input type="checkbox" id="tourOff"'+(off?' checked':'')+'> '+(es?'No mostrar esta guía al abrir el portal':'Don\'t show this guide again when I open the portal')+'</label>';
+}
+function tourEl(s){ var t=s.t; if(!t) return null; var el=typeof t==='function'?t():document.querySelector(t); return el||null; }
+function tourPlace(){
+  var s=TOUR.steps[TOUR.i]; if(!s) return;
+  var el=tourEl(s), hi=$('tourHi'), c=$('tourCard'), blk=$('tourBlock'), W=innerWidth, H=innerHeight, cw=c.offsetWidth, ch=c.offsetHeight, x, y;
+  if(el && tourVis(el)){
+    var r=el.getBoundingClientRect(), top=Math.max(r.top-6,4), left=Math.max(r.left-6,4), bottom=Math.min(r.bottom+6,H-4), right=Math.min(r.right+6,W-4);
+    if(bottom-top<8){ bottom=top+8; }
+    hi.style.cssText='display:block;top:'+top+'px;left:'+left+'px;width:'+Math.max(right-left,8)+'px;height:'+(bottom-top)+'px';
+    blk.classList.remove('dim');
+    if(W<700){ x=(W-cw)/2; y=((top+bottom)/2>H/2 && top>ch+16) ? 12 : (H-bottom>ch+16 ? H-ch-12 : (top>H-bottom?12:H-ch-12)); }
+    else if(H-bottom-14>=ch){ y=bottom+10; x=Math.min(Math.max(12,left),W-cw-12); }
+    else if(top-14>=ch){ y=top-ch-10; x=Math.min(Math.max(12,left),W-cw-12); }
+    else { y=Math.max(12,Math.min(H-ch-12,top)); x=(W-right-16>=cw)?right+12:((left-16>=cw)?left-cw-12:(W-cw)/2); if(x===(W-cw)/2) y=H-ch-12; }
+  } else {
+    hi.style.display='none'; blk.classList.add('dim');
+    x=(W-cw)/2; y=Math.max(12,(H-ch)/2);
+  }
+  c.style.left=Math.round(x)+'px'; c.style.top=Math.round(Math.max(12,y))+'px';
+}
+function tourClick(e){
+  var b=e.target.closest('[data-tg]'); if(!b) return;
+  var g=b.dataset.tg; if(g==='x'){ tourEnd(); return; } tourGo(+g);
+}
+function tourChange(e){
+  if(e.target.id==='tourOff'){ lsSet(tourOffKey(), e.target.checked?'1':''); toast(esOn()?(e.target.checked?'La guía ya no se abrirá sola. El botón Guía la abre.':'La guía se abrirá al abrir el portal.'):(e.target.checked?'The guide will not open by itself any more. The Guide button still opens it.':'The guide will open when you open the portal.')); }
+  if(e.target.id==='tourAs'){ tourStart(e.target.value); }
+}
+function tourAuto(){
+  if(S.tourChecked) return; S.tourChecked=1;
+  if(lsGet(tourOffKey())) return;
+  try{ if(sessionStorage.getItem('rcTourSeen')) return; sessionStorage.setItem('rcTourSeen','1'); }catch(e){}
+  setTimeout(function(){ if(!$('panel').classList.contains('on')) tourStart(); },800);
+}
+
+/* ---- Suggestions ---- */
+function ideaName(){ return lsGet('rcIdeaName'); }
+function openIdeas(){
+  S.open=null; S.dirty={}; S.isNew=false;
+  $('pTitle').textContent='Suggestions';
+  $('saveBar').style.display='none';
+  $('pBody').innerHTML='<div class="group ideaF"><h3>Tell us what you need</h3><p class="sub" style="margin:0 0 8px">Something missing, confusing or slow? An idea for the portal or for how we work together? Write it here. Stephan reads every suggestion and answers below.</p>'+
+    '<div class="f"><label>Your name</label><input id="idName" value="'+esc(ideaName())+'" placeholder="e.g. Miren"></div>'+
+    '<div class="f"><label>About</label><select id="idAbout"></select></div>'+
+    '<div class="f"><label>Suggestion</label><textarea id="idText" placeholder="What would help you?"></textarea></div>'+
+    '<div class="row"><button class="btn" id="idSend">Send suggestion</button><span class="sub" id="idMsg"></span></div></div>'+
+    '<div class="group"><h3 id="idH">Suggestions</h3><div id="idList" class="sub">Loading...</div></div>';
+  showPanel(true);
+  call('apiIdeas').then(renderIdeas).catch(function(e){ $('idList').textContent=e.message||e; });
+}
+function renderIdeas(r){
+  S.ideas=r; var L=r.list||[], sel=$('idAbout');
+  if(sel && !sel.options.length) sel.innerHTML=(r.about||['General']).map(function(a){ return '<option>'+esc(a)+'</option>'; }).join('');
+  if($('idH')) $('idH').textContent=r.admin?'All suggestions ('+L.length+')':'Your suggestions';
+  var b=$('idList'); if(!b) return;
+  if(!L.length){ b.innerHTML='No suggestions yet. Be the first.'; ideaBadge(r); return; }
+  b.innerHTML=L.map(function(x){
+    return '<div class="idea" data-sg="'+esc(x.id)+'"><div class="ih"><span class="st '+esc(x.status)+'">'+esc(x.status)+'</span><span>'+esc(fmtUpd(x.created))+'</span><span>'+esc((x.name?x.name+' · ':'')+x.profile)+'</span><span>'+esc(x.about)+'</span></div>'+
+      '<div>'+esc(x.text).replace(/\n/g,'<br>')+'</div>'+
+      (r.admin?'<div class="ia"><select class="idSt">'+r.statuses.map(function(s){ return '<option'+(s===x.status?' selected':'')+'>'+esc(s)+'</option>'; }).join('')+'</select></div><textarea class="idRp" placeholder="Reply (optional, the person sees it)">'+esc(x.reply)+'</textarea><div class="ia"><button class="btn ghost idSave">Save</button></div>'
+        :(x.reply?'<div class="rp"><b>Stephan:</b> '+esc(x.reply).replace(/\n/g,'<br>')+'</div>':''))+
+    '</div>';
+  }).join('');
+  ideaBadge(r);
+}
+function ideaBadge(r){
+  var n=0;
+  if(r && r.admin) n=(r.list||[]).filter(function(x){ return x.status==='New'; }).length;
+  else if(typeof r==='number') n=r;
+  ['ideaTabN','ideaBtnN'].forEach(function(id){ var e=$(id); if(e){ e.textContent=n; e.hidden=!n; } });
+}
+function ideasClick(e){
+  if(e.target.id==='idSend'){
+    var txt=$('idText').value.trim(), nm=$('idName').value.trim(); if(!txt){ $('idMsg').textContent='Write your suggestion first.'; return; }
+    lsSet('rcIdeaName', nm); e.target.disabled=true; $('idMsg').textContent='Sending...';
+    call('apiIdeaAdd', {name:nm, about:$('idAbout').value, text:txt}).then(function(r){ $('idText').value=''; $('idMsg').textContent='Thank you! Sent.'; renderIdeas(r); })
+      .catch(function(x){ $('idMsg').textContent=x.message||x; }).then(function(){ e.target.disabled=false; });
+    return true;
+  }
+  var sv=e.target.closest('.idSave'); if(sv){
+    var box=sv.closest('.idea'); sv.disabled=true;
+    call('apiIdeaSet', box.dataset.sg, box.querySelector('.idSt').value, box.querySelector('.idRp').value).then(function(r){ renderIdeas(r); toast('Saved'); })
+      .catch(function(x){ toast(x.message||x); sv.disabled=false; });
+    return true;
+  }
+  return false;
+}
+$('guideBtn').addEventListener('click', function(){ tourStart(); });
+$('ideaTab').addEventListener('click', openIdeas);
+$('ideaBtn').addEventListener('click', openIdeas);
+$('pBody').addEventListener('click', function(e){ if($('pTitle').textContent==='Suggestions') ideasClick(e); });
+/* ===== v1.18 (Stephan 11 Dec 2026): LaLogistika sees the portal in Spanish (Catalina speaks only Spanish).
+   Every other profile stays in English. Data (vendor, descriptions, next actions) is shown as written. ===== */
+function esOn(){ return !!(S.data && S.data.user && S.data.user.role==='logistics'); }
+var ES={
+  'My turn':'Mi turno','With alerts':'Con alertas','Open':'Abiertas','Calendar':'Calendario','Closed':'Cerradas',
+  'Guide':'Guía','Suggestions':'Sugerencias','Account':'Cuenta','+ New request':'+ Nueva solicitud','New request':'Nueva solicitud',
+  'All vendors':'Todos los proveedores','All stages':'Todas las etapas','All projects / areas':'Todos los proyectos / áreas','Clear':'Limpiar',
+  'Next step:':'Siguiente paso:','Close':'Cerrar','Save changes':'Guardar cambios','Saved':'Guardado','Today':'Hoy','Loading...':'Cargando...','Loading tickets...':'Cargando órdenes...',
+  'Tracking':'Seguimiento','Order':'Orden','Shipping':'Envío','Where it is':'Dónde está','Customs':'Aduana','Receipt and filing':'Recepción y archivo','History':'Historial','Documents':'Documentos','Alerts':'Alertas','Item by item':'Ítem por ítem',
+  'Stage':'Etapa','Ball in court':'Responsable','Next action':'Siguiente acción','Next action date':'Fecha de la siguiente acción','Last update':'Última actualización',
+  'Vendor':'Proveedor','Description':'Descripción','What it is':'Qué es','Building / area':'Edificio / área','FF&E code':'Código FF&E','Phase':'Fase','Requested by':'Solicitado por','Created':'Creada',
+  'Route':'Ruta','Carrier':'Transportista','Origin (country)':'Origen (país)','Air / ocean':'Aéreo / marítimo','Number of packages':'Número de bultos','Dimensions and weight of each package':'Dimensiones y peso de cada bulto',
+  'Max weight per package (kg)':'Peso máximo por bulto (kg)','Stackable':'Apilable','Fragile':'Frágil','Destination':'Destino','Confirmed delivery date':'Fecha de entrega confirmada',
+  'Location':'Ubicación','Location since':'Ubicación desde','Customs cleared by':'Desalmacenado por','Permit required':'Requiere permiso','Permit check done':'Revisión de permiso hecha',
+  'Tax proforma':'Proforma de impuestos','Inspection':'Inspección','Drive folder':'Carpeta de Drive','Notes':'Notas','Cancelled':'Cancelada','Documents received':'Documentos recibidos',
+  '1 Request received':'1 Solicitud recibida','2 Verification and payment':'2 Verificación y pago','3 In production':'3 En producción','4 Ready to ship':'4 Listo para enviar',
+  '5 In transit':'5 En tránsito','6 In customs':'6 En aduana','7 Received and inspected':'7 Recibido e inspeccionado','8 Delivered to site':'8 Entregado en sitio',
+  'Select all':'Seleccionar todo','Download selected':'Descargar seleccionados','No documents yet. Files saved in the ticket\'s Drive folder show here.':'Aún no hay documentos. Los archivos de la carpeta de Drive de la orden aparecen aquí.',
+  'Nothing in your court':'Nada pendiente de su parte','Enjoy it while it lasts.':'Disfrútelo mientras dure.','No alerts':'Sin alertas','All tickets are on track.':'Todas las órdenes van bien.','Nothing found.':'No se encontró nada.',
+  'Tell us what you need':'Cuéntenos qué necesita','Your name':'Su nombre','About':'Tema','Suggestion':'Sugerencia','Send suggestion':'Enviar sugerencia','Your suggestions':'Sus sugerencias',
+  'No suggestions yet. Be the first.':'Aún no hay sugerencias. Sea el primero.','Thank you! Sent.':'¡Gracias! Enviada.','Sending...':'Enviando...','Write your suggestion first.':'Escriba primero su sugerencia.',
+  'Something missing, confusing or slow? An idea for the portal or for how we work together? Write it here. Stephan reads every suggestion and answers below.':'¿Falta algo, algo confunde o es lento? ¿Una idea para el portal o para trabajar mejor juntos? Escríbala aquí. Stephan lee cada sugerencia y responde abajo.',
+  'Sign out':'Cerrar sesión'
+};
+var ES_RX=[
+  [/^Hi (.*)$/,'Hola $1'],[/^(\d+) open$/,'$1 abiertas'],[/(\d+) open · /,'$1 abiertas · '],[/(\d+) in your court/,'$1 en su cancha'],[/(\d+) with red alerts/,'$1 con alertas rojas'],
+  [/^Ball: /,'Responsable: '],[/^Last updated /,'Actualizado '],[/^updated /,'actualizado '],[/^Searching all tickets \((\d+) found\)$/,'Buscando en todas las órdenes ($1)'],
+  [/^Arrives /,'Llega ']
+];
+function esText(t){
+  var k=t.trim(); if(!k) return null;
+  if(Object.prototype.hasOwnProperty.call(ES,k)) return t.replace(k,ES[k]);
+  var o=t; ES_RX.forEach(function(r){ o=o.replace(r[0],r[1]); }); return o!==t?o:null;
+}
+function esWalk(root){
+  if(!esOn()||!root) return;
+  var w=document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode:function(n){ var p=n.parentNode; if(!p||p.closest&&p.closest('#tourCard,textarea,script,style')) return NodeFilter.FILTER_REJECT; return NodeFilter.FILTER_ACCEPT; } }), n, L=[];
+  while((n=w.nextNode())) L.push(n);
+  L.forEach(function(x){ var r=esText(x.nodeValue); if(r!==null && r!==x.nodeValue) x.nodeValue=r; });
+  [].slice.call(root.querySelectorAll?root.querySelectorAll('[placeholder],[title]'):[]).forEach(function(e){
+    if(e.placeholder==='Search vendor, item, AWB...') e.placeholder='Buscar proveedor, ítem, AWB...';
+    if(e.placeholder==='What would help you?') e.placeholder='¿Qué le ayudaría?';
+    if(e.placeholder==='e.g. Miren') e.placeholder='p. ej. Catalina';
+    if(e.placeholder==='Your question') e.placeholder='Su pregunta';
+  });
+}
+var ES_OBS=null;
+function esStart(){
+  if(!esOn()||ES_OBS) return;
+  document.documentElement.lang='es';
+  esWalk(document.body);
+  ES_OBS=new MutationObserver(function(ms){ ms.forEach(function(m){ if(m.type==='characterData'){ var r=esText(m.target.nodeValue); if(r!==null&&r!==m.target.nodeValue) m.target.nodeValue=r; } else m.addedNodes.forEach(function(n){ if(n.nodeType===3){ var r2=esText(n.nodeValue); if(r2!==null&&r2!==n.nodeValue&&!(n.parentNode&&n.parentNode.closest&&n.parentNode.closest('#tourCard,textarea'))) n.nodeValue=r2; } else if(n.nodeType===1) esWalk(n); }); }); });
+  ES_OBS.observe(document.body,{childList:true,subtree:true,characterData:true});
+}
+
+/* ---- v1.18 (Stephan 11 Dec 2026): ask Stephan a question about one order (arrives as an email linked to the order) ---- */
+function askBlock(){
+  return '<div class="group ask"><h3>Ask a question about this order</h3><p class="sub" style="margin:0 0 8px">Something unclear about this order? Ask here. Stephan gets it by email with the order attached, and it is saved in the History below.</p>'+
+    '<div class="f"><label>Your name</label><input id="askName" value="'+esc(ideaName())+'" placeholder="e.g. Miren"></div>'+
+    '<textarea id="askText" placeholder="Your question" style="font:inherit;width:100%;min-height:80px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#FCFBF8;color:var(--green);box-sizing:border-box"></textarea>'+
+    '<div class="row" style="margin-top:6px"><button class="btn" id="askGo">Send question</button><span class="sub" id="askMsg"></span></div></div>';
+}
+function askSend(b){
+  var t=S.open, txt=$('askText').value.trim(), nm=$('askName').value.trim(), es=esOn();
+  if(!t) return; if(!txt){ $('askMsg').textContent=es?'Escriba primero su pregunta.':'Write your question first.'; return; }
+  lsSet('rcIdeaName', nm); b.disabled=true; $('askMsg').textContent=es?'Enviando...':'Sending...';
+  call('apiAsk', t['ID'], nm, txt).then(function(){ $('askText').value=''; $('askMsg').textContent=es?'Enviada. Stephan le responderá.':'Sent. Stephan will get back to you.'; })
+    .catch(function(x){ $('askMsg').textContent=x.message||x; }).then(function(){ b.disabled=false; });
+}
+$('pBody').addEventListener('click', function(e){ if(e.target.id==='askGo') askSend(e.target); });
+ES['Ask a question about this order']='Hacer una pregunta sobre esta orden';
+ES['Send question']='Enviar pregunta';
+ES['Something unclear about this order? Ask here. Stephan gets it by email with the order attached, and it is saved in the History below.']='¿Algo no está claro en esta orden? Pregunte aquí. Stephan la recibe por correo con la orden indicada, y queda guardada en el Historial.';
+
 load();
 </script>
 </body>
