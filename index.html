@@ -309,6 +309,12 @@ var google={script:{run:rcRun()}};
   .idea textarea, .ideaF textarea { font:inherit; width:100%; min-height:90px; padding:8px; border:1px solid var(--line); border-radius:6px; background:#FCFBF8; color:var(--green); box-sizing:border-box; }
   .idea .ia { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:6px; }
   @media (max-width:700px) { .ideaTab { display:none; } #ideaBtn { display:inline-block; } }
+/* v1.19 */
+.teamH{margin:18px 0 6px;font-family:'Hamburg Hand','Montserrat',sans-serif;color:#8F4F3B;font-size:18px}
+.teamH b{font-family:Montserrat,sans-serif;font-size:13px;color:#4A5D66;font-weight:600;margin-left:4px}
+.ball.team{background:#e6ebed;color:#4A5D66}
+.al.go{cursor:pointer;text-decoration:underline dotted}
+.f.flash{outline:3px solid #8F4F3B;outline-offset:4px;border-radius:8px;transition:outline-color .3s}
 </style>
 </head>
 <body>
@@ -335,6 +341,7 @@ var google={script:{run:rcRun()}};
     <select id="vendF"><option value="">All vendors</option></select>
     <select id="stageF"><option value="">All stages</option></select>
     <select id="bldF"><option value="">All projects / areas</option></select>
+    <select id="teamF"><option value="">All teams</option></select>
     <button class="btn ghost" id="clrF" hidden>Clear</button>
   </div>
   <div class="list" id="list"><div class="empty">Loading tickets...</div></div>
@@ -360,7 +367,7 @@ var KEY=(function(){ var q=new URLSearchParams(location.search), k=q.get('k')||'
   try{ if(k) localStorage.setItem('rcKey',k); else k=localStorage.getItem('rcKey')||''; }catch(e){}
   if(!k) location.replace(rcHome()+'login.html');
   return k; })();
-var S = { data:null, view:'mine', q:'', stage:'', vendor:'', bld:'', calM:'', open:null, dirty:{}, isNew:false };
+var S = { data:null, view:'mine', q:'', stage:'', vendor:'', bld:'', team:'', calM:'', open:null, dirty:{}, isNew:false };
 
 var GROUPS = [
   ['Tracking', ['Stage','Ball in court','Next action','Next action date','Last update']],
@@ -422,6 +429,17 @@ function load(){
   }).catch(function(e){ $('list').innerHTML='<div class="empty">'+esc(e.message||e)+'</div>'; });
 }
 
+/* v1.19: tap an alert to jump to the field that resolves it */
+var ALERT_FIELD={ packages:'Number of packages', whereto:'Building / area', building:'Building / area', destination:'Destination' };
+function alertField(code){ var f=ALERT_FIELD[code]; return f && S.data && (S.data.editable||[]).indexOf(f)>=0 ? f : ''; }
+function jumpField(label){
+  setTimeout(function(){
+    var es=(typeof ES!=='undefined'&&ES[label])||label;
+    var l=[].slice.call(document.querySelectorAll('#pBody .f > label')).filter(function(x){ return x.textContent.indexOf(label)===0||x.textContent.indexOf(es)===0; })[0];
+    if(!l) return; var f=l.parentNode; f.scrollIntoView({behavior:'smooth',block:'center'}); f.classList.add('flash'); setTimeout(function(){ f.classList.remove('flash'); },2600);
+    var i=f.querySelector('input,textarea,select'); if(i) try{ i.focus({preventScroll:true}); }catch(e){}
+  },120);
+}
 function myBall(t){
   var b=String(t['Ball in court']||'').toLowerCase(), names=(S.data.user.ball||[]);
   if(!b) return false;
@@ -435,7 +453,11 @@ function myTurn(t){ if(!isOpen(t)) return false;
   if(S.data.user.role==='requester' && askWhere(t) && (S.data.user.ball||[]).some(function(n){ return /diarsa|lindenberg/i.test(n); })) return true; // Diarsa: tell us where it goes
   return myBall(t) && !(S.data.user.role!=='receiver' && extraOnly(t)); }
 function bldList(t){ return String(t['Building / area']||'').split(/[;,]/).map(function(x){return x.trim();}).filter(String); }
+function mineT(t){ return t._mine!==false; }
+function myTickets(){ return S.data.tickets.filter(mineT); }
+function teamIdx(t){ var i=(S.data.teams||[]).indexOf(t._team); return i<0?99:i; }
 function passes(t){
+  if(S.team && t._team!==S.team) return false;
   if(S.stage && t['Stage']!==S.stage) return false;
   if(S.vendor && String(t['Vendor']||'').trim().toLowerCase()!==S.vendor.toLowerCase()) return false;
   if(S.bld){
@@ -453,6 +475,8 @@ function fillFilters(){
   T.forEach(function(t){ addS(t['Vendor']); addS(t['Carrier']); addS(t['AWB / BL']); addS(t['Origin (country)']); addS(t['FF&E code']); bldList(t).forEach(addS);
     String(t['Description']||'').split(/[,;()\/]+/).forEach(function(w){ w=w.trim(); if(w.length>2) addS(w); }); });
   $('dlSearch').innerHTML=Object.keys(sg).sort().map(function(k){ return '<option value="'+esc(sg[k])+'">'; }).join('');
+  var tc={}; T.forEach(function(t){ tc[t._team]=(tc[t._team]||0)+1; });
+  $('teamF').innerHTML='<option value="">All teams</option>'+(S.data.teams||[]).filter(function(x){ return tc[x]; }).map(function(x){ return '<option value="'+esc(x)+'"'+(S.team===x?' selected':'')+'>'+esc(x)+' ('+tc[x]+')</option>'; }).join('');
   $('vendF').innerHTML='<option value="">All vendors</option>'+vk.map(function(k){ return '<option value="'+esc(vs[k])+'"'+(S.vendor.toLowerCase()===k?' selected':'')+'>'+esc(vs[k])+'</option>'; }).join('');
   $('bldF').innerHTML='<option value="">All projects / areas</option>'+
     (Object.keys(ph).length?'<optgroup label="Phase">'+Object.keys(ph).sort().map(function(p){ return '<option value="p:'+esc(p)+'"'+(S.bld==='p:'+p?' selected':'')+'>Phase '+esc(p)+'</option>'; }).join('')+'</optgroup>':'')+
@@ -466,7 +490,8 @@ function calEvents(){
   var ev=[];
   S.data.tickets.forEach(function(t){
     if(/^(y|s)/i.test(t['Cancelled']||'')) return;
-    if((S.q||S.stage||S.vendor||S.bld) && !passes(t)) return;
+    if(!mineT(t)) return;
+    if((S.q||S.stage||S.vendor||S.bld||S.team) && !passes(t)) return;
     var open=isOpen(t);
     Object.keys(EV_KIND).forEach(function(c){
       var v=String(t[c]||'').slice(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
@@ -516,7 +541,7 @@ function markDelivered(loc){
 }
 
 function views(){
-  var d=S.data, T=d.tickets, admin=d.user.role==='admin';
+  var d=S.data, T=myTickets(), admin=d.user.role==='admin';
   var v=[];
   if(d.user.role==='receiver') v.push(['tome','Coming to you',comingToMe()]);
   if(d.user.role!=='viewer') v.push(['mine','My turn',T.filter(myTurn)]);
@@ -526,6 +551,7 @@ function views(){
   v.push(['open','Open',T.filter(isOpen)]);
   v.push(['cal','Calendar',calEvents().filter(function(e){ return e.date>=d.today && e.date<=addDays(d.today,14); })]);
   v.push(['closed','Closed',T.filter(function(t){return !isOpen(t);})]);
+  v.push(['all','All orders',d.tickets]);
   if(admin) v.push(['email','Emails to check',S.emails||[]]);
   if(admin) v.push(['where','Where is it',T.filter(function(t){ return STORES.some(function(l){ return inLoc(t,l); }); }).concat((S.stock||[]).filter(function(x){ return STORES.indexOf(x.place)>=0; }))]);
   if(admin) v.push(['lost','Location unknown',T.filter(lostLoc)]);
@@ -535,7 +561,7 @@ function views(){
 }
 
 function hello(){
-  var d=S.data, T=d.tickets.filter(isOpen), first=d.user.role==='admin'?String(d.user.name||'').split(' ')[0]:String(d.user.name||'');
+  var d=S.data, T=myTickets().filter(isOpen), first=d.user.role==='admin'?String(d.user.name||'').split(' ')[0]:String(d.user.name||'');
   var mine=T.filter(myTurn).length;
   var red=T.filter(function(t){return t._alerts.some(function(a){return a.level==='red';});}).length;
   var bits=[T.length+' open'];
@@ -567,26 +593,29 @@ function render(){
   if(S.view==='catch'){ renderCatch(); return; }
   if(S.view==='where'||S.view==='lost'){ renderWhere(); return; }
   if(S.view==='users'){ renderUsers(); return; }
-  var searching=!!(S.q||S.stage||S.vendor||S.bld);
-  $('clrF').hidden=!searching;
+  var searching=!!(S.q||S.stage||S.vendor||S.bld||S.team) && S.view!=='all';
+  $('clrF').hidden=!(searching||(S.view==='all'&&(S.q||S.stage||S.vendor||S.bld||S.team)));
   if(S.view==='cal'){ renderCal(); return; }
   if(S.view==='pay' && !searching){ renderPay(); return; }
   var rows=(searching ? S.data.tickets : cur[2]).filter(passes);
   if(searching) $('tabs').innerHTML+='<span class="sub" style="align-self:center">Searching all tickets ('+rows.length+' found)</span>';
+  if(S.view==='all') rows.sort(function(a,b){ var d=teamIdx(a)-teamIdx(b); if(d) return d; var o=(isOpen(b)?1:0)-(isOpen(a)?1:0); if(o) return o; return String(b['Created']||'').localeCompare(String(a['Created']||'')); }); else
   if(S.view==='tome' && !searching) rows.sort(function(a,b){ return (a._when||'9999').localeCompare(b._when||'9999'); }); else
   rows.sort(function(a,b){ var ra=a._alerts.filter(function(x){return x.level==='red';}).length, rb=b._alerts.filter(function(x){return x.level==='red';}).length; if(rb!==ra) return rb-ra; return (a['Next action date']||'9999').localeCompare(b['Next action date']||'9999'); });
   if(!rows.length){ $('list').innerHTML='<div class="empty">'+((!searching&&EMPTY[S.view])||'Nothing found.')+'</div>'; return; }
+  var tcount={}, lastTeam=null; rows.forEach(function(t){ tcount[t._team]=(tcount[t._team]||0)+1; });
   $('list').innerHTML=rows.map(function(t){
+    var th=''; if(S.view==='all' && t._team!==lastTeam){ lastTeam=t._team; th='<h3 class="teamH">'+esc(t._team)+' <b>'+tcount[t._team]+'</b></h3>'; }
     var n=stageN(t), bar=''; for(var i=1;i<=8;i++) bar+='<i class="'+(i<=n?'done':'')+'"></i>';
     var ball=t['Ball in court']||'';
-    var al=t._alerts.map(function(a){return '<span class="al '+a.level+'">'+esc(a.text)+'</span>';}).join('');
-    return '<div class="card" data-id="'+esc(t['ID'])+'">'+
+    var al=t._alerts.map(function(a){return '<span class="al '+a.level+(alertField(a.code)?' go':'')+'" data-al="'+esc(a.code)+'">'+esc(a.text)+(alertField(a.code)?' &#8250;':'')+'</span>';}).join('');
+    return th+'<div class="card" data-id="'+esc(t['ID'])+'">'+
       '<div><div class="id">'+esc(t['ID'])+'</div><div class="sub">'+esc(t['AWB / BL']||'')+'</div></div>'+
       '<div><div class="title">'+wchip(t)+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div>'+
       '<div class="sub">'+(t['Next action']&&S.data.user.role!=='admin'?'<b>Next step:</b> ':'')+esc(t['Next action']||'')+(t['Next action date']?' · '+esc(t['Next action date']):'')+'</div>'+
       (t['AWB / BL']?'<div class="sub">AWB / BL: '+esc(t['AWB / BL'])+'</div>':'')+
       (ball?'<span class="ball'+(myBall(t)?' me':'')+'">Ball: '+esc(ball)+'</span>':'')+
-      (t['Building / area']?' <span class="ball bld">'+esc(t['Building / area'])+'</span>':'')+'</div>'+
+      (t['Building / area']?' <span class="ball bld">'+esc(t['Building / area'])+'</span>':'')+(S.view!=='all'&&t._team&&S.data.user.role!=='logistics'?' <span class="ball team">'+esc(t._team)+'</span>':'')+'</div>'+
       '<div><div class="stage">'+esc(t['Stage'])+'</div><div class="bar">'+bar+'</div>'+((t._upd&&t._upd._any)||t['Last update']?'<div class="sub upd">Last updated '+esc(fmtUpd((t._upd&&t._upd._any)||t['Last update']))+'</div>':'')+(t._when&&S.data.user.role==='receiver'?'<div class="sub">Arrives '+esc(fmtUpd(t._when))+'</div>':'')+'</div>'+
       (al?'<div class="alerts">'+al+'</div>':'')+
     '</div>';
@@ -758,12 +787,13 @@ function openTicket(id){
   var t=S.data.tickets.filter(function(x){return x['ID']===id;})[0]; if(!t) return;
   S.open=t; S.dirty={}; S.isNew=false;
   $('pTitle').textContent=t['Vendor']+(t['Description']?' · '+String(t['Description']).slice(0,60):'');
-  var ed=S.data.editable, cols=S.data.cols, h='';
-  if(t._alerts.length) h+='<div class="group"><h3>Alerts</h3>'+t._alerts.map(function(a){return '<div class="al '+a.level+'" style="margin:4px 0;display:block">'+esc(a.text)+'</div>';}).join('')+'</div>';
+  var other=t._mine===false, ed=other?[]:S.data.editable, cols=S.data.cols, h='';
+  if(other) h+='<div class="group"><p class="sub" style="margin:0">This order belongs to another team ('+esc(t._team||'')+'). You can see it and ask about it, but not change it.</p></div>';
+  if(t._alerts.length) h+='<div class="group"><h3>Alerts</h3>'+t._alerts.map(function(a){var go=alertField(a.code)&&ed.indexOf(alertField(a.code))>=0; return '<div class="al '+a.level+(go?' go':'')+'" data-al="'+esc(a.code)+'" style="margin:4px 0;display:block">'+esc(a.text)+(go?' <b>&#8250; Fill it in</b>':'')+'</div>';}).join('')+'</div>';
   h+=itemsGroup(t);
   if(S.data.user.role!=='admin') h+=askBlock();
   if(S.data.user.role==='admin') h+=deliveredBlock(t)+suggestBlock(t)+waBlock(t)+docBlock(t);
-  if(S.data.user.role==='admin' || ed.indexOf('Invoice(s)')>=0) h+=uploadBlock(true);
+  if(S.data.user.role==='admin' || (!other && ed.indexOf('Invoice(s)')>=0)) h+=uploadBlock(true);
   h+=(S.data.user.role==='receiver'?'':docsGroup())+rcGroup();
   S.docs=[]; S.items=[]; S.rc=[];
   GROUPS.forEach(function(g){
@@ -790,7 +820,7 @@ function openTicket(id){
 
 /* ===== v1.11: documents, item photos, receipt checks ===== */
 var PHOTO_CACHE={};
-function canPhotos(){ var r=S.data.user.role; return r==='admin'||r==='requester'; }
+function canPhotos(){ var r=S.data.user.role; return (r==='admin'||r==='requester') && !(S.open&&S.open._mine===false); }
 function canReceipts(){ var r=S.data.user.role; return r==='admin'||r==='payments'; }
 function b64Blob(b64,mime){ var bin=atob(b64), a=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i); return new Blob([a],{type:mime||'application/octet-stream'}); }
 function saveB64(r,open){
@@ -1750,6 +1780,8 @@ function showPanel(on){ $('panel').classList.toggle('on',on); $('shade').classLi
 
 document.addEventListener('click', function(e){
   var tab=e.target.closest('.tab'); if(tab){ S.view=tab.dataset.v; if(S.q||S.stage||S.vendor||S.bld){ S.q=S.stage=S.vendor=S.bld=''; $('q').value=''; $('stageF').value=''; fillFilters(); } render(); window.scrollTo(0,0); return; }
+  var alx=e.target.closest('[data-al]');
+  if(alx && alertField(alx.dataset.al)){ var cd=alx.closest('.card'); if(cd) openTicket(cd.dataset.id); jumpField(alertField(alx.dataset.al)); return; }
   var card=e.target.closest('.card'); if(card){ openTicket(card.dataset.id); return; }
   var ev=e.target.closest('.calg .ev'); if(ev){ openTicket(ev.dataset.id); return; }
   var cm=e.target.closest('[data-cal]'); if(cm){ var k=+cm.dataset.cal, base=S.calM||S.data.today.slice(0,7); if(!k) S.calM=S.data.today.slice(0,7); else { var dt=new Date(+base.slice(0,4), +base.slice(5,7)-1+k, 1, 12); S.calM=dt.getFullYear()+'-'+('0'+(dt.getMonth()+1)).slice(-2); } renderCal(); return; }
@@ -1793,7 +1825,8 @@ $('q').addEventListener('input', function(e){ S.q=e.target.value; render(); });
 $('stageF').addEventListener('change', function(e){ S.stage=e.target.value; render(); });
 $('vendF').addEventListener('change', function(e){ S.vendor=e.target.value; render(); });
 $('bldF').addEventListener('change', function(e){ S.bld=e.target.value; render(); });
-$('clrF').addEventListener('click', function(){ S.q=S.stage=S.vendor=S.bld=''; $('q').value=''; $('stageF').value=''; fillFilters(); render(); });
+$('teamF').addEventListener('change', function(e){ S.team=e.target.value; render(); });
+$('clrF').addEventListener('click', function(){ S.q=S.stage=S.vendor=S.bld=S.team=''; $('q').value=''; $('stageF').value=''; fillFilters(); render(); });
 $('newBtn').addEventListener('click', openNew);
 $('acctBtn').addEventListener('click', openAccount);
 $('refreshBtn').addEventListener('click', function(){
@@ -1894,7 +1927,7 @@ function tourStepsEs(){
   S1.push({ v:'mine', t:'#list', title:'Mi turno', html:'<p>Cada envío donde la pelota está con LaLogistika: una ETA, la proforma de impuestos, el DUA, una cotización. Ábranlo, hagan el paso y sale de esta pestaña.</p><p class="sub">Si está vacía, no hay nada pendiente de su parte.</p>' });
   S1.push({ v:tourExView, t:tourExCard, title:'Cómo leer una tarjeta', html:'<ul><li>La etiqueta pequeña dice <b>qué es</b>; luego proveedor y descripción.</li><li><b>Siguiente paso</b>: lo único que tiene que pasar ahora, y para cuándo.</li><li><b>Responsable</b>: quién tiene que actuar (oscuro cuando son ustedes).</li><li>El <b>edificio / área</b> al que va.</li><li><b>Etapa</b> con una barra de 8 pasos, y cuándo se actualizó.</li><li><b>Alertas</b>: rojo = actuar ya, ámbar = pronto.</li></ul><p class="sub">Los nombres de proveedores, descripciones y siguientes pasos se muestran como están escritos (en inglés).</p>' });
   S1.push({ t:function(){ var c=tourExCard(); return c&&c.querySelector('.stage')?c.querySelector('.stage').parentNode:c; }, title:'Las 8 etapas', html:'<ul><li><b>1 Solicitud recibida</b>: revisamos la factura o proforma.</li><li><b>2 Verificación y pago</b>: proveedor verificado, pago solicitado y hecho.</li><li><b>3 En producción</b>: el proveedor fabrica o prepara.</li><li><b>4 Listo para enviar</b>: bultos, medidas y pesos conocidos; transporte reservado.</li><li><b>5 En tránsito</b>: en camino (AWB o BL).</li><li><b>6 En aduana</b>: desalmacenaje en Costa Rica, impuestos pagados.</li><li><b>7 Recibido e inspeccionado</b>: en nuestra bodega y revisado.</li><li><b>8 Entregado en sitio</b>: en Rancho Cielo. Listo.</li></ul>' });
-  S1.push({ t:'.tools', title:'Búsqueda y filtros', html:'<p>Busquen por proveedor, ítem, AWB o cualquier dato del envío; sugiere mientras escriben. Filtren por proveedor, etapa, fase o edificio. <b>Limpiar</b> los devuelve a la lista.</p>' });
+  S1.push({ t:'.tools', title:'Búsqueda y filtros', html:'<p>Busquen por proveedor, ítem, AWB o cualquier dato del envío; sugiere mientras escriben. Filtren por proveedor, etapa, fase, edificio o equipo. <b>Limpiar</b> los devuelve a la lista.</p><p><b>Mi turno</b>, <b>Abiertas</b> y <b>Con alertas</b> muestran sus envíos. <b>Todas las órdenes</b> muestra todas las órdenes de Rancho Cielo, agrupadas por equipo; las de otros equipos son solo de lectura, pero pueden hacer preguntas.</p>' });
   S1.push({ open:'ex', t:'#panel .head', title:'Dentro de una orden', html:function(){ return '<p>Toquen cualquier tarjeta para abrirla. Esta es una real: '+tourExName()+'.</p><p>Todo sobre el envío está aquí, de arriba hacia abajo.</p>'; } });
   S1.push({ open:'ex', t:function(){ return $('itemsBox')?$('itemsBox').parentNode:null; }, wait:tourItemsReady, title:'Ítem por ítem, con fotos', html:function(){ var n=(TOUR.ex&&TOUR.ex.photos)||0; return '<p>Qué es la orden y cada ítem'+(n?' con su foto':'')+'. Sirve para la descripción en aduana y para revisar al recibir.</p>'+(n?'<div class="tip">Toquen una foto para verla grande y deslicen para ver las demás.</div>':''); } });
   S1.push({ open:'ex', t:function(){ return tourGrp('Tracking'); }, title:'Dónde está la orden', html:'<p><b>Etapa</b>, <b>Responsable</b>, <b>Siguiente acción</b> y su fecha. Léanlo primero: dice qué pasa y quién tiene que moverse.</p>' });
@@ -1950,7 +1983,7 @@ function tourSteps(p){
     '<li><b>Ball</b>: who has to act now (dark when it is you).</li><li>The <b>building / area</b> where it goes.</li><li><b>Stage</b> with a bar of 8 steps, and when it was last updated.</li>'+
     '<li><b>Alerts</b>: red = act now, amber = coming up.</li></ul>' });
   S1.push({ t:function(){ var c=tourExCard(); return c&&c.querySelector('.stage')?c.querySelector('.stage').parentNode:c; }, title:'The 8 stages', html:TOUR_STAGES });
-  S1.push({ t:'.tools', skip:function(){ return p==='rcv'; }, title:'Search and filters', html:'<p>Search by vendor, item, AWB or anything in the order; it suggests as you type. Filter by vendor, stage, phase or building. <b>Clear</b> takes you back.</p>' });
+  S1.push({ t:'.tools', skip:function(){ return p==='rcv'; }, title:'Search and filters', html:'<p>Search by vendor, item, AWB or anything in the order; it suggests as you type. Filter by vendor, stage, phase, building or team. <b>Clear</b> takes you back.</p><p><b>My turn</b>, <b>Open</b> and <b>With alerts</b> show your own orders. <b>All orders</b> shows every Rancho Cielo order, grouped by team (Lindenberg, Studio Jencquel, direct). Orders of other teams are read only, but you can ask about them.</p><p>Tap an alert to jump straight to the field it needs.</p>' });
 
   // the example order
   S1.push({ open:'ex', t:'#panel .head', title:'Inside an order', html:function(){ return '<p>Tap any card to open it. This is a real one: '+tourExName()+'.</p><p>Everything about the shipment is here, from top to bottom.</p>'; } });
@@ -2165,6 +2198,7 @@ function esOn(){ return !!(S.data && S.data.user && S.data.user.role==='logistic
 var ES={
   'My turn':'Mi turno','With alerts':'Con alertas','Open':'Abiertas','Calendar':'Calendario','Closed':'Cerradas',
   'Guide':'Guía','Suggestions':'Sugerencias','Account':'Cuenta','+ New request':'+ Nueva solicitud','New request':'Nueva solicitud',
+  'All orders':'Todas las órdenes','All teams':'Todos los equipos','Direct / other':'Directo / otros',' › Fill it in':' › Completar','› Fill it in':'› Completar',
   'All vendors':'Todos los proveedores','All stages':'Todas las etapas','All projects / areas':'Todos los proyectos / áreas','Clear':'Limpiar',
   'Next step:':'Siguiente paso:','Close':'Cerrar','Save changes':'Guardar cambios','Saved':'Guardado','Today':'Hoy','Loading...':'Cargando...','Loading tickets...':'Cargando órdenes...',
   'Tracking':'Seguimiento','Order':'Orden','Shipping':'Envío','Where it is':'Dónde está','Customs':'Aduana','Receipt and filing':'Recepción y archivo','History':'Historial','Documents':'Documentos','Alerts':'Alertas','Item by item':'Ítem por ítem',
@@ -2184,6 +2218,8 @@ var ES={
   'Sign out':'Cerrar sesión'
 };
 var ES_RX=[
+  [/^Direct \/ other \((\d+)\)$/,'Directo / otros ($1)'],
+  [/^This order belongs to another team \((.*)\)\. You can see it and ask about it, but not change it\.$/,'Esta orden es de otro equipo ($1). Pueden verla y hacer preguntas, pero no cambiarla.'],
   [/^Hi (.*)$/,'Hola $1'],[/^(\d+) open$/,'$1 abiertas'],[/(\d+) open · /,'$1 abiertas · '],[/(\d+) in your court/,'$1 en su cancha'],[/(\d+) with red alerts/,'$1 con alertas rojas'],
   [/^Ball: /,'Responsable: '],[/^Last updated /,'Actualizado '],[/^updated /,'actualizado '],[/^Searching all tickets \((\d+) found\)$/,'Buscando en todas las órdenes ($1)'],
   [/^Arrives /,'Llega ']
