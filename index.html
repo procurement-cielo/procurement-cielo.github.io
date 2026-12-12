@@ -2338,7 +2338,7 @@ function hkText(r){
   if(f==='AWB / BL' && a) return (b?'Tracking number changed: ':'Tracking number added: ')+hkCut(a,40);
   if(f==='ETA' && a) return (b?'ETA moved to ':'ETA set: ')+hkDate(a);
   if(f==='Confirmed delivery date' && a) return 'Delivery confirmed for '+hkDate(a);
-  if(f==='Location' && a) return 'Goods at '+a;
+  if(f==='Location' && a){ if(/not sure/i.test(a)) return ''; return /^(in transit|with vendor|delivered)/i.test(a)?'Goods '+a.charAt(0).toLowerCase()+a.slice(1):'Goods at '+a; }
   if(f==='Permit check done' && /^(yes|true|done)/i.test(a)) return 'Permit check done';
   if(f==='Tax proforma' && a && !b) return 'Customs tax proforma ready';
   if(f==='DUA' && a && !b) return 'Customs cleared (DUA)';
