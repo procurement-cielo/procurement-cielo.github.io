@@ -316,6 +316,7 @@ var google={script:{run:rcRun()}};
 .al.go{cursor:pointer;text-decoration:underline dotted}
 .f.flash{outline:3px solid #8F4F3B;outline-offset:4px;border-radius:8px;transition:outline-color .3s}
 /* v1.20 */
+.hkey{margin:0;padding-left:18px}.hkey li{margin:3px 0}
 .whoBox{position:fixed;inset:0;z-index:300;background:rgba(13,31,28,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 .whoCard{background:#fff;border-radius:14px;padding:20px;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .whoCard h3{margin:0 0 6px;color:#8F4F3B}.whoCard .row{margin-top:10px}.whoCard input{flex:1}
@@ -822,9 +823,8 @@ function openTicket(id){
   $('saveMsg').textContent=''; $('saveBtn').textContent='Save changes';
   showPanel(true);
   loadItems(id); if(S.data.user.role!=='receiver') loadDocs(id); if(canReceipts()) loadRc(id);
-  call('apiHistory', id).then(function(rows){
-    $('hist').innerHTML = rows.length ? rows.map(function(r){ return '<div>'+esc(r.when)+' · '+esc(r.who)+' · <b>'+esc(r.field)+'</b>'+(r.field==='CREATED'||r.field==='QUESTION'||r.field==='EMAIL'||r.field==='SUGGESTION'||r.field==='DRAFT'?': '+esc(r.after||''):': '+esc(r.before||'-')+' → '+esc(r.after||'-'))+(/^https?:/.test(r.source||'')?' · <a href="'+esc(gl(r.source))+'" target="_blank">email</a>':(r.source==='chat'?' · from chat':''))+'</div>'; }).join('') : 'No changes logged.';
-  }).catch(function(){ $('hist').textContent='Could not load.'; });
+  call('apiHistory', id).then(function(rows){ S.hist=rows; S.histFull=false; renderHist(); })
+    .catch(function(){ $('hist').textContent='Could not load.'; });
 }
 
 /* ===== v1.11: documents, item photos, receipt checks ===== */
@@ -2319,6 +2319,56 @@ $('pBody').addEventListener('click', function(e){ if(e.target.id==='askGo') askS
 ES['Ask a question about this order']='Hacer una pregunta sobre esta orden';
 ES['Send question']='Enviar pregunta';
 ES['Something unclear about this order? Ask here. Stephan gets it by email with the order attached, and it is saved in the History below.']='¿Algo no está claro en esta orden? Pregunte aquí. Stephan la recibe por correo con la orden indicada, y queda guardada en el Historial.';
+
+/* ---- v1.21 (Stephan 12 Dec 2026): History shows the key updates in plain words; "Show full history" for every change ---- */
+function histFullRow(r){ return '<div>'+esc(r.when)+' · '+esc(r.who)+' · <b>'+esc(r.field)+'</b>'+(r.field==='CREATED'||r.field==='QUESTION'||r.field==='EMAIL'||r.field==='SUGGESTION'||r.field==='DRAFT'?': '+esc(r.after||''):': '+esc(r.before||'-')+' → '+esc(r.after||'-'))+(/^https?:/.test(r.source||'')?' · <a href="'+esc(gl(r.source))+'" target="_blank">email</a>':(r.source==='chat'?' · from chat':''))+'</div>'; }
+var HK_STAGE={1:'Order request received',2:'Verification and payment',3:'In production',4:'Ready to ship',5:'Shipped, in transit',6:'Arrived, in customs',7:'Received and checked',8:'Delivered to site'};
+function hkWho(w){ w=String(w||'').trim(); var m=w.match(/^Email:\s*(.+)$/i); if(m) { var nm=m[1].replace(/\s*\(.*\)$/,''); return (/procurement/i.test(nm)?'Stephan':nm)+' (email)'; }
+  if(/^Portal \(/i.test(w)||/^Auto/i.test(w)||/^System/i.test(w)) return 'Portal'; if(/procurement/i.test(w)) return 'Stephan'; return w.replace(/\s*\((Claude chat|email)\)/i,''); }
+function hkDate(s){ var m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(!m) return esc(s||''); return Number(m[3])+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(m[2])-1]+' '+m[1]; }
+function hkCut(s,n){ s=String(s||'').replace(/\s+/g,' ').trim(); return s.length>n?s.slice(0,n-1)+'…':s; }
+function hkText(r){
+  var f=r.field, a=String(r.after||'').trim(), b=String(r.before||'').trim(), who=hkWho(r.who);
+  if(f==='CREATED') return who+' created the order';
+  if(f==='Stage'){ var n=parseInt(a,10); return n&&HK_STAGE[n]?HK_STAGE[n]:(a?'Stage: '+a:''); }
+  if(f==='Ball in court' && /noelia|yoselin/i.test(a)) return 'Payment requested from Noelia / Yoselin';
+  if(f==='Payment proof' && a) return 'Payment made (proof added)';
+  if(f==='Vendor verified' && /^(yes|true|verified)/i.test(a)) return 'Vendor verified';
+  if(f==='Invoice(s)' && a && !b) return 'Invoice received';
+  if(f==='AWB / BL' && a) return (b?'Tracking number changed: ':'Tracking number added: ')+hkCut(a,40);
+  if(f==='ETA' && a) return (b?'ETA moved to ':'ETA set: ')+hkDate(a);
+  if(f==='Confirmed delivery date' && a) return 'Delivery confirmed for '+hkDate(a);
+  if(f==='Location' && a) return 'Goods at '+a;
+  if(f==='Permit check done' && /^(yes|true|done)/i.test(a)) return 'Permit check done';
+  if(f==='Tax proforma' && a && !b) return 'Customs tax proforma ready';
+  if(f==='DUA' && a && !b) return 'Customs cleared (DUA)';
+  if(f==='Inspection' && a && !b) return 'Goods inspected';
+  if(f==='Cancelled' && /^(yes|true)/i.test(a)) return 'Order cancelled';
+  if(f==='QUESTION') return who+' asked: '+hkCut(a,90);
+  if(f==='EMAIL') return who+': '+hkCut(a,90);
+  if(f==='DOCUMENT') return 'Document added: '+hkCut(a,60);
+  return '';
+}
+function histKey(rows){
+  var out=[], seen={};
+  rows.slice().reverse().forEach(function(r){ var t=hkText(r); if(!t) return;
+    var k=t+'|'+String(r.when).slice(0,10); if(seen[k]) return; seen[k]=1;
+    if(out.length && out[out.length-1].t===t) { out[out.length-1].when=r.when; return; }
+    out.push({ t:t, when:r.when, src:r.source }); });
+  return out;
+}
+function renderHist(){
+  var h=$('hist'); if(!h) return; var rows=S.hist||[];
+  if(!rows.length){ h.textContent='No changes logged.'; return; }
+  var key=histKey(rows), full=S.histFull||!key.length;
+  var body=full ? rows.map(histFullRow).join('')
+    : '<ul class="hkey">'+key.map(function(x){ return '<li>'+esc(x.t)+' <span class="sub">· '+hkDate(x.when)+'</span>'+(/^https?:/.test(x.src||'')?' <a href="'+esc(gl(x.src))+'" target="_blank">email</a>':'')+'</li>'; }).join('')+'</ul>';
+  h.innerHTML=(full?'':'<div class="sub" style="margin-bottom:4px">Key updates, oldest first</div>')+body+
+    (key.length?'<button type="button" class="btn ghost" id="histTgl" style="margin-top:8px">'+(full?'Show key updates only':(esOn()?'Ver historial completo ('+rows.length+' cambios)':'Show full history ('+rows.length+' changes)'))+'</button>':'');
+}
+$('pBody').addEventListener('click', function(e){ if(e.target.id==='histTgl'){ S.histFull=!S.histFull; renderHist(); } });
+ES['Key updates, oldest first']='Novedades principales, de la más antigua a la más reciente';
+ES['Show key updates only']='Ver solo lo principal';
 
 /* ---------- v1.20 (Stephan 12 Dec 2026) ---------- */
 var GUIDE_NAMES={sj:'Studio Jencquel',lb:'Lindenberg',ops:'Operations',log:'LaLogistika',sph:'Sphera',rcv:'Ricardo',admin:'Stephan'};
