@@ -8,7 +8,7 @@ function rcRun(ok,ko){ return new Proxy({}, {get:function(_,p){
   if(p==='withSuccessHandler') return function(f){return rcRun(f,ko);};
   if(p==='withFailureHandler') return function(f){return rcRun(ok,f);};
   return function(){ var a=[].slice.call(arguments);
-    fetch(API,{method:'POST',body:JSON.stringify({fn:p,args:a}),credentials:'omit',redirect:'follow'})
+    fetch(API,{method:'POST',body:JSON.stringify({fn:p,args:a,who:(window.RC_WHO||'')}),credentials:'omit',redirect:'follow'})
     .then(function(r){return r.json();})
     .then(function(j){
       if(j.error){ if(p==='apiLoad'&&/Invalid access/.test(j.error)){ try{localStorage.removeItem('rcKey');}catch(e){} location.replace(rcHome()+'login.html?bad=1'); return; } if(ko) ko(new Error(j.error)); return; }
@@ -315,6 +315,15 @@ var google={script:{run:rcRun()}};
 .ball.team{background:#e6ebed;color:#4A5D66}
 .al.go{cursor:pointer;text-decoration:underline dotted}
 .f.flash{outline:3px solid #8F4F3B;outline-offset:4px;border-radius:8px;transition:outline-color .3s}
+/* v1.20 */
+.whoBox{position:fixed;inset:0;z-index:300;background:rgba(13,31,28,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.whoCard{background:#fff;border-radius:14px;padding:20px;max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.whoCard h3{margin:0 0 6px;color:#8F4F3B}.whoCard .row{margin-top:10px}.whoCard input{flex:1}
+.ffeL{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.ffeI{text-align:left;background:#fff;border:1px solid #e3ddd3;border-radius:8px;padding:6px 8px;cursor:pointer;font:inherit}
+.ffeI:hover{border-color:#8F4F3B}.ffeSel{margin-top:6px;padding:6px 8px;border:1px solid #8F4F3B;border-radius:8px}
+.ffeSel img{display:block;max-width:220px;max-height:160px;margin-top:6px;border-radius:6px}
+#calUrl{flex:1;font-size:12px}
 </style>
 </head>
 <body>
@@ -424,7 +433,7 @@ function load(){
     if(!$('dlCountries').options.length) $('dlCountries').innerHTML=d.countries.map(function(x){return '<option value="'+esc(x)+'">';}).join('');
     var sf=$('stageF'); if(sf.options.length<2) d.stages.forEach(function(s){ var o=document.createElement('option'); o.value=s; o.textContent=s; sf.appendChild(o); });
     render();
-    esStart(); tourAuto(); if(d.user.role==='admin') call('apiIdeaCount').then(ideaBadge).catch(function(){});
+    esStart(); whoAsk(tourAuto); if(d.user.role==='admin') call('apiIdeaCount').then(ideaBadge).catch(function(){});
     if(d.chat&&d.chat.files) toast('From the Claude chat: '+d.chat.updated+' ticket(s) updated'+(d.chat.created?', '+d.chat.created+' created':'')+(d.chat.errors?', '+d.chat.errors+' problem(s) (see History)':'')+'.');
   }).catch(function(e){ $('list').innerHTML='<div class="empty">'+esc(e.message||e)+'</div>'; });
 }
@@ -561,7 +570,7 @@ function views(){
 }
 
 function hello(){
-  var d=S.data, T=myTickets().filter(isOpen), first=d.user.role==='admin'?String(d.user.name||'').split(' ')[0]:String(d.user.name||'');
+  var d=S.data, T=myTickets().filter(isOpen), first=d.user.role==='admin'?String(d.user.name||'').split(' ')[0]:(window.RC_WHO||String(d.user.name||''));
   var mine=T.filter(myTurn).length;
   var red=T.filter(function(t){return t._alerts.some(function(a){return a.level==='red';});}).length;
   var bits=[T.length+' open'];
@@ -1123,7 +1132,7 @@ function openNew(){
     '<div class="row"><button class="btn ghost" id="tplGo">Get email template</button></div><div id="tplOut"></div></div>';
   $('pBody').innerHTML=h;
   $('saveBar').style.display='flex'; $('saveMsg').textContent=''; $('saveBtn').textContent='Create ticket';
-  showPanel(true);
+  showPanel(true); ffeSetup();
 }
 
 // ---------- Email suggestion ----------
@@ -1513,6 +1522,10 @@ function openAccount(){
     '<div class="f"><label>At (Costa Rica time)</label><select id="dlyH">'+(function(){ var o=''; for(var h=5;h<=20;h++){ o+='<option value="'+h+'"'+(h===8?' selected':'')+'>'+((h%12)||12)+':00 '+(h<12?'AM':'PM')+'</option>'; } return o; })()+'</select></div>'+
     '<div class="f"><label>On these days</label><div class="multi" id="dlyD">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(d,i){ return '<label><input type="checkbox" value="'+(i+1)+'"'+(i<5?' checked':'')+'> '+d+'</label>'; }).join('')+'</div></div>'+
     '<div class="row"><button class="btn" id="dlyGo">Save</button><button class="btn ghost" id="dlyTest">Send a test now</button><span class="sub" id="dlyMsg"></span></div></div>')+
+    ((S.data.user.people||[]).length?'<div class="group"><h3>Who is using this device</h3><p class="sub" style="margin:0 0 8px">'+(window.RC_WHO?'You: <b>'+esc(window.RC_WHO)+'</b>. ':'Not set. ')+'Changes you make show in the History as "'+esc(S.data.user.name)+' · your name".</p><button class="btn ghost" id="whoChange">Change</button></div>':'')+
+    '<div class="group"><h3>Calendar</h3><p class="sub" style="margin:0 0 8px">Arrivals (ETA) and delivery dates of '+(['admin','payments','viewer'].indexOf(S.data.user.role)>=0?'all':'your')+' orders in your own calendar. Google Calendar: Other calendars &gt; From URL. Outlook or iPhone: subscribe to a calendar by link. It updates by itself (Google can take a few hours).</p>'+
+    '<div class="row"><input id="calUrl" readonly value="'+esc(S.data.icsUrl||'')+'"><button class="btn ghost" id="calCopy">Copy link</button></div></div>'+
+    (isAdm?'<div class="group sg"><h3>Guide texts</h3><p class="sub" style="margin:0 0 8px">Copies every step of every guide to the tracker tab "Portal - Guide". Write a new title or text there and it replaces the built-in one the next time the portal opens. Steps already in the tab are never overwritten.</p><div class="row"><button class="btn ghost" id="guideSeed">Copy guide texts to the tracker</button><span class="sub" id="gsMsg"></span></div></div>':'')+
     '<div class="group"><h3>Sign out</h3><p class="sub" style="margin:0 0 8px">Tip: bookmark this page (or add it to your phone\'s home screen) to come back straight to your tickets.</p><a class="btn ghost" href="'+esc((S.data.portalUrl||'')+'?login=1')+'" target="_top">Sign out</a></div>';
   $('saveBar').style.display='none';
   showPanel(true);
@@ -1541,7 +1554,7 @@ var DOCT=[['translation','Translation of the invoice (Traducción)'],['clarifica
 function docBlock(t){
   return '<div class="group sg" id="docG"><h3>Customs documents</h3>'+
     '<select id="docT">'+DOCT.map(function(d){return '<option value="'+d[0]+'">'+esc(d[1])+'</option>';}).join('')+'</select>'+
-    '<div class="row"><button class="btn ghost" id="docFiles">Choose the invoice</button><span class="sub" id="docMsg"></span></div><div id="docOut"></div></div>';
+    '<div class="row"><button class="btn ghost" id="docFiles">Choose the invoice</button><button class="btn ghost" id="docPers">Add personería jurídica</button><span class="sub" id="docMsg"></span></div><div id="docOut"></div></div>';
 }
 function docFiles(){
   $('docMsg').textContent='Looking for files...';
@@ -1632,6 +1645,11 @@ function emailTemplate(){
 function panelClick(e){
   var id=e.target.id;
   if(id==='docFiles'){ docFiles(); return true; }
+  if(id==='docPers'){ docPers(); return true; }
+  if(id==='guideSeed'){ guideSeed(); return true; }
+  if(id==='whoChange'){ showPanel(false); whoAsk(null, true); return true; }
+  if(id==='calCopy'){ copyText($('calUrl').value); toast('Calendar link copied'); return true; }
+  var ffe=e.target.closest && e.target.closest('[data-ffe]'); if(ffe){ ffePick(ffe); return true; }
   if(id==='docPrep'){ docPrep(); return true; }
   if(id==='pwGo'){ changePw(); return true; }
   if(id==='dlyGo'){ dailySave(false); return true; }
@@ -1959,7 +1977,13 @@ function tourStepsEs(){
   S1.forEach(function(s){ s.who=who; s.es=true; });
   return S1;
 }
+/* v1.20: texts edited in the tracker tab 'Portal - Guide' replace the built-in ones */
 function tourSteps(p){
+  var st=tourStepsBase(p), tx=(S.data&&S.data.guide)||{}, g=GUIDE_NAMES[p]||p;
+  st.forEach(function(s){ var o=tx[g+'|'+s.title]; if(o){ if(o.html) s.html=o.html; if(o.title) s.title=o.title; } });
+  return st;
+}
+function tourStepsBase(p){
   if(p==='log') return tourStepsEs();
   var mail=tourMail(), S1=[], admin=S.data.user.role==='admin';
   var who={sj:'Studio Jencquel',lb:'Lindenberg',ops:'Operations',log:'LaLogistika',sph:'Sphera',rcv:'Receiving',admin:'Administrator'}[p];
@@ -2220,6 +2244,7 @@ function esOn(){ return !!(S.data && S.data.user && S.data.user.role==='logistic
 var ES={
   'My turn':'Mi turno','With alerts':'Con alertas','Open':'Abiertas','Calendar':'Calendario','Closed':'Cerradas',
   'Guide':'Guía','Suggestions':'Sugerencias','Account':'Cuenta','+ New request':'+ Nueva solicitud','New request':'Nueva solicitud',
+  '¿Quién usa el portal en este dispositivo?':'¿Quién usa el portal en este dispositivo?','Who is using this device':'Quién usa este dispositivo','Change':'Cambiar','Calendar':'Calendario','Copy link':'Copiar link',
   'Daily email':'Correo diario','Send to (one or more emails)':'Enviar a (uno o más correos)','Save':'Guardar','Send a test now':'Enviar una prueba ahora',
   'An email with what is in your court. Only sent when something is pending. Leave the address empty to turn it off.':'Un correo con lo que está en su cancha. Solo se envía si hay algo pendiente. Deje el correo vacío para desactivarlo.',
   'At (Costa Rica time)':'A las (hora de Costa Rica)','On these days':'Estos días',' Mon':' Lun',' Tue':' Mar',' Wed':' Mié',' Thu':' Jue',' Fri':' Vie',' Sat':' Sáb',' Sun':' Dom','Mon':'Lun','Tue':'Mar','Wed':'Mié','Thu':'Jue','Fri':'Vie','Sat':'Sáb','Sun':'Dom',
@@ -2294,6 +2319,67 @@ $('pBody').addEventListener('click', function(e){ if(e.target.id==='askGo') askS
 ES['Ask a question about this order']='Hacer una pregunta sobre esta orden';
 ES['Send question']='Enviar pregunta';
 ES['Something unclear about this order? Ask here. Stephan gets it by email with the order attached, and it is saved in the History below.']='¿Algo no está claro en esta orden? Pregunte aquí. Stephan la recibe por correo con la orden indicada, y queda guardada en el Historial.';
+
+/* ---------- v1.20 (Stephan 12 Dec 2026) ---------- */
+var GUIDE_NAMES={sj:'Studio Jencquel',lb:'Lindenberg',ops:'Operations',log:'LaLogistika',sph:'Sphera',rcv:'Ricardo',admin:'Stephan'};
+/* 1. Who is using a shared profile: asked once per device, sent with every call, shown in the History. */
+function whoKey(){ return 'rcWho:'+S.data.user.name; }
+function whoAsk(next, force){
+  var ppl=(S.data.user.people)||[];
+  window.RC_WHO=lsGet(whoKey())||'';
+  if(!ppl.length || (window.RC_WHO && !force)){ if(next) next(); return; }
+  var es=S.data.user.role==='logistics';
+  var d=document.createElement('div'); d.className='whoBox'; d.id='whoBox';
+  d.innerHTML='<div class="whoCard"><h3>'+(es?'¿Quién usa el portal en este dispositivo?':'Who is using the portal on this device?')+'</h3>'+
+    '<p class="sub">'+(es?'Solo para que el historial muestre quién hizo cada cambio. Se pregunta una vez.':'Only so the History shows who made each change. Asked once.')+'</p>'+
+    '<div class="row" style="flex-wrap:wrap;gap:6px">'+ppl.map(function(n){ return '<button class="btn" data-who="'+esc(n)+'">'+esc(n)+'</button>'; }).join('')+'</div>'+
+    '<div class="row"><input id="whoOther" placeholder="'+(es?'Otro nombre':'Other name')+'"><button class="btn ghost" data-who="">'+(es?'Guardar':'Save')+'</button></div>'+
+    '<div class="row"><button class="btn ghost" data-who="-">'+(es?'Ahora no':'Not now')+'</button></div></div>';
+  document.body.appendChild(d);
+  d.addEventListener('click', function(e){
+    var b=e.target.closest('[data-who]'); if(!b) return;
+    var v=b.dataset.who; if(v==='') v=($('whoOther').value||'').trim(); if(v==='-') v=''; else if(!v) return;
+    if(v) lsSet(whoKey(), v.slice(0,30)); window.RC_WHO=v.slice(0,30); d.remove(); hello(); if(next) next();
+  });
+}
+function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+/* 4. FF&E code lookup in New request (optional) */
+var FFE={ t:null, q:'' };
+function ffeSetup(){
+  var inp=document.querySelector('#pBody input[data-c="FF&E code"]'); if(!inp) return;
+  var r=S.data.user.role; if(r!=='admin' && r!=='requester') return;
+  var lab=inp.closest('.f') && inp.closest('.f').querySelector('label'); if(lab) lab.textContent='FF&E code (optional)';
+  inp.placeholder='Type a code or a word, e.g. FF-102 or lamp';
+  var box=document.createElement('div'); box.id='ffeBox'; inp.parentNode.appendChild(box);
+  inp.addEventListener('input', function(){ clearTimeout(FFE.t); var q=inp.value.trim(); if(q.length<2){ box.innerHTML=''; return; }
+    FFE.t=setTimeout(function(){ FFE.q=q; box.innerHTML='<div class="sub">Looking in the Studio Jencquel file...</div>';
+      call('apiSjLookup', q).then(function(list){ if(FFE.q!==q) return;
+        box.innerHTML=list.length?'<div class="ffeL">'+list.map(function(x){ return '<button type="button" class="ffeI" data-ffe="'+esc(x.key)+'" data-code="'+esc(x.code)+'" data-img="'+(x.hasImage?1:0)+'"><b>'+esc(x.code||'(no code)')+'</b> '+esc(x.item||'')+'<span class="sub"> · '+esc([x.brand,x.building,x.qty?('qty '+x.qty):''].filter(Boolean).join(' · '))+'</span></button>'; }).join('')+'</div>':'<div class="sub">Nothing found in the Studio Jencquel file. You can leave it empty.</div>';
+      }).catch(function(e){ box.innerHTML='<div class="sub">'+esc(e.message||e)+'</div>'; });
+    },450); });
+}
+function ffePick(b){
+  var inp=document.querySelector('#pBody input[data-c="FF&E code"]'); if(!inp) return;
+  if(b.dataset.code){ inp.value=b.dataset.code; S.dirty['FF&E code']=b.dataset.code; }
+  var box=$('ffeBox'); box.innerHTML='<div class="ffeSel">'+b.innerHTML+(b.dataset.img==='1'?'<div class="sub">Loading photo...</div>':'')+'</div>';
+  if(b.dataset.img==='1') call('apiSjThumb', b.dataset.ffe).then(function(p){ var s=box.querySelector('.ffeSel .sub:last-child'); if(s) s.outerHTML='<img src="data:'+p.mime+';base64,'+p.b64+'" alt="">'; }).catch(function(){ var s=box.querySelector('.ffeSel .sub:last-child'); if(s) s.remove(); });
+}
+/* 5. Personería for customs */
+function docPers(){
+  $('docMsg').textContent='Copying the personería...';
+  call('apiDocPersoneria', S.open['ID']).then(function(r){ $('docMsg').innerHTML='Added: <a href="'+esc(r.url)+'" target="_blank">'+esc(r.name)+'</a>'; })
+    .catch(function(e){ $('docMsg').textContent=e.message||String(e); });
+}
+/* 8. Guide texts to the tracker (admin) */
+function guideSeed(){
+  var rows=[]; Object.keys(GUIDE_NAMES).forEach(function(p){
+    var st=[]; try{ st=tourStepsBase(p); }catch(e){}
+    st.forEach(function(s,i){ var h=''; try{ h=typeof s.html==='function'?s.html():s.html; }catch(e){} rows.push({ guide:GUIDE_NAMES[p], step:i+1, title:s.title, html:h||'' }); });
+  });
+  $('gsMsg').textContent='Writing...';
+  call('apiGuideSeed', rows).then(function(r){ $('gsMsg').innerHTML=r.added+' new step(s) written ('+r.total+' in total). <a href="'+esc(r.url)+'" target="_blank">Open the tab</a>'; })
+    .catch(function(e){ $('gsMsg').textContent=e.message||String(e); });
+}
 
 load();
 </script>
