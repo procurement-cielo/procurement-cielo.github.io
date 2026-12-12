@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.20.4", "d": "11 dic", "n": ["↩️ En el celular, el botón Atrás dentro de un correo te devuelve a la lista de correos. Si tienes abierta la vista previa de un adjunto, primero la cierra."]};
+self.__crVer={"v": "7.20.5", "d": "12 dic", "n": ["🔎 Mail: búsqueda más potente. Al lado del buscador eliges “Buscar en” (asunto, de, para/cc o nombre de adjunto). Por ejemplo, Asunto + “Wantilan” trae solo los correos con Wantilan en el asunto.", "⚙ El botón de filtros abre fechas (desde/hasta o últimos 7 días, 30 días, 3 meses, 1 año), con adjuntos, no leídos y “solo esta carpeta”. Si no marcas esa opción, la búsqueda mira todo tu correo, como Gmail."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
