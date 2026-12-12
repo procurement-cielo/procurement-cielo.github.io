@@ -8,7 +8,7 @@ function rcRun(ok,ko){ return new Proxy({}, {get:function(_,p){
   if(p==='withSuccessHandler') return function(f){return rcRun(f,ko);};
   if(p==='withFailureHandler') return function(f){return rcRun(ok,f);};
   return function(){ var a=[].slice.call(arguments);
-    fetch(API,{method:'POST',body:JSON.stringify({fn:p,args:a,who:(window.RC_WHO||'')}),credentials:'omit',redirect:'follow'})
+    fetch(API,{method:'POST',body:JSON.stringify({fn:p,args:a,who:(window.RC_PERSON||'')}),credentials:'omit',redirect:'follow'})
     .then(function(r){return r.json();})
     .then(function(j){
       if(j.error){ if(p==='apiLoad'&&/Invalid access/.test(j.error)){ try{localStorage.removeItem('rcKey');}catch(e){} location.replace(rcHome()+'login.html?bad=1'); return; } if(ko) ko(new Error(j.error)); return; }
@@ -570,7 +570,7 @@ function views(){
 }
 
 function hello(){
-  var d=S.data, T=myTickets().filter(isOpen), first=d.user.role==='admin'?String(d.user.name||'').split(' ')[0]:(window.RC_WHO||String(d.user.name||''));
+  var d=S.data, T=myTickets().filter(isOpen), first=d.user.role==='admin'?String(d.user.name||'').split(' ')[0]:(window.RC_PERSON||String(d.user.name||''));
   var mine=T.filter(myTurn).length;
   var red=T.filter(function(t){return t._alerts.some(function(a){return a.level==='red';});}).length;
   var bits=[T.length+' open'];
@@ -1522,7 +1522,7 @@ function openAccount(){
     '<div class="f"><label>At (Costa Rica time)</label><select id="dlyH">'+(function(){ var o=''; for(var h=5;h<=20;h++){ o+='<option value="'+h+'"'+(h===8?' selected':'')+'>'+((h%12)||12)+':00 '+(h<12?'AM':'PM')+'</option>'; } return o; })()+'</select></div>'+
     '<div class="f"><label>On these days</label><div class="multi" id="dlyD">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(function(d,i){ return '<label><input type="checkbox" value="'+(i+1)+'"'+(i<5?' checked':'')+'> '+d+'</label>'; }).join('')+'</div></div>'+
     '<div class="row"><button class="btn" id="dlyGo">Save</button><button class="btn ghost" id="dlyTest">Send a test now</button><span class="sub" id="dlyMsg"></span></div></div>')+
-    ((S.data.user.people||[]).length?'<div class="group"><h3>Who is using this device</h3><p class="sub" style="margin:0 0 8px">'+(window.RC_WHO?'You: <b>'+esc(window.RC_WHO)+'</b>. ':'Not set. ')+'Changes you make show in the History as "'+esc(S.data.user.name)+' · your name".</p><button class="btn ghost" id="whoChange">Change</button></div>':'')+
+    ((S.data.user.people||[]).length?'<div class="group"><h3>Who is using this device</h3><p class="sub" style="margin:0 0 8px">'+(window.RC_PERSON?'You: <b>'+esc(window.RC_PERSON)+'</b>. ':'Not set. ')+'Changes you make show in the History as "'+esc(S.data.user.name)+' · your name".</p><button class="btn ghost" id="whoChange">Change</button></div>':'')+
     '<div class="group"><h3>Calendar</h3><p class="sub" style="margin:0 0 8px">Arrivals (ETA) and delivery dates of '+(['admin','payments','viewer'].indexOf(S.data.user.role)>=0?'all':'your')+' orders in your own calendar. Google Calendar: Other calendars &gt; From URL. Outlook or iPhone: subscribe to a calendar by link. It updates by itself (Google can take a few hours).</p>'+
     '<div class="row"><input id="calUrl" readonly value="'+esc(S.data.icsUrl||'')+'"><button class="btn ghost" id="calCopy">Copy link</button></div></div>'+
     (isAdm?'<div class="group sg"><h3>Guide texts</h3><p class="sub" style="margin:0 0 8px">Copies every step of every guide to the tracker tab "Portal - Guide". Write a new title or text there and it replaces the built-in one the next time the portal opens. Steps already in the tab are never overwritten.</p><div class="row"><button class="btn ghost" id="guideSeed">Copy guide texts to the tracker</button><span class="sub" id="gsMsg"></span></div></div>':'')+
@@ -2326,8 +2326,8 @@ var GUIDE_NAMES={sj:'Studio Jencquel',lb:'Lindenberg',ops:'Operations',log:'LaLo
 function whoKey(){ return 'rcWho:'+S.data.user.name; }
 function whoAsk(next, force){
   var ppl=(S.data.user.people)||[];
-  window.RC_WHO=lsGet(whoKey())||'';
-  if(!ppl.length || (window.RC_WHO && !force)){ if(next) next(); return; }
+  window.RC_PERSON=lsGet(whoKey())||'';
+  if(!ppl.length || (window.RC_PERSON && !force)){ if(next) next(); return; }
   var es=S.data.user.role==='logistics';
   var d=document.createElement('div'); d.className='whoBox'; d.id='whoBox';
   d.innerHTML='<div class="whoCard"><h3>'+(es?'¿Quién usa el portal en este dispositivo?':'Who is using the portal on this device?')+'</h3>'+
@@ -2339,7 +2339,7 @@ function whoAsk(next, force){
   d.addEventListener('click', function(e){
     var b=e.target.closest('[data-who]'); if(!b) return;
     var v=b.dataset.who; if(v==='') v=($('whoOther').value||'').trim(); if(v==='-') v=''; else if(!v) return;
-    if(v) lsSet(whoKey(), v.slice(0,30)); window.RC_WHO=v.slice(0,30); d.remove(); hello(); if(next) next();
+    if(v) lsSet(whoKey(), v.slice(0,30)); window.RC_PERSON=v.slice(0,30); d.remove(); hello(); if(next) next();
   });
 }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
