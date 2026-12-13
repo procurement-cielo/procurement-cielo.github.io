@@ -547,10 +547,10 @@ label.mxrow.on{border-left-color:var(--terra)}.mxrow.done>span{text-decoration:l
 .lyrow .lyed{grid-column:3;font-size:13px;padding:3px 6px;min-width:0}
 .lyc{font-size:11px;color:var(--mute);min-width:18px;text-align:right;padding-right:3px}
 .lyft{display:flex;gap:6px;flex-wrap:wrap}
-body.crFull #rhead,body.crFull #banner,body.crFull .sugbtn{display:none!important}
-body.crFull .top{min-height:34px;padding-top:0;padding-bottom:0;flex-wrap:nowrap}body.crFull .top>:not(.brand){display:none!important}
-body.crFull .rv{height:calc(100dvh - 34px)}
-@media (max-width:820px){body.crFull .rv{height:auto}body.crFull .panes{height:calc(100dvh - 154px)}.lypop{position:fixed;left:56px;top:auto;bottom:12px;max-height:60vh;z-index:9001;width:min(290px,calc(100vw - 66px))}}
+body.crFull .top,body.crFull #rhead,body.crFull #banner,body.crFull .sugbtn{display:none!important}
+body.crFull .rv{height:100dvh}
+.crmark{display:none}body.crFull .crmark{display:inline-flex;align-items:center;color:var(--bone);margin-right:10px;padding-right:12px;border-right:1px solid var(--line);align-self:stretch}.crmark svg{width:116px;height:13px}:root[data-theme=light] body.crFull .crmark{color:var(--ink)}
+@media (max-width:820px){body.crFull .rv{height:auto}body.crFull .panes{height:calc(100dvh - 120px)}.lypop{position:fixed;left:56px;top:auto;bottom:12px;max-height:60vh;z-index:9001;width:min(290px,calc(100vw - 66px))}}
 @media (max-width:820px){.pcol.hasrail{grid-template-rows:auto auto}.crrail{max-height:64vh}}
 body:has(#rv:not([hidden]) #crRail) #syncPill{left:62px}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><style id="icoCss">/*ICONOS-MIN*/
@@ -5586,7 +5586,7 @@ function railBtns(){const r=$('#crRail');if(!r)return;const f=fullOn(),p=$('#lyP
   <button type="button" id="railFull" aria-pressed="${f}" data-tip="${esc(f?tt('Exit full screen (F or Esc)','Salir de pantalla completa (F o Esc)'):tt('Full screen (F)','Pantalla completa (F)'))}"><svg viewBox="0 0 24 24" aria-hidden="true">${f?'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'}</svg></button>`}
 {const rT=renderTools;renderTools=function(){rT.apply(this,arguments);try{const rv=curRv();if(!rv||!$('.pcol'))return;const r=railEl();const top=r.querySelector('.crrt');top.innerHTML='';
   if(!V.refWin){const sg=$('#tools > .seg');if(sg){top.append(sg);$$('button[data-tool]',sg).forEach(b=>{const k=b.dataset.tool;const t=TOOLS.find(x=>x[0]===k);if(!t)return;const long=k==='pan'?b.title:'';b.removeAttribute('title');b.setAttribute('aria-label',tt(t[1],t[2]));b.dataset.tip=tt(t[1],t[2])+(RAILK[k]?'  ·  '+RAILK[k]:'')+(long?'\n'+long:'')})}}
-  railBtns();if(localStorage.getItem('cr-lyopen')==='1'&&!V.refWin&&(!$('#lyPop')||$('#lyPop').hidden))lyOpen(true);else lyDraw();if(V.refWin&&$('#lyPop'))$('#lyPop').hidden=true}catch(e){console.warn(e)}}}
+  if(!$('#tools .crmark'))$('#tools').insertAdjacentHTML('afterbegin','<span class="crmark" aria-label="Cieloroto"><svg aria-hidden="true"><use href="#wm"/></svg></span>');railBtns();if(localStorage.getItem('cr-lyopen')==='1'&&!V.refWin&&(!$('#lyPop')||$('#lyPop').hidden))lyOpen(true);else lyDraw();if(V.refWin&&$('#lyPop'))$('#lyPop').hidden=true}catch(e){console.warn(e)}}}
 {const rM=renderMarks;renderMarks=function(){rM.apply(this,arguments);lyDraw()}}
 /* hover names (desktop): one floating tip for anything with data-tip */
 {let tip=null,tmr=0;const hideT=()=>{clearTimeout(tmr);if(tip)tip.hidden=true};
