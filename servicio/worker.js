@@ -151,6 +151,22 @@ export default {
       const r = await cuentas(env).fetch(new Request('https://x/cu/app', { method: 'POST', body: await req.text() }));
       return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json' } });
     }
+    // Uso de la app por persona: cada app manda sus totales; solo la cuenta de Google del dueño los puede leer
+    if (u.pathname === '/uso/put' || u.pathname === '/uso/ver') {
+      const H = { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : 'null', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key, Authorization', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store' };
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
+      if (!ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: H });
+      const S = env.SALAS.get(env.SALAS.idFromName('uso-v1'));
+      if (u.pathname === '/uso/put') {
+        if (req.method !== 'POST') return new Response('no', { status: 405, headers: H });
+        const t = await req.text(); if (t.length > 200000) return new Response('big', { status: 413, headers: H });
+        const r = await S.fetch(new Request('https://x/uso/put', { method: 'POST', body: t }));
+        return new Response(r.body, { status: r.status, headers: { ...H, 'Content-Type': 'application/json' } });
+      }
+      if (!(await usoOwner(req.headers.get('Authorization') || '', env))) return new Response('no', { status: 403, headers: H });
+      const r = await S.fetch(new Request('https://x/uso/ver' + u.search));
+      return new Response(r.body, { status: r.status, headers: { ...H, 'Content-Type': 'application/json' } });
+    }
     // Revisión con externos: un enlace con una clave secreta abre una sola revisión, sin cuenta (solo nombre)
     const xm = u.pathname.match(/^\/ext\/([A-Za-z0-9]{24,64})\/(s|put|init|off|a)(?:\/([A-Za-z0-9_.-]{1,100}))?$/);
     if (xm) {
@@ -483,6 +499,55 @@ async function extFetch(so, u, req) {
 
 // ---------- Revisión en vivo: una sala por revisión ----------
 const clip = (s, n) => String(s || '').slice(0, n);
+// ---------- Uso de la app ----------
+// SHA-256 of the owner's Google email (lowercase); env.USO_OWNERS can add more hashes, comma separated
+const USO_OWNER_H = 'ee775b56d13d86b68d784fa190ebb2deefedc316221b48cfc229661767f42137';
+const USO_DAYS = 400;
+async function usoOwner(auth, env) {
+  const m = auth.match(/^Bearer ([A-Za-z0-9._~+/=-]{20,4096})$/); if (!m) return false;
+  try {
+    const r = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', { headers: { Authorization: 'Bearer ' + m[1] } });
+    if (!r.ok) return false;
+    const e = String(((await r.json()).user || {}).emailAddress || '').trim().toLowerCase(); if (!e) return false;
+    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(e)))].map(x => x.toString(16).padStart(2, '0')).join('');
+    return [USO_OWNER_H, ...String(env.USO_OWNERS || '').split(',').map(x => x.trim())].includes(h);
+  } catch (e) { return false; }
+}
+const usoNum = (x, max) => { x = Math.round(+x); return Number.isFinite(x) && x > 0 ? Math.min(x, max) : 0; };
+function usoMap(dst, src, max, lim) { if (!src || typeof src !== 'object') return; for (const k of Object.keys(src).slice(0, lim)) { const kk = String(k).slice(0, 80), v = usoNum(src[k], max); if (!v) continue; if (!(kk in dst) && Object.keys(dst).length >= lim) continue; dst[kk] = (dst[kk] || 0) + v; } }
+async function usoFetch(S, u, req) {
+  const st = S.ctx.storage;
+  if (u.pathname === '/uso/put') {
+    let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400 }); }
+    const who = String(j.u || ''); if (!/^[a-z0-9._-]{1,40}$/i.test(who) || !j.b || typeof j.b !== 'object') return new Response('{"error":"bad"}', { status: 400 });
+    const now = Date.now(), v = clip(j.v, 20), dev = clip(j.dev, 30);
+    for (const d of Object.keys(j.b).slice(0, 30)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue; const x = j.b[d] || {}, k = 'd:' + d + ':' + who;
+      const r = (await st.get(k)) || { a: 0, t: {}, c: {}, l: {}, w: {}, s: {}, dv: {} };
+      r.a = Math.min(86400, r.a + usoNum(x.a, 86400));
+      usoMap(r.t, x.t, 86400, 30); usoMap(r.c, x.c, 100000, 600); usoMap(r.w, x.w, 100000, 200);
+      if (x.l && typeof x.l === 'object') for (const kk of Object.keys(x.l).slice(0, 600)) if (kk in r.c) r.l[kk.slice(0, 80)] = clip(x.l[kk], 40);
+      if (x.s && typeof x.s === 'object') for (const sid of Object.keys(x.s).slice(0, 50)) { const p = x.s[sid]; if (!Array.isArray(p)) continue; const a = +p[0], b = +p[1]; if (!(a > 0 && b >= a && b - a < 864e5)) continue;
+        const id = String(sid).slice(0, 20), o = r.s[id]; r.s[id] = o ? [Math.min(o[0], a), Math.max(o[1], b)] : [a, b]; }
+      const sk = Object.keys(r.s); if (sk.length > 200) for (const id of sk.slice(0, sk.length - 200)) delete r.s[id];
+      if (dev) r.dv[dev] = v; r.last = now; if (v) r.v = v;
+      await st.put(k, r);
+    }
+    const pu = (await st.get('u:' + who)) || {}; await st.put('u:' + who, { last: now, v: v || pu.v || '', dev: dev || pu.dev || '' });
+    if (Math.random() < 0.03) { const cut = new Date(now - USO_DAYS * 864e5).toISOString().slice(0, 10); const old = await st.list({ prefix: 'd:', end: 'd:' + cut, limit: 500 }); if (old.size) await st.delete([...old.keys()].slice(0, 128)); }
+    return Response.json({ ok: true });
+  }
+  if (u.pathname === '/uso/ver') {
+    const re = /^\d{4}-\d{2}-\d{2}$/; const from = u.searchParams.get('from') || '', to = u.searchParams.get('to') || '';
+    if (!re.test(from) || !re.test(to)) return new Response('{"error":"bad"}', { status: 400 });
+    const rows = []; const m = await st.list({ start: 'd:' + from, end: 'd:' + to + ':~' });
+    for (const [k, r] of m) { const [, day, who] = k.match(/^d:([^:]+):(.+)$/) || []; if (day) rows.push({ day, u: who, r }); }
+    const users = []; for (const [k, r] of await st.list({ prefix: 'u:' })) users.push({ u: k.slice(2), ...r });
+    return Response.json({ rows, users });
+  }
+  return new Response('no', { status: 404 });
+}
+
 export class Sala extends DurableObject {
   peers() { return this.ctx.getWebSockets().map(w => w.deserializeAttachment()).filter(Boolean); }
   send(msg, except) { const s = typeof msg === 'string' ? msg : JSON.stringify(msg); for (const w of this.ctx.getWebSockets()) { if (w !== except) try { w.send(s); } catch (e) {} } }
@@ -490,6 +555,7 @@ export class Sala extends DurableObject {
     const u = new URL(req.url);
     if (u.pathname.startsWith('/cu/')) return cuentasFetch(this, u, req);
     if (u.pathname.startsWith('/ext/')) return extFetch(this, u, req);
+    if (u.pathname.startsWith('/uso/')) return usoFetch(this, u, req);
     if (u.pathname === '/oauth/put') { const j = await req.json(); await this.ctx.storage.put('tok', { t: j.t, ex: +j.ex || 3600, sc: String(j.sc || ''), at: Date.now() }); await this.ctx.storage.setAlarm(Date.now() + 5 * 60000); return new Response('ok'); }
     if (u.pathname === '/oauth/get') { const v = await this.ctx.storage.get('tok'); if (!v || Date.now() - v.at > 5 * 60000) return new Response('{}', { status: 202 }); await this.ctx.storage.deleteAll(); return new Response(JSON.stringify(v)); }
     const [client, server] = Object.values(new WebSocketPair());

@@ -229,6 +229,7 @@ const drv={
   recent:async id=>{if(!navigator.onLine)throw new Error('offline');await getToken(false);markG();const out=[];let lvl=[id];for(let d=0;d<5&&lvl.length;d++){const nx=[];for(const p of lvl){for(const f of (await list(`'${p}' in parents and trashed=false`,FIELDS)).map(mapF)){if(f.folder)nx.push(f.id);else if(/\.(pdf|png|jpe?g)$/i.test(f.name))out.push(f)}}lvl=nx.slice(0,60)}return out.sort((a,b)=>String(b.mod).localeCompare(String(a.mod))).slice(0,80)},
   bytes:async id=>new Uint8Array(await (await g(`${API}/files/${id}?${qs({alt:'media'})}`)).arrayBuffer()),
   put:(file,onp)=>putFile(file,onp),
+  tok:()=>getToken(true),
   putTo:(file,parent,onp)=>putFile(file,onp,parent),
   mkdir:async(name,parent)=>{await getToken(true);return mkdir(name,parent)}
 };
