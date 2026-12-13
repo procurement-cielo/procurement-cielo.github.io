@@ -156,16 +156,18 @@ export default {
       const H = { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : 'null', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key, Authorization', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store' };
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
       if (!ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: H });
-      const S = env.SALAS.get(env.SALAS.idFromName('uso-v1'));
-      if (u.pathname === '/uso/put') {
-        if (req.method !== 'POST') return new Response('no', { status: 405, headers: H });
-        const t = await req.text(); if (t.length > 200000) return new Response('big', { status: 413, headers: H });
-        const r = await S.fetch(new Request('https://x/uso/put', { method: 'POST', body: t }));
+      try {
+        const S = env.SALAS.get(env.SALAS.idFromName('uso-v1'));
+        if (u.pathname === '/uso/put') {
+          if (req.method !== 'POST') return new Response('no', { status: 405, headers: H });
+          const t = await req.text(); if (t.length > 200000) return new Response('big', { status: 413, headers: H });
+          const r = await S.fetch(new Request('https://x/uso/put', { method: 'POST', body: t }));
+          return new Response(r.body, { status: r.status, headers: { ...H, 'Content-Type': 'application/json' } });
+        }
+        if (!(await usoOwner(req.headers.get('Authorization') || '', env))) return new Response('no', { status: 403, headers: H });
+        const r = await S.fetch(new Request('https://x/uso/ver' + u.search));
         return new Response(r.body, { status: r.status, headers: { ...H, 'Content-Type': 'application/json' } });
-      }
-      if (!(await usoOwner(req.headers.get('Authorization') || '', env))) return new Response('no', { status: 403, headers: H });
-      const r = await S.fetch(new Request('https://x/uso/ver' + u.search));
-      return new Response(r.body, { status: r.status, headers: { ...H, 'Content-Type': 'application/json' } });
+      } catch (e) { return new Response(JSON.stringify({ error: String(e && e.stack || e).slice(0, 500) }), { status: 500, headers: { ...H, 'Content-Type': 'application/json' } }); }
     }
     // Revisión con externos: un enlace con una clave secreta abre una sola revisión, sin cuenta (solo nombre)
     const xm = u.pathname.match(/^\/ext\/([A-Za-z0-9]{24,64})\/(s|put|init|off|a)(?:\/([A-Za-z0-9_.-]{1,100}))?$/);
