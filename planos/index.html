@@ -519,6 +519,39 @@ label.mxrow.on{border-left-color:var(--terra)}.mxrow.done>span{text-decoration:l
 .lfchip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line,#ffffff33);border-radius:999px;padding:2px 4px 2px 7px;font-size:12px;white-space:nowrap}
 .lfchip i{width:12px;height:12px;border-radius:3px;border:1px solid #8888;display:inline-block}
 .lfchip button{border:0;background:none;color:inherit;cursor:pointer;font-size:14px;line-height:1;padding:0 3px;opacity:.7}
+/*CAPAS-CSS*/
+.pcol.hasrail{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;position:relative}
+.pcol.hasrail>.panes{grid-column:2;grid-row:1}.pcol.hasrail>.qbar{grid-column:2;grid-row:2}
+.crrail{grid-column:1;grid-row:1/-1;display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:6px 5px;background:var(--bg);border-right:1px solid var(--line);overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.crrail::-webkit-scrollbar{display:none}
+.crrail .crrt,.crrail .crrb{display:flex;flex-direction:column;gap:4px}
+.crrail .seg{flex-direction:column;flex-wrap:nowrap;border-radius:10px}
+.crrail .seg button{min-width:40px;width:40px;min-height:38px;padding:0;justify-content:center}
+.crrail .seg .lbl{display:none}
+.crrail .seg button svg{width:19px;height:19px}
+.crrb button{position:relative;width:40px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--mute);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.crrb button svg{width:19px;height:19px}
+.crrb button[aria-pressed=true]{background:var(--night);color:var(--bone)}
+.crrb button:hover,.crrail .seg button:not(:disabled):hover{color:var(--ink)}
+.crbadge{position:absolute;right:2px;bottom:1px;font-style:normal;font-size:9px;font-weight:800;line-height:1;color:var(--terra)}
+.crtip{position:fixed;z-index:80;pointer-events:none;background:var(--night);color:var(--bone);font-size:12px;font-weight:600;padding:6px 9px;border-radius:7px;box-shadow:0 4px 14px #0006;max-width:300px;white-space:pre-line;line-height:1.35}
+.lypop{position:absolute;left:56px;top:8px;z-index:9;width:290px;max-height:calc(100% - 16px);overflow:auto;display:grid;gap:8px;padding:10px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0007}
+.lyhd{display:flex;align-items:center;justify-content:space-between}.lyx{border:0;background:none;color:inherit;font-size:20px;line-height:1;cursor:pointer;padding:0 4px}
+.lyrows{display:grid;gap:3px}
+.lyrow{display:grid;grid-template-columns:28px 28px minmax(0,1fr) auto 26px 26px;align-items:center;gap:2px;border:1px solid transparent;border-radius:8px;padding:2px}
+.lyrow.on{border-color:var(--terra);background:color-mix(in srgb,var(--terra) 14%,transparent)}
+.lyrow.hid .lyn{opacity:.45}
+.lyi{border:0;background:none;color:var(--mute);width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border-radius:6px;font-size:13px;padding:0}
+.lyi svg{width:17px;height:17px}.lyi:hover{background:#8882;color:var(--ink)}.lyi.lkon{color:var(--terra)}.lyi:disabled{opacity:.35;cursor:default}
+.lyn{border:0;background:none;color:inherit;text-align:left;font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lyrow .lyed{grid-column:3;font-size:13px;padding:3px 6px;min-width:0}
+.lyc{font-size:11px;color:var(--mute);min-width:18px;text-align:right;padding-right:3px}
+.lyft{display:flex;gap:6px;flex-wrap:wrap}
+body.crFull .top,body.crFull #rhead,body.crFull #banner,body.crFull .sugbtn{display:none!important}
+body.crFull .rv{height:100dvh}
+@media (max-width:820px){body.crFull .rv{height:auto}body.crFull .panes{height:calc(100dvh - 120px)}.lypop{left:52px;width:min(290px,calc(100vw - 64px))}}
+@media (max-width:820px){.pcol.hasrail{grid-template-rows:auto auto}.crrail{max-height:64vh}}
+body:has(#rv:not([hidden]) #crRail) #syncPill{left:62px}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="wm" viewBox="0 0 3000 316.25"><path fill="currentColor" d="M309,227.02c-1.6,3.45-2.57,6.85-4.54,9.56-12.16,16.74-23.78,33.87-41.42,46.18-7.88,5.5-15.6,11.01-24.19,15.52-40.19,21.09-89.81,23.05-132.4,8.82-47.81-15.97-84.62-48.38-97.45-98.58-.29-1.13-.88-2.96-1.3-4.05C-.63,183.17-1.28,161.07,1.43,138.9,6.2,99.88,26.08,62.98,55.3,36.81,89.36,6.29,138.6-2.59,183.45.62c27.98,2,53.18,10.8,76.62,25.73,6.25,3.98,10.78,9.11,16.61,13.3,10.75,7.74,19.72,17.01,26.77,28.03,3.9,6.1,3.76,8.65-1.56,13.3-8.86,7.74-24.54,21.95-34.2,30.23-4,3.43-10.08,2.72-13.17-1.55-4.57-6.31-12.48-13.85-17.1-17.7-18.02-15.02-33.17-24.72-57.31-28.17-98.76-14.12-146.97,94.34-91.71,156.29,10.73,12.03,21.81,20.41,36.73,26.55,29.8,12.25,58.77,10.75,87.87-2.62,14.38-6.61,24.9-19.66,34.25-31.85,2.37-3.08,4.71-6.18,7.13-9.22,2.52-3.16,5.84-3.76,9.44-2.1,12.34,5.71,23.37,10.06,35.57,16.04,3.94,1.93,7.18,4.95,9.6,10.13Z M446.95,6.86c2.5,0,4.29,3.54,4.33,4.71.41,12.86,1.68,27.32.9,39.31-.54,8.36-.22,16.78-.15,25.17.05,6.31,1.03,12.69.34,18.9-1.71,15.55-1.46,31.11-1.42,46.68.06,23.59-1.37,44.67-.98,68.25.24,14.29,1.44,28.57,1.69,42.86.27,15.15-.06,30.32-.16,45.48,0,1.26-.06,2.54-.29,3.77-.81,4.33,0,9.23-4.51,9.01-13.02-.63-37.27,0-50.65,0-1.26-.06-2.53-.07-3.78-.24-3.91-.53-6.14-2.79-6.42-6.54-.09-1.26,0-2.52,0-3.79-.05-26.95,1.07-168.12.98-209.8-.04-20.63-.26-41.27-.39-61.91-.02-3.79-.12-7.59.04-11.37.24-6.03,3.14-9.3,9.02-10.19,2.07-.32,4.19-.28,6.3-.29,10.11-.03,24.86-.05,34.97,0,2.52,0,8.09-.04,10.18-.04Z M608.27,180.78c-2.31,11.55-.93,58.13,2.25,73.33.73.35,1.44.99,2.17,1.01,24.83.78,47.31.25,72.21-.26,21.91-.45,41.52-.04,63.44-.03,14.75,0,29.63,2.35,44.32.4,4.43-.59,6.55,1.22,6.77,5.36.62,11.7-.42,16.73.05,28.44.09,2.04-.1,5.36-.4,7.38-1.14,7.73,3.36,14.16-4.34,14.24-10.96.12-197.04-.24-213.88.2-10.06.26-20.14-.12-28.96-.2-4.17-2.73-4.06-5.78-4.07-8.72-.03-12.65.27-25.31-.08-37.95-.79-28.22-2-58.54-2.82-86.76-.29-9.67.06-19.36.14-29.03.01-1.69.19-3.37.19-5.06.02-25.29.2-50.59-.03-75.88-.15-16.43-.93-32.85-1.33-49.28-.19-7.92,3.59-11.2,11.65-11.44,13.48-.39,26.99-.32,40.48-.3,32.04.03,145.31.63,170.17,1.01,7.16.11,11.14-.85,18.3-.73,2.01.03,5.9-.22,9.17-.2,1.99,0,3.64,1.52,3.85,3.51.67,6.74-.22,28.71.57,32.87,1.37,7.25,0,11.71-1.98,17.96-3.79,3.16-7.71,2.52-11.45,2.51-13.91-.05-27.82-.58-41.72-.24-33.75.82-67.4-.16-101.13.41-10.1.17-22.52.42-32.65.63-.77,1.33-1.9,2.38-1.9,3.43-.11,18.49-.08,39.31-.08,57.09,2.33,3.19,5.01,2.67,7.45,2.63,21.08-.4,118.66,1.02,145.18-.56,1.66-.1,3.4.04,4.99.46,3.07.81,5.16,2.8,5.79,6.02.24,1.23.36,2.51.37,3.76.03,11.69.05,14.13,0,25.78,0,1.46-.09,2.95-.26,4.4-.91,7.49-3.19,12.36-9.89,12.42-19.81.18-39.63.34-59.44.43-27.83.13-55.66.18-83.48.33-3.27.02-6.54.43-9.59.64Z M882.72,11.92c.07-3.21,2.8-5.73,6-5.48,1.78.14,3.4.34,5.06.34,8.01,0,16.01.42,24.01.38,6.54-.04,15.4-.32,22.34-.56,2.82-.1,5.29,1.9,5.77,4.68.1.6.17,1.2.18,1.81.15,10.11-.47,24.86-.32,34.97.2,14.1-3.02,198.68-1.55,205.64,2.81.31,29.1-.46,39.8-.36,5.35.05,78.16.97,120.56-.13,7.56.4,19.25.52,26.78,1.29,1.23.13,2.44.6,3.62,1.05,3.05,1.15,4.49,3.52,4.19,6.94-.38,4.19-1.11,8.36-1.22,12.56-.2,7.58,0,15.16-.06,22.74-.02,2.93-.15,5.88-.55,8.78-.32,2.34-2.2,3.5-4.36,3.95-1.21.25-2.51.11-3.78.11-19.81.05-39.62.4-59.42.06-18.12-.3-134.58-.17-173.5-.12-8.05,0-14.48-6.68-14.2-14.73.02-.42.02-.81.02-1.16-.11-34.14-.14-72.18-.17-106.32-.05-45.94-.11-91.89-.09-137.83,0-10.61.61-25.76.89-38.6Z M1511.95,157.78c.25,10.81-.71,21.83-3.02,33.05-3.81,18.53-13.89,40.45-25.63,55.66-33.16,42.95-78.32,70.87-136.03,69.58-29.06-.65-53.97-8.48-79.53-20.91-15.51-7.54-31.09-20.33-42.71-32.75-2.65-2.84-5.41-5.67-7.55-8.86-21.38-31.8-33.19-67.9-29.82-106.03,4.81-54.49,38.18-105.09,88.64-129.86,6.62-3.25,13.52-6.02,20.48-8.55,5.32-1.94,10.96-3,16.38-4.7,14.1-4.43,30.94-3.96,45.34-3,11.77.79,23.65,2.07,35.09,4.71,32.76,7.53,61.95,24.16,81.45,51.3,21.85,30.42,36.08,64.19,36.9,100.36ZM1350.44,257.63c25.45-1.6,48.99-7.94,67.34-26.46,18.68-18.85,34.2-47.77,31.71-74.64-.84-9.09-2.46-18.06-5.1-26.82-12.65-41.94-61.23-78.63-107.82-68.92-15.86,3.31-31.16,7.73-44.67,17.29-50.43,35.69-56.5,115.03-7.24,154.31,18.89,15.07,40.39,26.84,65.79,25.24Z M1901.89,310.68c-6.31-.09-15.5.26-21.8,0-13.37,0-15.26.53-27.85,0-1.81-.08-4.79-.08-6.6-.01-5.19.19-9.45-1.62-12.5-5.79-6.46-8.83-13.11-19.83-19.58-28.65-16.41-22.39-30.48-44.81-46.81-67.26-4.9-6.75-9.71-13.56-14.49-20.4-13.76-.33-26.9-.94-38.31-.82-4.77.05-36.65.17-51.91.21-4.18.01-7.56,3.38-7.57,7.56-.05,22.59.55,88.12.98,94.11.34,4.62.68,9.26.64,13.89-.05,5.94.06,7.17-4.28,7.17-3.29.55-44.19-.54-48.89,0-7.38.85-10.03-1.86-10.01-9.24.07-20.24-.14-166.3.19-189.5.16-10.98-.48-21.87-1.42-32.83-1.01-11.72-.47-23.58-.61-35.38-.11-9.27-.36-18.54-.31-27.81.03-6.25,1.59-9.65,7.85-9.5,4.66.11,37.73.11,52.81.11,18.47,1.08,110.86,0,141.66,0,20.92,0,43.15,5.16,59.77,18.44,18.68,14.92,25.94,41.39,28.63,64.26,2.18,18.55-2.66,34.05-9.14,51.09-8.94,23.49-27.02,35.81-48.76,42.14,8.83,13.59,18.6,26.52,28.42,39.45,11.43,15.05,19.12,31.19,29.82,46.81,6.65,9.71,13.4,19.36,20.1,29.04,1.43,2.06,3.01,4.05,4.2,6.25,1.89,3.5-.36,6.74-4.25,6.68ZM1761.42,132.15c11.33-.33,22.62,1.64,33.92-.26,14.63-2.46,23.11-8.6,28.07-21.77,2.7-7.17,2.04-21.09-1.58-27.67-6.33-11.51-14.8-15.8-28.61-17.86-4.15-.62-8.28-1.59-12.45-1.77-10.09-.44-20.2-.69-30.3-.68-24,.02-47.99.24-71.99.39-5.9.04-11.8,0-17.68.27-2.38.11-4.72.97-7.53,1.59-.07,23.16.4,43.47.68,66.9,2.81.47,4.04.82,5.28.86,13.45.44,26.91.86,40.36,1.21,2.94.08,5.9-.03,8.84-.15,7.14-.3,14.27-.84,21.41-.95,10.53-.17,21.07.2,31.58-.11Z M2284.04,157.78c.25,10.81-.71,21.83-3.02,33.05-3.81,18.53-13.89,40.45-25.63,55.66-33.16,42.95-78.32,70.87-136.03,69.58-29.06-.65-53.96-8.48-79.53-20.91-15.51-7.54-31.09-20.33-42.71-32.75-2.65-2.84-5.41-5.67-7.55-8.86-21.38-31.8-33.19-67.9-29.82-106.03,4.81-54.49,38.18-105.09,88.64-129.86,6.62-3.25,13.52-6.02,20.48-8.55,5.32-1.94,10.96-3,16.38-4.7,14.1-4.43,30.94-3.96,45.34-3,11.77.79,23.65,2.07,35.09,4.71,32.76,7.53,61.95,24.16,81.45,51.3,21.85,30.42,36.08,64.19,36.9,100.36ZM2122.53,257.63c25.45-1.6,48.99-7.94,67.34-26.46,18.68-18.85,34.2-47.77,31.71-74.64-.84-9.09-2.46-18.06-5.1-26.82-12.65-41.94-61.23-78.63-107.82-68.92-15.86,3.31-31.16,7.73-44.67,17.29-50.43,35.69-56.5,115.03-7.24,154.31,18.89,15.07,40.39,26.84,65.79,25.24Z M2627.32,59.65c.37,2.14-1.14,4.12-3.3,4.27-4.61.33-72.09-.38-79.25-.07-8.32.35-18.03.56-26.81.8-3.03.08-5.45,2.51-5.5,5.54-.38,22.17-1.8,111.7-1.95,152.68-.05,14.33.6,28.67.67,43,.06,12.65-.12,26.55-.43,39.19-.11,4.49-2.37,6.04-6.75,5.95-13.59-.28-36.04.35-50.6-.03-3.97-.1-7.15-3.32-7.19-7.29-.29-30.7,1.81-135.03,1.6-165.96-.12-17.71-.47-40.06-.91-57.76-.09-3.61.09-7.88.06-11.68,0-1.65-1.35-2.97-3-2.97-16.16.04-83.14-.85-103.45-.49-1.66-.28-3.38-.43-4.95-.97-2.49-.87-4.37-2.51-4.77-5.33-.36-2.54,0-48.17.6-50.75,2.22-.36,4.6-1.14,6.96-1.06,10.1.33,234.19.41,252.74.27,7.59-.06,15.18-.12,22.76-.12,2.52,0,5.06-.04,7.54.32,2.87.41,5.48,5.14,5.66,8.06.39,6.31-1.31,35.32.27,44.42Z M2999.96,157.78c.25,10.81-.71,21.83-3.02,33.05-3.81,18.53-13.89,40.45-25.63,55.66-33.16,42.95-78.32,70.87-136.03,69.58-29.06-.65-53.97-8.48-79.53-20.91-15.51-7.54-31.09-20.33-42.71-32.75-2.65-2.84-5.41-5.67-7.55-8.86-21.38-31.8-33.19-67.9-29.82-106.03,4.81-54.49,38.18-105.09,88.64-129.86,6.62-3.25,13.52-6.02,20.48-8.55,5.32-1.94,10.96-3,16.38-4.7,14.1-4.43,30.94-3.96,45.34-3,11.77.79,23.65,2.07,35.09,4.71,32.76,7.53,61.95,24.16,81.45,51.3,21.85,30.42,36.08,64.19,36.9,100.36ZM2838.45,257.63c25.45-1.6,48.99-7.94,67.34-26.46,18.68-18.85,34.2-47.77,31.71-74.64-.84-9.09-2.46-18.06-5.1-26.82-12.65-41.94-61.23-78.63-107.82-68.92-15.86,3.31-31.16,7.73-44.67,17.29-50.43,35.69-56.5,115.03-7.24,154.31,18.89,15.07,40.39,26.84,65.79,25.24Z"/></symbol>
@@ -602,7 +635,7 @@ const nm=id=>id===ME?(D.profile&&D.profile.name)||NAMES[id]||tt('You','Tú'):(NA
 const isDraw=id=>!!id&&(cfg().members||[]).some(x=>x.id===id&&x.role==='draw');const drawIds=()=>(cfg().members||[]).filter(x=>x.role==='draw').map(x=>x.id);
 const fOn=()=>Array.isArray(V.fTo)&&V.fTo.length>0;
 const fWho=x=>V.fTo.includes(x.to||'-');
-function fKeep(L){if(!fOn())return L;const K=new Set(L.filter(m=>hasBox(m)&&fWho(m)).map(m=>m.id));L.forEach(m=>{if(K.has(m.id)&&Array.isArray(m.of))m.of.forEach(i=>K.add(i))});return L.filter(m=>K.has(m.id))}
+function fKeep(L){L=lyVis(L);if(!fOn())return L;const K=new Set(L.filter(m=>hasBox(m)&&fWho(m)).map(m=>m.id));L.forEach(m=>{if(K.has(m.id)&&Array.isArray(m.of))m.of.forEach(i=>K.add(i))});return L.filter(m=>K.has(m.id))}
 const fNm=i=>i==='-'?tt('No one responsible','Sin responsable'):nm(i);const fLab=()=>(V.fTo||[]).map(fNm).join(', ');
 const respIds=()=>peopleIds().sort((a,b)=>isDraw(b)-isDraw(a));
 const respOpts=sel=>`<option value="">${esc(tt('No one (optional)','Nadie (opcional)'))}</option>${respIds().map(i=>`<option value="${esc(i)}" ${sel===i?'selected':''}>${isDraw(i)?'✏️ ':''}${esc(nm(i))}</option>`).join('')}`;
@@ -634,7 +667,7 @@ async function remove(coll,id){
 }
 const LMAP={reviews:'reviews',marks:'marks',items:'items',notes:'notes',suggestions:'sugs',insp:'insp',obs:'obs',handoffs:'handoffs',tasks:'tasks',mtx:'mtx',mxv:'mxv',mxp:'mxp',sheets:'sheets',shr:'shr'};
 const coll=n=>MODE==='local'?LMAP[n]:n;
-const put=(n,id,d)=>{rvTouch(n,d);return save(coll(n),id,n==='marks'?withSh(d):d)},del=(n,id)=>remove(coll(n),id);
+const put=(n,id,d)=>{if(n==='marks'&&typeof lyNew==='function')d=lyNew(id,d);rvTouch(n,d);return save(coll(n),id,n==='marks'?withSh(d):d)},del=(n,id)=>remove(coll(n),id);
 function fail(e){const c=e&&e.code;if(c==='invalid_argument'){RO=true;toast(tt('Your access lets you view but not change this workspace.','Tu acceso te permite ver pero no cambiar este espacio.'));render()}else if(c==='quota_exceeded')toast(tt('Storage is full.','El almacenamiento está lleno.'));else toast(tt('That didn’t save. Try again.','No se guardó. Intenta de nuevo.'))}
 const putRv=(rv,patch)=>put('reviews',rv.id,{...strip(rv),...patch,up:Date.now(),upBy:ME});
 
@@ -784,7 +817,7 @@ const closest=(a,x,y,w,h)=>[Math.max(x,Math.min(a[0],x+w)),Math.max(y,Math.min(a
 /* ================= marks on screen ================= */
 const rvMarks=()=>D.marks.filter(m=>m.rv===V.rid).sort((a,b)=>a.at-b.at);
 const numbers=()=>{const m={};let i=0;for(const x of rvMarks())if(hasBox(x))m[x.id]=++i;return m};
-const pageMarks=()=>{if(!A||V.refWin)return [];const rf=V.onRef&&curRef();return fKeep(rvMarks()).filter(m=>(m.page||1)===A.page&&(V.onRef?(rf&&m.rf===rf.id):!m.rf))};
+const pageMarks=()=>{if(!A||V.refWin)return [];const rf=V.onRef&&curRef();return lySort(fKeep(rvMarks())).filter(m=>(m.page||1)===A.page&&(V.onRef?(rf&&m.rf===rf.id):!m.rf))};
 function renderMarks(){
   if(!A)return;const W=A.W,H=A.H,fs=Math.min(W,H)*FS*TSc(),sw=Math.min(W,H)*SWR,nums=numbers();
   let svg='',bx='';const SELS=selSet();
@@ -801,7 +834,7 @@ function renderMarks(){
 /* marks on the other pane (read only): ours when working on the reference and the other way round */
 /* marks on the other panes (read only). did = 'main' for our plan or a reference id */
 function paintRO(v,did){const rv=curRv();if(!v)return;if(!rv||!v.key||V.refWin||!did){v.svg.innerHTML='';v.bx.innerHTML='';return}const W=v.W,H=v.H,fs=Math.min(W,H)*FS*TSc(),sw=Math.min(W,H)*SWR,nums=numbers();
-  const L=rvMarks().filter(m=>(m.page||1)===v.page&&(did==='main'?!m.rf:m.rf===did));let svg='',bx='';
+  const L=lyVis(rvMarks()).filter(m=>(m.page||1)===v.page&&(did==='main'?!m.rf:m.rf===did));let svg='',bx='';
   for(const m of L){svg+=prims(m,W,H,fs,sw).map(primSvg).join('');if(hasBox(m)){const a=anchorOf(m,W,H);bx+=`<div class="gbox pin" data-m="${esc(m.id)}" title="${esc(m.text||'')}" style="left:${a[0]}px;top:${a[1]}px;font-size:${fs}px;--c:${esc(m.color||COLORS[0])}"><b>${nums[m.id]}</b>${m.done?' ✓':''}</div>`}}
   v.svg.setAttribute('viewBox',`0 0 ${W} ${H}`);v.svg.innerHTML=svg;v.bx.innerHTML=bx}
 function renderMarksB(){if(B)paintRO(B,V.onRef?'main':(curRef()||{}).id);XP.forEach(x=>paintRO(x,x.did))}
@@ -969,7 +1002,7 @@ function hoverMeasure(v,ev){if(!A||v!==A)return;LASTP={clientX:ev.clientX,client
   if(d&&d.kind==='area'&&!d.done){const P=d.pts;d.pts[P.length-1]=measPoint(v,ev,P.length>1?P[P.length-2]:null);renderMarks();return}
   measPoint(v,ev,null)}
 function segD(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const L=dx*dx+dy*dy||1;const t=Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
-function hitMark(e){if(!A)return null;const p=A.rel(e);const q=[p[0]*A.W,p[1]*A.H];const tol=9/A.s;for(const m of pageMarks().slice().reverse()){const P0=m.pts.map(x=>[x[0]*A.W,x[1]*A.H]);const P=(m.kind==='rect'||m.kind==='cloud')&&P0.length>1?[[P0[0][0],P0[0][1]],[P0[1][0],P0[0][1]],[P0[1][0],P0[1][1]],[P0[0][0],P0[1][1]],[P0[0][0],P0[0][1]]]:P0;if((m.kind==='rect'||m.kind==='cloud')&&m.fill&&P0.length>1&&q[0]>=Math.min(P0[0][0],P0[1][0])&&q[0]<=Math.max(P0[0][0],P0[1][0])&&q[1]>=Math.min(P0[0][1],P0[1][1])&&q[1]<=Math.max(P0[0][1],P0[1][1]))return m;if(m.kind==='note'){if(Math.hypot(q[0]-P[0][0],q[1]-P[0][1])<tol*1.4)return m;continue}if(m.kind==='check'||m.kind==='xmark'){if(Math.hypot(q[0]-P[0][0],q[1]-P[0][1])<Math.max(tol*1.6,Math.min(A.W,A.H)*FS*TSc()*1.4))return m;continue}const segs=[];for(let i=0;i<P.length-1;i++)segs.push([P[i],P[i+1]]);if(m.kind==='area'&&P.length>2)segs.push([P[P.length-1],P[0]]);if(segs.some(([a,b])=>segD(q,a,b)<tol))return m;
+function hitMark(e){if(!A)return null;const p=A.rel(e);const q=[p[0]*A.W,p[1]*A.H];const tol=9/A.s;for(const m of pageMarks().filter(lyFree).reverse()){const P0=m.pts.map(x=>[x[0]*A.W,x[1]*A.H]);const P=(m.kind==='rect'||m.kind==='cloud')&&P0.length>1?[[P0[0][0],P0[0][1]],[P0[1][0],P0[0][1]],[P0[1][0],P0[1][1]],[P0[0][0],P0[1][1]],[P0[0][0],P0[0][1]]]:P0;if((m.kind==='rect'||m.kind==='cloud')&&m.fill&&P0.length>1&&q[0]>=Math.min(P0[0][0],P0[1][0])&&q[0]<=Math.max(P0[0][0],P0[1][0])&&q[1]>=Math.min(P0[0][1],P0[1][1])&&q[1]<=Math.max(P0[0][1],P0[1][1]))return m;if(m.kind==='note'){if(Math.hypot(q[0]-P[0][0],q[1]-P[0][1])<tol*1.4)return m;continue}if(m.kind==='check'||m.kind==='xmark'){if(Math.hypot(q[0]-P[0][0],q[1]-P[0][1])<Math.max(tol*1.6,Math.min(A.W,A.H)*FS*TSc()*1.4))return m;continue}const segs=[];for(let i=0;i<P.length-1;i++)segs.push([P[i],P[i+1]]);if(m.kind==='area'&&P.length>2)segs.push([P[P.length-1],P[0]]);if(segs.some(([a,b])=>segD(q,a,b)<tol))return m;
     if(m.kind==='area'){let ins=false;for(let i=0,j=P.length-1;i<P.length;j=i++){if(((P[i][1]>q[1])!==(P[j][1]>q[1]))&&q[0]<(P[j][0]-P[i][0])*(q[1]-P[i][1])/(P[j][1]-P[i][1])+P[i][0])ins=!ins}if(ins)return m}}return null}
 /* ---------- edit shapes: resize box, move vertices, add/remove area corners ---------- */
 const SHAPEK=['line','arrow','rect','cloud','pen','check','xmark','al'];
@@ -2178,7 +2211,7 @@ afterDraft=function(){_afterDraft();if(V.clipShot&&V.draft&&V.draft.kind==='note
 
 /* ================= select cursor (Revit style) and autosave of drawings ================= */
 function curSel(){return V.selId?[V.selId]:(V.msel||[]).filter(id=>D.marks.some(m=>m.id===id))}
-function setSel(ids){V.msel=ids.slice();V.selId=ids.length===1?ids[0]:null;V.draft=null}
+function setSel(ids){ids=ids.filter(id=>!lyLockId(id));V.msel=ids.slice();V.selId=ids.length===1?ids[0]:null;V.draft=null}
 function multiSel(){return !V.selId&&V.msel&&V.msel.length>1?V.msel.filter(id=>D.marks.some(m=>m.id===id)):[]}
 function selSet(){const S=new Set(curSel());for(const id of [...S]){const m=D.marks.find(x=>x.id===id);if(m&&Array.isArray(m.of))m.of.forEach(x=>S.add(x))}return S}
 function flushNote(){const d=V.draft;if(!d||!d.done||d.kind!=='note')return;const c=$('#compose');const t=c?c.value:V.compose;if(!(String(t||'').trim()||V.shots.length))return;V.compose=t;saveMark()}
@@ -2197,7 +2230,7 @@ function selBand(d){let el=$('#selBand');if(!d){if(el)el.remove();return}if(!d.m
 function bandHits(p0,p1){const W=A.W,H=A.H;const x0=Math.min(p0[0],p1[0])*W,x1=Math.max(p0[0],p1[0])*W,y0=Math.min(p0[1],p1[1])*H,y1=Math.max(p0[1],p1[1])*H;const cross=p1[0]<p0[0];
   const inR=q=>q[0]>=x0&&q[0]<=x1&&q[1]>=y0&&q[1]<=y1;
   const seg=(a,b)=>{let t0=0,t1=1;const dx=b[0]-a[0],dy=b[1]-a[1];for(const [p,q] of [[-dx,a[0]-x0],[dx,x1-a[0]],[-dy,a[1]-y0],[dy,y1-a[1]]]){if(p===0){if(q<0)return false}else{const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}}return true};
-  return pageMarks().filter(m=>{if(!m.pts||!m.pts.length)return false;const P0=m.pts.map(x=>[x[0]*W,x[1]*H]);let P=P0,closed=m.kind==='area';if((m.kind==='rect'||m.kind==='cloud')&&P0.length>1){P=[[P0[0][0],P0[0][1]],[P0[1][0],P0[0][1]],[P0[1][0],P0[1][1]],[P0[0][0],P0[1][1]]];closed=true}
+  return pageMarks().filter(m=>{if(!lyFree(m)||!m.pts||!m.pts.length)return false;const P0=m.pts.map(x=>[x[0]*W,x[1]*H]);let P=P0,closed=m.kind==='area';if((m.kind==='rect'||m.kind==='cloud')&&P0.length>1){P=[[P0[0][0],P0[0][1]],[P0[1][0],P0[0][1]],[P0[1][0],P0[1][1]],[P0[0][0],P0[1][1]]];closed=true}
     if(!cross)return P.every(inR);
     if(P.some(inR))return true;for(let i=0;i<P.length-1;i++)if(seg(P[i],P[i+1]))return true;return closed&&P.length>2&&seg(P[P.length-1],P[0])}).map(m=>m.id)}
 function multiDelHTML(W,H){const L=multiSel().map(id=>pageMarks().find(m=>m.id===id)).filter(Boolean);if(L.length<2||!canWork()||V.refWin)return '';const P=L.flatMap(m=>(V.mv&&V.mv[m.id])||m.pts);
@@ -5455,6 +5488,95 @@ const RVT=(()=>{
     try{navigator.permissions.query({name:'loopback-network'}).then(s=>{if(s.state==='granted')connect(false)},()=>connect(false))}catch(e){connect(false)}})}
   return {on,view,btn:m=>on()?`<div class="row"><button class="lnk" type="button" data-rvtgo="${esc(m.id)}">📍 ${esc(tt('See in Revit','Ver en Revit'))}</button></div>`:''};
 })();
+
+/*CAPAS*/
+/* ---------- v7.22: left icon rail (Photoshop style), full screen and markup layers ---------- */
+/* layers: rv.layers=[{id,n,lk}] shared with the team (id '' = main layer, always there); mark.ly = layer id.
+   Hidden layers are personal (localStorage cr-lyh), the active layer too (cr-lya). */
+const LYK={h:'cr-lyh',a:'cr-lya'};
+function lyLS(k){try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return {}}}
+function lySetLS(k,o){try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}}
+function lyList(rv){rv=rv||curRv();const L=(rv&&Array.isArray(rv.layers)?rv.layers:[]).filter(l=>l&&typeof l.id==='string');if(!L.some(l=>l.id===''))L.unshift({id:'',n:''});return L}
+function lyName(l){return l.n||(l.id===''?tt('Main layer','Capa principal'):tt('Layer','Capa'))}
+function lyOf(m){const L=lyList();const id=m&&m.ly||'';return L.some(l=>l.id===id)?id:''}
+function lyHid(){return lyLS(LYK.h)[V.rid]||[]}
+function lyIsHid(id){return lyHid().includes(id)}
+function lyLk(id){const l=lyList().find(x=>x.id===id);return !!(l&&l.lk)}
+function lyVis(L){const H=lyHid();if(!H.length)return L;return L.filter(m=>m.rv!==V.rid||!H.includes(lyOf(m)))}
+function lyFree(m){return !lyLk(lyOf(m))}
+function lyLockId(id){const m=D.marks.find(x=>x.id===id);return !!(m&&m.rv===V.rid&&!lyFree(m))}
+function lySort(L){const ix={};lyList().forEach((l,i)=>ix[l.id]=i);return L.map((m,i)=>[m,i]).sort((a,b)=>((ix[lyOf(a[0])]||0)-(ix[lyOf(b[0])]||0))||a[1]-b[1]).map(x=>x[0])}
+function lyAct(){const a=lyLS(LYK.a)[V.rid];const L=lyList();return L.some(l=>l.id===a&&!l.lk)?a:((L.find(l=>!l.lk)||{id:''}).id)}
+function lySetAct(id){const o=lyLS(LYK.a);o[V.rid]=id;lySetLS(LYK.a,o)}
+/* new marks go to the active layer; a hidden active layer is shown again so the new mark does not vanish */
+function lyNew(id,d){if(!d||d.ly!==undefined||d.rv!==V.rid||D.marks.some(x=>x.id===id))return d;const a=lyAct();if(a)d.ly=a;if(lyIsHid(a)){lyHide(a,false);toast(tt('The active layer was hidden: it is visible again.','La capa activa estaba oculta: se volvió a mostrar.'))}return d}
+async function lySave(L){const rv=curRv();if(!rv)return;const layers=L.map(l=>({id:l.id,n:l.n||'',...(l.lk?{lk:1}:{})}));if(MODE!=='live')rv.layers=layers;await putRv(rv,{layers}).catch(()=>{});if(MODE==='live')rv.layers=layers;lyDraw()}
+function lyHide(id,h){const o=lyLS(LYK.h);const S=new Set(o[V.rid]||[]);h?S.add(id):S.delete(id);o[V.rid]=[...S];lySetLS(LYK.h,o);
+  if(h){const sel=curSel().filter(i=>{const m=D.marks.find(x=>x.id===i);return m&&lyOf(m)!==id});if(sel.length!==curSel().length)setSel(sel)}renderMarks();renderPanel();lyDraw()}
+function lyCount(id){return D.marks.filter(m=>m.rv===V.rid&&lyOf(m)===id).length}
+function lyPopHTML(){const rv=curRv();if(!rv)return '';const L=lyList(rv),a=lyAct(),w=canWork()&&!window.__crExt,H=lyHid();
+  const eye='<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
+  const eyeOff='<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.6A10 10 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3.2 3.9M6.6 6.7C3.7 8.5 2 12 2 12s3.6 6.5 10 6.5a9.8 9.8 0 0 0 4.3-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+  const lk='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
+  const ulk='<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 11V8a4 4 0 0 1 7.7-1.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+  const sel=curSel().filter(i=>{const m=D.marks.find(x=>x.id===i);return m&&m.rv===V.rid});
+  return `<div class="lyhd"><b>${esc(tt('Layers','Capas'))}</b><button type="button" class="lyx" id="lyClose" aria-label="${esc(tt('Close','Cerrar'))}">×</button></div>
+  <div class="lyrows">${L.slice().reverse().map(l=>{const hid=H.includes(l.id);return `<div class="lyrow ${l.id===a?'on':''} ${hid?'hid':''}" data-lyrow="${esc(l.id)}">
+    <button type="button" class="lyi" data-lyeye="${esc(l.id)}" aria-pressed="${!hid}" data-tip="${esc(hid?tt('Show layer','Mostrar capa'):tt('Hide layer (only for you)','Ocultar capa (solo para ti)'))}">${hid?eyeOff:eye}</button>
+    <button type="button" class="lyi ${l.lk?'lkon':''}" data-lylk="${esc(l.id)}" aria-pressed="${!!l.lk}" ${w?'':'disabled'} data-tip="${esc(l.lk?tt('Unlock layer','Desbloquear capa'):tt('Lock layer: nobody can move, edit or delete its marks','Bloquear capa: nadie puede mover, editar ni borrar sus marcas'))}">${l.lk?lk:ulk}</button>
+    <button type="button" class="lyn" data-lyact="${esc(l.id)}" data-tip="${esc(l.id===a?tt('New marks go to this layer','Las marcas nuevas van a esta capa'):tt('Click: draw on this layer. Double click: rename','Clic: dibujar en esta capa. Doble clic: renombrar'))}">${esc(lyName(l))}</button><span class="lyc">${lyCount(l.id)}</span>
+    ${w?`<button type="button" class="lyi" data-lyren="${esc(l.id)}" data-tip="${esc(tt('Rename','Renombrar'))}"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></button>${l.id?`<button type="button" class="lyi" data-lydel="${esc(l.id)}" data-tip="${esc(tt('Delete layer (its marks go to the main layer)','Borrar capa (sus marcas pasan a la capa principal)'))}"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg></button>`:'<span class="lyi"></span>'}`:''}</div>`}).join('')}</div>
+  ${w?`<div class="lyft"><button type="button" class="btn sm pri" id="lyAdd">＋ ${esc(tt('New layer','Nueva capa'))}</button>${sel.length?`<button type="button" class="btn sm" id="lyMove" data-tip="${esc(tt('Move what is selected to the active layer','Pasar lo seleccionado a la capa activa'))}">${esc(tt(`Move ${sel.length} selected here`,`Pasar ${sel.length} seleccionado${sel.length>1?'s':''} a la capa activa`))}</button>`:''}</div>`:''}
+  <p class="small muted" style="margin:0">${esc(tt('Hiding is only for you. Names and locks are shared with the team. Hidden layers are left out of the list and the export.','Ocultar es solo para ti. Los nombres y candados se comparten con el equipo. Las capas ocultas no salen en la lista ni al exportar.'))}</p>`}
+function lyDraw(){const p=$('#lyPop');if(!p||p.hidden)return;if(p.querySelector('input.lyed'))return;p.innerHTML=lyPopHTML()}
+function lyOpen(on){let p=$('#lyPop');if(!p){p=document.createElement('div');p.id='lyPop';p.className='lypop';p.hidden=true;$('.pcol').append(p)}p.hidden=on===undefined?!p.hidden:!on;try{localStorage.setItem('cr-lyopen',p.hidden?'0':'1')}catch(e){}if(!p.hidden)p.innerHTML=lyPopHTML();railBtns()}
+function lyRename(id){const r=$(`#lyPop [data-lyrow="${CSS.escape(id)}"] .lyn`);if(!r||!canWork())return;const l=lyList().find(x=>x.id===id);const i=document.createElement('input');i.className='inp lyed';i.value=lyName(l);r.replaceWith(i);i.focus();i.select();
+  let done=false;const fin=ok=>{if(done)return;done=true;const v=i.value.trim();const L=lyList();const x=L.find(z=>z.id===id);if(ok&&x&&v&&v!==lyName(x)){x.n=v.slice(0,60);i.remove();lySave(L)}else{i.remove();lyDraw()}};
+  i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}});i.addEventListener('blur',()=>fin(true))}
+function lySelHTML(ids){if(!canWork()||window.__crExt)return '';const L=lyList();const ms=ids.map(i=>D.marks.find(x=>x.id===i)).filter(Boolean);if(!ms.length)return '';const cur=new Set(ms.map(lyOf));const one=cur.size===1?[...cur][0]:null;
+  return `<label class="row small" style="gap:6px">${esc(tt('Layer','Capa'))}<select class="sel" data-mly="${esc(ids.join(','))}" style="flex:1">${one===null?`<option value="" selected disabled>—</option>`:''}${L.map(l=>`<option value="${esc(l.id)}" ${l.id===one?'selected':''} ${l.lk?'disabled':''}>${esc(lyName(l))}${l.lk?' ('+tt('locked','bloqueada')+')':''}</option>`).join('')}</select></label>`}
+async function lyMoveTo(ids,ly){if(lyLk(ly)){toast(tt('That layer is locked.','Esa capa está bloqueada.'));return}await selApply(ids.filter(i=>!lyLockId(i)),()=>({ly}));if(lyIsHid(ly))lyHide(ly,false);renderPanel();lyDraw();toast(tt('Moved to ','Pasado a ')+lyName(lyList().find(l=>l.id===ly)||{id:''}))}
+{const eH=editorHTML;editorHTML=function(m){let h=eH(m);if(m&&m.rv===V.rid){const s=lySelHTML([m.id]);if(s){const i=h.lastIndexOf('</div>');h=i>0?h.slice(0,i)+s+h.slice(i):h+s}}return h};
+ const sH=selMultiHTML;selMultiHTML=function(L){let h=sH(L);const s=lySelHTML(L);if(s){const i=h.lastIndexOf('</div>');h=i>0?h.slice(0,i)+s+h.slice(i):h+s}return h}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.mly===undefined)return;const ids=t.dataset.mly.split(',').filter(Boolean);lyMoveTo(ids,t.value)});
+document.addEventListener('dblclick',e=>{const b=e.target.closest&&e.target.closest('[data-lyact]');if(b&&canWork()&&!window.__crExt)lyRename(b.dataset.lyact)});
+document.addEventListener('click',async e=>{const T=e.target;if(!T||!T.closest)return;let b;
+  if(T.closest('#railLy')){lyOpen();return}
+  if(T.closest('#railFull')){fullTog();return}
+  if(T.closest('#lyClose')){lyOpen(false);return}
+  if(b=T.closest('[data-lyeye]')){const id=b.dataset.lyeye;lyHide(id,!lyIsHid(id));return}
+  if(b=T.closest('[data-lylk]')){if(!canWork())return;const id=b.dataset.lylk;const L=lyList();const l=L.find(x=>x.id===id);if(!l)return;l.lk=!l.lk;if(l.lk){setSel(curSel().filter(i=>{const m=D.marks.find(x=>x.id===i);return !m||lyOf(m)!==id}));V.mv=null}await lySave(L);renderTools();renderMarks();renderPanel();return}
+  if(b=T.closest('[data-lyact]')){if(e.detail>1)return;const id=b.dataset.lyact;if(lyLk(id)){toast(tt('That layer is locked. Unlock it to draw on it.','Esa capa está bloqueada. Desbloquéala para dibujar en ella.'));return}lySetAct(id);if(lyIsHid(id))lyHide(id,false);lyDraw();railBtns();return}
+  if(b=T.closest('[data-lyren]')){lyRename(b.dataset.lyren);return}
+  if(b=T.closest('[data-lydel]')){if(!canWork())return;const id=b.dataset.lydel;const L=lyList().filter(l=>l.id!==id);const ms=D.marks.filter(m=>m.rv===V.rid&&(m.ly||'')===id);for(const m of ms){if(MODE==='live')m.ly='';await put('marks',m.id,{...strip(m),ly:''}).catch(()=>{})}if(lyAct()===id)lySetAct('');await lySave(L);renderMarks();renderPanel();toast(ms.length?tt(`Layer deleted. Its ${ms.length} marks went to the main layer.`,`Capa borrada. Sus ${ms.length} marcas pasaron a la capa principal.`):tt('Layer deleted.','Capa borrada.'));return}
+  if(T.closest('#lyAdd')){if(!canWork())return;const L=lyList();const id='ly'+Date.now().toString(36);let k=L.length;const names=new Set(L.map(lyName));while(names.has(tt('Layer ','Capa ')+k))k++;L.push({id,n:tt('Layer ','Capa ')+k});lySetAct(id);await lySave(L);railBtns();setTimeout(()=>lyRename(id),30);return}
+  if(T.closest('#lyMove')){lyMoveTo(curSel().slice(),lyAct());return}
+});
+/* full screen: hides the app header and the review header; native full screen where the browser allows it */
+function fullOn(){return document.body.classList.contains('crFull')}
+function fullSet(on){document.body.classList.toggle('crFull',on);const fe=document.fullscreenElement||document.webkitFullscreenElement;
+  if(on&&!fe){const d=document.documentElement;const r=d.requestFullscreen||d.webkitRequestFullscreen;if(r)try{const p=r.call(d);if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+  if(!on&&fe){const x=document.exitFullscreen||document.webkitExitFullscreen;if(x)try{const p=x.call(document);if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+  railBtns();setTimeout(()=>{try{if(A&&A.fit&&V.view==='review')dispatchEvent(new Event('resize'))}catch(e){}},120)}
+function fullTog(){fullSet(!fullOn())}
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{if(!(document.fullscreenElement||document.webkitFullscreenElement)&&fullOn())fullSet(false)}));
+addEventListener('hashchange',()=>{if(fullOn()&&!/^#(r|ref)-/.test(location.hash))fullSet(false)});
+addEventListener('keydown',e=>{if(V.view!=='review'||!$('#modal').hidden||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
+  if(e.key==='f'||e.key==='F'){e.preventDefault();fullTog()}else if(e.key==='Escape'&&fullOn()&&!(document.fullscreenElement||document.webkitFullscreenElement)&&!V.draft&&!curSel().length)fullSet(false)});
+/* the rail: drawing tools stacked on the left of the plan, icons only, name on hover */
+const RAILK={pan:'V',note:'N',line:'L',arrow:'A',rect:'R',cloud:'C',pen:'P',dist:'M',al:'A L'};
+function railEl(){let r=$('#crRail');if(!r){r=document.createElement('div');r.id='crRail';r.className='crrail';r.innerHTML='<div class="crrt"></div><div class="crrb"></div>';const pc=$('.pcol');pc.prepend(r);pc.classList.add('hasrail')}return r}
+function railBtns(){const r=$('#crRail');if(!r)return;const f=fullOn(),p=$('#lyPop'),lo=p&&!p.hidden;const a=lyList().find(l=>l.id===lyAct());const nL=lyList().length;
+  r.querySelector('.crrb').innerHTML=`${V.refWin?'':`<button type="button" id="railLy" aria-pressed="${!!lo}" data-tip="${esc(tt('Layers','Capas')+(nL>1&&a?' · '+lyName(a):''))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3 12.5l9 5 9-5M3 16.5l9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>${nL>1?`<i class="crbadge">${nL}</i>`:''}</button>`}
+  <button type="button" id="railFull" aria-pressed="${f}" data-tip="${esc(f?tt('Exit full screen (F or Esc)','Salir de pantalla completa (F o Esc)'):tt('Full screen (F)','Pantalla completa (F)'))}"><svg viewBox="0 0 24 24" aria-hidden="true">${f?'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>':'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'}</svg></button>`}
+{const rT=renderTools;renderTools=function(){rT.apply(this,arguments);try{const rv=curRv();if(!rv||!$('.pcol'))return;const r=railEl();const top=r.querySelector('.crrt');top.innerHTML='';
+  if(!V.refWin){const sg=$('#tools > .seg');if(sg){top.append(sg);$$('button[data-tool]',sg).forEach(b=>{const k=b.dataset.tool;const t=TOOLS.find(x=>x[0]===k);if(!t)return;const long=k==='pan'?b.title:'';b.removeAttribute('title');b.setAttribute('aria-label',tt(t[1],t[2]));b.dataset.tip=tt(t[1],t[2])+(RAILK[k]?'  ·  '+RAILK[k]:'')+(long?'\n'+long:'')})}}
+  railBtns();if(localStorage.getItem('cr-lyopen')==='1'&&!V.refWin&&(!$('#lyPop')||$('#lyPop').hidden))lyOpen(true);else lyDraw();if(V.refWin&&$('#lyPop'))$('#lyPop').hidden=true}catch(e){console.warn(e)}}}
+{const rM=renderMarks;renderMarks=function(){rM.apply(this,arguments);lyDraw()}}
+/* hover names (desktop): one floating tip for anything with data-tip */
+{let tip=null,tmr=0;const hideT=()=>{clearTimeout(tmr);if(tip)tip.hidden=true};
+ document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const b=e.target.closest&&e.target.closest('[data-tip]');if(!b){hideT();return}clearTimeout(tmr);tmr=setTimeout(()=>{if(!b.isConnected)return;if(!tip){tip=document.createElement('div');tip.className='crtip';document.body.append(tip)}tip.textContent=b.dataset.tip;tip.hidden=false;const q=b.getBoundingClientRect();const inRail=!!b.closest('#crRail,#lyPop');let x=inRail?q.right+8:q.left,y=inRail?q.top+q.height/2-tip.offsetHeight/2:q.bottom+6;x=Math.min(x,innerWidth-tip.offsetWidth-6);y=Math.max(6,Math.min(y,innerHeight-tip.offsetHeight-6));tip.style.left=x+'px';tip.style.top=y+'px'},b.closest('#crRail')?120:450)});
+ document.addEventListener('pointerdown',hideT,true);addEventListener('scroll',hideT,true)}
 
 init();
 }
