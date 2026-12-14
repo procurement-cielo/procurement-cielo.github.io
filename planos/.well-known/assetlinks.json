@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.cielorotocr.app",
+    "sha256_cert_fingerprints": ["5B:7F:3F:8D:B8:BB:5B:BD:2B:F9:4A:E0:EB:61:45:30:F3:26:F4:47:EA:30:A6:75:02:9D:FC:78:72:36:D3:83"]
+  }
+}]
