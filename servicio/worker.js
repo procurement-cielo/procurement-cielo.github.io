@@ -112,6 +112,38 @@ export default {
       const r = await env.SALAS.get(env.SALAS.idFromName('wg-' + j.t)).fetch(new Request('https://x/wg/put', { method: 'POST', body: JSON.stringify(j.d) }));
       return new Response(r.body, { status: r.status, headers: cors(o) });
     }
+    // widget "+" (native dialog on the phone): a task or event goes straight into the team's Drive change folder when the person kept their
+    // Google session (/gauth/tok), otherwise it waits in a queue that the app picks up (/wg/take) the next time it is open on any device
+    if (u.pathname === '/wg/add' && req.method === 'POST') {
+      const txt = await req.text(); if (txt.length > 8000) return new Response('big', { status: 413 });
+      let j; try { j = JSON.parse(txt); } catch (e) { return new Response('bad', { status: 400 }); }
+      if (!/^[A-Za-z0-9]{24,64}$/.test(j.t || '') || !j.it || typeof j.it !== 'object') return new Response('bad', { status: 400 });
+      const m = await (await env.SALAS.get(env.SALAS.idFromName('wg-' + j.t)).fetch(new Request('https://x/wg/meta'))).json().catch(() => ({}));
+      if (!m.u) return Response.json({ error: 'Abre la app Cieloroto una vez para conectar el widget.' }, { status: 409 });
+      const doc = wgDoc(j.it, m); if (!doc) return Response.json({ error: 'Falta el título o la fecha.' }, { status: 400 });
+      let via = 'queue';
+      if (m.ch && env.GOOGLE_CLIENT_SECRET) {
+        try {
+          const tk = await (await cuentas(env).fetch(new Request('https://x/cu/tokfor', { method: 'POST', body: JSON.stringify({ u: m.u }) }))).json();
+          if (tk.t) {
+            const name = new Date().toISOString().replace(/[:.]/g, '-') + '_' + m.u + '_widget.json', bd = 'crwg' + Date.now();
+            const body = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [m.ch], mimeType: 'application/json' })}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({ v: 1, by: m.u, ch: [doc] })}\r\n--${bd}--`;
+            const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=id', { method: 'POST', headers: { Authorization: 'Bearer ' + tk.t, 'Content-Type': 'multipart/related; boundary=' + bd }, body });
+            if (r.ok) via = 'drive';
+          }
+        } catch (e) {}
+      }
+      if (via === 'queue') await env.SALAS.get(env.SALAS.idFromName('wgq-' + m.u)).fetch(new Request('https://x/wg/q', { method: 'POST', body: JSON.stringify(doc) }));
+      return Response.json({ ok: true, via, k: doc.p.split('/')[0] });
+    }
+    if (u.pathname === '/wg/take') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      let j; try { j = await req.json(); } catch (e) { return new Response('bad', { status: 400, headers: cors(o) }); }
+      if (!/^[a-z0-9._-]{1,40}$/i.test(j.u || '')) return new Response('bad', { status: 400, headers: cors(o) });
+      const r = await env.SALAS.get(env.SALAS.idFromName('wgq-' + j.u)).fetch(new Request('https://x/wg/take'));
+      return new Response(r.body, { headers: { ...cors(o), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
     if (u.pathname === '/wg/get' && req.method === 'GET') {
       const t = u.searchParams.get('t') || ''; if (!/^[A-Za-z0-9]{24,64}$/.test(t)) return new Response('bad', { status: 400 });
       const r = await env.SALAS.get(env.SALAS.idFromName('wg-' + t)).fetch(new Request('https://x/wg/get'));
@@ -323,6 +355,17 @@ async function unseal(env, s) { const [a, b] = String(s).split('.'); return new 
 const cuentas = env => env.SALAS.get(env.SALAS.idFromName('cuentas-gmail'));
 const crNow = () => { const d = new Date(Date.now() - 6 * 3600e3); return { day: d.getUTCDay(), h: d.getUTCHours(), date: d.toISOString().slice(0, 10) }; };
 
+// widget "+": the doc the app itself would write (same fields as tkNew / calSaveForm)
+function wgDoc(it, m) {
+  const title = clip(it.title, 300).trim(), day = /^\d{4}-\d{2}-\d{2}$/.test(it.day || '') ? it.day : '', time = /^\d{2}:\d{2}$/.test(it.time || '') ? it.time : '';
+  if (!title) return null; const now = Date.now(), id = now.toString(36) + Math.random().toString(36).slice(2, 8) + 'w', u = m.u;
+  if (it.k === 'event') {
+    if (!day) return null; let etime = ''; if (time) { const x = Math.min(1439, +time.slice(0, 2) * 60 + +time.slice(3) + 60); etime = String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); }
+    return { p: 'events/' + id, at: now, by: u, d: { title, day, end: '', allDay: !time, time, etime, rep: '', rem: '', who: [u], guests: [], project: '', loc: '', notes: clip(it.notes, 2000), color: m.cal0 || '#8F4F3B', by: u, at: now, up: now, seq: 0, src: 'widget' } };
+  }
+  const to = /^[a-z0-9._-]{1,40}$/i.test(it.to || '') ? it.to : u;
+  return { p: 'tasks/' + id, at: now, by: u, d: { title, notes: clip(it.notes, 2000), to, by: u, at: now, up: now, due: day, time, prio: '', project: '', done: false, subs: [], cm: [], ...(to !== u ? { toBy: u, toAt: now } : {}), src: 'widget' } };
+}
 async function gAccess(env, rec) {
   const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: await unseal(env, rec.rt), grant_type: 'refresh_token' }) });
@@ -429,6 +472,12 @@ async function cuentasFetch(obj, u, req) {
     const t = await r.json().catch(() => ({}));
     if (!t.access_token) { if (t.error === 'invalid_grant') { delete rec.krt; await S.put(k, rec); return Response.json({ on: false, gone: true }); } return Response.json({ on: true, error: t.error || 'token' }, { status: 502 }); }
     return Response.json({ on: true, t: t.access_token, ex: +t.expires_in || 3600, sc: t.scope || '', email: rec.kemail || '' });
+  }
+  if (u.pathname === '/cu/tokfor') { // internal only (widget "+"): token from the kept session, no device check
+    const j = await req.json(); const k = 'u:' + j.u; const rec = await S.get(k); if (!rec || !rec.krt) return Response.json({});
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: await unseal(env, rec.krt), grant_type: 'refresh_token' }) });
+    const t = await r.json().catch(() => ({})); return Response.json(t.access_token ? { t: t.access_token } : {});
   }
   if (u.pathname === '/cu/att') {
     const j = await req.json(); const me = await S.get('u:' + j.u);
@@ -597,7 +646,12 @@ export class Sala extends DurableObject {
     if (u.pathname.startsWith('/cu/')) return cuentasFetch(this, u, req);
     if (u.pathname.startsWith('/ext/')) return extFetch(this, u, req);
     if (u.pathname.startsWith('/uso/')) return usoFetch(this, u, req);
-    if (u.pathname === '/wg/put') { await this.ctx.storage.put('d', await req.text()); return new Response('ok'); }
+    if (u.pathname === '/wg/put') { const t = await req.text(); await this.ctx.storage.put('d', t);
+      try { const d = JSON.parse(t); if (d.u) await this.ctx.storage.put('m', { u: clip(d.u, 40), ch: clip(d.ch, 80), cal0: clip(d.cal0, 9) }); } catch (e) {}
+      return new Response('ok'); }
+    if (u.pathname === '/wg/meta') return Response.json((await this.ctx.storage.get('m')) || {});
+    if (u.pathname === '/wg/q') { const q = (await this.ctx.storage.get('q')) || []; q.push(await req.json()); await this.ctx.storage.put('q', q.slice(-100)); return new Response('ok'); }
+    if (u.pathname === '/wg/take') { const q = (await this.ctx.storage.get('q')) || []; if (q.length) await this.ctx.storage.delete('q'); return Response.json(q); }
     if (u.pathname === '/wg/get') { const d = await this.ctx.storage.get('d'); return new Response(d || '{}'); }
     if (u.pathname === '/oauth/put') { const j = await req.json(); await this.ctx.storage.put('tok', { t: j.t, ex: +j.ex || 3600, sc: String(j.sc || ''), at: Date.now() }); await this.ctx.storage.setAlarm(Date.now() + 5 * 60000); return new Response('ok'); }
     if (u.pathname === '/oauth/get') { const v = await this.ctx.storage.get('tok'); if (!v || Date.now() - v.at > 5 * 60000) return new Response('{}', { status: 202 }); await this.ctx.storage.deleteAll(); return new Response(JSON.stringify(v)); }
