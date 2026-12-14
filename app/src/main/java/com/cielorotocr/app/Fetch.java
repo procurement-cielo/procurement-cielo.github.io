@@ -43,6 +43,8 @@ public class Fetch extends Worker {
     @NonNull @Override
     public Result doWork() {
         Context c = getApplicationContext();
+        org.json.JSONArray out = Store.outboxTake(c);
+        for (int i = 0; i < out.length(); i++) { org.json.JSONObject it = out.optJSONObject(i); if (it != null && QuickAdd.send(c, it) < 0) Store.outboxAdd(c, it); }
         HttpURLConnection h = null;
         try {
             URL u = new URL(c.getString(R.string.svc_url) + "wg/get?t=" + Store.token(c));
@@ -57,7 +59,8 @@ public class Fetch extends Worker {
         } catch (Exception e) {
             // offline: keep what we had
         } finally { if (h != null) h.disconnect(); }
-        Widget.renderAll(c);
+        Panel.renderAll(c);
+        Updater.check(c);
         return Result.success();
     }
 }

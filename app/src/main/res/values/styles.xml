@@ -4,4 +4,13 @@
         <item name="android:statusBarColor">@color/jungle</item>
         <item name="android:navigationBarColor">@color/jungle</item>
     </style>
+    <style name="QuickAdd" parent="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+        <item name="android:windowBackground">@drawable/dlg_bg</item>
+        <item name="android:windowMinWidthMajor">92%</item>
+        <item name="android:windowMinWidthMinor">92%</item>
+        <item name="android:windowCloseOnTouchOutside">true</item>
+        <item name="android:colorAccent">#A5ADA7</item>
+        <item name="android:textColorPrimary">#F2EFE9</item>
+        <item name="android:backgroundDimAmount">0.55</item>
+    </style>
 </resources>

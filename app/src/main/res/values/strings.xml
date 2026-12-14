@@ -6,4 +6,11 @@
     <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://app.cielorotocr.com\" } }]</string>
     <string name="empty">Abre la app Cieloroto una vez para conectar el widget.</string>
     <string name="nothing">Nada pendiente para hoy.</string>
+    <string name="soon">Este widget se activa con la próxima versión de la app Cieloroto. Ábrela para actualizar.</string>
+    <string name="w_rev">Cieloroto · Revisiones pendientes</string>
+    <string name="w_sem">Cieloroto · Agenda de la semana</string>
+    <string name="w_mail">Cieloroto · Correo</string>
+    <string name="w_cap">Cieloroto · Captura rápida</string>
+    <string name="w_team">Cieloroto · Estado del equipo</string>
+    <string name="w_pj">Cieloroto · Avance por proyecto</string>
 </resources>

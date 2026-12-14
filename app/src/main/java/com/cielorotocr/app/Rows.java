@@ -29,6 +29,32 @@ final class Rows {
         } catch (Exception e) { return due; }
     }
 
+    /** Snapshot from app 7.23 (no panels yet): turn its tasks and meetings into the "hoy" panel. */
+    static JSONObject legacyHoy(JSONObject o) {
+        try {
+            Sum sum = new Sum(); List<Row> L = build(o, sum); JSONArray rows = new JSONArray();
+            for (Row r : L) {
+                JSONObject x = new JSONObject();
+                if (r.head) x.put("h", r.t);
+                else {
+                    x.put("t", r.t); x.put("m", r.m); x.put("r", r.right); if (r.ev) x.put("time", r.time); else x.put("dot", r.over ? "over" : "ok");
+                    if (r.over) x.put("rc", "over"); if (r.url != null) { x.put("url", r.url); x.put("rc", "hi"); } else if (r.k != null) x.put("go", "?" + r.k + "=" + r.v);
+                }
+                rows.put(x);
+            }
+            LocalDate td = LocalDate.now();
+            StringBuilder b = new StringBuilder();
+            if (sum.over > 0) b.append(sum.over).append(sum.over == 1 ? " vencida · " : " vencidas · ");
+            b.append(sum.today).append(" para hoy");
+            if (sum.meet > 0) b.append(" · ").append(sum.meet).append(sum.meet == 1 ? " reunión" : " reuniones");
+            JSONObject p = new JSONObject();
+            p.put("t", "Hoy · " + td.getDayOfWeek().getDisplayName(TextStyle.FULL, ES) + " " + td.getDayOfMonth());
+            p.put("s", b.toString()); p.put("open", "#tareas"); p.put("rows", rows); p.put("empty", "Nada pendiente para hoy.");
+            p.put("add", new JSONObject().put("dlg", "task"));
+            return p;
+        } catch (Exception e) { return null; }
+    }
+
     static List<Row> build(JSONObject o, Sum sum) {
         List<Row> out = new ArrayList<>();
         if (o == null) return out;

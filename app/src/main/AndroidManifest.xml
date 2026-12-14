@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <queries>
         <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
     </queries>
@@ -75,6 +76,56 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
         </receiver>
+        <receiver android:name=".WRev" android:exported="true" android:label="@string/w_rev">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.cielorotocr.app.REFRESH" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_rev" />
+        </receiver>
+        <receiver android:name=".WSem" android:exported="true" android:label="@string/w_sem">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.cielorotocr.app.REFRESH" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sem" />
+        </receiver>
+        <receiver android:name=".WMail" android:exported="true" android:label="@string/w_mail">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.cielorotocr.app.REFRESH" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_mail" />
+        </receiver>
+        <receiver android:name=".WCap" android:exported="true" android:label="@string/w_cap">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.cielorotocr.app.REFRESH" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_cap" />
+        </receiver>
+        <receiver android:name=".WTeam" android:exported="true" android:label="@string/w_team">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.cielorotocr.app.REFRESH" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_team" />
+        </receiver>
+        <receiver android:name=".WPj" android:exported="true" android:label="@string/w_pj">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.cielorotocr.app.REFRESH" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_pj" />
+        </receiver>
+
+        <activity
+            android:name=".QuickAdd"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="com.cielorotocr.app.quickadd"
+            android:theme="@style/QuickAdd"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
 
         <service
             android:name=".WidgetService"

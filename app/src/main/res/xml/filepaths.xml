@@ -1,1 +1,4 @@
-<paths><files-path path="twa_splash/" name="twa_splash" /></paths>
+<paths>
+    <files-path path="twa_splash/" name="twa_splash" />
+    <files-path path="upd/" name="upd" />
+</paths>
