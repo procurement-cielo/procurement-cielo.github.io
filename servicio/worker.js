@@ -102,13 +102,30 @@ export default {
       let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
       return new Response(JSON.stringify(await iaPrioridad(j, env)), { headers: H });
     }
+    // Android widget: the app stores a snapshot (my tasks + meetings) under a random token; the widget reads it with that token
+    if (u.pathname === '/wg/put') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      const txt = await req.text(); if (txt.length > 60000) return new Response('big', { status: 413, headers: cors(o) });
+      let j; try { j = JSON.parse(txt); } catch (e) { return new Response('bad', { status: 400, headers: cors(o) }); }
+      if (!/^[A-Za-z0-9]{24,64}$/.test(j.t || '') || !j.d || typeof j.d !== 'object') return new Response('bad', { status: 400, headers: cors(o) });
+      const r = await env.SALAS.get(env.SALAS.idFromName('wg-' + j.t)).fetch(new Request('https://x/wg/put', { method: 'POST', body: JSON.stringify(j.d) }));
+      return new Response(r.body, { status: r.status, headers: cors(o) });
+    }
+    if (u.pathname === '/wg/get' && req.method === 'GET') {
+      const t = u.searchParams.get('t') || ''; if (!/^[A-Za-z0-9]{24,64}$/.test(t)) return new Response('bad', { status: 400 });
+      const r = await env.SALAS.get(env.SALAS.idFromName('wg-' + t)).fetch(new Request('https://x/wg/get'));
+      return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
     if (u.pathname === '/gauth/start' && req.method === 'GET') {
       const q = u.searchParams; const uid = q.get('u') || '', ds = q.get('ds') || '';
       if (q.get('k') !== APP_KEY || !/^[a-z0-9-]{1,40}$/.test(uid) || !/^[A-Za-z0-9]{24,80}$/.test(ds)) return page('Enlace no válido. Vuelve a la app e inténtalo de nuevo.');
       if (!env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_CLIENT_ID) return page('Falta configurar el servicio (GOOGLE_CLIENT_SECRET).');
       const st = b64u(crypto.getRandomValues(new Uint8Array(24)));
-      await cuentas(env).fetch(new Request('https://x/cu/pend', { method: 'POST', body: JSON.stringify({ st, u: uid, ds, n: clip(q.get('n'), 60) }) }));
-      const g = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: cbUrl(req), response_type: 'code', access_type: 'offline', prompt: 'consent', scope: GSCOPE, state: st });
+      const keep = q.get('keep') === '1';
+      await cuentas(env).fetch(new Request('https://x/cu/pend', { method: 'POST', body: JSON.stringify({ st, u: uid, ds, n: clip(q.get('n'), 60), keep }) }));
+      const g = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: cbUrl(req), response_type: 'code', access_type: 'offline', prompt: 'consent', scope: keep ? GSCOPE_KEEP : GSCOPE, state: st });
+      if (keep) g.set('include_granted_scopes', 'true');
       if (q.get('mail')) g.set('login_hint', q.get('mail'));
       return Response.redirect('https://accounts.google.com/o/oauth2/v2/auth?' + g, 302);
     }
@@ -123,6 +140,7 @@ export default {
       let email = ''; try { email = JSON.parse(new TextDecoder().decode(unb64u(t.id_token.split('.')[1]))).email || ''; } catch (e) {}
       const o = await (await cuentas(env).fetch(new Request('https://x/cu/cb', { method: 'POST', body: JSON.stringify({ st, rt: t.refresh_token || '', email }) }))).json();
       if (o.error) return page(esc_(o.error));
+      if (o.keep) return page(`<b>Listo: tu sesión de Google queda iniciada</b><br>${esc_(o.email)}<br><br>La app ya no te volverá a pedir que entres a Google, Gmail o el calendario en este aparato.<br>Cierra esta ventana y vuelve a la app Cieloroto.`, true);
       return page(`<b>Listo: revisión automática activada</b><br>${esc_(o.email)}<br><br>Cada hora, de lunes a viernes de 7 a 17, se revisa tu correo y te avisa si hay tareas.<br>Cierra esta ventana y vuelve a la app Cieloroto.`, true);
     }
     if (u.pathname === '/ia/enlace') {
@@ -150,6 +168,14 @@ export default {
       if (!env.GOOGLE_CLIENT_SECRET) return new Response(JSON.stringify({ on: false, nocfg: true }), { headers: { ...cors(o), 'Content-Type': 'application/json' } });
       const r = await cuentas(env).fetch(new Request('https://x/cu/app', { method: 'POST', body: await req.text() }));
       return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json' } });
+    }
+    // "Mantener la sesión iniciada": a fresh Google token for this person on this device (no tap, no popup)
+    if (u.pathname === '/gauth/tok') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (!env.GOOGLE_CLIENT_SECRET) return new Response('{"on":false}', { headers: { ...cors(o), 'Content-Type': 'application/json' } });
+      const r = await cuentas(env).fetch(new Request('https://x/cu/tok', { method: 'POST', body: await req.text() }));
+      return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
     // Uso de la app por persona: cada app manda sus totales; solo la cuenta de Google del dueño los puede leer
     if (u.pathname === '/uso/put' || u.pathname === '/uso/ver') {
@@ -285,6 +311,8 @@ ${JSON.stringify(mails)}`;
 // cifrado en el Durable Object "cuentas". Cada hora, lunes a viernes de 7 a 17 (Costa Rica), el servicio
 // lee lo nuevo, Gemini propone tareas y se avisa al celular de esa persona. Las tareas las asigna cada uno en Gotero.
 const GSCOPE = 'openid email https://www.googleapis.com/auth/gmail.readonly';
+// "Mantener la sesión iniciada": everything the app asks Google for, once; the service keeps the refresh token and hands the app fresh tokens
+const GSCOPE_KEEP = GSCOPE + ' https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/contacts.readonly https://www.googleapis.com/auth/contacts.other.readonly';
 const cbUrl = req => new URL(req.url).origin + '/gauth/cb';
 const page = (t, ok) => new Response(`<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cieloroto</title><body style="font:17px/1.5 system-ui,sans-serif;background:#0D1F1C;color:#F2EFE9;display:grid;place-items:center;min-height:90vh;margin:0;text-align:center;padding:20px"><div>${ok ? '<div style="font-size:54px">✓</div>' : ''}${t}</div></body></html>`, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
 const esc_ = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -372,9 +400,10 @@ async function cuentasFetch(obj, u, req) {
     const j = await req.json(); const p = await S.get('p:' + j.st); if (!p || Date.now() - p.at > 15 * 60000) return Response.json({ error: 'caducó' });
     await S.delete('p:' + j.st);
     const k = 'u:' + p.u; const rec = (await S.get(k)) || { u: p.u, ds: [] };
-    if (j.rt) rec.rt = await seal(env, j.rt); else if (!rec.rt) return Response.json({ error: 'Google no dio permiso permanente. Inténtalo otra vez.' });
+    if (p.keep) { if (!j.rt) return Response.json({ error: 'Google no dio permiso permanente. Inténtalo otra vez.' }); rec.krt = await seal(env, j.rt); rec.kemail = j.email || rec.kemail; }
+    else if (j.rt) rec.rt = await seal(env, j.rt); else if (!rec.rt) return Response.json({ error: 'Google no dio permiso permanente. Inténtalo otra vez.' });
     rec.email = j.email || rec.email; rec.name = p.n || rec.name; const h = await sha(p.ds); if (!rec.ds.includes(h)) rec.ds = [...rec.ds, h].slice(-8);
-    rec.err = ''; await S.put(k, rec); return Response.json({ ok: true, email: rec.email });
+    if (!p.keep) rec.err = ''; await S.put(k, rec); return Response.json({ ok: true, email: p.keep ? rec.kemail : rec.email, keep: !!p.keep });
   }
   if (u.pathname === '/cu/app') {
     const j = await req.json(); const k = 'u:' + j.u; const rec = await S.get(k);
@@ -390,6 +419,16 @@ async function cuentasFetch(obj, u, req) {
     if (j.off) { try { await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(await unseal(env, rec.rt)), { method: 'POST' }); } catch (e) {} await S.delete(k); return Response.json({ on: false }); }
     await S.put(k, rec);
     return Response.json({ on: true, email: rec.email, last: rec.last || 0, err: rec.err || err, stat: rec.stat || null, items: rec.sug || [] });
+  }
+  if (u.pathname === '/cu/tok') {
+    const j = await req.json(); const k = 'u:' + j.u; const rec = await S.get(k);
+    if (!rec || !rec.krt || !rec.ds.includes(await sha(j.ds || ''))) return Response.json({ on: false });
+    if (j.off) { try { await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(await unseal(env, rec.krt)), { method: 'POST' }); } catch (e) {} delete rec.krt; await S.put(k, rec); return Response.json({ on: false }); }
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: await unseal(env, rec.krt), grant_type: 'refresh_token' }) });
+    const t = await r.json().catch(() => ({}));
+    if (!t.access_token) { if (t.error === 'invalid_grant') { delete rec.krt; await S.put(k, rec); return Response.json({ on: false, gone: true }); } return Response.json({ on: true, error: t.error || 'token' }, { status: 502 }); }
+    return Response.json({ on: true, t: t.access_token, ex: +t.expires_in || 3600, sc: t.scope || '', email: rec.kemail || '' });
   }
   if (u.pathname === '/cu/att') {
     const j = await req.json(); const me = await S.get('u:' + j.u);
@@ -558,6 +597,8 @@ export class Sala extends DurableObject {
     if (u.pathname.startsWith('/cu/')) return cuentasFetch(this, u, req);
     if (u.pathname.startsWith('/ext/')) return extFetch(this, u, req);
     if (u.pathname.startsWith('/uso/')) return usoFetch(this, u, req);
+    if (u.pathname === '/wg/put') { await this.ctx.storage.put('d', await req.text()); return new Response('ok'); }
+    if (u.pathname === '/wg/get') { const d = await this.ctx.storage.get('d'); return new Response(d || '{}'); }
     if (u.pathname === '/oauth/put') { const j = await req.json(); await this.ctx.storage.put('tok', { t: j.t, ex: +j.ex || 3600, sc: String(j.sc || ''), at: Date.now() }); await this.ctx.storage.setAlarm(Date.now() + 5 * 60000); return new Response('ok'); }
     if (u.pathname === '/oauth/get') { const v = await this.ctx.storage.get('tok'); if (!v || Date.now() - v.at > 5 * 60000) return new Response('{}', { status: 202 }); await this.ctx.storage.deleteAll(); return new Response(JSON.stringify(v)); }
     const [client, server] = Object.values(new WebSocketPair());
