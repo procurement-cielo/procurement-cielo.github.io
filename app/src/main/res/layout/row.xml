@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/row"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"
+    android:gravity="center_vertical" android:paddingTop="6dp" android:paddingBottom="6dp">
+    <ImageView android:id="@+id/dot" android:layout_width="8dp" android:layout_height="8dp" android:layout_marginEnd="10dp" android:src="@drawable/dot" />
+    <TextView android:id="@+id/time" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="10dp"
+        android:minWidth="44dp" android:textColor="@color/mist" android:textSize="12sp" android:visibility="gone" />
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:id="@+id/t" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/bone" android:textSize="14sp" android:maxLines="2" android:ellipsize="end" />
+        <TextView android:id="@+id/m" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/mist" android:textSize="11sp" android:singleLine="true" android:ellipsize="end" android:visibility="gone" />
+    </LinearLayout>
+    <TextView android:id="@+id/r" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
+        android:textColor="@color/mist" android:textSize="11sp" />
+</LinearLayout>

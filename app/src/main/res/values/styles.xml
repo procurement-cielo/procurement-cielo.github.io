@@ -1,0 +1,7 @@
+<resources>
+    <style name="Launch" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:statusBarColor">@color/jungle</item>
+        <item name="android:navigationBarColor">@color/jungle</item>
+    </style>
+</resources>

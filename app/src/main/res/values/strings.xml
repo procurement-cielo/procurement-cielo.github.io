@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Cieloroto</string>
+    <string name="widget_name">Cieloroto · Hoy</string>
+    <string name="app_url">https://app.cielorotocr.com/</string>
+    <string name="svc_url">https://cieloroto.stephan-6b9.workers.dev/</string>
+    <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://app.cielorotocr.com\" } }]</string>
+    <string name="empty">Abre la app Cieloroto una vez para conectar el widget.</string>
+    <string name="nothing">Nada pendiente para hoy.</string>
+</resources>

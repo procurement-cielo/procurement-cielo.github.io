@@ -1,0 +1,9 @@
+<resources>
+    <color name="jungle">#0D1F1C</color>
+    <color name="card">#F20D1F1C</color>
+    <color name="bone">#F2EFE9</color>
+    <color name="mist">#A5ADB0</color>
+    <color name="moss">#A5ADA7</color>
+    <color name="terra">#C46A4E</color>
+    <color name="line">#22F2EFE9</color>
+</resources>
