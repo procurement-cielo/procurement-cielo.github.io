@@ -1485,11 +1485,12 @@ function payDocPick(t, kind, list){
   var nums=String(t['Invoice(s)']||'').split(/[;,]+/).map(function(x){ return x.replace(/\(.*?\)/g,'').trim().toLowerCase(); }).filter(function(x){ return x.length>=3; });
   var low=function(d){ return String(d.name||'').toLowerCase(); };
   var proof=/wire|transfer|comprobante|schedule|payment|pago|receipt|recibo/i;
-  var L=(list||[]).filter(function(d){ var n=low(d);
-    if(kind==='tax') return /proforma|tax|impuesto|dva|liquidaci|dhl|fedex|dua|rec /i.test(n) || d.field==='Tax proforma';
+  var L=(list||[]).filter(function(d){ var n=low(d); if(d.hidden) return false;
+    if(kind==='tax') return /proforma|prof[._ ]|tax|impuesto|dva|liquidaci|dhl|fedex|dua|rec /i.test(n) || d.field==='Tax proforma';
     if(proof.test(n) && !/invoice|factura/i.test(n)) return false;
     return d.field==='Invoice(s)' || /invoice|factura|inv[_ -]|proforma|^inv/i.test(n) || nums.some(function(x){ var k=x.replace(/^.*?(\d[\d\/-]*).*$/,'$1'); return k.length>=3 && n.indexOf(k.replace(/\//g,'_'))>=0 || n.indexOf(k)>=0; });
   });
+  if(kind==='tax') L.sort(function(a,b){ return (/prof/i.test(b.name)?1:0)-(/prof/i.test(a.name)?1:0); });
   return L.slice(0,4);
 }
 function payDocs(){
@@ -1505,7 +1506,7 @@ function payDocFill(){
     var t=S.data.tickets.filter(function(x){ return x['ID']===id; })[0]; if(!t) return;
     var pick=payDocPick(t, td.dataset.kind, l);
     var h=pick.map(function(d){ return '<a class="doc" href="#" data-pdoc="'+esc(d.ref)+'" data-pid="'+esc(id)+'" title="'+esc(d.name)+'">&#128424; '+esc(String(d.name).replace(/\.[a-z0-9]+$/i,'').slice(0,34))+'</a>'; }).join('');
-    td.innerHTML=(h||'<span class="sub">'+PL('Not in the folder yet','Aún no está en la carpeta')+'</span>')+(td.dataset.folder?'<a class="doc" href="'+esc(td.dataset.folder)+'" target="_blank">&#128193; '+PL('All','Todos')+'</a>':'');
+    td.innerHTML=(h||'<span class="sub">'+PL('Not found yet','Aún no encontrado')+'</span>')+(td.dataset.folder?'<a class="doc" href="'+esc(td.dataset.folder)+'" target="_blank">&#128193; '+PL('All','Todos')+'</a>':'');
   });
 }
 function payDocOpen(a){
