@@ -102,6 +102,15 @@ export default {
       let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
       return new Response(JSON.stringify(await iaPrioridad(j, env)), { headers: H });
     }
+    // Gotero task made from an email ("Aclarar a Noelia…"): Gemini asks what it needs to know, then writes the reply
+    if (u.pathname === '/ia/respuesta') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      const H = { ...cors(o), 'Content-Type': 'application/json' };
+      if (!env.GEMINI_KEY) return new Response(JSON.stringify({ error: 'nokey' }), { status: 503, headers: H });
+      let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
+      return new Response(JSON.stringify(await iaRespuesta(j, env)), { headers: H });
+    }
     // Android widget: the app stores a snapshot (my tasks + meetings) under a random token; the widget reads it with that token
     if (u.pathname === '/wg/put') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
@@ -336,6 +345,56 @@ ${JSON.stringify(mails)}`;
   let out; try { out = JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')); } catch (e) { return { error: 'parse' }; }
   const ok = new Set(mails.map(m => m.id));
   return { items: (out.items || []).filter(x => x && ok.has(x.id)).map(x => ({ id: x.id, prio: ['alta', 'media', 'baja'].includes(x.prio) ? x.prio : 'media', fecha: /^\d{4}-\d{2}-\d{2}$/.test(x.fecha || '') ? x.fecha : '', accion: clip(x.accion, 90), motivo: clip(x.motivo, 120) })) };
+}
+
+// ---------- Respuesta desde una tarea de Gotero ----------
+// step "preguntas": what the email asks + 1-5 short questions (with likely answers) the person must answer before replying
+// step "borrador": the reply text, written with those answers, in the language of the thread
+async function geminiJSON(env, prompt, schema, temp) {
+  const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: temp, thinkingConfig: /^gemini-[3-9]/.test(model) ? { thinkingLevel: 'low' } : /^gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : undefined } }) });
+  const L = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : await geminiModels(env);
+  let r = null;
+  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404) MODELS = null; }
+  if (!r) return { error: 'nomodel' };
+  if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
+  const g = await r.json();
+  try { return { out: JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')) }; } catch (e) { return { error: 'parse' }; }
+}
+async function iaRespuesta(j, env) {
+  const th = (j.thread || []).slice(-6).map(m => ({ de: clip(m.from, 200), para: clip(m.to, 400), cc: clip(m.cc, 400), fecha: clip(m.date, 40), texto: clip(m.body, 3000) }));
+  const tk = { tarea: clip(j.task && j.task.title, 200), notas: clip(j.task && j.task.notes, 800) };
+  const who = `${clip(j.me, 60)} (${clip(j.mail, 120)})`;
+  const head = `Eres el asistente de ${who} en Cieloroto, un estudio de arquitectura e interiorismo en Costa Rica. Hoy es ${clip(j.today, 20)}.
+${who} creó esta tarea a partir de un correo: ${JSON.stringify(tk)}
+Hilo de correo (del más viejo al más nuevo, JSON):
+${JSON.stringify(th)}
+`;
+  if (j.step === 'borrador') {
+    const ans = (j.answers || []).slice(0, 8).map(a => ({ pregunta: clip(a.q, 200), respuesta: clip(a.a, 1200) })).filter(a => a.respuesta.trim());
+    const tono = { formal: 'formal y cortés', cercano: 'cercano y cálido, pero profesional', breve: 'muy breve y directo' }[j.tone] || 'profesional, claro y amable, como escribe un arquitecto a su cliente o consultor';
+    const prompt = head + `Escribe la respuesta que ${clip(j.me, 60)} va a mandar en ese hilo para cumplir la tarea.
+Destinatarios principales: ${clip((j.to || []).join(', '), 300) || 'quien corresponda según el hilo'}.
+Lo que ${clip(j.me, 60)} contestó a tus preguntas (es la fuente de verdad; no inventes datos, fechas, montos ni compromisos que no estén aquí o en el hilo):
+${JSON.stringify(ans)}
+${clip(j.extra, 1200) ? 'Además quiere decir: ' + clip(j.extra, 1200) + '\n' : ''}Tono: ${tono}.
+Reglas: escribe en el mismo idioma del último correo del hilo. Saluda por el nombre de pila del destinatario principal. Ve al punto, usa párrafos cortos y viñetas solo si hay varios puntos. Si falta un dato, deja un espacio entre corchetes como [fecha] para que lo complete. No repitas el correo citado. Termina con un cierre corto ("Saludos,") y el nombre ${clip(j.me, 60)}. Solo texto plano, sin asunto.`;
+    const r = await geminiJSON(env, prompt, { type: 'OBJECT', properties: { cuerpo: { type: 'STRING' } }, required: ['cuerpo'] }, 0.4);
+    if (r.error) return r;
+    return { cuerpo: clip(r.out.cuerpo, 6000) };
+  }
+  const prompt = head + `Antes de redactar la respuesta, ${clip(j.me, 60)} tiene que decirte lo que tú no puedes saber.
+1. "resumen": en una frase (máx. 160 caracteres), qué le piden o qué hay que aclarar en ese correo.
+2. "para": correos (direcciones exactas que aparecen en el hilo) de a quién va dirigida la respuesta; si la tarea nombra a alguien (por ejemplo "aclarar a Noelia"), esa persona. Nunca ${clip(j.mail, 120)}.
+3. "preguntas": de 1 a 5 preguntas cortas, en español, solo las necesarias para poder escribir la respuesta completa: decisiones, datos, fechas, montos, aprobaciones, documentos a adjuntar. No preguntes lo que ya dice el hilo ni cosas de estilo. Para cada una da "opciones": 0 a 4 respuestas probables muy cortas (máx. 40 caracteres), como "Sí, aprobado" o "La próxima semana".`;
+  const schema = { type: 'OBJECT', properties: { resumen: { type: 'STRING' }, para: { type: 'ARRAY', items: { type: 'STRING' } },
+    preguntas: { type: 'ARRAY', items: { type: 'OBJECT', properties: { q: { type: 'STRING' }, opciones: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['q', 'opciones'] } } }, required: ['resumen', 'para', 'preguntas'] };
+  const r = await geminiJSON(env, prompt, schema, 0.2);
+  if (r.error) return r;
+  const o = r.out || {};
+  return { resumen: clip(o.resumen, 240), para: (o.para || []).filter(x => /^[^@\s]+@[^@\s]+$/.test(x || '')).slice(0, 6).map(x => clip(x, 120)),
+    preguntas: (o.preguntas || []).slice(0, 5).map(p => ({ q: clip(p.q, 200), opciones: (p.opciones || []).slice(0, 4).map(x => clip(x, 60)) })).filter(p => p.q) };
 }
 
 // ---------- Revisión automática de Gmail (con la app cerrada) ----------

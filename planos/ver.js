@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.24.2", "d": "15 dic", "n": ["🔔 Botón “Enviar prueba” junto a Avisos (Gotero y Ajustes): te manda un aviso de verdad a todos tus aparatos para revisar que lleguen."]};
+self.__crVer={"v": "7.25", "d": "15 dic", "n": ["✍️ Redactar respuesta desde una tarea de correo: cuando creas una tarea como “Aclarar a Noelia…”, la app te hace las preguntas que necesita y escribe la respuesta. Queda lista en Mail para que la revises y la envíes.", "En cualquier tarea ligada a un correo hay un botón “Redactar respuesta”."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
