@@ -1463,7 +1463,7 @@ function ourPay(t){ return !/diarsa|jencquel/i.test(t['Payment handled by']||'')
 function payNA(t){ var m=String(t['Next action']||'').match(/(CRC|USD|EUR|GBP|CHF|₡|US\$|€|£)\s?(\d[\d.,]*\d|\d)/i); if(!m) return ''; return m[1].toUpperCase().replace('₡','CRC').replace('US$','USD').replace('€','EUR').replace('£','GBP')+' '+m[2]; }
 function payAmt(t){ var n=payNA(t); if(n) return n; return plainNum(t['Amount'])&&t['Currency'] ? String(t['Currency']).toUpperCase()+' '+t['Amount'] : ''; }
 /* v1.31 (Stephan 15 Dec 2026): an import charge named in Next action (LaLogistika / DHL / FedEx) is Noelia's, even after delivery. */
-function payNamed(t){ var na=String(t['Next action']||''), m=na.match(/\b(lalogistika|la logistika|dhl|fedex|tical|ecatrans)\b/i); if(!m||!/\b(pay|pays|paying|payment|pago|pagar|transfer|transferencia)\b/i.test(na)) return ''; var k=m[1].toLowerCase().replace(' ',''); return {lalogistika:'LaLogistika',dhl:'DHL',fedex:'FedEx',tical:'TICAL',ecatrans:'Ecatrans'}[k]||m[1]; }
+function payNamed(t){ var na=String(t['Next action']||''), C='(lalogistika|la logistika|dhl|fedex|tical|ecatrans)', m=na.match(new RegExp('\\b(?:pay|pays|paying|pagar|pague|paga|pago a)\\b[^.;]{0,25}?\\b'+C+'\\b','i')) || na.match(new RegExp('\\b'+C+'\\b[^.;]{0,12}\\b(?:invoice|factura|proforma)\\b','i')); if(!m) return ''; var k=m[1].toLowerCase().replace(' ',''); return {lalogistika:'LaLogistika',dhl:'DHL',fedex:'FedEx',tical:'TICAL',ecatrans:'Ecatrans'}[k]||m[1]; }
 function payNaNums(t){ return payNamed(t) ? (String(t['Next action']||'').match(/\b\d{5,}\b/g)||[]) : []; }
 function payTaxRow(t){ return !!payNamed(t) || (stageN(t)===6 && t['Tax proforma'] && !t['DUA']) || (stageN(t)>=5 && /\b(proforma|tax|taxes|duties|impuesto|aduana|customs)\b/i.test(t['Next action']||'')); }
 function payAsked(t){ return !/^(y|s)/i.test(t['Cancelled']||'') && /noelia|yoselin/i.test(t['Ball in court']||'') && !t['Payment proof'] && (stageN(t)===2 || /\b(pay|pays|paying|payment|pago|pagar|transfer|transferencia)\b/i.test(t['Next action']||'')); }
@@ -1589,10 +1589,10 @@ function payRow(t, kind){
   var requested=(t['Ball in court']||'')==='Noelia / Yoselin';
   var nd=String(t['Next action date']||'').slice(0,10), late=nd && nd<S.data.today;
   var folder=/^https?:/.test(t['Drive folder']||'')?t['Drive folder']:'';
-  var st = kind==='tax' ? '<span class="al amber">'+PL('Customs taxes','Impuestos de aduana')+'</span>' : requested ? '<span class="al red">'+PL('Requested: please pay','Solicitado: por favor pagar')+'</span>' : '<span class="al">'+PL('Coming up: wait for Stephan','Próximo: esperar a Stephan')+'</span>';
+  var st = kind==='tax' ? '<span class="al amber">'+(payNamed(t)?PL('Import charges','Cargos de importación'):PL('Customs taxes','Impuestos de aduana'))+'</span>' : requested ? '<span class="al red">'+PL('Requested: please pay','Solicitado: por favor pagar')+'</span>' : '<span class="al">'+PL('Coming up: wait for Stephan','Próximo: esperar a Stephan')+'</span>';
   if(kind!=='tax' && !/^(y|s)/i.test(t['Vendor verified']||'')) st+=' <span class="al amber">'+PL('Vendor not verified','Proveedor sin verificar')+'</span>';
   var amt = kind==='tax' ? (taxAmt(t)||PL('See the tax proforma','Ver la proforma')) : (payAmt(t)||PL('Not set','Sin monto'));
-  var ref = kind==='tax' && t['Tax proforma'] ? '<div class="sub">'+esc(String(t['Tax proforma']).replace(/^https?:\S+/,'').slice(0,60))+'</div>' : '';
+  var ref = kind==='tax' && t['Tax proforma'] && !payNamed(t) ? '<div class="sub">'+esc(String(t['Tax proforma']).replace(/^https?:\S+/,'').slice(0,60))+'</div>' : '';
   return '<tr data-open="'+esc(t['ID'])+'" data-kind="'+kind+'">'+
     '<td><div class="pto">'+esc(payTo(t,kind))+'</div><div class="sub">'+esc(payPerson(t))+'</div></td>'+
     '<td><div class="amt">'+esc(amt)+'</div>'+(plainNum(amt)?' <button class="btn ghost" data-copy="'+esc(plainNum(amt))+'" title="'+esc(plainNum(amt))+'">'+PL('Copy','Copiar')+'</button>':'')+ref+'</td>'+
