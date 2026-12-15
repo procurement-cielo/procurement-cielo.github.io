@@ -107,6 +107,7 @@ var google={script:{run:rcRun()}};
   table.ptab .do { color:var(--muted); font-size:12.5px; margin-top:3px; } table.ptab .late { color:var(--red); font-weight:600; }
   table.ptab a.doc { display:inline-block; margin:0 6px 4px 0; padding:3px 8px; border:1px solid var(--line); border-radius:6px; text-decoration:none; color:var(--green); white-space:nowrap; }
   table.ptab .btn { padding:5px 9px; font-size:12.5px; white-space:nowrap; }
+  table.ptab { min-width:1100px; } table.ptab .acct span { font-family:ui-monospace,Menlo,Consolas,monospace; font-weight:700; word-break:break-all; } table.ptab .acct .btn { padding:2px 7px; font-size:11.5px; } table.ptab .al { display:inline-block; margin-top:4px; }
   /* v1.14: order codes (RC-..) are internal only (Stephan 2 Dec 2026) */
   .card { grid-template-columns: 1fr auto; } .card .id { display:none; } .card > div:first-child { display:none; } .card .alerts { grid-column:1 / -1; }
   .id { font-weight:600; font-variant-numeric:tabular-nums; }
@@ -835,7 +836,7 @@ function openTicket(id){
   GROUPS.forEach(function(g){
     var fs=g[1].filter(function(c){return cols.indexOf(c)>=0;}); if(!fs.length) return;
     var gu=updOf(t,fs);
-    h+='<div class="group"><h3>'+g[0]+(gu?'<span class="upd">Last updated '+esc(fmtUpd(gu))+'</span>':'')+'</h3>'+fs.map(function(c){ var u=(t._upd||{})[c]; return '<div class="f"><label>'+esc(c)+(u?'<span class="upd">updated '+esc(fmtUpd(u))+'</span>':'')+'</label>'+fieldInput(c,t[c]||'',ed.indexOf(c)>=0)+'</div>'; }).join('');
+    h+='<div class="group"><h3>'+g[0]+(gu?'<span class="upd">Last updated '+esc(fmtUpd(gu))+'</span>':'')+'</h3>'+fs.map(function(c){ var u=(t._upd||{})[c]; return '<div class="f"><label>'+esc(c)+(c==='Payment handled by'?'<span class="upd">Vendor invoice only. Import costs (customs, courier, freight): always Operations</span>':'')+(u?'<span class="upd">updated '+esc(fmtUpd(u))+'</span>':'')+'</label>'+fieldInput(c,t[c]||'',ed.indexOf(c)>=0)+(c==='Payment proof'&&ed.indexOf(c)>=0?'<button class="btn ghost" data-proofup="'+esc(t['ID'])+'" style="margin-top:6px">&#128206; '+PL('Upload payment proof (PDF or photo)','Subir comprobante (PDF o foto)')+'</button>':'')+'</div>'; }).join('');
     if(g[0]==='Customs' && t._docs.length){
       var canDocs=ed.indexOf('Documents received')>=0;
       h+='<div class="docs" style="margin-top:8px"><div style="color:var(--muted);font-size:12.5px;margin-bottom:4px">Documents ('+(String(t['Customs cleared by']).toLowerCase().indexOf('lalog')>=0?'LaLogistika':'courier')+')</div>'+
@@ -1474,42 +1475,126 @@ function payMe(){ var p=window.RC_PERSON||''; return (p==='Noelia'||p==='Yoselin
 function payFor(){ if(S.payFor===undefined) S.payFor=payMe(); return S.payFor; }
 function payOk(t){ var f=payFor(); return !f || payPerson(t)===f; }
 function payMine(t){ return S.data.user.role!=='payments' || !payMe() || payPerson(t)===payMe(); }
-/* v1.26b (Stephan 15 Dec 2026): Payments as a simple table, like Excel: who to pay, how much, what for, by when, invoice. */
-function payTo(t, kind){ return kind==='tax' ? (t['Carrier']||t['Customs cleared by']||'Customs agent')+' (customs taxes)' : (t['Vendor']||'?'); }
+/* v1.26c (Stephan 15 Dec 2026): Payments as a simple table, like Excel, in Spanish for Operations: who to pay, how much
+   (also read from the tax proforma text), what for, by when, verified account (beneficiary + last 4 only, never the full
+   account: fraud rule), and the document itself, opened to print. */
+function PL(en,es){ return esOn()?es:en; }
+function payTo(t, kind){ return kind==='tax' ? (t['Carrier']||t['Customs cleared by']||PL('Customs agent','Agente aduanal'))+PL(' (customs taxes)',' (impuestos)') : (t['Vendor']||'?'); }
+function taxAmt(t){ var m=String(t['Tax proforma']||'').match(/(CRC|USD|EUR|US\$|₡|\$)\s?(\d[\d.,]*\d)/i); return m ? (m[1].replace('₡','CRC').replace(/^US\$|^\$$/,'USD').toUpperCase()+' '+m[2]) : ''; }
+function payDocPick(t, kind, list){
+  var nums=String(t['Invoice(s)']||'').split(/[;,]+/).map(function(x){ return x.replace(/\(.*?\)/g,'').trim().toLowerCase(); }).filter(function(x){ return x.length>=3; });
+  var low=function(d){ return String(d.name||'').toLowerCase(); };
+  var proof=/wire|transfer|comprobante|schedule|payment|pago|receipt|recibo/i;
+  var L=(list||[]).filter(function(d){ var n=low(d);
+    if(kind==='tax') return /proforma|tax|impuesto|dva|liquidaci|dhl|fedex|dua|rec /i.test(n) || d.field==='Tax proforma';
+    if(proof.test(n) && !/invoice|factura/i.test(n)) return false;
+    return d.field==='Invoice(s)' || /invoice|factura|inv[_ -]|proforma|^inv/i.test(n) || nums.some(function(x){ var k=x.replace(/^.*?(\d[\d\/-]*).*$/,'$1'); return k.length>=3 && n.indexOf(k.replace(/\//g,'_'))>=0 || n.indexOf(k)>=0; });
+  });
+  return L.slice(0,4);
+}
+function payDocs(){
+  S.payDocs=S.payDocs||{};
+  var rows=[].slice.call(document.querySelectorAll('table.ptab tr[data-open][data-kind]'));
+  rows.reduce(function(q,tr){ var id=tr.dataset.open; if(S.payDocs[id]) return q;
+    return q.then(function(){ return call('apiDocList',id).then(function(l){ S.payDocs[id]=l||[]; }).catch(function(){ S.payDocs[id]=[]; }).then(payDocFill); }); }, Promise.resolve());
+  payDocFill();
+}
+function payDocFill(){
+  [].slice.call(document.querySelectorAll('td[data-docs]')).forEach(function(td){
+    var id=td.dataset.docs, l=(S.payDocs||{})[id]; if(!l) return;
+    var t=S.data.tickets.filter(function(x){ return x['ID']===id; })[0]; if(!t) return;
+    var pick=payDocPick(t, td.dataset.kind, l);
+    var h=pick.map(function(d){ return '<a class="doc" href="#" data-pdoc="'+esc(d.ref)+'" data-pid="'+esc(id)+'" title="'+esc(d.name)+'">&#128424; '+esc(String(d.name).replace(/\.[a-z0-9]+$/i,'').slice(0,34))+'</a>'; }).join('');
+    td.innerHTML=(h||'<span class="sub">'+PL('Not in the folder yet','Aún no está en la carpeta')+'</span>')+(td.dataset.folder?'<a class="doc" href="'+esc(td.dataset.folder)+'" target="_blank">&#128193; '+PL('All','Todos')+'</a>':'');
+  });
+}
+function payDocOpen(a){
+  var w=window.open('','_blank'); if(w) w.document.write('<p style="font-family:sans-serif">'+PL('Opening the document...','Abriendo el documento...')+'</p>');
+  call('apiFileData',a.dataset.pid,a.dataset.pdoc).then(function(r){
+    var url=URL.createObjectURL(b64Blob(r.b64,r.mime));
+    if(w) w.location.href=url; else saveB64(r,true);
+  }).catch(function(e){ if(w) w.close(); toast(e.message||e); });
+}
+function payBankCell(b){
+  if(!b) return '<span class="sub">'+PL('Reading the invoice...','Leyendo la factura...')+'</span>';
+  var h='', k=b.bank||{};
+  if(b.account){
+    h+='<div><b>'+esc(k.beneficiary||b.beneficiary||'')+'</b></div>';
+    h+='<div class="acct"><span>'+esc(b.account)+'</span> <button class="btn ghost" data-copy="'+esc(b.account)+'">'+PL('Copy','Copiar')+'</button></div>';
+    var x=[k.bank&&PL('Bank: ','Banco: ')+k.bank, k.swift&&'SWIFT: '+k.swift, k.routing&&'ABA: '+k.routing, k.reference&&PL('Reference: ','Referencia: ')+k.reference].filter(Boolean);
+    if(x.length) h+='<div class="sub">'+esc(x.join(' · '))+'</div>';
+  } else if(b.pending) h+='<span class="sub">'+PL('Reading the invoice... (refresh in a minute)','Leyendo la factura... (actualice en un minuto)')+'</span>';
+  else h+='<span class="sub">'+PL('No bank details found in the documents: see the payment request email','No se encontraron datos bancarios en los documentos: ver el correo de solicitud de pago')+'</span>';
+  if(!b.tax){
+    if(b.match===true) h+='<div class="al green">'+PL('Matches the verified account','Coincide con la cuenta verificada')+' (…'+esc(b.last4)+')</div>';
+    else if(b.match===false) h+='<div class="al red">'+PL('DOES NOT match the verified account','NO coincide con la cuenta verificada')+' (…'+esc(b.last4)+'). '+PL('Do not pay: tell Stephan.','No pagar: avisar a Stephan.')+'</div>';
+    else if(!b.found) h+='<div class="al amber">'+PL('Vendor not in the registry: wait for Stephan','Proveedor no está en el registro: esperar a Stephan')+'</div>';
+    else if(b.last4) h+='<div class="sub">'+PL('Registry: account ending ','Registro: cuenta termina en ')+esc(b.last4)+'</div>';
+  }
+  return h;
+}
+function payBank(){
+  S.payBank=S.payBank||{};
+  var cells=[].slice.call(document.querySelectorAll('td[data-bank]'));
+  var fill=function(){ cells.forEach(function(td){ if(document.body.contains(td)) td.innerHTML=payBankCell(S.payBank[td.dataset.bank]); }); };
+  var ids=cells.map(function(td){ return td.dataset.bank; }).filter(function(k){ return !S.payBank[k] || S.payBank[k].pending; });
+  fill(); if(!ids.length) return;
+  call('apiPayBank',ids).then(function(m){ var again=false; ids.forEach(function(k){ S.payBank[k]=(m&&m[k])||{found:false}; if(S.payBank[k].pending) again=true; }); fill();
+    if(again) setTimeout(function(){ if(S.view==='pay') payBank(); }, 3000); }).catch(function(){ fill(); });
+}
 function payRow(t, kind){
   var requested=(t['Ball in court']||'')==='Noelia / Yoselin';
-  var inv=String(t['Invoice(s)']||'').split(/[;\s]+/).filter(function(x){return /^https?:/.test(x);});
   var nd=String(t['Next action date']||'').slice(0,10), late=nd && nd<S.data.today;
-  var docs=[];
-  if(kind==='tax' && /^https?:/.test(t['Tax proforma']||'')) docs.push('<a class="doc" href="'+esc(t['Tax proforma'])+'" target="_blank">&#128196; Tax proforma</a>');
-  inv.forEach(function(u,i){ docs.push('<a class="doc" href="'+esc(u)+'" target="_blank">&#128196; Invoice'+(inv.length>1?' '+(i+1):'')+'</a>'); });
-  if(/^https?:/.test(t['Drive folder']||'')) docs.push('<a class="doc" href="'+esc(t['Drive folder'])+'" target="_blank">&#128193; All documents</a>');
-  var st = kind==='tax' ? '<span class="al amber">Customs taxes</span>' : requested ? '<span class="al red">Requested: please pay</span>' : '<span class="al">Coming up: wait for Stephan</span>';
-  if(kind!=='tax' && !/^(y|s)/i.test(t['Vendor verified']||'')) st+=' <span class="al amber">Vendor not verified</span>';
-  return '<tr data-open="'+esc(t['ID'])+'">'+
+  var folder=/^https?:/.test(t['Drive folder']||'')?t['Drive folder']:'';
+  var st = kind==='tax' ? '<span class="al amber">'+PL('Customs taxes','Impuestos de aduana')+'</span>' : requested ? '<span class="al red">'+PL('Requested: please pay','Solicitado: por favor pagar')+'</span>' : '<span class="al">'+PL('Coming up: wait for Stephan','Próximo: esperar a Stephan')+'</span>';
+  if(kind!=='tax' && !/^(y|s)/i.test(t['Vendor verified']||'')) st+=' <span class="al amber">'+PL('Vendor not verified','Proveedor sin verificar')+'</span>';
+  var amt = kind==='tax' ? (taxAmt(t)||PL('See the tax proforma','Ver la proforma')) : (t['Amount']?(t['Currency']||'')+' '+t['Amount']:PL('Not set','Sin monto'));
+  var ref = kind==='tax' && t['Tax proforma'] ? '<div class="sub">'+esc(String(t['Tax proforma']).replace(/^https?:\S+/,'').slice(0,60))+'</div>' : '';
+  return '<tr data-open="'+esc(t['ID'])+'" data-kind="'+kind+'">'+
     '<td><div class="pto">'+esc(payTo(t,kind))+'</div><div class="sub">'+esc(payPerson(t))+'</div></td>'+
-    '<td class="amt">'+(kind==='tax'?'<span class="sub">In the tax proforma</span>':esc(t['Amount']?(t['Currency']||'')+' '+t['Amount']:'Not set'))+'</td>'+
+    '<td><div class="amt">'+esc(amt)+'</div>'+ref+'</td>'+
     '<td>'+esc(t['Description']||'')+(kind==='tax'&&t['AWB / BL']?' · AWB '+esc(t['AWB / BL']):'')+(kind==='tax'&&t['Vendor']?' · '+esc(t['Vendor']):'')+(t['Next action']?'<div class="do">'+esc(t['Next action'])+'</div>':'')+'</td>'+
-    '<td>'+(nd?'<span class="'+(late?'late':'')+'">'+esc(fmtUpd(nd))+(late?' (overdue)':'')+'</span>':'<span class="sub">-</span>')+'</td>'+
-    '<td>'+(docs.join('')||'<span class="sub">In the payment request email</span>')+'</td>'+
+    '<td>'+(nd?'<span class="'+(late?'late':'')+'">'+esc(fmtUpd(nd))+(late?PL(' (overdue)',' (atrasado)'):'')+'</span>':'<span class="sub">-</span>')+'</td>'+
+    '<td data-bank="'+esc(t['ID']+(kind==='tax'?'|tax':''))+'"></td>'+
+    '<td data-docs="'+esc(t['ID'])+'" data-kind="'+kind+'" data-folder="'+esc(folder)+'"><span class="sub">'+PL('Looking...','Buscando...')+'</span></td>'+
     '<td>'+st+'</td>'+
-    '<td><button class="btn ghost" data-paid="'+esc(t['ID'])+'">&#10003; Paid</button></td></tr>';
+    '<td><button class="btn ghost" data-paid="'+esc(t['ID'])+'">&#128206; '+PL('Paid: upload proof','Pagado: subir comprobante')+'</button></td></tr>';
 }
 function payTable(rows, kind){
-  return '<div class="ptw"><table class="ptab"><thead><tr><th>Pay to</th><th>Amount</th><th>What for</th><th>Pay by</th><th>Invoice</th><th>Status</th><th></th></tr></thead><tbody>'+
+  return '<div class="ptw"><table class="ptab"><thead><tr><th>'+PL('Pay to','Pagar a')+'</th><th>'+PL('Amount','Monto')+'</th><th>'+PL('What for','Qué es')+'</th><th>'+PL('Pay by','Pagar antes de')+'</th><th>'+PL('Account to pay','Cuenta a pagar')+'</th><th>'+PL('Document (click to print)','Documento (clic para imprimir)')+'</th><th>'+PL('Status','Estado')+'</th><th></th></tr></thead><tbody>'+
     rows.map(function(t){ return payRow(t,kind); }).join('')+'</tbody></table></div>';
+}
+/* v1.26c: payment proof = upload a file (PDF or photo); saved in the order folder, link filled in by itself. */
+function payProofUpload(id){
+  var inp=document.createElement('input'); inp.type='file'; inp.accept='application/pdf,image/*'; inp.style.display='none'; document.body.appendChild(inp);
+  inp.addEventListener('change', function(){
+    var f=inp.files&&inp.files[0]; inp.remove(); if(!f) return;
+    if(f.size>20*1024*1024){ toast(PL('The file is over 20 MB.','El archivo pesa más de 20 MB.')); return; }
+    toast(PL('Uploading the payment proof...','Subiendo el comprobante...'));
+    var rd=new FileReader(); rd.onload=function(){ var b64=String(rd.result).split(',')[1]||'';
+      call('apiPayProof',id,f.name,f.type,b64).then(function(){ toast(PL('Payment proof saved. Thank you!','Comprobante guardado. ¡Gracias!')); showPanel(false); load(); })
+        .catch(function(e){ toast(e.message||e); }); };
+    rd.readAsDataURL(f);
+  });
+  inp.click();
 }
 function renderPay(){
   var L=payLists(), tot={};
   L.toPay.filter(function(t){return (t['Ball in court']||'')==='Noelia / Yoselin';}).forEach(function(t){ var c=t['Currency']||'?', a=parseFloat(String(t['Amount']||'').replace(/[^0-9.\-]/g,'')); if(!isNaN(a)) tot[c]=(tot[c]||0)+a; });
   var totTxt=Object.keys(tot).map(function(c){ return c+' '+tot[c].toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }).join(' · ');
   var A=payLists(true), f=payFor(), cnt=function(p){ return A.toPay.concat(A.taxes).filter(function(t){ return !p || payPerson(t)===p; }).length; };
-  var chips='<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">'+[['Noelia','Noelia · national'],['Yoselin','Yoselin · international'],['','Everyone']].map(function(c){ return '<button class="btn'+(f===c[0]?'':' ghost')+'" data-payfor="'+c[0]+'">'+esc(c[1])+' ('+cnt(c[0])+')</button>'; }).join('')+'</div>';
-  var h='<div class="cu" style="margin-bottom:12px"><h2>Payments to make'+(f?' · '+esc(f):'')+'</h2><div class="sub">'+(f==='Noelia'?'National payments: colones, Costa Rican vendors and customs taxes. ':f==='Yoselin'?'International transfers (foreign vendors). ':'Noelia: national payments. Yoselin: international transfers. ')+'Requested and not paid yet: <b>'+esc(totTxt||'nothing')+'</b>. After paying, tap <b>Paid</b> and paste the link to the payment proof. Tap a row to see the whole order.</div>'+chips+'</div>';
-  h+='<h3 class="psec">To pay ('+L.toPay.length+')</h3>'+(L.toPay.length?payTable(L.toPay,'pay'):'<div class="empty"><b>Nothing to pay</b>All clear for now.</div>');
-  h+='<h3 class="psec">Customs taxes and duties ('+L.taxes.length+')</h3>'+(L.taxes.length?payTable(L.taxes,'tax'):'<div class="empty">No customs taxes waiting.</div>');
-  if(L.paid.length) h+='<h3 class="psec">Recently paid</h3><div class="ptw"><table class="ptab"><thead><tr><th>Paid to</th><th>Amount</th><th>What for</th><th>Proof</th></tr></thead><tbody>'+L.paid.map(function(t){ return '<tr data-open="'+esc(t['ID'])+'"><td class="pto">'+esc(t['Vendor']||'')+'</td><td class="amt">'+esc((t['Currency']||'')+' '+(t['Amount']||''))+'</td><td>'+esc(t['Description']||'')+'</td><td><a class="doc" href="'+esc(t['Payment proof'])+'" target="_blank">&#128196; Payment proof</a></td></tr>'; }).join('')+'</tbody></table></div>';
+  var chips='<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">'+[['Noelia',PL('Noelia · national','Noelia · nacionales')],['Yoselin',PL('Yoselin · international','Yoselin · internacionales')],['',PL('Everyone','Todos')]].map(function(c){ return '<button class="btn'+(f===c[0]?'':' ghost')+'" data-payfor="'+c[0]+'">'+esc(c[1])+' ('+cnt(c[0])+')</button>'; }).join('')+
+    '<button class="btn ghost" data-lang="'+(esOn()?'en':'es')+'" style="margin-left:auto">'+(esOn()?'English':'Español')+'</button></div>';
+  var sub = f==='Noelia'?PL('National payments: colones, Costa Rican vendors and customs taxes. ','Pagos nacionales: colones, proveedores de Costa Rica e impuestos de aduana. ')
+    : f==='Yoselin'?PL('International transfers (foreign vendors). ','Transferencias internacionales (proveedores del exterior). ')
+    : PL('Noelia: national payments. Yoselin: international transfers. ','Noelia: pagos nacionales. Yoselin: transferencias internacionales. ');
+  var h='<div class="cu" style="margin-bottom:12px"><h2>'+PL('Payments to make','Pagos por hacer')+(f?' · '+esc(f):'')+'</h2><div class="sub">'+sub+PL('Requested and not paid yet: ','Solicitado y sin pagar: ')+'<b>'+esc(totTxt||PL('nothing','nada'))+'</b>. '+
+    PL('The account is read from the invoice: always check it says it matches the verified account. Click a document to open and print it. After paying, tap <b>Paid: upload proof</b> and choose the PDF or photo of the transfer.','La cuenta se lee de la factura: revise siempre que diga que coincide con la cuenta verificada. Haga clic en un documento para abrirlo e imprimirlo. Después de pagar, toque <b>Pagado: subir comprobante</b> y elija el PDF o la foto de la transferencia.')+'</div>'+chips+'</div>';
+  h+='<h3 class="psec">'+PL('To pay','Por pagar')+' ('+L.toPay.length+')</h3>'+(L.toPay.length?payTable(L.toPay,'pay'):'<div class="empty"><b>'+PL('Nothing to pay','Nada por pagar')+'</b>'+PL('All clear for now.','Todo al día.')+'</div>');
+  h+='<h3 class="psec">'+PL('Customs taxes and courier charges','Impuestos de aduana y cargos de courier')+' ('+L.taxes.length+')</h3>'+(L.taxes.length?payTable(L.taxes,'tax'):'<div class="empty">'+PL('No customs taxes waiting.','No hay impuestos pendientes.')+'</div>');
+  if(L.paid.length) h+='<h3 class="psec">'+PL('Recently paid','Pagado recientemente')+'</h3><div class="ptw"><table class="ptab"><thead><tr><th>'+PL('Paid to','Pagado a')+'</th><th>'+PL('Amount','Monto')+'</th><th>'+PL('What for','Qué es')+'</th><th>'+PL('Proof','Comprobante')+'</th></tr></thead><tbody>'+L.paid.map(function(t){ return '<tr data-open="'+esc(t['ID'])+'"><td class="pto">'+esc(t['Vendor']||'')+'</td><td class="amt">'+esc((t['Currency']||'')+' '+(t['Amount']||''))+'</td><td>'+esc(t['Description']||'')+'</td><td><a class="doc" href="'+esc(t['Payment proof'])+'" target="_blank">&#128196; '+PL('Payment proof','Comprobante')+'</a></td></tr>'; }).join('')+'</tbody></table></div>';
   $('list').innerHTML=h;
+  payDocs(); payBank();
 }
 
 // ---------- Users (admin) and account (everyone), v1.9 ----------
@@ -1937,7 +2022,11 @@ function showPanel(on){ $('panel').classList.toggle('on',on); $('shade').classLi
 
 document.addEventListener('click', function(e){
   var pf=e.target.closest('[data-payfor]'); if(pf){ S.payFor=pf.dataset.payfor; render(); return; }
-  var pd=e.target.closest('[data-paid]'); if(pd){ openTicket(pd.dataset.paid); jumpField('Payment proof'); toast('Paste the link to the payment proof here and save.'); return; }
+  var pd=e.target.closest('[data-paid]'); if(pd){ payProofUpload(pd.dataset.paid); return; }
+  var pu=e.target.closest('[data-proofup]'); if(pu){ payProofUpload(pu.dataset.proofup); return; }
+  var lg=e.target.closest('[data-lang]'); if(lg){ lsSet('rcLang',lg.dataset.lang); location.reload(); return; }
+  var pdoc=e.target.closest('[data-pdoc]'); if(pdoc){ e.preventDefault(); payDocOpen(pdoc); return; }
+  var cp=e.target.closest('[data-copy]'); if(cp){ try{ navigator.clipboard.writeText(cp.dataset.copy); toast(esOn()?'Copiado.':'Copied.'); }catch(er){} return; }
   if(e.target.closest('table.ptab a')) return;
   var po=e.target.closest('tr[data-open]'); if(po){ openTicket(po.dataset.open); return; }
   var tab=e.target.closest('.tab'); if(tab){ S.view=tab.dataset.v; if(S.q||S.stage||S.vendor||S.bld){ S.q=S.stage=S.vendor=S.bld=''; $('q').value=''; $('stageF').value=''; fillFilters(); } render(); window.scrollTo(0,0); return; }
@@ -2366,9 +2455,9 @@ $('ideaBtn').addEventListener('click', openIdeas);
 $('pBody').addEventListener('click', function(e){ if($('pTitle').textContent==='Suggestions') ideasClick(e); });
 /* ===== v1.18 (Stephan 11 Dec 2026): LaLogistika sees the portal in Spanish (Catalina speaks only Spanish).
    Every other profile stays in English. Data (vendor, descriptions, next actions) is shown as written. ===== */
-function esOn(){ return !!(S.data && S.data.user && S.data.user.role==='logistics'); }
+function esOn(){ var r=S.data && S.data.user && S.data.user.role; return r==='logistics' || (r==='payments' && lsGet('rcLang')!=='en'); } /* v1.26c: Operations in Spanish by default (English button in Payments) */
 var ES={
-  'My turn':'Mi turno','With alerts':'Con alertas','Open':'Abiertas','Calendar':'Calendario','Closed':'Cerradas',
+  'Payments to make':'Pagos por hacer','Payment handled by':'Pago del proveedor por','Vendor invoice only. Import costs (customs, courier, freight): always Operations':'Solo la factura del proveedor. Los costos de importación (aduana, courier, flete) siempre los paga Operations','Payment proof':'Comprobante de pago','Amount':'Monto','Currency':'Moneda','Invoice(s)':'Factura(s)','Vendor verified':'Proveedor verificado','Payment':'Pago','Incoterm':'Incoterm','Hi Operations':'Hola Operations','Operations · Payments':'Operations · Pagos','My turn':'Mi turno','With alerts':'Con alertas','Open':'Abiertas','Calendar':'Calendario','Closed':'Cerradas',
   'Guide':'Guía','Suggestions':'Sugerencias','Account':'Cuenta','+ New request':'+ Nueva solicitud','New request':'Nueva solicitud',
   '¿Quién usa el portal en este dispositivo?':'¿Quién usa el portal en este dispositivo?','Who is using this device':'Quién usa este dispositivo','Change':'Cambiar','Calendar':'Calendario','Copy link':'Copiar link',
   'Daily email':'Correo diario','Send to (one or more emails)':'Enviar a (uno o más correos)','Save':'Guardar','Send a test now':'Enviar una prueba ahora',
