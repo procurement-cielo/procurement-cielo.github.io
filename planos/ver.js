@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.24.1", "d": "15 dic", "n": ["🔔 Notificaciones más limpias: el logo de Cieloroto arriba en la barra y sin íconos extra en el aviso."]};
+self.__crVer={"v": "7.24.2", "d": "15 dic", "n": ["🔔 Botón “Enviar prueba” junto a Avisos (Gotero y Ajustes): te manda un aviso de verdad a todos tus aparatos para revisar que lleguen."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};

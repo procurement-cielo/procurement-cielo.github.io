@@ -4830,6 +4830,7 @@ document.addEventListener('click',async e=>{const T=e.target;let b;
   if(b=T.closest('[data-tkf-clear]')){const t=tkGet(TK.sel);if(!t)return;await tkPut(t,{[b.dataset.tkfClear]:null});tkR();return}
   if(b=T.closest('[data-tkmail]')){tkMailModal(b.dataset.tkmail);return}
   if(T.closest('#tkFromMail')){tkMailModal(null);return}
+  if(T.closest('#pushTest')){pushTest();return}
   if(T.closest('#tkNotif')){try{const r=await Notification.requestPermission();if(r==='granted'){pushMine();sysNotify('Gotero 💧',tt('Alerts are on. You’ll see new tasks here.','Avisos activados. Aquí verás las tareas nuevas.'),'tk-on')}}catch(err){}tkR();return}
   if(b=T.closest('[data-tktt]')){const t=tkGet(b.dataset.tktt);if(t)tkToTickTick(t,false);return}
   if(b=T.closest('[data-tkdup]')){const t=tkGet(b.dataset.tkdup);if(!t)return;const o=strip(t);delete o.done;delete o.doneAt;delete o.doneBy;delete o.tt;const id=await tkNew({...o,title:o.title+' '+tt('(copy)','(copia)'),cm:[],at:Date.now(),by:ME});TK.sel=id;tkR();return}
@@ -4855,6 +4856,12 @@ const pushOK=()=>!!(window.__crPush&&__crPush.ok()&&MODE==='live'&&db);
 async function pushMine(){if(!pushOK()||!('Notification' in window)||Notification.permission!=='granted'||!ME||ME==='anon')return;
   try{const sub=await __crPush.subscribe();if(!sub)return;const dv=__crPush.dev();const cur=(D.profile&&D.profile.push)||{};
     if(!cur[dv]||cur[dv].endpoint!==sub.endpoint)await saveProfile({push:{...cur,[dv]:sub}})}catch(e){}}
+/* "Enviar prueba": a real push through the service to every device where I turned alerts on (so the phone gets it even if I tap on the computer) */
+async function pushTest(){const T=tt('Cieloroto test','Prueba de Cieloroto'),B=tt('If you see this, alerts work on this device.','Si ves esto, los avisos funcionan en este aparato.');
+  toast(tt('Sending test…','Enviando prueba…'));const lim=(p,ms)=>Promise.race([p,new Promise(ok=>setTimeout(ok,ms))]);
+  try{if(pushOK()){await lim(pushMine(),6000);const snap=await lim(db.doc('data/users/'+ME+'/perfil').get(),6000);const pr=snap&&snap.exists?snap.data():null;const subs=pr&&pr.push?Object.values(pr.push):[];
+    if(subs.length){await __crPush.send(subs,{title:T,body:B,tag:'cr-test-'+Date.now(),url:'#'});toast(tt('Test sent to ','Prueba enviada a ')+subs.length+' '+(subs.length===1?tt('device','aparato'):tt('devices','aparatos'))+'.');return}}}catch(e){}
+  sysNotify(T,B,'cr-test');toast(tt('Test shown on this device.','Prueba mostrada en este aparato.'))}
 async function pushTo(uid,title,body,tag,url){if(!pushOK()||!uid||uid===ME)return;
   try{const snap=await db.doc('data/users/'+uid+'/perfil').get();const pr=snap&&snap.exists?snap.data():null;const subs=pr&&pr.push?Object.values(pr.push):[];if(!subs.length)return;
     await __crPush.send(subs,{title,body,tag,url})}catch(e){}}
@@ -5290,19 +5297,19 @@ function maSetupHTML(){if(!maOK())return '';const a=(maGet('auto')||{}).on,nA=wi
   if(a&&!nA)return '';try{if(+localStorage.getItem('cr-ma-later')>Date.now())return ''}catch(e){}
   return `<div class="masetup"><b>📱 ${esc(tt('Set up this device (once)','Configura este aparato (una sola vez)'))}</b><div class="row" style="gap:6px;flex-wrap:wrap">
    ${a?`<span class="small">✓ ${esc(tt('Automatic emails','Correos automáticos'))}</span>`:`<button type="button" class="btn sm pri" id="maOn">⚡ ${esc(tt('Automatic emails','Correos automáticos'))}</button>`}
-   ${nA?`<button type="button" class="btn sm pri" id="tkNotif">🔔 ${esc(tt('Turn on alerts','Activar avisos'))}</button>`:`<span class="small">✓ ${esc(tt('Alerts','Avisos'))}</span>`}
+   ${nA?`<button type="button" class="btn sm pri" id="tkNotif">🔔 ${esc(tt('Turn on alerts','Activar avisos'))}</button>`:`<span class="small">✓ ${esc(tt('Alerts','Avisos'))}</span>${'Notification' in window&&Notification.permission==='granted'?` <button type="button" class="btn sm ghost" id="pushTest">${esc(tt('Send a test','Enviar prueba'))}</button>`:''}`}
    <button type="button" class="btn sm ghost" id="maLater">${esc(tt('Later','Luego'))}</button></div>
    <p class="small muted" style="margin:4px 0 0">${esc(tt('Do it on each phone, iPad and computer where you use the app, so alerts reach it even when the app is closed.','Hazlo en cada celular, iPad y computadora donde uses la app, para que los avisos lleguen aunque esté cerrada.'))}</p></div>`}
 document.addEventListener('click',e=>{if(e.target instanceof Element&&e.target.closest('#maLater')){try{localStorage.setItem('cr-ma-later',String(Date.now()+3*864e5))}catch(x){}const c=document.querySelector('.masetup');if(c)c.remove()}});
 // Ajustes › Permisos: todo lo que la app necesita, con su estado y un botón, en un solo lugar
 function permsHTML(){const S=window.__crSync;if(!S||!S.perms)return '';const P=S.perms(),a=(maGet('auto')||{}).on,n=window.Notification?Notification.permission:'na',dbx=window.__crDbx;
-  const row=(ok,ic,name,desc,btn)=>`<div class="permrow"><span class="pic">${ic}</span><div class="pt"><b>${esc(name)}</b><span class="small muted">${esc(desc)}</span></div>${ok?`<span class="pok">✓ ${esc(tt('On','Activo'))}</span>`:btn}</div>`;
+  const row=(ok,ic,name,desc,btn)=>`<div class="permrow"><span class="pic">${ic}</span><div class="pt"><b>${esc(name)}</b><span class="small muted">${esc(desc)}</span></div>${ok?`<span class="pok">✓ ${esc(tt('On','Activo'))}</span>${btn&&/pushTest/.test(btn)?btn:''}`:btn}</div>`;
   const gAll=P.drive&&P.read&&P.send&&P.cal;
   return `<section class="sec" id="permSec"><h2>${esc(tt('Permissions','Permisos'))}</h2><p class="small muted">${esc(tt('Everything the app needs on this device. Turn on what is missing.','Todo lo que la app necesita en este aparato. Activa lo que falte.'))}</p>
    <div class="perms">
    ${row(gAll,'🔐','Google',tt('Drive (sync), Gmail (attachments, send) and Calendar, with one consent.','Drive (sincronizar), Gmail (adjuntos y enviar) y Calendar, con un solo permiso.'),`<button type="button" class="btn sm pri" id="permG">${esc(tt('Turn on','Activar'))}</button>`)}
    ${maOK()?row(a,'⚡',tt('Automatic emails','Correos automáticos'),tt('Gemini checks your new emails every hour, Mon–Fri 7–5.','Gemini revisa tus correos nuevos cada hora, L–V de 7 a 5.'),`<button type="button" class="btn sm pri" id="maOn">${esc(tt('Turn on','Activar'))}</button>`):''}
-   ${n!=='na'?row(n==='granted','🔔',tt('Alerts','Avisos'),n==='denied'?tt('Blocked: allow them in the system settings.','Bloqueados: permítelos en la configuración del sistema.'):tt('New tasks and emails, even with the app closed.','Tareas y correos nuevos, aunque la app esté cerrada.'),n==='denied'?'':`<button type="button" class="btn sm pri" id="tkNotif">${esc(tt('Turn on','Activar'))}</button>`):''}
+   ${n!=='na'?row(n==='granted','🔔',tt('Alerts','Avisos'),n==='denied'?tt('Blocked: allow them in the system settings.','Bloqueados: permítelos en la configuración del sistema.'):tt('New tasks and emails, even with the app closed.','Tareas y correos nuevos, aunque la app esté cerrada.'),n==='denied'?'':n==='granted'?`<button type="button" class="btn sm" id="pushTest">${esc(tt('Send a test','Enviar prueba'))}</button>`:`<button type="button" class="btn sm pri" id="tkNotif">${esc(tt('Turn on','Activar'))}</button>`):''}
    ${dbx?row(dbx.ok(),'📦','Dropbox',tt('Read only: browse and open the project sets.','Solo lectura: ver y abrir los sets del proyecto.'),`<button type="button" class="btn sm pri" id="permD">${esc(tt('Connect','Conectar'))}</button>`):''}
    </div></section>`}
 document.addEventListener('click',async e=>{const T=e.target;if(!(T instanceof Element))return;
