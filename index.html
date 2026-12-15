@@ -1566,6 +1566,7 @@ function payBankCell(b){
     if(b.match===true) h+='<div class="al green">'+PL('Matches the verified account','Coincide con la cuenta verificada')+' (…'+esc(b.last4)+')</div>';
     else if(b.match===false) h+='<div class="al red">'+PL('DOES NOT match the verified account','NO coincide con la cuenta verificada')+' (…'+esc(b.last4)+'). '+PL('Do not pay: tell Stephan.','No pagar: avisar a Stephan.')+'</div>';
     else if(!b.found) h+='<div class="al amber">'+PL('Vendor not in the registry: wait for Stephan','Proveedor no está en el registro: esperar a Stephan')+'</div>';
+    else if(b.account && !b.last4) h+='<div class="al amber">'+PL('Registry has no account digits to compare: confirm with Stephan','El registro no tiene los dígitos de la cuenta para comparar: confirmar con Stephan')+'</div>';
     else if(b.last4) h+='<div class="sub">'+PL('Registry: account ending ','Registro: cuenta termina en ')+esc(b.last4)+'</div>';
   }
   return h;
