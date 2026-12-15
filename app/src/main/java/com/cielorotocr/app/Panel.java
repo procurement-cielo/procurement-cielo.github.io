@@ -70,6 +70,7 @@ public abstract class Panel extends AppWidgetProvider {
         svc.setData(Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME)));
         v.setRemoteAdapter(R.id.list, svc);
         v.setEmptyView(R.id.list, R.id.empty);
+        v.setInt(R.id.bgimg, "setImageAlpha", Math.round(Store.opacity(c, id) * 2.55f));
         int mut = PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
         int imm = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         int base = 1000 + Math.abs(key().hashCode() % 1000) * 10;

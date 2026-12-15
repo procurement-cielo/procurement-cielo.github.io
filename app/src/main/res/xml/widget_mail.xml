@@ -11,4 +11,6 @@
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen"
     android:previewLayout="@layout/widget"
+    android:configure="com.cielorotocr.app.WidgetSettings"
+    android:widgetFeatures="reconfigurable|configuration_optional"
     android:description="@string/w_mail" />

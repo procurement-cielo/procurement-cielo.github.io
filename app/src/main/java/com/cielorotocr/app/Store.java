@@ -30,6 +30,14 @@ final class Store {
     static synchronized JSONArray outboxTake(Context c) {
         try { JSONArray a = new JSONArray(p(c).getString("out", "[]")); p(c).edit().remove("out").apply(); return a; } catch (Exception e) { return new JSONArray(); }
     }
+    /** Background opacity of one widget, 0–100 (default 95, as before). */
+    static int opacity(Context c, int id) { SharedPreferences sp = p(c); return sp.getInt("op_" + id, sp.getInt("op_all", 95)); }
+    static void setOpacity(Context c, int id, int op, boolean all) {
+        SharedPreferences.Editor e = p(c).edit();
+        if (all) { for (String k : p(c).getAll().keySet()) if (k.startsWith("op_")) e.remove(k); e.putInt("op_all", op); }
+        else e.putInt("op_" + id, op);
+        e.apply();
+    }
     static JSONObject data(Context c) {
         try { String s = p(c).getString("d", null); if (s == null) return null; JSONObject o = new JSONObject(s); return o.has("v") ? o : null; }
         catch (Exception e) { return null; }
