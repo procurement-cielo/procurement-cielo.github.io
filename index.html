@@ -1480,6 +1480,15 @@ function payMine(t){ return S.data.user.role!=='payments' || !payMe() || payPers
    account: fraud rule), and the document itself, opened to print. */
 function PL(en,es){ return esOn()?es:en; }
 function payTo(t, kind){ return kind==='tax' ? (t['Carrier']||t['Customs cleared by']||PL('Customs agent','Agente aduanal'))+PL(' (customs taxes)',' (impuestos)') : (t['Vendor']||'?'); }
+/** v1.28: amount for the bank, digits and decimal point only (7,547,416.30 -> 7547416.30; 4.100,50 -> 4100.50). */
+function plainNum(s){
+  var m=String(s||'').match(/\d[\d.,\s]*\d|\d/); if(!m) return '';
+  var x=m[0].replace(/\s/g,''), c=x.lastIndexOf(','), d=x.lastIndexOf('.');
+  if(c>=0&&d>=0){ var dec=c>d?',':'.'; x=x.split(dec==='.'?',':'.').join(''); x=x.replace(dec,'.'); }
+  else if(c>=0){ x=/^\d+,\d{1,2}$/.test(x)?x.replace(',','.'):x.replace(/,/g,''); }
+  else if(d>=0){ if((x.match(/\./g)||[]).length>1||/^\d{1,3}\.\d{3}$/.test(x)) x=x.replace(/\./g,''); }
+  return x;
+}
 function taxAmt(t){ var m=String(t['Tax proforma']||'').match(/(CRC|USD|EUR|US\$|₡|\$)\s?(\d[\d.,]*\d)/i); return m ? (m[1].replace('₡','CRC').replace(/^US\$|^\$$/,'USD').toUpperCase()+' '+m[2]) : ''; }
 function payDocPick(t, kind, list){
   var nums=String(t['Invoice(s)']||'').split(/[;,]+/).map(function(x){ return x.replace(/\(.*?\)/g,'').trim().toLowerCase(); }).filter(function(x){ return x.length>=3; });
@@ -1521,7 +1530,8 @@ function payBankCell(b){
   var h='', k=b.bank||{};
   if(b.account){
     h+='<div><b>'+esc(k.beneficiary||b.beneficiary||'')+'</b></div>';
-    h+='<div class="acct"><span>'+esc(b.account)+'</span> <button class="btn ghost" data-copy="'+esc(b.account)+'">'+PL('Copy','Copiar')+'</button></div>';
+    var ac=String(b.account||'').replace(/\s+/g,'');
+    h+='<div class="acct"><span>'+esc(ac)+'</span> <button class="btn ghost" data-copy="'+esc(ac)+'">'+PL('Copy','Copiar')+'</button></div>';
     var x=[k.bank&&PL('Bank: ','Banco: ')+k.bank, k.swift&&'SWIFT: '+k.swift, k.routing&&'ABA: '+k.routing, k.reference&&PL('Reference: ','Referencia: ')+k.reference].filter(Boolean);
     if(x.length) h+='<div class="sub">'+esc(x.join(' · '))+'</div>';
   } else if(b.pending) h+='<span class="sub">'+PL('Reading the invoice... (refresh in a minute)','Leyendo la factura... (actualice en un minuto)')+'</span>';
@@ -1553,7 +1563,7 @@ function payRow(t, kind){
   var ref = kind==='tax' && t['Tax proforma'] ? '<div class="sub">'+esc(String(t['Tax proforma']).replace(/^https?:\S+/,'').slice(0,60))+'</div>' : '';
   return '<tr data-open="'+esc(t['ID'])+'" data-kind="'+kind+'">'+
     '<td><div class="pto">'+esc(payTo(t,kind))+'</div><div class="sub">'+esc(payPerson(t))+'</div></td>'+
-    '<td><div class="amt">'+esc(amt)+'</div>'+ref+'</td>'+
+    '<td><div class="amt">'+esc(amt)+'</div>'+(plainNum(amt)?' <button class="btn ghost" data-copy="'+esc(plainNum(amt))+'" title="'+esc(plainNum(amt))+'">'+PL('Copy','Copiar')+'</button>':'')+ref+'</td>'+
     '<td>'+esc(t['Description']||'')+(kind==='tax'&&t['AWB / BL']?' · AWB '+esc(t['AWB / BL']):'')+(kind==='tax'&&t['Vendor']?' · '+esc(t['Vendor']):'')+(t['Next action']?'<div class="do">'+esc(t['Next action'])+'</div>':'')+'</td>'+
     '<td>'+(nd?'<span class="'+(late?'late':'')+'">'+esc(fmtUpd(nd))+(late?PL(' (overdue)',' (atrasado)'):'')+'</span>':'<span class="sub">-</span>')+'</td>'+
     '<td data-bank="'+esc(t['ID']+(kind==='tax'?'|tax':''))+'"></td>'+
