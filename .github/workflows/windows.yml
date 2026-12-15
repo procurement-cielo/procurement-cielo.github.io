@@ -1,0 +1,24 @@
+name: windows
+on:
+  push:
+    branches: [windows-app]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet build src/CielorotoWidgets.csproj -c Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exe
+          path: src/bin/Release/net48/CielorotoWidgets.exe
+      - name: Guardar el .exe en la rama windows-build
+        shell: bash
+        run: |
+          mkdir /tmp/out && cp src/bin/Release/net48/CielorotoWidgets.exe /tmp/out/
+          cd /tmp/out && git init -q -b windows-build && git add . \
+            && git -c user.name=github-actions -c user.email=actions@github.com commit -qm "exe ${GITHUB_SHA::7}" \
+            && git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" windows-build

@@ -1,0 +1,234 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace Cieloroto
+{
+    public class WidgetForm : Form
+    {
+        const int Edge = 6;
+        WebView2 web;
+        NotifyIcon tray;
+        ToolStripMenuItem miTop, miAuto, miShow;
+        bool top, quitting, ready;
+        System.Windows.Forms.Timer upd;
+        RegisteredWaitHandle showWait;
+        static readonly Color Dark = Color.FromArgb(0x0D, 0x1F, 0x1C), Light = Color.FromArgb(0xF2, 0xEF, 0xE9);
+
+        public WidgetForm()
+        {
+            Text = "Cieloroto Widgets";
+            FormBorderStyle = FormBorderStyle.None;
+            ShowInTaskbar = false;
+            StartPosition = FormStartPosition.Manual;
+            MinimumSize = new Size(280, 300);
+            Padding = new Padding(Edge);
+            BackColor = Settings.Get("theme", "dark") == "light" ? Light : Dark;
+            try { Icon = Icon.ExtractAssociatedIcon(System.Reflection.Assembly.GetExecutingAssembly().Location); } catch { }
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            int w = Settings.Int("w", 380), h = Settings.Int("h", Math.Min(640, wa.Height - 80));
+            int x = Settings.Int("x", wa.Right - w - 24), y = Settings.Int("y", wa.Top + 24);
+            Rectangle r = new Rectangle(x, y, w, h);
+            bool onScreen = false; foreach (Screen s in Screen.AllScreens) if (s.WorkingArea.IntersectsWith(r)) onScreen = true;
+            if (!onScreen) r = new Rectangle(wa.Right - w - 24, wa.Top + 24, w, h);
+            Bounds = r;
+            top = Settings.Get("top", "0") == "1";
+
+            web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
+            Controls.Add(web);
+            BuildTray();
+            Load += async (s, e) =>
+            {
+                try
+                {
+                    CoreWebView2Environment.SetLoaderDllFolderPath(Program.LoaderFolder());
+                    var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Home, "datos"));
+                    await web.EnsureCoreWebView2Async(env);
+                }
+                catch (Exception ex)
+                {
+                    if (MessageBox.Show("Falta el componente WebView2 de Microsoft para mostrar los widgets.\n¿Abrir la página para instalarlo?\n\n" + ex.Message, "Cieloroto", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                        try { Process.Start(new ProcessStartInfo("https://go.microsoft.com/fwlink/p/?LinkId=2124703") { UseShellExecute = true }); } catch { }
+                    quitting = true; Close(); return;
+                }
+                var c = web.CoreWebView2;
+                c.Settings.AreDefaultContextMenusEnabled = false;
+                c.Settings.IsStatusBarEnabled = false;
+                c.Settings.IsZoomControlEnabled = false;
+                c.Settings.AreDevToolsEnabled = false;
+                c.WebMessageReceived += OnMessage;
+                c.NewWindowRequested += (o, a) => { a.Handled = true; Opener.Open(a.Uri); };
+                c.NavigationStarting += (o, a) => { if (!a.Uri.StartsWith(Program.PageUrl) && !a.Uri.StartsWith("about:")) { a.Cancel = true; Opener.Open(a.Uri); } };
+                c.NavigationCompleted += (o, a) => { if (!a.IsSuccess) ShowOffline(); };
+                c.Navigate(Program.PageUrl);
+                ready = true;
+            };
+            Shown += (s, e) => { Round(); ApplyLayer(); };
+            ResizeEnd += (s, e) => SaveBounds();
+
+            // a second launch (Start menu) brings this window back
+            showWait = ThreadPool.RegisterWaitForSingleObject(Program.ShowSignal, (o, t) => { try { BeginInvoke((Action)ShowMe); } catch { } }, null, -1, false);
+
+            upd = new System.Windows.Forms.Timer { Interval = 6 * 3600 * 1000 };
+            upd.Tick += (s, e) => CheckUpdate();
+            upd.Start();
+            var once = new System.Windows.Forms.Timer { Interval = 20000 };
+            once.Tick += (s, e) => { once.Stop(); CheckUpdate(); };
+            once.Start();
+        }
+
+        void CheckUpdate()
+        {
+            Updater.Check(m =>
+            {
+                if (m != "restart") return;
+                try { BeginInvoke((Action)(() => { tray.ShowBalloonTip(4000, "Cieloroto Widgets", "Se instaló una versión nueva. Reiniciando…", ToolTipIcon.Info); Restart(); })); } catch { }
+            });
+        }
+        void Restart()
+        {
+            SaveBounds(); quitting = true;
+            try { Process.Start(Install.Target, "--restart"); } catch { }
+            Application.Exit();
+        }
+
+        void ShowOffline()
+        {
+            try
+            {
+                web.CoreWebView2.NavigateToString("<html><body style=\"margin:0;height:100vh;display:grid;place-items:center;background:#0D1F1C;color:#F2EFE9;font:14px 'Segoe UI',sans-serif;text-align:center\"><div><b>Sin conexión</b><br><span style=\"color:#A5ADB0\">Los widgets vuelven solos al haber internet.</span></div></body></html>");
+                var t = new System.Windows.Forms.Timer { Interval = 60000 };
+                t.Tick += (s, e) => { t.Stop(); try { web.CoreWebView2.Navigate(Program.PageUrl); } catch { } };
+                t.Start();
+            }
+            catch { }
+        }
+
+        void BuildTray()
+        {
+            var m = new ContextMenuStrip();
+            miShow = new ToolStripMenuItem("Mostrar u ocultar", null, (s, e) => { if (Visible) Hide(); else ShowMe(); });
+            miTop = new ToolStripMenuItem("Siempre encima de las ventanas", null, (s, e) => SetTop(!top)) { Checked = top };
+            miAuto = new ToolStripMenuItem("Abrir al iniciar Windows", null, (s, e) => { Install.SetAutoStart(!Install.AutoStart()); miAuto.Checked = Install.AutoStart(); Tell(); });
+            m.Items.Add(miShow);
+            m.Items.Add(new ToolStripMenuItem("Actualizar", null, (s, e) => { if (ready) web.CoreWebView2.Reload(); }));
+            m.Items.Add(new ToolStripMenuItem("Abrir la app Cieloroto", null, (s, e) => Opener.Open(Program.AppUrl)));
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(miTop); m.Items.Add(miAuto);
+            m.Items.Add(new ToolStripMenuItem("Volver a la esquina", null, (s, e) => { Rectangle wa = Screen.PrimaryScreen.WorkingArea; Bounds = new Rectangle(wa.Right - 380 - 24, wa.Top + 24, 380, Math.Min(640, wa.Height - 80)); SaveBounds(); ShowMe(); }));
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(new ToolStripMenuItem("Salir", null, (s, e) => { quitting = true; SaveBounds(); Application.Exit(); }));
+            m.Opening += (s, e) => { miAuto.Checked = Install.AutoStart(); miTop.Checked = top; };
+            tray = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = "Cieloroto Widgets " + Program.Ver, Visible = true, ContextMenuStrip = m };
+            tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) { if (Visible) Hide(); else ShowMe(); } };
+        }
+
+        void ShowMe() { Show(); WindowState = FormWindowState.Normal; if (top) TopMost = true; else { Activate(); } ApplyLayer(); }
+
+        void SetTop(bool on) { top = on; Settings.Set("top", on ? "1" : "0"); miTop.Checked = on; ApplyLayer(); Tell(); }
+
+        // not "always on top": the window lives on the desktop, behind other windows, and stays when you press Win+D
+        void ApplyLayer()
+        {
+            if (!IsHandleCreated) return;
+            TopMost = top;
+            IntPtr owner = top ? IntPtr.Zero : FindWindow("Progman", null);
+            SetWindowLongPtr(Handle, GWL_HWNDPARENT, owner);
+            if (!top) SendBack();
+        }
+        void SendBack() { if (IsHandleCreated && !top) SetWindowPos(Handle, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); }
+
+        void Round()
+        {
+            try { int pref = 2; DwmSetWindowAttribute(Handle, 33, ref pref, 4); } catch { } // Windows 11 rounded corners
+        }
+
+        void SaveBounds()
+        {
+            if (WindowState != FormWindowState.Normal) return;
+            Settings.Set("x", Left.ToString()); Settings.Set("y", Top.ToString()); Settings.Set("w", Width.ToString()); Settings.Set("h", Height.ToString());
+        }
+
+        void Tell()
+        {
+            if (!ready) return;
+            var o = new Dictionary<string, object> { { "host", new Dictionary<string, object> { { "ver", Program.Ver }, { "top", top }, { "auto", Install.AutoStart() } } } };
+            try { web.CoreWebView2.PostWebMessageAsJson(new JavaScriptSerializer().Serialize(o)); } catch { }
+        }
+
+        void OnMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            Dictionary<string, object> m;
+            try { m = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(e.WebMessageAsJson); } catch { return; }
+            if (m == null || !m.ContainsKey("cmd")) return;
+            string cmd = Convert.ToString(m["cmd"]);
+            switch (cmd)
+            {
+                case "hello": Tell(); break;
+                case "drag": ReleaseCapture(); SendMessage(Handle, WM_NCLBUTTONDOWN, (IntPtr)HTCAPTION, IntPtr.Zero); SaveBounds(); if (!top) SendBack(); break;
+                case "open": if (m.ContainsKey("url")) Opener.Open(Convert.ToString(m["url"])); break;
+                case "hide": Hide(); break;
+                case "top": SetTop(m.ContainsKey("on") && Convert.ToBoolean(m["on"])); break;
+                case "auto": Install.SetAutoStart(m.ContainsKey("on") && Convert.ToBoolean(m["on"])); Tell(); break;
+                case "theme":
+                    string v = m.ContainsKey("v") ? Convert.ToString(m["v"]) : "dark"; Settings.Set("theme", v);
+                    BackColor = v == "light" ? Light : Dark; web.DefaultBackgroundColor = BackColor; break;
+            }
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (!quitting && e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); return; }
+            SaveBounds();
+            if (tray != null) { tray.Visible = false; tray.Dispose(); }
+            if (showWait != null) showWait.Unregister(null);
+            base.OnFormClosing(e);
+        }
+
+        // resize from the thin border around the page
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == WM_NCHITTEST)
+            {
+                base.WndProc(ref m);
+                Point p = PointToClient(new Point((short)((long)m.LParam & 0xFFFF), (short)(((long)m.LParam >> 16) & 0xFFFF)));
+                bool l = p.X < Edge, r = p.X >= ClientSize.Width - Edge, t = p.Y < Edge, b = p.Y >= ClientSize.Height - Edge;
+                if (t && l) m.Result = (IntPtr)HTTOPLEFT; else if (t && r) m.Result = (IntPtr)HTTOPRIGHT;
+                else if (b && l) m.Result = (IntPtr)HTBOTTOMLEFT; else if (b && r) m.Result = (IntPtr)HTBOTTOMRIGHT;
+                else if (l) m.Result = (IntPtr)HTLEFT; else if (r) m.Result = (IntPtr)HTRIGHT;
+                else if (t) m.Result = (IntPtr)HTTOP; else if (b) m.Result = (IntPtr)HTBOTTOM;
+                return;
+            }
+            if (m.Msg == WM_EXITSIZEMOVE) { SaveBounds(); if (!top) SendBack(); }
+            if (m.Msg == WM_ACTIVATE && !top && ((long)m.WParam & 0xFFFF) == 0) SendBack();
+            base.WndProc(ref m);
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get { CreateParams cp = base.CreateParams; cp.ExStyle |= WS_EX_TOOLWINDOW; cp.ClassStyle |= CS_DROPSHADOW; return cp; }
+        }
+
+        const int WM_NCHITTEST = 0x84, WM_NCLBUTTONDOWN = 0xA1, WM_EXITSIZEMOVE = 0x232, WM_ACTIVATE = 0x6, HTCAPTION = 2,
+            HTLEFT = 10, HTRIGHT = 11, HTTOP = 12, HTTOPLEFT = 13, HTTOPRIGHT = 14, HTBOTTOM = 15, HTBOTTOMLEFT = 16, HTBOTTOMRIGHT = 17,
+            WS_EX_TOOLWINDOW = 0x80, CS_DROPSHADOW = 0x20000, GWL_HWNDPARENT = -8;
+        const uint SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOACTIVATE = 0x10;
+        static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
+        [DllImport("user32.dll")] static extern bool ReleaseCapture();
+        [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string cls, string name);
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] static extern IntPtr SetWindowLongPtr64(IntPtr h, int i, IntPtr v);
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongW")] static extern IntPtr SetWindowLong32(IntPtr h, int i, IntPtr v);
+        static IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v) { return IntPtr.Size == 8 ? SetWindowLongPtr64(h, i, v) : SetWindowLong32(h, i, v); }
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int v, int size);
+    }
+}
