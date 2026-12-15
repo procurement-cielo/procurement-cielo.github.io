@@ -477,7 +477,7 @@ function extraOnly(t){ var na=String(t['Next action']||''); return /^(Inspect th
 function askWhere(t){ return (t._alerts||[]).some(function(a){ return a.code==='whereto'; }); }
 function myTurn(t){ if(!isOpen(t)) return false;
   if(S.data.user.role==='requester' && askWhere(t) && (S.data.user.ball||[]).some(function(n){ return /diarsa|lindenberg/i.test(n); })) return true; // Diarsa: tell us where it goes
-  return myBall(t) && !(S.data.user.role!=='receiver' && extraOnly(t)); }
+  return myBall(t) && !(S.data.user.role!=='receiver' && extraOnly(t)) && payMine(t); }
 function bldList(t){ return String(t['Building / area']||'').split(/[;,]/).map(function(x){return x.trim();}).filter(String); }
 function mineT(t){ return t._mine!==false; }
 function myTickets(){ return S.data.tickets.filter(mineT); }
@@ -1195,8 +1195,7 @@ function copyText(txt){
 }
 // ---------- WhatsApp message for payment requests ----------
 function waText(t){
-  var local=/crc|col|₡/i.test(t['Currency']||'');
-  var lines=['Hi '+(local?'Noelia':'Yoselin')+'! I just sent you the payment request for '+t['Vendor']+(t['Description']?' ('+t['Description']+')':'')+'.'];
+  var lines=['Hi '+payPerson(t)+'! I just sent you the payment request for '+t['Vendor']+(t['Description']?' ('+t['Description']+')':'')+'.'];
   var inv=String(t['Invoice(s)']||''); if(inv && !/^https?:/.test(inv)) lines.push('Invoice: '+inv);
   if(t['Amount']) lines.push('Amount: '+(t['Currency']?t['Currency']+' ':'')+t['Amount']);
   if(t['Building / area']) lines.push('For: '+t['Building / area']);
@@ -1448,8 +1447,8 @@ document.addEventListener('change', function(e){ var t=e.target;
 
 // ---------- Payments view (Noelia, Yoselin; also admin), v1.9 ----------
 function ourPay(t){ return !/diarsa|jencquel/i.test(t['Payment handled by']||''); }
-function payLists(){
-  var T=(S.data&&S.data.tickets)||[];
+function payLists(all){
+  var T=((S.data&&S.data.tickets)||[]).filter(function(t){ return all || payOk(t); });
   var open=T.filter(function(t){ return isOpen(t) && ourPay(t); });
   return {
     toPay: open.filter(function(t){ return stageN(t)===2 && !t['Payment proof']; }),
@@ -1457,7 +1456,13 @@ function payLists(){
     paid: T.filter(function(t){ return ourPay(t) && t['Payment proof']; }).slice(-15).reverse()
   };
 }
-function payWho(t){ return (String(t['Currency']).toUpperCase()==='CRC' || stageN(t)===6) ? 'Noelia (Costa Rica)' : 'Yoselin (foreign transfer)'; }
+/* v1.26 (Stephan 15 Dec 2026): Noelia makes the national payments (colones, Costa Rican vendors, customs taxes), Yoselin the international ones. */
+function payPerson(t){ return (/crc|col|₡/i.test(t['Currency']||'') || /costa rica/i.test(t['Origin (country)']||'') || stageN(t)===6) ? 'Noelia' : 'Yoselin'; }
+function payWho(t){ return payPerson(t)==='Noelia' ? 'Noelia (national payment)' : 'Yoselin (international transfer)'; }
+function payMe(){ var p=window.RC_PERSON||''; return (p==='Noelia'||p==='Yoselin')?p:''; }
+function payFor(){ if(S.payFor===undefined) S.payFor=payMe(); return S.payFor; }
+function payOk(t){ var f=payFor(); return !f || payPerson(t)===f; }
+function payMine(t){ return S.data.user.role!=='payments' || !payMe() || payPerson(t)===payMe(); }
 function payCard(t, kind){
   var requested = (t['Ball in court']||'')==='Noelia / Yoselin';
   var inv=String(t['Invoice(s)']||'').split(/[;\s]+/).filter(function(x){return /^https?:/.test(x);});
@@ -1474,7 +1479,9 @@ function renderPay(){
   var L=payLists(), tot={};
   L.toPay.filter(function(t){return (t['Ball in court']||'')==='Noelia / Yoselin';}).forEach(function(t){ var c=t['Currency']||'?', a=parseFloat(String(t['Amount']||'').replace(/[^0-9.\-]/g,'')); if(!isNaN(a)) tot[c]=(tot[c]||0)+a; });
   var totTxt=Object.keys(tot).map(function(c){ return c+' '+tot[c].toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }).join(' · ');
-  var h='<div class="cu" style="margin-bottom:12px"><h2>Payments</h2><div class="sub">Requested and not paid yet: '+(totTxt||'nothing')+'. After paying, open the ticket and add the payment proof link (Payment proof). Orders paid by Diarsa or Studio Jencquel are not listed.</div></div>';
+  var A=payLists(true), f=payFor(), cnt=function(p){ return A.toPay.concat(A.taxes).filter(function(t){ return !p || payPerson(t)===p; }).length; };
+  var chips='<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">'+[['Noelia','Noelia · national'],['Yoselin','Yoselin · international'],['','Everyone']].map(function(c){ return '<button class="btn'+(f===c[0]?'':' ghost')+'" data-payfor="'+c[0]+'">'+esc(c[1])+' ('+cnt(c[0])+')</button>'; }).join('')+'</div>';
+  var h='<div class="cu" style="margin-bottom:12px"><h2>Payments'+(f?' · '+esc(f):'')+'</h2><div class="sub">'+(f==='Noelia'?'National payments: colones, Costa Rican vendors and customs taxes. ':f==='Yoselin'?'International transfers (foreign vendors). ':'Noelia: national payments (colones, Costa Rican vendors, customs taxes). Yoselin: international transfers. ')+'Requested and not paid yet: '+(totTxt||'nothing')+'. After paying, open the ticket and add the payment proof link (Payment proof). Orders paid by Diarsa or Studio Jencquel are not listed.</div>'+chips+'</div>';
   h+='<h3 class="psec">To pay ('+L.toPay.length+')</h3>'+(L.toPay.length?L.toPay.map(function(t){return payCard(t,'pay');}).join(''):'<div class="empty"><b>Nothing to pay</b>All clear for now.</div>');
   h+='<h3 class="psec">Customs taxes and duties ('+L.taxes.length+')</h3>'+(L.taxes.length?L.taxes.map(function(t){return payCard(t,'tax');}).join(''):'<div class="empty">No customs taxes waiting.</div>');
   if(L.paid.length) h+='<h3 class="psec">Recently paid</h3>'+L.paid.map(function(t){ return '<div class="card" data-id="'+esc(t['ID'])+'"><div><div class="id">'+esc(t['ID'])+'</div></div><div><div class="title">'+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div><div class="sub">'+esc((t['Currency']||'')+' '+(t['Amount']||''))+' · <a href="'+esc(t['Payment proof'])+'" target="_blank">Payment proof</a></div></div><div class="stage">'+esc(t['Stage'])+'</div></div>'; }).join('');
@@ -1905,6 +1912,7 @@ $('scanBody').addEventListener('click', function(e){
 function showPanel(on){ $('panel').classList.toggle('on',on); $('shade').classList.toggle('on',on); }
 
 document.addEventListener('click', function(e){
+  var pf=e.target.closest('[data-payfor]'); if(pf){ S.payFor=pf.dataset.payfor; render(); return; }
   var tab=e.target.closest('.tab'); if(tab){ S.view=tab.dataset.v; if(S.q||S.stage||S.vendor||S.bld){ S.q=S.stage=S.vendor=S.bld=''; $('q').value=''; $('stageF').value=''; fillFilters(); } render(); window.scrollTo(0,0); return; }
   var alx=e.target.closest('[data-al]');
   if(alx && alertField(alx.dataset.al)){ var cd=alx.closest('.card'); if(cd) openTicket(cd.dataset.id); jumpField(alertField(alx.dataset.al)); return; }
@@ -2477,14 +2485,14 @@ function whoAsk(next, force){
   var d=document.createElement('div'); d.className='whoBox'; d.id='whoBox';
   d.innerHTML='<div class="whoCard"><h3>'+(es?'¿Quién usa el portal en este dispositivo?':'Who is using the portal on this device?')+'</h3>'+
     '<p class="sub">'+(es?'Solo para que el historial muestre quién hizo cada cambio. Se pregunta una vez.':'Only so the History shows who made each change. Asked once.')+'</p>'+
-    '<div class="row" style="flex-wrap:wrap;gap:6px">'+ppl.map(function(n){ return '<button class="btn" data-who="'+esc(n)+'">'+esc(n)+'</button>'; }).join('')+'</div>'+
+    '<div class="row" style="flex-wrap:wrap;gap:6px">'+ppl.map(function(n){ var hint=S.data.user.role==='payments'?({Noelia:' · national payments',Yoselin:' · international payments'}[n]||''):''; return '<button class="btn" data-who="'+esc(n)+'">'+esc(n+hint)+'</button>'; }).join('')+'</div>'+
     '<div class="row"><input id="whoOther" placeholder="'+(es?'Otro nombre':'Other name')+'"><button class="btn ghost" data-who="">'+(es?'Guardar':'Save')+'</button></div>'+
     '<div class="row"><button class="btn ghost" data-who="-">'+(es?'Ahora no':'Not now')+'</button></div></div>';
   document.body.appendChild(d);
   d.addEventListener('click', function(e){
     var b=e.target.closest('[data-who]'); if(!b) return;
     var v=b.dataset.who; if(v==='') v=($('whoOther').value||'').trim(); if(v==='-') v=''; else if(!v) return;
-    if(v) lsSet(whoKey(), v.slice(0,30)); window.RC_PERSON=v.slice(0,30); d.remove(); hello(); if(next) next();
+    if(v) lsSet(whoKey(), v.slice(0,30)); window.RC_PERSON=v.slice(0,30); S.payFor=undefined; d.remove(); hello(); if(next) next(); else if(S.data.user.role==='payments') try{ render(); }catch(er){}
   });
 }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
