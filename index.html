@@ -1462,9 +1462,12 @@ function payLists(all){
   var T=((S.data&&S.data.tickets)||[]).filter(function(t){ return all || payOk(t); });
   var open=T.filter(function(t){ return isOpen(t) && ourPay(t); });
   return {
-    toPay: open.filter(function(t){ return stageN(t)===2 && !t['Payment proof']; }).sort(function(a,b){ return ((b['Ball in court']==='Noelia / Yoselin')?1:0)-((a['Ball in court']==='Noelia / Yoselin')?1:0); }),
+    /* v1.29 (Stephan): Operations only sees payments that are requested AND have a clear amount; the rest goes to Stephan as 'missing' */
+    toPay: open.filter(function(t){ return stageN(t)===2 && !t['Payment proof'] && t['Ball in court']==='Noelia / Yoselin' && plainNum(t['Amount']) && t['Currency']; }),
+    missing: open.filter(function(t){ return stageN(t)===2 && !t['Payment proof'] && t['Ball in court']==='Noelia / Yoselin' && !(plainNum(t['Amount']) && t['Currency']); })
+      .concat(T.filter(function(t){ return isOpen(t) && stageN(t)===6 && t['Tax proforma'] && !t['DUA'] && !/\b(paid|pagad[oa])\b/i.test(t['Tax proforma']) && !(/noelia|yoselin/i.test(t['Ball in court']||'') && taxAmt(t)); })),
     /* customs taxes and courier charges (DHL, FedEx...): Operations pays them even when Diarsa / Studio Jencquel paid the vendor */
-    taxes: T.filter(function(t){ return isOpen(t) && ((stageN(t)===6 && t['Tax proforma'] && !t['DUA']) || (stageN(t)>=5 && /noelia|yoselin/i.test(t['Ball in court']||'') && /\b(pay|pays|paid|pago|pagar|proforma|tax|duties|impuesto)/i.test(t['Next action']||''))); }),
+    taxes: T.filter(function(t){ return isOpen(t) && !/\b(paid|pagad[oa])\b/i.test(t['Tax proforma']||'') && /noelia|yoselin/i.test(t['Ball in court']||'') && taxAmt(t) && ((stageN(t)===6 && t['Tax proforma'] && !t['DUA']) || (stageN(t)>=5 && /noelia|yoselin/i.test(t['Ball in court']||'') && /\b(pay|pays|paid|pago|pagar|proforma|tax|duties|impuesto)/i.test(t['Next action']||''))); }),
     paid: T.filter(function(t){ return ourPay(t) && t['Payment proof']; }).slice(-15).reverse()
   };
 }
@@ -1509,13 +1512,31 @@ function payDocs(){
     return q.then(function(){ return call('apiDocList',id).then(function(l){ S.payDocs[id]=l||[]; }).catch(function(){ S.payDocs[id]=[]; }).then(payDocFill); }); }, Promise.resolve());
   payDocFill();
 }
+/** v1.29: the vendor's own invoice(s): never courier / customs papers, translations, labels or proofs. Best match first, at most 3. */
+function payInvPick(t, list){
+  var nums=String(t['Invoice(s)']||'').split(/[;,]+/).map(function(x){ return x.replace(/\(.*?\)/g,'').trim().toLowerCase(); }).filter(function(x){ return /\d{2,}/.test(x); });
+  var skip=/prof|rec \d|dhl|fedex|ups|label|carta|traduc|translation|personer|comprobante|transfer|wire|receipt|recibo|eur\.?1|packing|draft|dua|aduana|nota/i;
+  var seen={}, L=(list||[]).filter(function(d){ var n=String(d.name||'').toLowerCase(); if(d.hidden||skip.test(n)||!/pdf|image/.test(String(d.mime||''))&&!/\.(pdf|png|jpe?g)$/.test(n)) return false; if(seen[n]) return false; seen[n]=1; return true; })
+    .map(function(d){ var n=String(d.name).toLowerCase(), s=0;
+      if(nums.some(function(x){ var k=x.replace(/^.*?(\d[\d\/-]*).*$/,'$1'); return n.indexOf(k)>=0||n.indexOf(k.replace(/\//g,'_'))>=0; })) s+=3;
+      if(d.field==='Invoice(s)') s+=3;
+      if(/invoice|factura|fattura|rechnung|facture|\binv\b/.test(n)) s+=1;
+      return {d:d,s:s}; }).filter(function(x){ return x.s>0; }).sort(function(a,b){ return b.s-a.s; });
+  if(!L.length) return [];
+  var top=L[0].s; return L.filter(function(x){ return x.s===top; }).slice(0,3).map(function(x){ return x.d; });
+}
 function payDocFill(){
   [].slice.call(document.querySelectorAll('td[data-docs]')).forEach(function(td){
     var id=td.dataset.docs, l=(S.payDocs||{})[id]; if(!l) return;
     var t=S.data.tickets.filter(function(x){ return x['ID']===id; })[0]; if(!t) return;
-    var pick=payDocPick(t, td.dataset.kind, l);
-    var h=pick.map(function(d){ return '<a class="doc" href="#" data-pdoc="'+esc(d.ref)+'" data-pid="'+esc(id)+'" title="'+esc(d.name)+'">&#128424; '+esc(String(d.name).replace(/\.[a-z0-9]+$/i,'').slice(0,34))+'</a>'; }).join('');
-    td.innerHTML=(h||'<span class="sub">'+PL('Not found yet','Aún no encontrado')+'</span>')+(td.dataset.folder?'<a class="doc" href="'+esc(td.dataset.folder)+'" target="_blank">&#128193; '+PL('All','Todos')+'</a>':'');
+    // v1.29 (Stephan): only the invoice being paid + the original vendor invoice, with clear names
+    var tax=td.dataset.kind==='tax', who=tax?(t['Carrier']||t['Customs cleared by']||PL('customs agent','agente aduanal')):(t['Vendor']||'');
+    var link=function(d,label){ return '<a class="doc" href="#" data-pdoc="'+esc(d.ref)+'" data-pid="'+esc(id)+'" title="'+esc(d.name)+'">&#128424; '+esc(label)+'</a>'; };
+    var h='', inv=payInvPick(t,l);
+    if(tax){ var p=payDocPick(t,'tax',l).filter(function(d){ return /prof|factura|invoice/i.test(d.name); })[0]; h+=p?link(p,PL('Invoice to pay','Factura a pagar')+' · '+who):'<span class="sub">'+PL('Invoice to pay: not found yet','Factura a pagar: aún no encontrada')+'</span><br>'; }
+    inv.forEach(function(d,i){ h+=link(d,(tax?PL('Original vendor invoice','Factura del proveedor'):PL('Invoice','Factura'))+' · '+(t['Vendor']||'')+(inv.length>1?' '+(i+1):'')); });
+    if(!inv.length) h+='<span class="sub">'+(tax?PL('Vendor invoice: not found yet','Factura del proveedor: aún no encontrada'):PL('Invoice: not found yet','Factura: aún no encontrada'))+'</span>';
+    td.innerHTML=h;
   });
 }
 function payDocOpen(a){
@@ -1591,7 +1612,9 @@ function payProofUpload(id){
 }
 function renderPay(){
   var L=payLists(), tot={};
-  L.toPay.filter(function(t){return (t['Ball in court']||'')==='Noelia / Yoselin';}).forEach(function(t){ var c=t['Currency']||'?', a=parseFloat(String(t['Amount']||'').replace(/[^0-9.\-]/g,'')); if(!isNaN(a)) tot[c]=(tot[c]||0)+a; });
+  var curN=function(c){ return String(c||'').toUpperCase().replace('₡','CRC').replace(/^COL.*/,'CRC'); };
+  L.toPay.forEach(function(t){ var a=parseFloat(plainNum(t['Amount'])); if(!isNaN(a)) tot[curN(t['Currency'])]=(tot[curN(t['Currency'])]||0)+a; });
+  L.taxes.forEach(function(t){ var x=taxAmt(t), a=parseFloat(plainNum(x)); if(!isNaN(a)) tot[curN(x.split(' ')[0])]=(tot[curN(x.split(' ')[0])]||0)+a; });
   var totTxt=Object.keys(tot).map(function(c){ return c+' '+tot[c].toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }).join(' · ');
   var A=payLists(true), f=payFor(), cnt=function(p){ return A.toPay.concat(A.taxes).filter(function(t){ return !p || payPerson(t)===p; }).length; };
   var chips='<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px">'+[['Noelia',PL('Noelia · national','Noelia · nacionales')],['Yoselin',PL('Yoselin · international','Yoselin · internacionales')],['',PL('Everyone','Todos')]].map(function(c){ return '<button class="btn'+(f===c[0]?'':' ghost')+'" data-payfor="'+c[0]+'">'+esc(c[1])+' ('+cnt(c[0])+')</button>'; }).join('')+
@@ -1599,11 +1622,17 @@ function renderPay(){
   var sub = f==='Noelia'?PL('National payments: colones, Costa Rican vendors and customs taxes. ','Pagos nacionales: colones, proveedores de Costa Rica e impuestos de aduana. ')
     : f==='Yoselin'?PL('International transfers (foreign vendors). ','Transferencias internacionales (proveedores del exterior). ')
     : PL('Noelia: national payments. Yoselin: international transfers. ','Noelia: pagos nacionales. Yoselin: transferencias internacionales. ');
-  var h='<div class="cu" style="margin-bottom:12px"><h2>'+PL('Payments to make','Pagos por hacer')+(f?' · '+esc(f):'')+'</h2><div class="sub">'+sub+PL('Requested and not paid yet: ','Solicitado y sin pagar: ')+'<b>'+esc(totTxt||PL('nothing','nada'))+'</b>. '+
+  var h='<div class="cu" style="margin-bottom:12px"><h2>'+PL('Payments to make','Pagos por hacer')+(f?' · '+esc(f):'')+'</h2><div class="sub">'+sub+PL('Total to pay: ','Total por pagar: ')+'<b>'+esc(totTxt||PL('nothing','nada'))+'</b>. '+
     PL('The account is read from the invoice: always check it says it matches the verified account. Click a document to open and print it. After paying, tap <b>Paid: upload proof</b> and choose the PDF or photo of the transfer.','La cuenta se lee de la factura: revise siempre que diga que coincide con la cuenta verificada. Haga clic en un documento para abrirlo e imprimirlo. Después de pagar, toque <b>Pagado: subir comprobante</b> y elija el PDF o la foto de la transferencia.')+'</div>'+chips+'</div>';
   h+='<h3 class="psec">'+PL('To pay','Por pagar')+' ('+L.toPay.length+')</h3>'+(L.toPay.length?payTable(L.toPay,'pay'):'<div class="empty"><b>'+PL('Nothing to pay','Nada por pagar')+'</b>'+PL('All clear for now.','Todo al día.')+'</div>');
   h+='<h3 class="psec">'+PL('Customs taxes and courier charges','Impuestos de aduana y cargos de courier')+' ('+L.taxes.length+')</h3>'+(L.taxes.length?payTable(L.taxes,'tax'):'<div class="empty">'+PL('No customs taxes waiting.','No hay impuestos pendientes.')+'</div>');
+  if(S.data.user.role==='admin' && L.missing.length) h+='<h3 class="psec">'+PL('Not shown to Operations: amount or request missing','No se le muestra a Operations: falta monto o solicitud')+' ('+L.missing.length+')</h3><div class="cu">'+L.missing.map(function(t){ var tx=stageN(t)===6; return '<div class="it" data-open="'+esc(t['ID'])+'"><div><div class="t">'+esc(t['ID'])+' · '+esc(tx?payTo(t,'tax'):(t['Vendor']||''))+'</div><div class="sub">'+esc(tx?(!taxAmt(t)?'Tax proforma without amount ("CRC 1,234.56")':'Not requested yet: set Ball in court to Noelia / Yoselin'):'Amount or currency missing')+' · '+esc(String(t['Tax proforma']||t['Amount']||'').slice(0,60))+'</div></div></div>'; }).join('')+'</div>';
   if(L.paid.length) h+='<h3 class="psec">'+PL('Recently paid','Pagado recientemente')+'</h3><div class="ptw"><table class="ptab"><thead><tr><th>'+PL('Paid to','Pagado a')+'</th><th>'+PL('Amount','Monto')+'</th><th>'+PL('What for','Qué es')+'</th><th>'+PL('Proof','Comprobante')+'</th></tr></thead><tbody>'+L.paid.map(function(t){ return '<tr data-open="'+esc(t['ID'])+'"><td class="pto">'+esc(t['Vendor']||'')+'</td><td class="amt">'+esc((t['Currency']||'')+' '+(t['Amount']||''))+'</td><td>'+esc(t['Description']||'')+'</td><td><a class="doc" href="'+esc(t['Payment proof'])+'" target="_blank">&#128196; '+PL('Payment proof','Comprobante')+'</a></td></tr>'; }).join('')+'</tbody></table></div>';
+  // v1.29 (Stephan): grand total of everything still to pay in this view, per currency
+  var gt=tot, nos=0;
+  var gtx=Object.keys(gt).map(function(c){ return '<span style="margin-right:18px;white-space:nowrap">'+esc(c)+' '+gt[c].toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' <button class="btn ghost" data-copy="'+gt[c].toFixed(2)+'">'+PL('Copy','Copiar')+'</button></span>'; }).join('');
+  if(L.toPay.length||L.taxes.length) h+='<div class="cu" style="margin-top:14px;border:2px solid var(--green)"><h2 style="margin-bottom:6px">'+PL('Total still to pay','Total pendiente por pagar')+(f?' · '+esc(f):'')+'</h2><div style="font-size:18px;font-weight:700">'+(gtx||'-')+'</div>'+
+    '<div class="sub" style="margin-top:6px">'+(L.toPay.length+L.taxes.length)+PL(' payments requested by Stephan (vendors + customs taxes).',' pagos solicitados por Stephan (proveedores + impuestos).')+(nos?' '+nos+PL(' without amount: not in the total.',' sin monto: no están en el total.'):'')+'</div></div>';
   $('list').innerHTML=h;
   payDocs(); payBank();
 }
