@@ -16,7 +16,7 @@ input[type=text]{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:
 .btn.ghost{background:#fff;color:var(--g);border:1px solid var(--l)}.btn.sm{font-size:12.5px;padding:6px 10px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--l);padding:10px 16px;display:flex;gap:8px;justify-content:center}
 .bar .btn{padding:15px 16px;font-size:16px}.bar .btn.big{flex:1;max-width:420px}
-.scan{display:grid;grid-template-columns:64px 1fr;gap:10px}.scan>img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--l)}
+.scan{display:grid;grid-template-columns:64px 1fr;gap:10px}.scan>img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--l)}.scan>div:first-child img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--l)}
 .chip{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;background:#EEF0EF;color:var(--s);margin-top:6px}
 .chip.ok{background:#E3EFE6;color:#2F6B45}.chip.warn{background:#FBF0DC;color:#9A6200}
 .goes{font-weight:600;margin-top:4px}.its{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.its img{width:44px;height:44px;object-fit:cover;border-radius:6px;border:1px solid var(--l)}
@@ -33,12 +33,12 @@ a{color:var(--a)}details summary{cursor:pointer;font-size:12.5px;color:var(--s);
 <div class="card"><b data-t="1. ¿Dónde está?"></b><div class="places" id="places"></div>
 <div style="margin-top:12px"><b data-t="¿Qué está pasando?"></b></div><div class="places" id="acts"></div><div id="destBox" hidden><div class="sub" style="margin-top:8px" data-t="Va para:"></div><div class="places" id="dests"></div></div>
 <div style="margin-top:10px"><span class="sub" data-t="Su nombre (opcional)"></span><input type="text" id="who" placeholder="Ricardo"></div></div>
-<div class="card sub" id="help"><b style="color:var(--g)" data-t="2. Tome una foto de cada etiqueta o de cada cosa."></b><br><span data-t="HELP"></span></div>
+<div class="card sub" id="help"><b style="color:var(--g)" data-t="2. Caja por caja: tome una o varias fotos de la misma caja y toque Caja lista."></b><br><span data-t="HELP"></span></div>
 <div id="sum" class="sub" style="margin:4px 2px 10px"></div>
 <div id="list"></div>
 </main>
 <div id="rep"></div>
-<div class="bar"><button class="btn big" id="shot">&#128247; <span data-t="Foto de la etiqueta"></span></button><button class="btn ghost" id="gal" data-t="Galería"></button></div>
+<div class="bar"><button class="btn big" id="shot">&#128247; <span id="shotT" data-t="Nueva caja: foto"></span></button><button class="btn" id="done" hidden>&#10003; <span data-t="Caja lista"></span></button><button class="btn ghost" id="gal" data-t="Galería"></button></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="pick" accept="image/*" multiple hidden>
 <script>
 var API="https://script.google.com/macros/s/AKfycbxAbmTqVE60zySXTHV-lGI80ItnIZAf-2jPX6RSwTkdYNrTWlvR6g1XI8Pa9h7QeW4P/exec";
@@ -46,7 +46,7 @@ var EN={'Escáner':'Scanner','Reporte':'Report','1. ¿Dónde está?':'1. Where a
  'Su nombre (opcional)':'Your name (optional)','2. Tome una foto de cada etiqueta o de cada cosa.':'2. Take a photo of each label or each thing.',
  'HELP_ES':'',
  'HELP':'A courier or pallet label, a packing slip, or a photo of the thing itself (a chair, a lamp, a surfboard). The scanner looks in the portal for what it is and where it goes, and registers it at the place you chose. Nothing like it? Give it a name and it is registered too.',
- 'Foto de la etiqueta':'Photo of the label','Galería':'Gallery','Proyecto (sitio)':'Project (site)','San José (otro)':'San José (other)',
+ 'Nueva caja: foto':'New box: photo','Otra foto de esta caja':'Another photo of this box','Caja lista':'Box done','Máximo 6 fotos por caja.':'At most 6 photos per box.','2. Caja por caja: tome una o varias fotos de la misma caja y toque Caja lista.':'2. Box by box: take one or more photos of the same box, then tap Box done.','Caja en curso':'Box in progress','foto(s)':'photo(s)','Tome más fotos de esta caja (etiqueta, costados, contenido) o toque Caja lista.':'Take more photos of this box (label, sides, contents) or tap Box done.','Quitar':'Remove','Leyendo la caja... (unos 20 segundos)':'Reading the box... (about 20 seconds)','caja(s) escaneada(s)':'box(es) scanned','Galería':'Gallery','Proyecto (sitio)':'Project (site)','San José (otro)':'San José (other)',
  'Llegó aquí':'Arrived here','Se queda aquí (revisión)':'Stays here (check)','Se va a...':'Leaves to...',
  'Edificio / área sin definir':'Building / area not set yet','Fase':'Phase','Va para':'Goes to','ítem(s)':'item(s)','más':'more','Equipo':'Team','Bultos':'Packages','Etapa':'Stage','Estaba en':'Was at','Transportista':'Carrier',
  'etiqueta(s) escaneada(s)':'label(s) scanned','registrada(s)':'registered','ahora':'now','se mueve de':'moving from','a':'to','revisado en':'checked at','llegó a':'arrived at',
@@ -113,12 +113,14 @@ function newForm(x){
 }
 function render(){
   renderPlaces();
+  var ob=openBox(); $('done').hidden=!ob; $('shotT').textContent=T(ob?'Otra foto de esta caja':'Nueva caja: foto');
   var n=S.list.length, reg=S.list.filter(function(x){ return x.res&&x.res.registered; }).length;
-  $('sum').textContent=n?(n+' '+T('etiqueta(s) escaneada(s)')+' · '+reg+' '+T('registrada(s)')+(doing()?' · '+T('ahora')+': '+doing():'')):'';
+  $('sum').textContent=n?(n+' '+T('caja(s) escaneada(s)')+' · '+reg+' '+T('registrada(s)')+(doing()?' · '+T('ahora')+': '+doing():'')):'';
   $('help').hidden=n>0;
   $('list').innerHTML=S.list.slice().reverse().map(function(x){
-    var h='<div class="card scan"><img src="data:image/jpeg;base64,'+x.thumb+'" alt=""><div>';
-    if(x.state==='wait') h+='<span class="spin"></span> '+T('Leyendo la etiqueta... (unos 20 segundos)');
+    var ph=x.ph||[], h='<div class="card scan"><div>'+(ph.length?ph:[{thumb:x.thumb}]).map(function(p){ return p.thumb?'<img src="data:image/jpeg;base64,'+p.thumb+'" alt="" style="display:block;margin-bottom:4px">':'<span class="spin"></span>'; }).join('')+'</div><div>';
+    if(x.state==='open') h+='<b>'+T('Caja en curso')+' · '+ph.length+' '+T('foto(s)')+'</b><div class="sub">'+T('Tome más fotos de esta caja (etiqueta, costados, contenido) o toque Caja lista.')+'</div><button class="btn sm" data-boxdone="'+x.id+'" style="margin-top:6px">&#10003; '+T('Caja lista')+'</button> <a href="#" data-boxdel="'+x.id+'" style="font-size:12.5px;margin-left:6px">'+T('Quitar')+'</a>';
+    else if(x.state==='wait') h+='<span class="spin"></span> '+T('Leyendo la caja... (unos 20 segundos)');
     else if(x.state==='error') h+='<b>'+T('No se pudo leer.')+'</b><div class="sub">'+esc(x.err)+'</div><button class="btn ghost sm" data-retry="'+x.id+'" style="margin-top:6px">'+T('Intentar de nuevo')+'</button>';
     else {
       var r=x.res, o=r.match||x.picked;
@@ -143,19 +145,29 @@ function render(){
     return h+'</div></div>';
   }).join('');
 }
+function openBox(){ return S.list.filter(function(y){ return y.state==='open'; })[0]; }
 function addFiles(files){
+  var x=openBox();
+  if(!x){ x={ id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), state:'open', thumb:'', ph:[] }; S.list.push(x); }
   [].slice.call(files||[]).forEach(function(f){
-    var x={ id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), state:'prep', thumb:'' }; S.list.push(x);
-    x.p=Promise.all([shrink(f,1600,0.85),shrink(f,200,0.6)]).then(function(r){ x.full=r[0]; x.thumb=r[1]; x.state='wait'; render(); run(); })
-      .catch(function(e){ x.state='error'; x.err=e.message; render(); });
+    if(x.ph.length>=6){ alertMsg(T('Máximo 6 fotos por caja.')); return; }
+    var p={}; x.ph.push(p); render();
+    Promise.all([shrink(f,x.ph.length>3?1200:1600,0.82),shrink(f,200,0.6)]).then(function(r){ p.full=r[0]; p.thumb=r[1]; if(!x.thumb) x.thumb=r[1]; render(); })
+      .catch(function(e){ x.ph.splice(x.ph.indexOf(p),1); alertMsg(e.message); render(); });
   });
+}
+function boxDone(x){
+  if(!x||x.state!=='open') return; var ph=x.ph.filter(function(p){ return p.full; });
+  if(x.ph.length>ph.length){ setTimeout(function(){ boxDone(x); },400); return; }
+  if(!ph.length){ S.list.splice(S.list.indexOf(x),1); render(); return; }
+  x.ph=ph; x.full=ph[0].full; x.fulls=ph.map(function(p){ return p.full; }); x.thumb=ph[0].thumb; x.state='wait'; render(); run();
 }
 function run(){
   if(S.busy) return; var x=S.list.filter(function(y){ return y.state==='wait'&&!y.sent; })[0]; if(!x) return;
   S.busy=1; x.sent=1;
   var mv={place:S.place,act:S.act,dest:S.dest,doing:doing()}; x.mv=mv;
   if(S.act==='moves'&&!S.dest) mv.act='arrived', mv.place='';
-  call('apiScanPublic',{full:x.full,thumb:x.thumb},mv.place,mv.act,mv.dest,LANG).then(function(r){ x.res=r; x.state='done'; if(r.registered) r.registered.what=mv.doing; })
+  call('apiScanPublic',{full:x.full,fulls:x.fulls||[x.full],thumb:x.thumb},mv.place,mv.act,mv.dest,LANG).then(function(r){ x.res=r; x.state='done'; x.fulls=null; if(r.registered) r.registered.what=mv.doing; })
     .catch(function(e){ x.state='error'; x.err=e.message; })
     .then(function(){ S.busy=0; render(); run(); });
 }
@@ -169,11 +181,13 @@ function alertMsg(m){ var s=$('sum'); s.textContent=m; s.style.color='#8F4F3B'; 
 document.addEventListener('click',function(e){
   if(e.target.id==='repBtn'){ e.preventDefault(); report(); return; }
   if(e.target.id==='langBtn'){ e.preventDefault(); LANG=LANG==='en'?'es':'en'; try{ localStorage.setItem('scanLang',LANG); }catch(er){} applyStatic(); if(document.body.classList.contains('rep')) report(); else render(); return; }
-  var t=e.target.closest('[data-add],[data-place],[data-act],[data-dest],[data-opt],[data-none],[data-undo],[data-reg],[data-unpick],[data-retry],[data-rep]'); if(!t) return; var d=t.dataset; e.preventDefault();
+  var t=e.target.closest('[data-boxdone],[data-boxdel],[data-add],[data-place],[data-act],[data-dest],[data-opt],[data-none],[data-undo],[data-reg],[data-unpick],[data-retry],[data-rep]'); if(!t) return; var d=t.dataset; e.preventDefault();
   if(d.place){ S.place=S.place===d.place?'':d.place; if(S.dest===S.place) S.dest=''; ls('scanPlace',S.place); render(); return; }
   if(d.act){ S.act=d.act; ls('scanAct',S.act); render(); return; }
   if(d.dest){ S.dest=d.dest; render(); return; }
   if(d.rep!==undefined){ if(d.rep==='close'){ document.body.classList.remove('rep'); $('ttl').textContent=T('Escáner'); return; } if(d.rep==='print'){ window.print(); return; } REP.days=+d.days||REP.days; REP.place=d.rp!==undefined?d.rp:REP.place; report(); return; }
+  if(d.boxdone){ boxDone(find(d.boxdone)); return; }
+  if(d.boxdel){ var bx=find(d.boxdel); if(bx&&bx.state==='open'){ S.list.splice(S.list.indexOf(bx),1); render(); } return; }
   var x=find(d.add||d.opt||d.none||d.undo||d.reg||d.unpick||d.retry); if(!x) return;
   if(d.add){ var nm=($('nm_'+x.id).value||'').trim(), qt=$('qt_'+x.id).value; if(!nm){ alertMsg(T('Escriba un nombre.')); return; } if(!target()){ alertMsg(T('Elija primero dónde está (arriba).')); return; }
     t.disabled=true; call('apiScanAddStock',{full:x.full||'',thumb:x.thumb},S.place,S.act,S.dest,nm,qt,'',x.res.log).then(function(a){ x.res.added=a; x.full=''; }).catch(function(er){ alertMsg(er.message); }).then(render); return; }
@@ -186,6 +200,7 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('input',function(e){ var m=/^(nm|qt)_(.+)$/.exec(e.target.id||''); if(!m) return; var x=find(m[2]); if(x) x[m[1]]=e.target.value; });
 $('who').value=ls('scanWho'); $('who').addEventListener('change',function(){ ls('scanWho',this.value.trim()); });
+$('done').addEventListener('click',function(){ boxDone(openBox()); });
 $('shot').addEventListener('click',function(){ if(!S.place) alertMsg(T('Consejo: elija primero dónde está, así cada caja se registra ahí.')); $('cam').click(); });
 $('gal').addEventListener('click',function(){ $('pick').click(); });
 $('cam').addEventListener('change',function(e){ addFiles(e.target.files); e.target.value=''; });
