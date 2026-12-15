@@ -56,6 +56,7 @@ async function sendOne(sub, payload) {
 const cors = o => ({ 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : 'null', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key', 'Access-Control-Max-Age': '86400' });
 
 const ORIGINS = [APP_ORIGIN, OLD_ORIGIN];
+const wgCors = o => ORIGINS.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' } : {};
 const OAUTH_PAGE = `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cieloroto</title>
 <body style="font:17px/1.5 system-ui,sans-serif;background:#0D1F1C;color:#F2EFE9;display:grid;place-items:center;min-height:90vh;margin:0;text-align:center;padding:20px">
 <div id="m">Conectando…</div><script>
@@ -123,13 +124,15 @@ export default {
     }
     // widget "+" (native dialog on the phone): a task or event goes straight into the team's Drive change folder when the person kept their
     // Google session (/gauth/tok), otherwise it waits in a queue that the app picks up (/wg/take) the next time it is open on any device
+    // desktop widgets (app.cielorotocr.com/widgets.html, Windows widget window) read and add with the same token, so these two answer CORS too
+    if ((u.pathname === '/wg/add' || u.pathname === '/wg/get') && req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...wgCors(o), 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' } });
     if (u.pathname === '/wg/add' && req.method === 'POST') {
-      const txt = await req.text(); if (txt.length > 8000) return new Response('big', { status: 413 });
+      const txt = await req.text(); if (txt.length > 8000) return new Response('big', { status: 413, headers: wgCors(o) });
       let j; try { j = JSON.parse(txt); } catch (e) { return new Response('bad', { status: 400 }); }
       if (!/^[A-Za-z0-9]{24,64}$/.test(j.t || '') || !j.it || typeof j.it !== 'object') return new Response('bad', { status: 400 });
       const m = await (await env.SALAS.get(env.SALAS.idFromName('wg-' + j.t)).fetch(new Request('https://x/wg/meta'))).json().catch(() => ({}));
-      if (!m.u) return Response.json({ error: 'Abre la app Cieloroto una vez para conectar el widget.' }, { status: 409 });
-      const doc = wgDoc(j.it, m); if (!doc) return Response.json({ error: 'Falta el título o la fecha.' }, { status: 400 });
+      if (!m.u) return Response.json({ error: 'Abre la app Cieloroto una vez para conectar el widget.' }, { status: 409, headers: wgCors(o) });
+      const doc = wgDoc(j.it, m); if (!doc) return Response.json({ error: 'Falta el título o la fecha.' }, { status: 400, headers: wgCors(o) });
       let via = 'queue';
       if (m.ch && env.GOOGLE_CLIENT_SECRET) {
         try {
@@ -143,7 +146,7 @@ export default {
         } catch (e) {}
       }
       if (via === 'queue') await env.SALAS.get(env.SALAS.idFromName('wgq-' + m.u)).fetch(new Request('https://x/wg/q', { method: 'POST', body: JSON.stringify(doc) }));
-      return Response.json({ ok: true, via, k: doc.p.split('/')[0] });
+      return Response.json({ ok: true, via, k: doc.p.split('/')[0] }, { headers: wgCors(o) });
     }
     if (u.pathname === '/wg/take') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
@@ -156,7 +159,7 @@ export default {
     if (u.pathname === '/wg/get' && req.method === 'GET') {
       const t = u.searchParams.get('t') || ''; if (!/^[A-Za-z0-9]{24,64}$/.test(t)) return new Response('bad', { status: 400 });
       const r = await env.SALAS.get(env.SALAS.idFromName('wg-' + t)).fetch(new Request('https://x/wg/get'));
-      return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+      return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...wgCors(o) } });
     }
     if (u.pathname === '/gauth/start' && req.method === 'GET') {
       const q = u.searchParams; const uid = q.get('u') || '', ds = q.get('ds') || '';

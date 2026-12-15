@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cieloroto · Widgets</title>
+<meta name="theme-color" content="#0D1F1C">
+<link rel="icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Cieloroto desktop widgets: one window that holds a stack of the same widgets as the Android app.
+   Data = the snapshot the app sends to the service (/wg/put) under this window's token; what each widget shows is built by wgPanels() in index.html. */
+:root{color-scheme:dark;--bone:#F2EFE9;--mist:#A5ADB0;--slate:#4A5D66;--night:#0B1F29;--jungle:#0D1F1C;--terra:#8F4F3B;--terra2:#B36A52;
+  --bg:#0D1F1C;--card:#15302b;--ink:var(--bone);--mute:var(--mist);--line:#28433d;--hov:rgba(242,239,233,.06);--font:"Montserrat",system-ui,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light;--bg:#F2EFE9;--card:#fbfaf7;--ink:var(--night);--mute:var(--slate);--line:#d9d5cc;--hov:rgba(11,31,41,.05)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.35 var(--font);overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#app{display:flex;flex-direction:column;height:100%}
+/* header = drag handle of the desktop window */
+#hd{display:flex;align-items:center;gap:6px;padding:8px 8px 6px 12px;flex:none}
+#hd .wm{height:11px;width:auto;color:var(--ink);flex:none;margin-right:auto;pointer-events:none}
+.ib{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--mute)}
+.ib:hover{background:var(--hov);color:var(--ink)}
+.ib.on{color:var(--terra2)}
+#tabs{display:flex;gap:4px;padding:0 8px 6px;flex:none;overflow-x:auto;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+.tb{display:flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;color:var(--mute);white-space:nowrap;font-weight:500;font-size:12px;border:1px solid transparent}
+.tb:hover{background:var(--hov);color:var(--ink)}
+.tb.on{background:var(--card);border-color:var(--line);color:var(--ink)}
+.tb .n{min-width:16px;height:16px;border-radius:8px;background:var(--terra);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+#body{flex:1;min-height:0;overflow-y:auto;padding:0 8px 8px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
+.ch{display:flex;align-items:center;gap:8px;padding:10px 10px 8px 12px}
+.ch .tt{flex:1;min-width:0}
+.ch h2{margin:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .s{color:var(--mute);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stack .ch{cursor:default}
+.list .ch{cursor:pointer}
+.card.shut .rows,.card.shut .cal,.card.shut .qa{display:none}
+.rows{padding:0 4px 6px}
+.hrow{padding:8px 8px 3px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.row{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:9px;cursor:pointer;min-height:34px}
+.row:hover{background:var(--hov)}
+.dot{width:7px;height:7px;border-radius:50%;background:#6E9B7F;flex:none}
+.dot.over{background:#D0533F}
+.dot.no{background:transparent}
+.rm{flex:1;min-width:0}
+.rt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.rs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute);font-size:11.5px}
+.rr{flex:none;font-size:11.5px;color:var(--mute);max-width:42%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.rr.over{color:#E07A66;font-weight:600}
+.rr.hi{color:var(--terra2);font-weight:600}
+.tm{flex:none;width:52px;color:var(--mute);font-size:11.5px;font-variant-numeric:tabular-nums}
+.bar{height:4px;border-radius:2px;background:var(--line);margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--terra2)}
+.big .row{padding:10px;min-height:44px}
+.big .rt{font-size:13.5px}
+.empty{padding:14px 12px 16px;color:var(--mute)}
+/* month calendar */
+.cal{padding:0 10px 8px}
+.cnav{display:flex;align-items:center;gap:4px;margin:0 -4px 4px}
+.cnav b{flex:1;font-size:13px;text-transform:capitalize;padding-left:4px}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cg .wd{font-size:10px;color:var(--mute);font-weight:600;padding:2px 0 4px}
+.cd{border-radius:8px;padding:4px 0 5px;cursor:pointer;font-variant-numeric:tabular-nums;font-size:12px;position:relative}
+.cd:hover{background:var(--hov)}
+.cd.out{color:var(--mute);opacity:.45}
+.cd.td{background:var(--terra);color:#fff;font-weight:700}
+.cd.sel:not(.td){outline:1.5px solid var(--terra2);outline-offset:-1.5px}
+.cd .ds{display:flex;gap:2px;justify-content:center;height:4px;margin-top:2px}
+.cd .ds i{width:4px;height:4px;border-radius:50%;background:var(--terra2)}
+.cd.td .ds i{background:#fff}
+.cday{margin-top:8px;border-top:1px solid var(--line);padding-top:4px}
+/* quick add */
+.qa{border-top:1px solid var(--line);padding:8px 10px 10px;display:grid;gap:6px}
+.qa input,.qa select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;outline:none;user-select:text}
+.qa input:focus,.qa select:focus{border-color:var(--terra2)}
+.qa .r2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.qa .seg{display:flex;gap:4px}
+.qa .seg button{flex:1;padding:6px;border-radius:8px;border:1px solid var(--line);color:var(--mute)}
+.qa .seg button.on{border-color:var(--terra2);color:var(--ink);background:var(--hov)}
+.btn{padding:7px 12px;border-radius:9px;background:var(--terra);color:#fff;font-weight:600}
+.btn.gh{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.qa .act{display:flex;gap:6px;justify-content:flex-end;align-items:center}
+.qa .msg{margin-right:auto;color:var(--mute);font-size:11.5px}
+#ft{flex:none;display:flex;align-items:center;gap:6px;padding:4px 12px 8px;color:var(--mute);font-size:11px}
+#ft span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* settings / pairing sheet */
+#sheet{position:absolute;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:5}
+#sheet.on{display:flex}
+#sheet .sb{flex:1;overflow-y:auto;padding:4px 12px 12px}
+#sheet h3{margin:12px 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.pk{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:9px;background:var(--card);border:1px solid var(--line);margin-bottom:4px}
+.pk label{flex:1;display:flex;align-items:center;gap:8px;cursor:pointer}
+.pk input{accent-color:var(--terra)}
+.pk .mv{color:var(--mute)}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 2px}
+.pair{padding:18px 14px;display:grid;gap:10px;text-align:center;justify-items:center}
+.pair p{margin:0;color:var(--mute)}
+.pair h2{margin:4px 0 0;font-size:16px}
+.small{font-size:11.5px;color:var(--mute)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="wm" viewBox="0 0 3000 316.25"><path fill="currentColor" d="M309,227.02c-1.6,3.45-2.57,6.85-4.54,9.56-12.16,16.74-23.78,33.87-41.42,46.18-7.88,5.5-15.6,11.01-24.19,15.52-40.19,21.09-89.81,23.05-132.4,8.82-47.81-15.97-84.62-48.38-97.45-98.58-.29-1.13-.88-2.96-1.3-4.05C-.63,183.17-1.28,161.07,1.43,138.9,6.2,99.88,26.08,62.98,55.3,36.81,89.36,6.29,138.6-2.59,183.45.62c27.98,2,53.18,10.8,76.62,25.73,6.25,3.98,10.78,9.11,16.61,13.3,10.75,7.74,19.72,17.01,26.77,28.03,3.9,6.1,3.76,8.65-1.56,13.3-8.86,7.74-24.54,21.95-34.2,30.23-4,3.43-10.08,2.72-13.17-1.55-4.57-6.31-12.48-13.85-17.1-17.7-18.02-15.02-33.17-24.72-57.31-28.17-98.76-14.12-146.97,94.34-91.71,156.29,10.73,12.03,21.81,20.41,36.73,26.55,29.8,12.25,58.77,10.75,87.87-2.62,14.38-6.61,24.9-19.66,34.25-31.85,2.37-3.08,4.71-6.18,7.13-9.22,2.52-3.16,5.84-3.76,9.44-2.1,12.34,5.71,23.37,10.06,35.57,16.04,3.94,1.93,7.18,4.95,9.6,10.13Z M446.95,6.86c2.5,0,4.29,3.54,4.33,4.71.41,12.86,1.68,27.32.9,39.31-.54,8.36-.22,16.78-.15,25.17.05,6.31,1.03,12.69.34,18.9-1.71,15.55-1.46,31.11-1.42,46.68.06,23.59-1.37,44.67-.98,68.25.24,14.29,1.44,28.57,1.69,42.86.27,15.15-.06,30.32-.16,45.48,0,1.26-.06,2.54-.29,3.77-.81,4.33,0,9.23-4.51,9.01-13.02-.63-37.27,0-50.65,0-1.26-.06-2.53-.07-3.78-.24-3.91-.53-6.14-2.79-6.42-6.54-.09-1.26,0-2.52,0-3.79-.05-26.95,1.07-168.12.98-209.8-.04-20.63-.26-41.27-.39-61.91-.02-3.79-.12-7.59.04-11.37.24-6.03,3.14-9.3,9.02-10.19,2.07-.32,4.19-.28,6.3-.29,10.11-.03,24.86-.05,34.97,0,2.52,0,8.09-.04,10.18-.04Z M608.27,180.78c-2.31,11.55-.93,58.13,2.25,73.33.73.35,1.44.99,2.17,1.01,24.83.78,47.31.25,72.21-.26,21.91-.45,41.52-.04,63.44-.03,14.75,0,29.63,2.35,44.32.4,4.43-.59,6.55,1.22,6.77,5.36.62,11.7-.42,16.73.05,28.44.09,2.04-.1,5.36-.4,7.38-1.14,7.73,3.36,14.16-4.34,14.24-10.96.12-197.04-.24-213.88.2-10.06.26-20.14-.12-28.96-.2-4.17-2.73-4.06-5.78-4.07-8.72-.03-12.65.27-25.31-.08-37.95-.79-28.22-2-58.54-2.82-86.76-.29-9.67.06-19.36.14-29.03.01-1.69.19-3.37.19-5.06.02-25.29.2-50.59-.03-75.88-.15-16.43-.93-32.85-1.33-49.28-.19-7.92,3.59-11.2,11.65-11.44,13.48-.39,26.99-.32,40.48-.3,32.04.03,145.31.63,170.17,1.01,7.16.11,11.14-.85,18.3-.73,2.01.03,5.9-.22,9.17-.2,1.99,0,3.64,1.52,3.85,3.51.67,6.74-.22,28.71.57,32.87,1.37,7.25,0,11.71-1.98,17.96-3.79,3.16-7.71,2.52-11.45,2.51-13.91-.05-27.82-.58-41.72-.24-33.75.82-67.4-.16-101.13.41-10.1.17-22.52.42-32.65.63-.77,1.33-1.9,2.38-1.9,3.43-.11,18.49-.08,39.31-.08,57.09,2.33,3.19,5.01,2.67,7.45,2.63,21.08-.4,118.66,1.02,145.18-.56,1.66-.1,3.4.04,4.99.46,3.07.81,5.16,2.8,5.79,6.02.24,1.23.36,2.51.37,3.76.03,11.69.05,14.13,0,25.78,0,1.46-.09,2.95-.26,4.4-.91,7.49-3.19,12.36-9.89,12.42-19.81.18-39.63.34-59.44.43-27.83.13-55.66.18-83.48.33-3.27.02-6.54.43-9.59.64Z M882.72,11.92c.07-3.21,2.8-5.73,6-5.48,1.78.14,3.4.34,5.06.34,8.01,0,16.01.42,24.01.38,6.54-.04,15.4-.32,22.34-.56,2.82-.1,5.29,1.9,5.77,4.68.1.6.17,1.2.18,1.81.15,10.11-.47,24.86-.32,34.97.2,14.1-3.02,198.68-1.55,205.64,2.81.31,29.1-.46,39.8-.36,5.35.05,78.16.97,120.56-.13,7.56.4,19.25.52,26.78,1.29,1.23.13,2.44.6,3.62,1.05,3.05,1.15,4.49,3.52,4.19,6.94-.38,4.19-1.11,8.36-1.22,12.56-.2,7.58,0,15.16-.06,22.74-.02,2.93-.15,5.88-.55,8.78-.32,2.34-2.2,3.5-4.36,3.95-1.21.25-2.51.11-3.78.11-19.81.05-39.62.4-59.42.06-18.12-.3-134.58-.17-173.5-.12-8.05,0-14.48-6.68-14.2-14.73.02-.42.02-.81.02-1.16-.11-34.14-.14-72.18-.17-106.32-.05-45.94-.11-91.89-.09-137.83,0-10.61.61-25.76.89-38.6Z M1511.95,157.78c.25,10.81-.71,21.83-3.02,33.05-3.81,18.53-13.89,40.45-25.63,55.66-33.16,42.95-78.32,70.87-136.03,69.58-29.06-.65-53.97-8.48-79.53-20.91-15.51-7.54-31.09-20.33-42.71-32.75-2.65-2.84-5.41-5.67-7.55-8.86-21.38-31.8-33.19-67.9-29.82-106.03,4.81-54.49,38.18-105.09,88.64-129.86,6.62-3.25,13.52-6.02,20.48-8.55,5.32-1.94,10.96-3,16.38-4.7,14.1-4.43,30.94-3.96,45.34-3,11.77.79,23.65,2.07,35.09,4.71,32.76,7.53,61.95,24.16,81.45,51.3,21.85,30.42,36.08,64.19,36.9,100.36ZM1350.44,257.63c25.45-1.6,48.99-7.94,67.34-26.46,18.68-18.85,34.2-47.77,31.71-74.64-.84-9.09-2.46-18.06-5.1-26.82-12.65-41.94-61.23-78.63-107.82-68.92-15.86,3.31-31.16,7.73-44.67,17.29-50.43,35.69-56.5,115.03-7.24,154.31,18.89,15.07,40.39,26.84,65.79,25.24Z M1901.89,310.68c-6.31-.09-15.5.26-21.8,0-13.37,0-15.26.53-27.85,0-1.81-.08-4.79-.08-6.6-.01-5.19.19-9.45-1.62-12.5-5.79-6.46-8.83-13.11-19.83-19.58-28.65-16.41-22.39-30.48-44.81-46.81-67.26-4.9-6.75-9.71-13.56-14.49-20.4-13.76-.33-26.9-.94-38.31-.82-4.77.05-36.65.17-51.91.21-4.18.01-7.56,3.38-7.57,7.56-.05,22.59.55,88.12.98,94.11.34,4.62.68,9.26.64,13.89-.05,5.94.06,7.17-4.28,7.17-3.29.55-44.19-.54-48.89,0-7.38.85-10.03-1.86-10.01-9.24.07-20.24-.14-166.3.19-189.5.16-10.98-.48-21.87-1.42-32.83-1.01-11.72-.47-23.58-.61-35.38-.11-9.27-.36-18.54-.31-27.81.03-6.25,1.59-9.65,7.85-9.5,4.66.11,37.73.11,52.81.11,18.47,1.08,110.86,0,141.66,0,20.92,0,43.15,5.16,59.77,18.44,18.68,14.92,25.94,41.39,28.63,64.26,2.18,18.55-2.66,34.05-9.14,51.09-8.94,23.49-27.02,35.81-48.76,42.14,8.83,13.59,18.6,26.52,28.42,39.45,11.43,15.05,19.12,31.19,29.82,46.81,6.65,9.71,13.4,19.36,20.1,29.04,1.43,2.06,3.01,4.05,4.2,6.25,1.89,3.5-.36,6.74-4.25,6.68ZM1761.42,132.15c11.33-.33,22.62,1.64,33.92-.26,14.63-2.46,23.11-8.6,28.07-21.77,2.7-7.17,2.04-21.09-1.58-27.67-6.33-11.51-14.8-15.8-28.61-17.86-4.15-.62-8.28-1.59-12.45-1.77-10.09-.44-20.2-.69-30.3-.68-24,.02-47.99.24-71.99.39-5.9.04-11.8,0-17.68.27-2.38.11-4.72.97-7.53,1.59-.07,23.16.4,43.47.68,66.9,2.81.47,4.04.82,5.28.86,13.45.44,26.91.86,40.36,1.21,2.94.08,5.9-.03,8.84-.15,7.14-.3,14.27-.84,21.41-.95,10.53-.17,21.07.2,31.58-.11Z M2284.04,157.78c.25,10.81-.71,21.83-3.02,33.05-3.81,18.53-13.89,40.45-25.63,55.66-33.16,42.95-78.32,70.87-136.03,69.58-29.06-.65-53.96-8.48-79.53-20.91-15.51-7.54-31.09-20.33-42.71-32.75-2.65-2.84-5.41-5.67-7.55-8.86-21.38-31.8-33.19-67.9-29.82-106.03,4.81-54.49,38.18-105.09,88.64-129.86,6.62-3.25,13.52-6.02,20.48-8.55,5.32-1.94,10.96-3,16.38-4.7,14.1-4.43,30.94-3.96,45.34-3,11.77.79,23.65,2.07,35.09,4.71,32.76,7.53,61.95,24.16,81.45,51.3,21.85,30.42,36.08,64.19,36.9,100.36ZM2122.53,257.63c25.45-1.6,48.99-7.94,67.34-26.46,18.68-18.85,34.2-47.77,31.71-74.64-.84-9.09-2.46-18.06-5.1-26.82-12.65-41.94-61.23-78.63-107.82-68.92-15.86,3.31-31.16,7.73-44.67,17.29-50.43,35.69-56.5,115.03-7.24,154.31,18.89,15.07,40.39,26.84,65.79,25.24Z M2627.32,59.65c.37,2.14-1.14,4.12-3.3,4.27-4.61.33-72.09-.38-79.25-.07-8.32.35-18.03.56-26.81.8-3.03.08-5.45,2.51-5.5,5.54-.38,22.17-1.8,111.7-1.95,152.68-.05,14.33.6,28.67.67,43,.06,12.65-.12,26.55-.43,39.19-.11,4.49-2.37,6.04-6.75,5.95-13.59-.28-36.04.35-50.6-.03-3.97-.1-7.15-3.32-7.19-7.29-.29-30.7,1.81-135.03,1.6-165.96-.12-17.71-.47-40.06-.91-57.76-.09-3.61.09-7.88.06-11.68,0-1.65-1.35-2.97-3-2.97-16.16.04-83.14-.85-103.45-.49-1.66-.28-3.38-.43-4.95-.97-2.49-.87-4.37-2.51-4.77-5.33-.36-2.54,0-48.17.6-50.75,2.22-.36,4.6-1.14,6.96-1.06,10.1.33,234.19.41,252.74.27,7.59-.06,15.18-.12,22.76-.12,2.52,0,5.06-.04,7.54.32,2.87.41,5.48,5.14,5.66,8.06.39,6.31-1.31,35.32.27,44.42Z M2999.96,157.78c.25,10.81-.71,21.83-3.02,33.05-3.81,18.53-13.89,40.45-25.63,55.66-33.16,42.95-78.32,70.87-136.03,69.58-29.06-.65-53.97-8.48-79.53-20.91-15.51-7.54-31.09-20.33-42.71-32.75-2.65-2.84-5.41-5.67-7.55-8.86-21.38-31.8-33.19-67.9-29.82-106.03,4.81-54.49,38.18-105.09,88.64-129.86,6.62-3.25,13.52-6.02,20.48-8.55,5.32-1.94,10.96-3,16.38-4.7,14.1-4.43,30.94-3.96,45.34-3,11.77.79,23.65,2.07,35.09,4.71,32.76,7.53,61.95,24.16,81.45,51.3,21.85,30.42,36.08,64.19,36.9,100.36ZM2838.45,257.63c25.45-1.6,48.99-7.94,67.34-26.46,18.68-18.85,34.2-47.77,31.71-74.64-.84-9.09-2.46-18.06-5.1-26.82-12.65-41.94-61.23-78.63-107.82-68.92-15.86,3.31-31.16,7.73-44.67,17.29-50.43,35.69-56.5,115.03-7.24,154.31,18.89,15.07,40.39,26.84,65.79,25.24Z"/></symbol></defs></svg>
+<div id="app">
+  <div id="hd" data-drag>
+    <svg class="wm" viewBox="0 0 3000 316.25" aria-label="Cieloroto"><use href="#wm"/></svg>
+    <button class="ib" id="bRe" title="Actualizar"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button>
+    <button class="ib" id="bMode" title="Ver todos / uno a la vez"></button>
+    <button class="ib" id="bSet" title="Elegir widgets y ajustes"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <button class="ib" id="bMin" title="Ocultar" hidden><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+  </div>
+  <div id="tabs"></div>
+  <div id="body"></div>
+  <div id="ft"><span id="ftx"></span><button class="ib" id="bApp" title="Abrir la app"><svg class="i" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button></div>
+  <div id="sheet"></div>
+</div>
+<script>
+(function(){
+const APP='https://app.cielorotocr.com/',SVC='https://cieloroto.stephan-6b9.workers.dev/';
+const HOST=!!(window.chrome&&chrome.webview);
+const $=s=>document.querySelector(s),esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* the widgets you can put in the stack (same keys as the Android widgets; mes = month calendar, desktop only) */
+const CAT=[['hoy','Hoy','M4 6h16M4 12h10M4 18h7'],['mes','Calendario','M4 6h16v14H4zM4 10h16M9 3v5M15 3v5'],['sem','Agenda de la semana','M5 5h14v15H5zM5 9h14M9 13h6M9 16h4'],
+  ['rev','Revisiones pendientes','M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5'],['mail','Correo','M4 6h16v12H4zM4 7l8 6 8-6'],['team','Estado del equipo','M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M18 15c2 .5 3 2.2 3 5'],
+  ['pj','Avance por proyecto','M4 20V10M10 20V4M16 20v-7M22 20H2'],['cap','Captura rápida','M12 5v14M5 12h14']];
+const ICO=k=>{const c=CAT.find(x=>x[0]===k);return `<svg class="i" viewBox="0 0 24 24"><path d="${c?c[2]:''}"/></svg>`};
+const S={tok:LS.get('cr-wgd-tok',''),sel:LS.get('cr-wgd-sel',['hoy','mes','rev','sem']),mode:LS.get('cr-wgd-mode','stack'),cur:LS.get('cr-wgd-cur','hoy'),shut:LS.get('cr-wgd-shut',{}),
+  theme:LS.get('cr-wgd-theme','dark'),d:LS.get('cr-wgd-last',null),err:'',busy:false,qa:null,calOff:0,calSel:'',host:{}};
+if(!/^[A-Za-z0-9]{24,64}$/.test(S.tok)){const a=new Uint8Array(24);crypto.getRandomValues(a);S.tok=[...a].map(b=>'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%56]).join('');LS.set('cr-wgd-tok',S.tok)}
+document.documentElement.dataset.theme=S.theme;
+const post=m=>{if(HOST)try{chrome.webview.postMessage(m)}catch(e){}};
+if(HOST){chrome.webview.addEventListener('message',e=>{const m=e.data||{};if(m.host){S.host=m.host;$('#bMin').hidden=false;if($('#sheet').classList.contains('on'))sheet()}if(m.refresh)load(true)});post({cmd:'hello'})}
+/* links: inside the desktop window the host opens them in the installed app; in a browser we reuse one tab */
+function open(go,url){const u=url||(go?APP+String(go).replace(/^\//,''):APP);if(HOST)post({cmd:'open',url:u});else window.open(u,'cr-app')}
+const pairUrl=()=>APP+'?wgd='+S.tok;
+async function load(manual){if(S.busy)return;S.busy=true;if(manual)$('#bRe').style.opacity=.4;
+  try{const r=await fetch(SVC+'wg/get?t='+S.tok,{cache:'no-store'});if(!r.ok)throw new Error(r.status);const d=await r.json();
+    if(d&&d.w){S.d=d;S.err='';LS.set('cr-wgd-last',d)}else if(!S.d)S.d=null}catch(e){S.err='Sin conexión'}
+  S.busy=false;$('#bRe').style.opacity='';draw()}
+const ago=t=>{if(!t)return '';const m=Math.round((Date.now()-t)/60000);return m<1?'ahora':m<60?'hace '+m+' min':m<1440?'hace '+Math.round(m/60)+' h':'hace '+Math.round(m/1440)+' d'};
+function rowHTML(r,i,k){if(r.h)return `<div class="hrow">${esc(r.h)}</div>`;
+  const tm=r.time?`<span class="tm">${esc(r.time)}</span>`:'';
+  return `<div class="row" data-k="${k}" data-i="${i}">${tm||`<span class="dot ${r.dot==='over'?'over':r.dot==='ok'?'':'no'}"></span>`}<div class="rm"><div class="rt">${esc(r.t)}</div>${r.m?`<div class="rs">${esc(r.m)}</div>`:''}${r.bar!=null?`<div class="bar"><i style="width:${Math.max(0,Math.min(100,+r.bar||0))}%"></i></div>`:''}</div>${r.r?`<span class="rr ${r.rc==='over'?'over':r.rc==='hi'?'hi':''}">${esc(r.r)}</span>`:''}</div>`}
+const DOW=['L','K','M','J','V','S','D'];
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function calHTML(w){const c=w.cal||{},days=c.days||{},td=c.today||ymd(new Date());const base=new Date(td+'T12:00:00');base.setDate(1);base.setMonth(base.getMonth()+S.calOff);
+  const mo=base.getMonth(),first=new Date(base);first.setDate(1-((first.getDay()+6)%7));const sel=S.calSel||td;let g='';
+  for(let i=0;i<42;i++){const d=new Date(first);d.setDate(first.getDate()+i);if(i===35&&d.getMonth()!==mo)break;const ds=ymd(d),L=days[ds]||[];
+    g+=`<div class="cd ${d.getMonth()!==mo?'out':''} ${ds===td?'td':''} ${ds===sel?'sel':''}" data-day="${ds}">${d.getDate()}<div class="ds">${L.slice(0,3).map(()=>'<i></i>').join('')}</div></div>`}
+  const L=days[sel]||[],nm=base.toLocaleDateString('es-CR',{month:'long'})+' '+base.getFullYear();
+  const dl=new Date(sel+'T12:00:00').toLocaleDateString('es-CR',{weekday:'long',day:'numeric',month:'long'});
+  return `<div class="cal"><div class="cnav"><b>${esc(nm)}</b><button class="ib" data-cal="-1" title="Mes anterior"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button class="ib" data-cal="0" title="Hoy"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/></svg></button><button class="ib" data-cal="1" title="Mes siguiente"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="cg">${DOW.map(x=>`<div class="wd">${x}</div>`).join('')}${g}</div>
+    <div class="cday"><div class="hrow" style="text-transform:none;letter-spacing:0;font-size:11.5px">${esc(dl.replace(/^./,x=>x.toUpperCase()))}</div>${L.length?L.map((e,i)=>`<div class="row" data-ck="${esc(sel)}" data-i="${i}"><span class="tm">${esc(e.time||(e.tk?'':'Todo el día'))}</span><div class="rm"><div class="rt">${esc(e.t)}</div>${e.m?`<div class="rs">${esc(e.m)}</div>`:''}</div>${e.tk?'<span class="rr">Tarea</span>':e.join?'<span class="rr hi">Unirse</span>':''}</div>`).join(''):`<div class="empty" style="padding:6px 8px 8px">Nada agendado.</div>`}</div></div>`}
+function qaHTML(k){const q=S.qa;if(!q||q.k!==k)return '';const d=S.d||{},me=d.mid||'';
+  return `<form class="qa" data-qa="${k}" autocomplete="off"><div class="seg"><button type="button" data-qk="task" class="${q.kind==='task'?'on':''}">Tarea</button><button type="button" data-qk="event" class="${q.kind==='event'?'on':''}">Evento</button></div>
+    <input name="title" placeholder="${q.kind==='task'?'¿Qué hay que hacer?':'¿Qué se agenda?'}" required maxlength="300">
+    <div class="r2"><input type="date" name="day" value="${q.kind==='event'?ymd(new Date()):''}"><input type="time" name="time"></div>
+    ${q.kind==='task'&&(d.ppl||[]).length?`<select name="to"><option value="${esc(me)}">Para mí</option>${d.ppl.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join('')}</select>`:''}
+    <div class="act"><span class="msg">${esc(q.msg||'')}</span><button type="button" class="btn gh" data-qx>Cancelar</button><button class="btn">Guardar</button></div></form>`}
+function cardHTML(k){const w=(S.d&&S.d.w||{})[k],c=CAT.find(x=>x[0]===k);if(!c)return '';
+  const t=w&&w.t||c[1],s=w&&w.s||(!w&&k==='mes'?'Actualiza la app para ver el calendario aquí':'');
+  const add=w&&w.add?`<button class="ib" data-add="${k}" title="${w.add.dlg?'Agregar':'Nuevo'}"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>`:'';
+  const body=!w?`<div class="empty">${k==='mes'?'Este widget aparece cuando la app se actualice a la versión con calendario de escritorio.':'Sin datos todavía.'}</div>`
+    :k==='mes'&&w.cal?calHTML(w):(w.rows||[]).length?`<div class="rows ${w.big?'big':''}">${w.rows.map((r,i)=>rowHTML(r,i,k)).join('')}</div>`:`<div class="empty">${esc(w.empty||'Nada por ahora.')}</div>`;
+  return `<section class="card ${S.mode==='list'&&S.shut[k]?'shut':''}" data-card="${k}"><div class="ch" data-tog="${k}"><div class="tt"><h2>${esc(t)}</h2>${s?`<div class="s">${esc(s)}</div>`:''}</div>${add}${w&&w.open?`<button class="ib" data-open="${k}" title="Abrir en la app"><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`:''}</div>${body}${qaHTML(k)}</section>`}
+function pairHTML(){return `<div class="pair"><svg style="width:46px;height:46px;color:var(--terra2)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+  <h2>Conecta los widgets con tu cuenta</h2><p>Abre la app Cieloroto una vez desde este botón. La app manda aquí tus tareas, calendario, revisiones y correos, y se actualiza sola.</p>
+  <button class="btn" id="bPair">Conectar con la app</button><p class="small">¿Ya la abriste? Espera unos segundos y toca ↻.</p></div>`}
+function draw(){const d=S.d;const sel=S.sel.filter(k=>CAT.some(c=>c[0]===k));
+  $('#bMode').innerHTML=S.mode==='stack'?'<svg class="i" viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg>':'<svg class="i" viewBox="0 0 24 24"><rect x="5" y="7" width="14" height="13" rx="2"/><path d="M7 4h10"/></svg>';
+  $('#bMode').title=S.mode==='stack'?'Ver todos los widgets en lista':'Ver un widget a la vez (pila)';
+  if(!d||!d.w){$('#tabs').innerHTML='';$('#body').innerHTML=pairHTML();$('#ftx').textContent=S.err;return}
+  if(!sel.includes(S.cur))S.cur=sel[0];
+  const cnt=k=>{const w=d.w[k];if(!w)return 0;return k==='rev'?(w.rows||[]).filter(r=>!r.h).length:k==='mail'?((w.rows||[]).filter(r=>r.dot==='over').length):0};
+  $('#tabs').innerHTML=S.mode==='stack'?sel.map(k=>{const c=CAT.find(x=>x[0]===k),n=cnt(k);return `<button class="tb ${k===S.cur?'on':''}" data-tab="${k}" title="${esc(c[1])}">${ICO(k)}${k===S.cur?`<span>${esc(c[1].split(' ')[0])}</span>`:''}${n?`<span class="n">${n}</span>`:''}</button>`}).join(''):'';
+  $('#body').className=S.mode;$('#body').innerHTML=sel.length?(S.mode==='stack'?cardHTML(S.cur):sel.map(cardHTML).join('')):`<div class="empty">No elegiste ningún widget. Toca el botón de ajustes para agregar.</div>`;
+  $('#ftx').textContent=(S.err?S.err+' · ':'')+(d.me?d.me+' · ':'')+'actualizado '+ago(d.at);
+  const f=$('.qa input[name=title]');if(f&&S.qa&&!S.qa.focused){S.qa.focused=1;f.focus()}}
+function sheet(){const el=$('#sheet');const H=S.host||{};
+  el.innerHTML=`<div id="hd2" data-drag style="display:flex;align-items:center;gap:6px;padding:8px 8px 4px 12px"><b style="flex:1">Widgets y ajustes</b><button class="ib" id="bDone" title="Listo"><svg class="i" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></button></div>
+  <div class="sb"><h3>En tu pila (marca y ordena)</h3>${[...S.sel.filter(k=>CAT.some(c=>c[0]===k)),...CAT.map(c=>c[0]).filter(k=>!S.sel.includes(k))].map(k=>{const c=CAT.find(x=>x[0]===k),on=S.sel.includes(k);
+    return `<div class="pk"><label><input type="checkbox" data-pk="${k}" ${on?'checked':''}>${ICO(k)}<span>${esc(c[1])}</span></label>${on?`<button class="ib mv" data-up="${k}" title="Subir"><svg class="i" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button class="ib mv" data-dn="${k}" title="Bajar"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`:''}</div>`}).join('')}
+  <h3>Vista</h3><div class="opt"><span>Un widget a la vez (pila)</span><input type="checkbox" id="oStack" ${S.mode==='stack'?'checked':''}></div>
+  <div class="opt"><span>Fondo claro</span><input type="checkbox" id="oLight" ${S.theme==='light'?'checked':''}></div>
+  ${HOST?`<h3>Escritorio</h3><div class="opt"><span>Siempre encima de las ventanas</span><input type="checkbox" id="oTop" ${H.top?'checked':''}></div>
+  <div class="opt"><span>Abrir al iniciar Windows</span><input type="checkbox" id="oAuto" ${H.auto!==false?'checked':''}></div>`:''}
+  <h3>Cuenta</h3><div class="opt"><span class="small">Conectado a ${esc((S.d&&S.d.me)||'—')}</span><button class="btn gh" id="bRePair">Volver a conectar</button></div>
+  <p class="small">${HOST?'Widgets de escritorio '+esc(H.ver||'')+' · ':''}Los datos llegan cada vez que la app está abierta en esta compu.</p></div>`;el.classList.add('on')}
+function saveSel(){LS.set('cr-wgd-sel',S.sel)}
+document.addEventListener('click',e=>{const T=e.target.closest('button,[data-day],[data-tab],.row,.ch')||e.target;let b;
+  if(T.id==='bRe')return load(true);
+  if(T.id==='bMode'){S.mode=S.mode==='stack'?'list':'stack';LS.set('cr-wgd-mode',S.mode);return draw()}
+  if(T.id==='bSet')return sheet();
+  if(T.id==='bDone'){$('#sheet').classList.remove('on');return draw()}
+  if(T.id==='bMin')return post({cmd:'hide'});
+  if(T.id==='bApp')return open('');
+  if(T.id==='bPair'||T.id==='bRePair'){open('',pairUrl());S.err='';setTimeout(()=>load(),8000);setTimeout(()=>load(),20000);return}
+  if(b=e.target.closest('[data-up],[data-dn]')){const k=b.dataset.up||b.dataset.dn,i=S.sel.indexOf(k),j=b.dataset.up?i-1:i+1;if(i<0||j<0||j>=S.sel.length)return;[S.sel[i],S.sel[j]]=[S.sel[j],S.sel[i]];saveSel();return sheet()}
+  if(b=e.target.closest('[data-tab]')){S.cur=b.dataset.tab;LS.set('cr-wgd-cur',S.cur);S.qa=null;S.calOff=0;S.calSel='';return draw()}
+  if(b=e.target.closest('[data-cal]')){const v=+b.dataset.cal;S.calOff=v?S.calOff+v:0;if(!v)S.calSel='';return draw()}
+  if(b=e.target.closest('[data-day]')){S.calSel=b.dataset.day;return draw()}
+  if(b=e.target.closest('[data-ck]')){const L=((S.d.w.mes||{}).cal||{}).days||{},x=(L[b.dataset.ck]||[])[+b.dataset.i];if(x)open(x.go||'#calendario',x.url);return}
+  if(b=e.target.closest('[data-add]')){const w=S.d.w[b.dataset.add]||{};if(w.add&&w.add.go)return open(w.add.go);S.qa=S.qa&&S.qa.k===b.dataset.add?null:{k:b.dataset.add,kind:(w.add&&w.add.dlg)||'task'};return draw()}
+  if(b=e.target.closest('[data-qk]')){S.qa.kind=b.dataset.qk;S.qa.focused=0;return draw()}
+  if(e.target.closest('[data-qx]')){S.qa=null;return draw()}
+  if(b=e.target.closest('[data-open]')){const w=S.d.w[b.dataset.open];return open(w&&w.open||'')}
+  if(b=e.target.closest('.row[data-k]')){const w=S.d.w[b.dataset.k],r=w&&w.rows[+b.dataset.i];if(!r)return;
+    if(r.dlg){S.qa={k:b.dataset.k,kind:r.dlg};return draw()}return open(r.go||(r.url?'':w.open),r.url)}
+  if(b=e.target.closest('.list [data-tog]')){if(e.target.closest('button'))return;const k=b.dataset.tog;S.shut[k]=!S.shut[k];LS.set('cr-wgd-shut',S.shut);return draw()}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.pk){const k=t.dataset.pk;S.sel=t.checked?[...S.sel.filter(x=>x!==k),k]:S.sel.filter(x=>x!==k);saveSel();return sheet()}
+  if(t.id==='oStack'){S.mode=t.checked?'stack':'list';LS.set('cr-wgd-mode',S.mode)}
+  if(t.id==='oLight'){S.theme=t.checked?'light':'dark';LS.set('cr-wgd-theme',S.theme);document.documentElement.dataset.theme=S.theme;post({cmd:'theme',v:S.theme})}
+  if(t.id==='oTop')post({cmd:'top',on:t.checked});
+  if(t.id==='oAuto')post({cmd:'auto',on:t.checked})});
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,q=S.qa;if(!q)return;const fd=new FormData(f);
+  const it={k:q.kind,title:String(fd.get('title')||'').trim(),day:fd.get('day')||'',time:fd.get('time')||'',to:fd.get('to')||'',notes:''};
+  if(!it.title)return;if(it.k==='event'&&!it.day){q.msg='Falta la fecha.';return draw()}
+  f.querySelector('.btn:not(.gh)').disabled=true;
+  try{const r=await fetch(SVC+'wg/add',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({t:S.tok,it})});const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok)throw new Error(j.error||'No se pudo guardar.');
+    S.qa=null;S.err='';draw();toast(j.via==='drive'?(it.k==='task'?'Tarea guardada':'Evento guardado'):'Guardado. Entra a la app cuando la abras.');setTimeout(()=>load(),45000)}
+  catch(x){q.msg=x.message||'No se pudo guardar.';q.focused=1;draw()}});
+function toast(t){const el=document.createElement('div');el.textContent=t;el.style.cssText='position:absolute;left:50%;bottom:38px;transform:translateX(-50%);background:var(--terra);color:#fff;padding:7px 12px;border-radius:9px;font-weight:600;z-index:9;white-space:nowrap';document.body.appendChild(el);setTimeout(()=>el.remove(),2600)}
+/* drag the borderless desktop window by its header */
+document.addEventListener('mousedown',e=>{if(e.button!==0||!HOST)return;if(e.target.closest('[data-drag]')&&!e.target.closest('button,input'))post({cmd:'drag'})});
+/* mouse wheel over the tabs flips through the stack */
+$('#tabs').addEventListener('wheel',e=>{if(S.mode!=='stack')return;e.preventDefault();const sel=S.sel.filter(k=>CAT.some(c=>c[0]===k)),i=sel.indexOf(S.cur);const j=Math.max(0,Math.min(sel.length-1,i+(e.deltaY>0?1:-1)));if(j!==i){S.cur=sel[j];LS.set('cr-wgd-cur',S.cur);S.qa=null;draw()}},{passive:false});
+document.addEventListener('keydown',e=>{if(e.key==='F5'){e.preventDefault();load(true)}if(e.key==='Escape'&&S.qa){S.qa=null;draw()}});
+draw();load();setInterval(()=>{if(!S.qa)load()},120000);setInterval(()=>{if(!S.qa&&!document.hidden)draw()},60000);
+window.addEventListener('focus',()=>{if(S.d&&Date.now()-(S.d.at||0)>60000)load()});
+})();
+</script>
+</body>
+</html>

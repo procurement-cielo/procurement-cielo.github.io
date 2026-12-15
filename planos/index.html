@@ -3290,8 +3290,12 @@ themePaint();
    rows, so what a widget shows is decided HERE and changes with a web release, no new APK.
    Row: {h:'header'} or {t,m,r,time,dot:'over'|'ok',rc:'over'|'hi',end:ms,go:'?a=b#hash' | url:'https://…'}. Nothing is sent without a token. ---------- */
 const WG={k:'cr-wg-tok',last:'',at:0,tm:0,ml:null,mlAt:0};
+/* desktop widget windows (widgets.html, Windows widget app) each have their own token; the app that paired them sends them the same snapshot */
+function wgXT(){try{const L=JSON.parse(localStorage.getItem('cr-wg-toks')||'[]');return Array.isArray(L)?L.filter(x=>/^[A-Za-z0-9]{24,64}$/.test(x)):[]}catch(e){return []}}
+function wgToks(){const a=localStorage.getItem(WG.k);return [...new Set([a,...wgXT()].filter(Boolean))]}
 (function wgUrl(){try{const q=new URLSearchParams(location.search);let ch=false;const take=k=>{const v=q.get(k);if(v!==null){q.delete(k);ch=true}return v};
   const tk=take('wg');if(tk&&/^[A-Za-z0-9]{24,64}$/.test(tk))localStorage.setItem(WG.k,tk);
+  const dk=take('wgd');if(dk&&/^[A-Za-z0-9]{24,64}$/.test(dk)){const L=wgXT().filter(x=>x!==dk);L.unshift(dk);localStorage.setItem('cr-wg-toks',JSON.stringify(L.slice(0,6)));WG.paired=1}
   WG.open=take('wgt');WG.add=take('wgadd');WG.cap=take('wgcap');WG.mail=take('wgmail');WG.who=take('wgu');
   if(ch){const s=q.toString();history.replaceState(history.state,'',location.pathname+(s?'?'+s:'')+location.hash)}}catch(e){}})();
 const wgS=(x,n)=>String(x==null?'':x).slice(0,n||140);
@@ -3341,6 +3345,15 @@ function wgPanels(){const td=today(),tm=addDays(td,1),wk=addDays(td,7),W={},me=M
   const P=Object.entries(PJ).map(([k,p])=>({k,...p,pc:Math.round(100*p.ok/p.n)})).sort((a,b)=>b.n-a.n).slice(0,12);
   W.pj={open:'#revisiones',t:'Avance por proyecto',s:'Planos terminados o aprobados',empty:'Todavía no hay revisiones con proyecto.',
     rows:P.map(p=>({t:wgS(p.k,60),m:p.ok+' de '+p.n+' planos'+(p.open?' · '+p.open+' comentarios abiertos':''),r:p.pc+' %',rc:p.pc>=80?'hi':'',bar:p.pc,dot:p.pc>=100?'ok':'',go:'#revisiones'}))};
+  /* 8 Calendario del mes (widgets de escritorio): this month and next, up to 4 items a day */
+  try{const t0=new Date(td+'T12:00:00'),a=new Date(t0.getFullYear(),t0.getMonth(),1,12),b=new Date(t0.getFullYear(),t0.getMonth()+2,0,12),days={};let n=0;
+    const tkBy={};D.tasks.filter(t=>!t.done&&!t.archived&&t.due&&tkHas(t,me)).forEach(t=>{(tkBy[t.due]=tkBy[t.due]||[]).push(t)});
+    for(let d=new Date(a);d<=b&&n<220;d.setDate(d.getDate()+1)){const ds=dstr(d);let L=[];try{L=typeof evsOn==='function'?evsOn(ds):[]}catch(e){}
+      const R=[...L.slice(0,4).map(e=>({t:wgS(e.title,48),time:e.allDay?'':wgS(e.time,8),...(e.join?{url:wgS(e.join,300),join:1}:{go:'#calendario'})})),
+        ...(tkBy[ds]||[]).slice(0,Math.max(1,4-L.length)).map(t=>({t:wgS(t.title,48),time:t.time||'',tk:1,go:'?wgt='+encodeURIComponent(t.id)}))];
+      if(R.length){days[ds]=R;n+=R.length}}
+    const mn=t0.toLocaleDateString('es-CR',{month:'long'});
+    W.mes={t:'Calendario',s:mn.replace(/^./,c=>c.toUpperCase())+' · '+(E0.length?E0.length+(E0.length===1?' reunión hoy':' reuniones hoy'):'nada agendado hoy'),add:{dlg:'event'},open:'#calendario',empty:'',rows:[],cal:{today:td,days}}}catch(e){}
   return W}
 async function wgMail(){try{if(typeof mlAvail!=='function'||!mlAvail()||!mlReady()||Date.now()-WG.mlAt<10*60000)return;WG.mlAt=Date.now();
   const r=await MB.list(ML_RELQ,null);const L=(r.list||[]).filter(x=>x.unread).slice(0,3).map(x=>({id:x.id,from:x.from,subject:x.subject,ts:x.ts,unread:x.unread}));
@@ -3352,10 +3365,15 @@ function wgSnap(){const td=today(),tm=addDays(td,1),wk=addDays(td,7);
   return {v:2,me:wgS(nm(ME),60),day:td,
     tasks:L.map(t=>({id:t.id,t:wgS(t.title),due:t.due||'',time:t.time||'',lbl:t.due?dueLabel(t):'',over:isOver(t)?1:0,p:+t.prio||0,pj:wgS(t.project,40)})),
     ev,cal:!!(typeof GC!=='undefined'&&GC.on&&!GC.need),w,mid:ME,ppl:(typeof tkPeople==='function'?tkPeople():[]).filter(i=>i!==ME).slice(0,30).map(id=>({id,n:wgS(nm(id),40)}))}}
-async function wgPush(force){const tok=localStorage.getItem(WG.k);if(!tok||MODE!=='live'||!ME||ME==='local'||!window.__crPush)return;
-  let d;try{d=wgSnap()}catch(e){return}const s=JSON.stringify(d);if(!force&&s===WG.last&&Date.now()-WG.at<30*60000)return;
+async function wgPush(force){const T=wgToks();if(!T.length||MODE!=='live'||!ME||ME==='local'||!window.__crPush)return;
+  let d;try{d=wgSnap()}catch(e){return}
+  try{const C=d.w&&d.w.mes&&d.w.mes.cal;if(C){const K=Object.keys(C.days).sort();while(K.length&&JSON.stringify(d).length>52000)delete C.days[K.pop()]}}catch(e){}
+  const s=JSON.stringify(d);if(!force&&s===WG.last&&Date.now()-WG.at<30*60000)return;
   if(WG.ch===undefined){WG.ch='';try{const f=await __crOffline.tx('meta','readonly',st=>new Promise(ok=>{const r=st.get('folders');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}));WG.ch=(f&&f.ch)||''}catch(e){}}
-  try{const r=await fetch(__crPush.base.replace(/\/?$/,'/')+'wg/put',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},body:JSON.stringify({t:tok,d:{...d,at:Date.now(),u:ME,ch:WG.ch,cal0:typeof CALC!=='undefined'?CALC[0]:''}})});if(r.ok){WG.last=s;WG.at=Date.now()}}catch(e){}}
+  let ok=0;const body={...d,at:Date.now(),u:ME,ch:WG.ch,cal0:typeof CALC!=='undefined'?CALC[0]:''};
+  for(const tok of T){try{const r=await fetch(__crPush.base.replace(/\/?$/,'/')+'wg/put',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},body:JSON.stringify({t:tok,d:body})});if(r.ok)ok++}catch(e){}}
+  if(ok){WG.last=s;WG.at=Date.now()}
+  if(WG.paired&&ok){WG.paired=0;toast(tt('Desktop widgets connected.','Widgets de escritorio conectados.'))}}
 /* tasks/events made with the widget "+" while the service couldn't write to Drive: whichever device of mine is open saves them */
 async function wgTake(){if(MODE!=='live'||!ME||ME==='local'||!window.__crPush||!navigator.onLine)return;
   try{const r=await fetch(__crPush.base.replace(/\/?$/,'/')+'wg/take',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},body:JSON.stringify({u:ME})});if(!r.ok)return;
@@ -3365,7 +3383,7 @@ async function wgTake(){if(MODE!=='live'||!ME||ME==='local'||!window.__crPush||!
       if(k==='tasks'&&c.d.to&&c.d.to!==ME&&typeof pushTo==='function')pushTo(c.d.to,`💧 ${nm(ME)} ${tt('gave you a task','te asignó una tarea')}`,c.d.title,'tk-'+id,'#tareas')}
     if(nt||ne){toast(tt('Saved from the widget: ','Guardado desde el widget: ')+[nt?nt+' '+tt('task(s)','tarea(s)'):'',ne?ne+' '+tt('event(s)','evento(s)'):''].filter(Boolean).join(' · '));render();wgSoon()}}catch(e){}}
 const wgSoon=()=>{clearTimeout(WG.tm);WG.tm=setTimeout(wgPush,3000)};
-setInterval(()=>{if(document.hidden)return;wgTake();if(localStorage.getItem(WG.k)){wgMail();wgPush()}},60000);
+setInterval(()=>{if(document.hidden)return;wgTake();if(wgToks().length){wgMail();wgPush()}},60000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)wgPush()});
 /* ---- quick capture (widget "Captura rápida") ---- */
 function capPhoto(){const R=D.reviews.filter(r=>!r.archived&&r.status!=='done').sort((a,b)=>(b.up||b.at)-(a.up||a.at)).slice(0,60);
@@ -3391,16 +3409,23 @@ function capNote(){const SR=window.SpeechRecognition||window.webkitSpeechRecogni
       rec.onresult=e=>{let s='';for(const r of e.results)s+=r[0].transcript;ta.value=base+s};rec.onend=()=>{rec=null;b.textContent='🎙 '+tt('Tap and speak','Toca y habla')};
       try{rec.start();b.textContent='■ '+tt('Listening… tap to stop','Escuchando… toca para terminar')}catch(e){rec=null}};b.click()},80)}
 setTimeout(function wgGo(){if(MODE!=='live'){setTimeout(wgGo,1500);return}
-  wgTake();if(localStorage.getItem(WG.k)){try{gcalLoad(new Date());gcalLoad(new Date(Date.now()+7*864e5))}catch(e){}wgMail();wgSoon()}
+  wgTake();if(wgToks().length){try{gcalLoad(new Date());gcalLoad(new Date(Date.now()+7*864e5));const n=new Date();gcalLoad(new Date(n.getFullYear(),n.getMonth()+1,1))}catch(e){}wgMail();wgSoon()}
+  wgAct()},1500);
+/* what a widget link asked for (?wgt= task, ?wgu= person, ?wgmail=, ?wgadd, ?wgcap=); also used when the installed app is already open (launchQueue) */
+function wgAct(){
   if(WG.open&&typeof tkGet==='function'&&tkGet(WG.open)){TK.sel=WG.open;WG.open=null;if(V.view==='tasks')tkR();else location.hash='#tareas'}
-  else if(WG.open){WG.tries=(WG.tries||0)+1;if(WG.tries<10){setTimeout(wgGo,1500);return}}
+  else if(WG.open){WG.tries=(WG.tries||0)+1;if(WG.tries<10){setTimeout(wgAct,1500);return}}
   if(WG.who){TK.list='u:'+WG.who;TK.sel=null;WG.who=null;if(V.view==='tasks')tkR();else location.hash='#tareas'}
   if(WG.mail){const id=WG.mail;WG.mail=null;location.hash='#mail';setTimeout(()=>{try{mlOpen(id)}catch(e){}},900)}
   if(WG.add){WG.add=null;if(V.view!=='tasks')location.hash='#tareas';setTimeout(()=>typeof tkQuickModal==='function'&&tkQuickModal({}),400)}
   const c=WG.cap;WG.cap=null;
   if(c==='photo')setTimeout(capPhoto,300);else if(c==='note')setTimeout(capNote,300);
   else if(c==='up'){if(V.view!=='home')location.hash='#';setTimeout(()=>{try{dropModal()}catch(e){}},500)}
-  else if(c==='cal'){location.hash='#calendario';setTimeout(()=>{try{CAL.pre=null;calModal({day:today()})}catch(e){}},600)}},1500);
+  else if(c==='cal'){location.hash='#calendario';setTimeout(()=>{try{CAL.pre=null;calModal({day:today()})}catch(e){}},600)}}
+function wgRoute(href){try{const u=new URL(href,location.href);if(u.origin!==location.origin)return;const q=u.searchParams,g=k=>q.get(k);
+  WG.open=g('wgt');WG.add=g('wgadd');WG.cap=g('wgcap');WG.mail=g('wgmail');WG.who=g('wgu');WG.tries=0;
+  const dk=g('wgd');if(dk&&/^[A-Za-z0-9]{24,64}$/.test(dk)){const L=wgXT().filter(x=>x!==dk);L.unshift(dk);localStorage.setItem('cr-wg-toks',JSON.stringify(L.slice(0,6)));WG.paired=1;wgPush(true)}
+  if(u.hash&&u.hash!==location.hash&&!WG.open&&!WG.mail&&!WG.who)location.hash=u.hash;wgAct()}catch(e){}}
 
 /*MATRICES*//* ================= Matrices de planos: lo que incluye cada vista de SJ y lo que ya dibujamos ================= */
 const MX_SEED={"groups":[{"n":"Dibujo general","i":["Perímetro de vista","Cotas generales","Cotas específicas","Profundidades","Ejes y alineamientos","Pendientes","Niveles (NPT y NCT)","Materialidad y dirección de veta","Desplante de piezas","Unión de piezas","Isométrico"]},{"n":"Eléctrico","i":["Tomacorrientes","Apagadores","Luminarias","Aires acondicionados","Abanicos","Voz y datos","Tableros eléctricos","Calentadores de agua","Sistema de audio","Sistema de seguridad","Otros eléctricos"]},{"n":"Mecánico","i":["Loza sanitaria","Grifería","Equipos de cocina","Otros equipos","Desagues y sifones","Sistemas de gas","Accesorios"]},{"n":"Mobiliario","i":["Mobiliario fijo","Mobiliario suelto","Sobres","Iluminación integrada","Herrajes","Sistemas de apertura","Piezas de arte","Nichos"]},{"n":"Puertas y ventanas","i":["Ventanería","Puertas","Tipo de apertura","Código","Mosquiteros y cortinas","Herrajes"]}],"areas":[["G1 Lounge",[["A","ooo_ono_o_onncoonnn__nnnnnn_npnncnn_nno____"],["B","ooo_ono_o_onncoonnn__nnnnnn_npnncnn_nno____"],["C","ooo_ono_o_ooocoonnn__nnnnnn_npnncnn_nno____"],["D","ooo_ono_o_onncnonnn__nnnnnn_npnncnn_nno____"]]],["G2 DJ",[["A","ooo_ono_o_oonconnnn__nnnnnn_nooocnn_n______"],["B","ooo_ono_o_oonconnnn__nnnnnn_nonocnn_n______"],["C","ooo_ono_o_ooncnnnnn__nnnnnn_nnoocnn_n______"],["D","ooo_ono_o_oonconnnn__nnnnnn_nnoncnn_n______"]]],["G3 Bar",[["P","ooonono_n_noocnnnnn_nnooooonoo_ocnonn______"],["A","ooo_ono_o_ooncnnnnn_nnooooonoonocnonn____n_"],["B","ooo_ono_o_onncnnnnn_nnooooonoonocnonn____n_"],["C","ooooono_o_ooncnnnnn_nnnnooonnonocnnnn____n_"],["D","ooo_ono_o_onocnnnnn_nnooooonoonocnonn____n_"]]],["G4 Baño",[["A","ooo_ono_o_onocnnnnn__nonnnn_oonncnn_n______"],["B","ooo_ono_o_onncnnnnn__noonoo_oonncnn_n______"],["C","ooo_ono_o_onncnnnnn__noonno_oonncnn_n______"],["D","ooo_ono_o_onncnnnnn__noonoo_oonncnn_n______"]]],["G5 Powder",[["A","ooo_ono_n_onncnnnnn__noonno_oooocnn_n______"],["B","ooo_ono_o_onocnnnnn__nnnnnn_nnnncnn_n______"],["C","ooo_ono_o_onncnnnnn__noonno_oonocnn_n______"],["D","ooo_ono_o_onncnnnnn__noonno_oonocnn_n______"]]],["G6 Comedor",[["A","_____________c__n_n_____n_______c__________"],["B","_____________c__n_n_____n_______c__________"],["C","_____________c__n_n_____n_______c__________"],["D","_____________c__n_n_____n_______c__________"]]],["G7 Cocina",[["A","ooo_ono_o_ooocnonnn__nnnnnn_nooocnn_nono___"],["B","ooo_ono_o_onncoonnn__nnnnnn_nonocnn_nooo___"],["C","ooo_ono_o_ooncoonnn__nnnonn_nonncno_nno____"],["D","ooo_ono_o_onncoonnn__nnnonn_nonocnn_non____"]]],["G7 Cocina Isla",[["P","o_______n____coonnnnnn__________c____o_____"],["A","o____no_n_o__coonnnnnn__________c____o_____"],["B","o____no_n_o__coonnnnnn__________c____o_____"],["C","ooo_ono_n_o__coonnnnnn__________c____o_____"],["D","ooo_ono_n_onncoonnnnnn__oo__nonocnn_no_____"]]],["G8 Alacena",[["A","ooo_ono_o_oonconnnnnnnooononnonocnonnno____"],["B","ooo_ono_o_onnconnnnnnnoonnonnonocnnnnno____"],["C","ooo_ono_o_ooncnnnnnnnnnoonnnnonocnonono____"],["D","ooo_ono_o_ooocnnnnnnnnnnnnnnnnnncnonono____"]]],["G9 Comedor 2",[["A","_____________c__n_n_____________c__________"],["B","_____________c__n_n_____________c__________"],["C","_____________c__n_n_____________c__________"],["D","_____________c__n_n_____________c__________"]]],["G10 Sótano",[["A","_____________c__________________c____n___n_"],["B","_____________c__________________c____n___n_"],["C","_____________c__________________c____n___n_"],["D","_____________c__________________c____n___n_"]]]],"pend":["Detalles de muebles de onix en baños","Altura de piso a plaquería","Revisar correo Re: FW: Planos Cuarto Frío/Congelado - Rancho Cielo","Modelar en 3D elementos que se vean en isos","Detalles o lámina para horno pizza y sink","Detalle mamparas","Tablas en cielo --","Planta general","Vigas de cimiento bajo rodapies","Revisar incorporar correcciones de Stephan","Cambiar sobres a 3 cm de espesor, dejar 1 cm entre equipo y sobre","Corte redondeado para aprons de ss en cocina. Aprobación sujeta a muestra en sitio","Revisar actualizaciones de dj y cocina"],"rev":[["SALA","Cambios en cielos. A espera de definición por SJ, LOOP y Hannes",""],["SALA","Elevación 3. Definición de luces por ONP",""],["SALA","Modelado de mueble corregido",""],["AREA DE DJ","Me queda la duda de si la barra de madera del bar también pasa a 30mm de espesor? Las estanterías cambian también?",""],["AREA DE DJ","La ubicación del tomacorriente de piso se mantiene o hay que reubicar debido a cambios?","Cambia y es una caja, quien define eso? Hannes, Sebastián "],["AREA DE DJ","Iluminación en pared detrás de dj donde va una pieza de arte?","Si, dejamos previstas porque hay cielo, no importa mucho ubicación exacta "],["AREA DE DJ","No hay elevación D actualizada con rediseño de parte de SJ. Cómo procedemos?","Eliminamos arte y pared normal de cladding en la parte nueva"],["AREA DE DJ","","Pared detrás del DJ es de 300mm"],["BAR","OPS tienen que confirmar estación de cocteles",""],["BAR","Repisas de 30 o 40mm de espesor?","40"],["BAR","Estación de cocteles choca con borde de mueble. Ver planta e iso","TBC con barb, la idea es un solo hueco con divisiones internas en brass tbd"],["BAR","Hacer sección de ventana entre bar y lounge","Se mantiene 1250mm (bar bien)"],["BAR","En general esconder 3D de ONP en isos y elevaciones",""],["BAÑO","Corte de columna entre ventanas, en elevación 4, debería estar a 90cm de altura",""],["BAÑO","Definir tubería desague lavatorio",""],["BAÑO","Se añadieron cielos",""],["BAÑO","En elevación 2 cómo queda pared donde antes habían ventanas?",""],["POWDER ROOM","Se hicieron los cambios basados en planta y comentarios ya que no había elevaciones actualizadas de este espacio",""],["COCINA","No queda claro rodapie debajo de horno en isla. SJ porfa aclarar",""],["COCINA","Control de abanicos? Remoto, pared o ambos?",""],["COCINA","Se extendió 40mm pared entre ventana GW13 y mueble alto. La tabla en el medio pasa de 180 a 220mm",""],["COCINA","Operaciones define organización interna de mueble alto y la cantidad y ubicación de tomacorrientes",""],["COCINA","Se confirman refris de 24\"",""],["ALACENA","Pendiente revisión/visto bueno de SJ para nicho entre alacena y horno de pizza",""],["ALACENA","Pendientes specs y confirmación de tomacorrientes de coffee station. Dónde encuentro esa info?",""],["ALACENA","Profundidad de coffee station? Ver sección de elevación C de SJ",""],["ALACENA","No hemos recibido respuesta sobre profundidad de nicho. Favor confirmar",""],["PIZZA","Pendientes detalles de SJ",""]]};
@@ -4953,7 +4978,7 @@ async function shareChooser(files){files=files.filter(f=>/pdf|image/.test(f.type
     if(k==='task'){location.hash='#tareas';setTimeout(()=>tkQuickModal({title:tt('Review: ','Revisar: ')+baseName(file.name),notes:file.name}),300);return}
     location.hash='#';setTimeout(()=>{newModal(k);setSrc('f1',{k:'multi',n:file.name,s:file.size,p:file.name},file);toast(tt('File ready. Check and save.','Archivo listo. Revisa y guarda.'))},250)}}
 async function shareCheck(){if(location.hash!=='#compartido')return;history.replaceState(null,'',location.pathname+'#');const F=await shareTake();if(F.length)shareChooser(F)}
-if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(!p||!p.files||!p.files.length)return;const F=[];for(const h of p.files){try{F.push(await h.getFile())}catch(e){}}if(F.length){const go=()=>shareChooser(F);MODE==='connecting'?setTimeout(go,1500):setTimeout(go,300)}});
+if('launchQueue' in window)launchQueue.setConsumer(async p=>{if(p&&p.targetURL&&(!p.files||!p.files.length)&&typeof wgRoute==='function'){const u=new URL(p.targetURL);if(u.search||u.hash)setTimeout(()=>wgRoute(p.targetURL),MODE==='live'?0:1500);return}if(!p||!p.files||!p.files.length)return;const F=[];for(const h of p.files){try{F.push(await h.getFile())}catch(e){}}if(F.length){const go=()=>shareChooser(F);MODE==='connecting'?setTimeout(go,1500):setTimeout(go,300)}});
 addEventListener('hashchange',shareCheck);setTimeout(shareCheck,800);
 
 /* ---------- Revisión en vivo: cursores, trazos y comentarios de los demás al instante (app instalada) ---------- */

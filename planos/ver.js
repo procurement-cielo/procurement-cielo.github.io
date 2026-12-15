@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.25", "d": "15 dic", "n": ["✍️ Redactar respuesta desde una tarea de correo: cuando creas una tarea como “Aclarar a Noelia…”, la app te hace las preguntas que necesita y escribe la respuesta. Queda lista en Mail para que la revises y la envíes.", "En cualquier tarea ligada a un correo hay un botón “Redactar respuesta”."]};
+self.__crVer={"v": "7.26", "d": "15 dic", "n": ["Widgets en el escritorio de Windows: una sola ventana con tu pila de widgets (Hoy, Calendario del mes, Agenda, Revisiones, Correo, Equipo, Proyectos). Tú eliges cuáles y en qué orden.", "Se conectan con un botón y se actualizan solos mientras la app está abierta. Desde ahí también agregas tareas y eventos."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
