@@ -191,6 +191,19 @@ var google={script:{run:rcRun()}};
   .cfix { margin-top:6px; display:flex; flex-wrap:wrap; gap:6px; }
   .cfix select { font:inherit; padding:6px; border:1px solid var(--line); border-radius:6px; max-width:100%; }
   .cnd { display:inline-block; border-radius:6px; padding:1px 7px; font-size:11.5px; font-weight:600; background:#EEF0EF; color:var(--muted); }
+  /* v1.22 scan a box label */
+  .fab.scanf { background:var(--green); width:54px; height:54px; right:21px; }
+  .fab.scanf svg { width:26px; height:26px; }
+  .scn h3 { margin:0 0 4px; font-size:17px; }
+  .scn .kv { display:grid; grid-template-columns:110px 1fr; gap:3px 10px; font-size:14px; margin-top:6px; }
+  .scn .kv span:nth-child(odd) { color:var(--muted); font-size:12.5px; padding-top:1px; }
+  .scn .big { font-size:16px; font-weight:600; }
+  .scn .its { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px; margin-top:8px; }
+  .scn .its figure { margin:0; font-size:12.5px; }
+  .scn .its img, .scn .its .noimg { width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; border:1px solid var(--line); background:#F6F4F0; display:flex; align-items:center; justify-content:center; color:var(--muted); }
+  .scn .opt { cursor:pointer; } .scn .opt:hover { border-color:var(--accent); }
+  .scn .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .scn img.lbl { width:100%; max-height:220px; object-fit:contain; border-radius:8px; background:#F6F4F0; }
   .cnd.ok { background:#E3EFE6; color:#2F6B45; } .cnd.dam { background:#FBF0DC; color:var(--amber); } .cnd.brk { background:#F9E3E1; color:var(--red); }
   .spin { display:inline-block; width:14px; height:14px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:sp 1s linear infinite; vertical-align:-2px; }
   @keyframes sp { to { transform:rotate(360deg); } }
@@ -366,6 +379,8 @@ var google={script:{run:rcRun()}};
 </div>
 <button class="fab" id="fab" hidden title="Photo check: take photos of what arrived" aria-label="Photo check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
 <div class="cap" id="cap"><div class="caph"><b>Photo check</b><button class="btn ghost" style="color:var(--cream);border-color:#3A4A46" id="capX">Close</button></div><div class="capb" id="capBody"></div><div class="capf"><button class="btn big" id="capShot">&#128247; Take photo</button><button class="btn ghost" id="capGal">Gallery</button><button class="btn ghost" id="capDone">Finish</button></div><input type="file" id="capIn" accept="image/*" capture="environment" hidden><input type="file" id="capInG" accept="image/*" multiple hidden></div>
+<button class="fab scanf" id="scanFab" hidden title="Scan a box label: what is inside and where it goes" aria-label="Scan a box label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10 8v8M13 8v8M17 8v8"/></svg></button>
+<div class="cap" id="scan"><div class="caph"><b>Scan a box label</b><button class="btn ghost" style="color:var(--cream);border-color:#3A4A46" id="scanX">Close</button></div><div class="capb scn" id="scanBody"></div><div class="capf"><button class="btn big" id="scanShot">&#128247; Photo of the label</button><button class="btn ghost" id="scanGal">Gallery</button></div><input type="file" id="scanIn" accept="image/*" capture="environment" hidden><input type="file" id="scanInG" accept="image/*" hidden></div>
 <div class="appill" id="apPill" hidden></div>
 <div class="toast" id="toast"></div>
 <button class="ideaTab" id="ideaTab" title="Suggestions: tell us what you need">Suggestions <b id="ideaTabN" hidden></b></button>
@@ -430,6 +445,7 @@ function load(){
     $('refreshBtn').hidden = d.user.role!=='admin';
     $('newBtn').hidden = d.user.role==='receiver';
     $('fab').hidden = !canCapture();
+    $('scanFab').hidden = false; $('scanFab').style.bottom = canCapture() ? '90px' : '18px';
     if(d.user.role==='admin') call('apiEmailPending').then(function(x){ S.emails=x||[]; render(); }).catch(function(){});
     if(!$('dlCountries').options.length) $('dlCountries').innerHTML=d.countries.map(function(x){return '<option value="'+esc(x)+'">';}).join('');
     var sf=$('stageF'); if(sf.options.length<2) d.stages.forEach(function(s){ var o=document.createElement('option'); o.value=s; o.textContent=s; sf.appendChild(o); });
@@ -1812,6 +1828,80 @@ $('capBody').addEventListener('click', function(e){
   if(d.cfsave){ var tk=$('cfT').value; if(!tk){ toast('Choose the order.'); return; } capFix(+d.cfsave,tk,+$('cfI').value||0); return; }
 });
 
+/* ===== v1.22 (Stephan 15 Dec 2026): scan a box label with the phone. Claude reads the label and the portal says
+   which order it is, what is inside, where it goes (building / phase) and where the order stands. Read only. ===== */
+var SCN={ busy:0, res:null, pick:null, img:'', err:'' };
+function scanOpen(shoot){ $('scan').classList.add('on'); scanRender(); if(shoot) $('scanIn').click(); }
+function scanFiles(files){
+  var f=files&&files[0]; if(!f) return;
+  SCN.busy=1; SCN.res=null; SCN.pick=null; SCN.err=''; scanRender();
+  Promise.all([shrink(f,1600,0.85),shrink(f,500,0.7)]).then(function(x){ SCN.img=x[1]; scanRender(); return call('apiScanLabel',{full:x[0]}); })
+    .then(function(r){ SCN.res=r; }).catch(function(e){ SCN.err=e&&e.message?e.message:String(e); })
+    .then(function(){ SCN.busy=0; scanRender(); });
+}
+function scanKv(rows){ return '<div class="kv">'+rows.filter(function(r){ return r[1]; }).map(function(r){ return '<span>'+esc(r[0])+'</span><span>'+(r[2]?r[1]:esc(r[1]))+'</span>'; }).join('')+'</div>'; }
+function scanOrder(o,lab,how){
+  var h='<div class="cbox"><div class="tg sub">'+esc(how)+'</div><h3>'+esc(o.vendor||'Order')+(o.what?' · '+esc(o.what):'')+'</h3><div>'+esc(o.desc)+'</div></div>';
+  var goes=[o.building||'Building / area not set yet', o.phase?('Phase '+String(o.phase).replace(/^phase\s*/i,'')):''].filter(Boolean).join(' · ');
+  h+='<div class="cbox"><div class="sub">Where it goes</div><div class="big">'+esc(goes)+'</div>'+scanKv([['Team',o.team],['Requested by',o.requestedBy],['FF&E code',o.ffe],['Destination',o.destination]])+'</div>';
+  var box=[];
+  if(lab&&lab.pieces) box.push('Label says '+lab.pieces);
+  if(o.packages) box.push('order has '+o.packages+' package(s)');
+  h+='<div class="cbox"><div class="sub">What is inside</div>';
+  if(o.items&&o.items.length){
+    h+='<div class="its">'+o.items.map(function(x){ return '<figure>'+(x.thumb?'<img src="data:image/jpeg;base64,'+x.thumb+'" alt="">':'<div class="noimg">no photo</div>')+'<figcaption>#'+x.n+' '+esc(x.desc)+(x.qty?' · qty '+esc(x.qty):'')+'</figcaption></figure>'; }).join('')+'</div>';
+    if(o.moreItems) h+='<div class="sub" style="margin-top:6px">+ '+o.moreItems+' more item(s) in the order.</div>';
+  } else h+='<div class="sub">No item list in the portal yet. The description above is all we have.</div>';
+  if(lab&&lab.contents) h+='<div style="margin-top:6px"><span class="sub">Label says:</span> '+esc(lab.contents)+'</div>';
+  h+=scanKv([['This box',box.join(', ')],['Sizes / weight',o.dims],['Fragile',o.fragile]])+'</div>';
+  h+='<div class="cbox"><div class="sub">Where the order stands</div>'+scanKv([['Stage',o.stage],['Where it is',o.location?(o.location+(o.locationSince?' (since '+o.locationSince+')':'')):''],['Carrier',o.carrier],['AWB / BL',o.awb],['ETA',o.eta],['Delivery',o.delivery],['Next step',o.nextAction],['Ball',o.ball]])+'</div>';
+  var mine=S.data&&S.data.tickets.some(function(t){ return t['ID']===o.id; });
+  h+='<div class="acts">'+(mine?'<button class="btn" data-sopen="'+esc(o.id)+'">Open the order</button>':'')+
+    (canCapture()?'<button class="btn ghost" data-scap="'+esc(o.id)+'">Photo check of what arrived</button>':'')+
+    (SCN.res&&!SCN.res.sure?'<button class="btn ghost" id="scanBack">Not this one</button>':'')+'</div>';
+  return h;
+}
+function scanLabelBox(lab){
+  if(!lab) return '';
+  var t=(lab.tracking||[]).join(', '), r=(lab.refs||[]).join(', ');
+  var kv=scanKv([['Carrier',lab.carrier],['Tracking',t],['Sender',lab.sender],['From',lab.from],['To',lab.recipient],['Pieces',lab.pieces],['Weight',lab.weight],['References',r],['Contents',lab.contents]]);
+  return '<details class="cbox"><summary>What the label says</summary>'+(SCN.img?'<img class="lbl" src="data:image/jpeg;base64,'+SCN.img+'" alt="" style="margin-top:8px">':'')+kv+'</details>';
+}
+function scanRender(){
+  var b=$('scanBody'); if(!b) return; var h='';
+  if(SCN.busy){ h+='<div class="cbox cph">'+(SCN.img?'<img src="data:image/jpeg;base64,'+SCN.img+'" alt="">':'<div></div>')+'<div><span class="spin"></span> Reading the label and looking for the order... (about 20 seconds)</div></div>'; b.innerHTML=h; return; }
+  if(SCN.err){ h+='<div class="cbox"><b>Could not read it.</b><div>'+esc(SCN.err)+'</div></div>'; }
+  var r=SCN.res;
+  if(!r){
+    if(!SCN.err) h+='<div class="cbox"><b>Take a photo of the label on the box.</b><div class="sub" style="margin-top:4px">Courier label, pallet label, vendor sticker or packing slip. Get the tracking number and the sender in the photo, sharp and straight. The portal tells you which order it is, what is inside and where it goes. Nothing is changed.</div></div>';
+    b.innerHTML=h; return;
+  }
+  var o=r.match||SCN.pick;
+  if(o){ h+=scanOrder(o,r.label,r.match?('Found it'+(r.why?': '+r.why:'')):'You picked this order'); h+=scanLabelBox(r.label); b.innerHTML=h; return; }
+  if(r.options&&r.options.length){
+    h+='<div class="cbox"><b>Not 100% sure. Which one is it?</b>'+(r.why?'<div class="sub" style="margin-top:4px">'+esc(r.why)+'</div>':'')+'</div>';
+    r.options.forEach(function(x,i){ var p=x.order; h+='<div class="cbox opt" data-sopt="'+i+'"><b>'+esc(p.vendor)+(p.what?' · '+esc(p.what):'')+'</b><div class="sub">'+esc(String(p.desc).slice(0,120))+'</div><div style="margin-top:4px;font-size:13px">'+esc(x.reason)+'</div><div class="sub" style="margin-top:2px">'+esc([p.building,p.stage,p.awb?'AWB '+p.awb:''].filter(Boolean).join(' · '))+'</div></div>'; });
+    h+='<div class="cbox"><span class="sub">None of these? Then it is not in the portal yet: tell Stephan, with the label photo.</span></div>';
+  } else {
+    h+='<div class="cbox"><b>No order found for this label.</b><div class="sub" style="margin-top:4px">'+esc(r.why||'')+'</div><div style="margin-top:6px">It may not be in the portal yet, or the photo is hard to read. Try a sharper photo of the tracking number, or tell Stephan.</div></div>';
+  }
+  h+=scanLabelBox(r.label);
+  b.innerHTML=h;
+}
+$('scanFab').addEventListener('click', function(){ scanOpen(!SCN.res&&!SCN.err); });
+$('scanX').addEventListener('click', function(){ $('scan').classList.remove('on'); });
+$('scanShot').addEventListener('click', function(){ $('scanIn').click(); });
+$('scanGal').addEventListener('click', function(){ $('scanInG').click(); });
+$('scanIn').addEventListener('change', function(e){ scanFiles(e.target.files); e.target.value=''; });
+$('scanInG').addEventListener('change', function(e){ scanFiles(e.target.files); e.target.value=''; });
+$('scanBody').addEventListener('click', function(e){
+  var x=e.target.closest('[data-sopt],[data-sopen],[data-scap],#scanBack'); if(!x) return; var d=x.dataset;
+  if(x.id==='scanBack'){ SCN.pick=null; if(SCN.res&&SCN.res.match){ SCN.res.options=[{order:SCN.res.match,reason:SCN.res.why||''}].concat(SCN.res.options||[]); SCN.res.match=null; } scanRender(); return; }
+  if(d.sopt!==undefined){ var op=SCN.res&&SCN.res.options[+d.sopt]; if(op){ SCN.pick=op.order; scanRender(); $('scanBody').scrollTop=0; } return; }
+  if(d.sopen){ $('scan').classList.remove('on'); openTicket(d.sopen); return; }
+  if(d.scap){ var o=SCN.res.match||SCN.pick; $('scan').classList.remove('on'); capOpen({ticket:o.id,item:0,label:(o.vendor||'')+(o.what?' · '+o.what:'')},false); return; }
+});
+
 function showPanel(on){ $('panel').classList.toggle('on',on); $('shade').classList.toggle('on',on); }
 
 document.addEventListener('click', function(e){
@@ -2026,6 +2116,7 @@ function tourStepsBase(p){
     '<li><b>Ball</b>: who has to act now (dark when it is you).</li><li>The <b>building / area</b> where it goes.</li><li><b>Stage</b> with a bar of 8 steps, and when it was last updated.</li>'+
     '<li><b>Alerts</b>: red = act now, amber = coming up.</li></ul>' });
   S1.push({ t:function(){ var c=tourExCard(); return c&&c.querySelector('.stage')?c.querySelector('.stage').parentNode:c; }, title:'The 8 stages', html:TOUR_STAGES });
+  S1.push({ t:'#scanFab', skip:function(){ return !tourVis($('scanFab')); }, title:'Scan a box label', html:'<p>Got a box and do not know what it is? Tap this button and take a photo of the <b>label</b>. The portal tells you which order it is, <b>what is inside</b> (with photos), <b>where it goes</b> (building / phase) and where the order stands. It changes nothing.</p>' });
   S1.push({ t:'.tools', skip:function(){ return p==='rcv'; }, title:'Search and filters', html:'<p>Search by vendor, item, AWB or anything in the order; it suggests as you type. Filter by vendor, stage, phase, building or team. <b>Clear</b> takes you back.</p><p><b>My turn</b>, <b>Open</b> and <b>With alerts</b> show your own orders. <b>All orders</b> shows every Rancho Cielo order, grouped by team (Lindenberg, Studio Jencquel, direct). Orders of other teams are read only, but you can ask about them.</p><p>Tap an alert to jump straight to the field it needs.</p>' });
 
   // the example order
@@ -2266,7 +2357,11 @@ var ES={
   'Tell us what you need':'Cuéntenos qué necesita','Your name':'Su nombre','About':'Tema','Suggestion':'Sugerencia','Send suggestion':'Enviar sugerencia','Your suggestions':'Sus sugerencias',
   'No suggestions yet. Be the first.':'Aún no hay sugerencias. Sea el primero.','Thank you! Sent.':'¡Gracias! Enviada.','Sending...':'Enviando...','Write your suggestion first.':'Escriba primero su sugerencia.',
   'Something missing, confusing or slow? An idea for the portal or for how we work together? Write it here. Stephan reads every suggestion and answers below.':'¿Falta algo, algo confunde o es lento? ¿Una idea para el portal o para trabajar mejor juntos? Escríbala aquí. Stephan lee cada sugerencia y responde abajo.',
-  'Sign out':'Cerrar sesión'
+  'Sign out':'Cerrar sesión',
+  'Scan a box label':'Escanear etiqueta','Photo of the label':'Foto de la etiqueta','Gallery':'Galería','Take a photo of the label on the box.':'Tome una foto de la etiqueta de la caja.',
+  'Where it goes':'A dónde va','What is inside':'Qué trae','Where the order stands':'Estado de la orden','What the label says':'Lo que dice la etiqueta','Open the order':'Abrir la orden',
+  'Not this one':'No es esta','You picked this order':'Usted eligió esta orden','Not 100% sure. Which one is it?':'No es 100% seguro. ¿Cuál es?','No order found for this label.':'No se encontró una orden para esta etiqueta.',
+  'Team':'Equipo','This box':'Esta caja','Sizes / weight':'Medidas / peso','Delivery':'Entrega','Next step':'Siguiente paso','Ball':'Responsable','Sender':'Remitente','From':'Desde','To':'Para','Pieces':'Bultos','Weight':'Peso','References':'Referencias','Contents':'Contenido','Could not read it.':'No se pudo leer.'
 };
 var ES_RX=[
   [/^Direct \/ other \((\d+)\)$/,'Directo / otros ($1)'],
