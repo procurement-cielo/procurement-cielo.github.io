@@ -1549,14 +1549,16 @@ function payDocOpen(a){
 function payBankCell(b){
   if(!b) return '<span class="sub">'+PL('Reading the invoice...','Leyendo la factura...')+'</span>';
   var h='', k=b.bank||{};
+  if(b.paidHint) h+='<div class="al red">'+PL('Looks already paid: there is a transfer proof from ','Parece que ya se pagó: hay un comprobante del ')+esc(b.paidHint)+PL('. Do not pay without asking Stephan.','. No pagar sin confirmar con Stephan.')+'</div>';
   if(b.account){
     h+='<div><b>'+esc(k.beneficiary||b.beneficiary||'')+'</b></div>';
     var ac=String(b.account||'').replace(/\s+/g,'');
     h+='<div class="acct"><span>'+esc(ac)+'</span> <button class="btn ghost" data-copy="'+esc(ac)+'">'+PL('Copy','Copiar')+'</button></div>';
     var x=[k.bank&&PL('Bank: ','Banco: ')+k.bank, k.swift&&'SWIFT: '+k.swift, k.routing&&'ABA: '+k.routing, k.reference&&PL('Reference: ','Referencia: ')+k.reference].filter(Boolean);
     if(x.length) h+='<div class="sub">'+esc(x.join(' · '))+'</div>';
+    if(b.viaMail) h+='<div class="sub">'+PL('From the payment request email','Tomada del correo de solicitud de pago')+'</div>';
   } else if(b.pending) h+='<span class="sub">'+PL('Reading the invoice... (refresh in a minute)','Leyendo la factura... (actualice en un minuto)')+'</span>';
-  else h+='<span class="sub">'+PL('No bank details found in the documents: see the payment request email','No se encontraron datos bancarios en los documentos: ver el correo de solicitud de pago')+'</span>';
+  else h+='<span class="sub">'+PL('No account in the invoice or in the payment request email: ask Stephan','La cuenta no viene en la factura ni en el correo de solicitud: consultar a Stephan')+'</span>';
   if(!b.tax){
     if(b.match===true) h+='<div class="al green">'+PL('Matches the verified account','Coincide con la cuenta verificada')+' (…'+esc(b.last4)+')</div>';
     else if(b.match===false) h+='<div class="al red">'+PL('DOES NOT match the verified account','NO coincide con la cuenta verificada')+' (…'+esc(b.last4)+'). '+PL('Do not pay: tell Stephan.','No pagar: avisar a Stephan.')+'</div>';
