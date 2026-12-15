@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.24", "d": "14 dic", "n": ["📱 Seis widgets nuevos para Android: revisiones pendientes, agenda de la semana, correo, captura rápida, estado del equipo y avance por proyecto.", "➕ El + del widget abre una ventanita encima de la pantalla de inicio para crear una tarea o un evento, sin abrir la app.", "📷 Captura rápida: toma una foto en obra, elige el plano y toca dónde va. También puedes dictar una nota que pasa a Gotero.", "📏 Arreglado: calibrar la escala de un plano ya no abre el calendario."]};
+self.__crVer={"v": "7.24.1", "d": "15 dic", "n": ["🔔 Notificaciones más limpias: el logo de Cieloroto arriba en la barra y sin íconos extra en el aviso."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};

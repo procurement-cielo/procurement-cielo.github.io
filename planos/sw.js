@@ -1,6 +1,6 @@
 /* Cieloroto offline service worker. Precaches the whole app; fonts are cached on first use. */
-const VER='cr-724widgets01';
-const FILES=["./", "act.js", "dropbox.js", "ext.js", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "index.html", "install.js", "lib/fontkit.umd.min.js", "lib/pdf-lib.min.js", "lib/pdfjs/pdf.min.js", "lib/pdfjs/pdf.worker.min.js", "manifest.webmanifest", "move.js", "push.js", "shim.js", "sync.js", "ver.js"];
+const VER='cr-7241avisos01';
+const FILES=["./", "act.js", "dropbox.js", "ext.js", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/badge-96.png", "index.html", "install.js", "lib/fontkit.umd.min.js", "lib/pdf-lib.min.js", "lib/pdfjs/pdf.min.js", "lib/pdfjs/pdf.worker.min.js", "manifest.webmanifest", "move.js", "push.js", "shim.js", "sync.js", "ver.js"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VER).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:'reload'})).then(r=>{if(!r.ok)throw new Error(f);return c.put(f,r)})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('cr-')&&k!==VER&&k!=='cr-runtime').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
@@ -26,6 +26,6 @@ self.addEventListener('fetch',e=>{
 });
 // Gotero alerts: tapping one opens (or focuses) the app on the tasks screen
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(err){d={title:'Cieloroto',body:e.data?e.data.text():''}}
-  e.waitUntil(self.registration.showNotification(d.title||'Cieloroto',{body:d.body||'',tag:d.tag||undefined,icon:'icons/icon-192.png',badge:'icons/icon-192.png',data:{url:d.url||'#tareas'}}))});
+  const ne=x=>String(x||'').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s{2,}/g,' ').trim();e.waitUntil(self.registration.showNotification(ne(d.title)||'Cieloroto',{body:ne(d.body),tag:d.tag||undefined,badge:'icons/badge-96.png',data:{url:d.url||'#tareas'}}))});
 self.addEventListener('notificationclick',e=>{e.notification.close();const url=new URL('./'+((e.notification.data&&e.notification.data.url)||'#tareas'),self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus' in c){c.navigate&&c.navigate(url).catch(()=>{});return c.focus()}}return self.clients.openWindow(url)}))});
