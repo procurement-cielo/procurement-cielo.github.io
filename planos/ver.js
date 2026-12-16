@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.31.2", "d": "16 dic", "n": ["Ajustes: el botón «Enviar prueba» de Avisos ahora sale bien acomodado a la par de «✓ Activo» en la compu.", "Arreglado: los avisos ahora sí muestran el ícono de su tipo (gota, sobre, calendario…) y arriba vuelve a salir el logo de Cieloroto."]};
+self.__crVer={"v": "7.32", "d": "16 dic", "n": ["Nueva pestaña Equipo: Mi semana con tus tareas y la reunión del miércoles.", "Cambios del cliente: registra cada pedido nuevo, también desde un correo, y si está dentro o fuera del alcance.", "Checklists antes de emitir planos, crítica del miércoles 2 pm con acuerdos que se vuelven tareas, y cierres de fase.", "Botón Pedir decisión en las revisiones y en Mail."]};
 /* Cieloroto: version label (bottom right) and automatic updates.
    When a new version is published it installs by itself on every device (phone, iPad, PC, Android app):
    the app looks for it on open, when it comes back to the screen, when the signal returns and every 15 min,

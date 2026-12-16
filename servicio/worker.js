@@ -114,6 +114,16 @@ export default {
       let j; try { j = JSON.parse(txt); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
       return new Response(JSON.stringify(await iaEscritura(j, env)), { headers: H });
     }
+    // Equipo › Dirección: short weekly summary for the owner, written from the app's own facts
+    if (u.pathname === '/ia/resumen') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      const H = { ...cors(o), 'Content-Type': 'application/json' };
+      if (!env.GEMINI_KEY) return new Response(JSON.stringify({ error: 'nokey' }), { status: 503, headers: H });
+      const txt = await req.text(); if (txt.length > 200000) return new Response('{"error":"big"}', { status: 413, headers: H });
+      let j; try { j = JSON.parse(txt); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
+      return new Response(JSON.stringify(await iaResumen(j, env)), { headers: H });
+    }
     if (u.pathname === '/ia/respuesta') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
       if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
@@ -394,6 +404,15 @@ async function iaEscritura(j, env) {
   const g = await r.json();
   let out; try { out = JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')); } catch (e) { return { error: 'parse' }; }
   return mate ? { expr: clip(out.expr, 200) } : { texto: clip(out.texto, 4000) };
+}
+async function iaResumen(j, env) {
+  const F = JSON.stringify(j.facts || {}).slice(0, 60000), en = j.lang === 'en';
+  const prompt = `Eres el asistente de ${clip(j.me, 60)}, dueño de Cieloroto, un estudio de arquitectura e interiorismo en Costa Rica. Estos son los datos de su app de los últimos 7 días y de esta semana (JSON):
+${F}
+Escribe su resumen del lunes, ${en ? 'in English' : 'en español'}, para leerlo en 1 minuto: 4 a 7 líneas cortas, cada una empieza con un guion. Primero lo que requiere su atención (atrasos, hitos de esta semana con entregables pendientes, decisiones que esperan, cobros viejos), después lo que se logró, y al final la reunión del equipo del miércoles a las 2 pm. Usa nombres y fechas concretas de los datos. No inventes nada que no esté en los datos, no des consejos genéricos, no hables de horas trabajadas. Solo texto plano.`;
+  const r = await geminiJSON(env, prompt, { type: 'OBJECT', properties: { texto: { type: 'STRING' } }, required: ['texto'] }, 0.3);
+  if (r.error) return r;
+  return { texto: clip(r.out.texto, 3000) };
 }
 async function iaRespuesta(j, env) {
   const th = (j.thread || []).slice(-6).map(m => ({ de: clip(m.from, 200), para: clip(m.to, 400), cc: clip(m.cc, 400), fecha: clip(m.date, 40), texto: clip(m.body, 3000) }));
