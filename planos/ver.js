@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.30.1", "d": "16 dic", "n": ["Ajustes generales de la app."]};
+self.__crVer={"v": "7.32", "d": "16 dic", "n": ["📹 Reuniones de Google Meet desde el Calendario: botón “Meet” arriba, o activa “Videollamada de Google Meet” al programar. Google crea el enlace y manda la invitación a todos.", "✎ Edita o borra tus reuniones de Google Calendar sin salir de la app (abre la reunión y toca “Editar”). Si cambias la hora o la arrastras a otro día, Google avisa a los invitados.", "🔗 Cada reunión muestra “Unirse”, el enlace para copiar y se ilumina cuando está por empezar.", "La primera vez Google te pide permiso para manejar tu calendario."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};

@@ -251,7 +251,7 @@ async function putFile(file,onp,par){if(!navigator.onLine)throw new Error('offli
     x.onerror=()=>no(new Error('offline'));x.send(file)})}
 function markG(){if(!localStorage.getItem('cr-off-google')){localStorage.setItem('cr-off-google','1');paint()}}
 /* Gmail for Gotero (search an email to link it to a task, send to TickTick). Asked only when used. */
-const SC={read:'https://www.googleapis.com/auth/gmail.readonly',send:'https://www.googleapis.com/auth/gmail.send',cal:'https://www.googleapis.com/auth/calendar.readonly',compose:'https://www.googleapis.com/auth/gmail.compose',modify:'https://www.googleapis.com/auth/gmail.modify',contacts:'https://www.googleapis.com/auth/contacts.readonly https://www.googleapis.com/auth/contacts.other.readonly'};
+const SC={read:'https://www.googleapis.com/auth/gmail.readonly',send:'https://www.googleapis.com/auth/gmail.send',cal:'https://www.googleapis.com/auth/calendar.readonly',calw:'https://www.googleapis.com/auth/calendar.events',compose:'https://www.googleapis.com/auth/gmail.compose',modify:'https://www.googleapis.com/auth/gmail.modify',contacts:'https://www.googleapis.com/auth/contacts.readonly https://www.googleapis.com/auth/contacts.other.readonly'};
 // one token that grows: each feature asks only for its own permission, the first time it's used
 let gtok=null,gexp=0,gsc='';{const j=TK('cr-off-gtok');if(j){gtok=j.t;gexp=j.e;gsc=localStorage.getItem('cr-off-gsc')||''}}
 const gHas=k=>!!gtok&&Date.now()<gexp-60000&&(SC[k].split(' ').every(x=>gsc.split(' ').includes(x))||(/^(read|send|compose)$/.test(k)&&gsc.split(' ').includes(SC.modify)));
@@ -277,7 +277,7 @@ async function gm(path,opt={},k='read'){const t=await gToken(k);const r=await fe
 const hdr=(m,n)=>((m.payload&&m.payload.headers)||[]).find(h=>h.name.toLowerCase()===n.toLowerCase())?.value||'';
 const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 // one Google consent for everything (Drive + Gmail read/send + Calendar): used to sign in and by Settings › Permisos
-const ALLSC=()=>[CFG.scope,SC.read,SC.send,SC.cal].join(' ');
+const ALLSC=()=>[CFG.scope,SC.read,SC.send,SC.cal,SC.calw].join(' ');
 function storeAll(t,ex,sc){token=t;tokenExp=Date.now()+ex*1000;TKset('cr-off-tok',t,ex);localStorage.setItem('cr-off-google','1');
   gtok=t;gexp=tokenExp;gsc=sc||'';TKset('cr-off-gtok',t,ex);try{localStorage.setItem('cr-off-gsc',gsc)}catch(e){}}
 async function grantAll(hint){if(!configured())throw new Error('nocfg');
@@ -372,7 +372,10 @@ const gmail={
 const gcal={
   ready:()=>gHas('cal')||keepState()==='on',
   events:async(from,to)=>{const q=new URLSearchParams({timeMin:new Date(from).toISOString(),timeMax:new Date(to).toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'250'});
-    try{const j=await gm('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+q,{},'cal');return j.items||[]}catch(e){if(e.code==='gmail_off')e.code='cal_off';throw e}}
+    try{const j=await gm('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+q,{},'cal');return j.items||[]}catch(e){if(e.code==='gmail_off')e.code='cal_off';throw e}},
+  /*MEET*/ save:async(body,id)=>{const q=new URLSearchParams({conferenceDataVersion:'1',sendUpdates:'all'});
+    try{return await gm('https://www.googleapis.com/calendar/v3/calendars/primary/events'+(id?'/'+encodeURIComponent(id):'')+'?'+q,{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},'calw')}catch(e){if(e.code==='gmail_off')e.code='cal_off';throw e}},
+  del:async id=>{try{return await gm('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(id)+'?sendUpdates=all',{method:'DELETE'},'calw')}catch(e){if(e instanceof SyntaxError)return {};if(e.code==='gmail_off')e.code='cal_off';throw e}}
 };
 self.__crSync={sync,CFG,drv,gmail,gcal,signIn,grantAll:()=>grantAll(localStorage.getItem('cr-off-mail')||undefined).then(()=>{sync(false)}),perms,keep:{on:()=>keepState()==='on',start:keepStart,stop:keepStop,tok:keepTok},signOut:()=>{keepStop();['cr-off-tok','cr-off-gtok','cr-off-gsc','cr-off-mail','cr-off-google'].forEach(k=>localStorage.removeItem(k));token=null;gtok=null;gsc=''}};
 })();

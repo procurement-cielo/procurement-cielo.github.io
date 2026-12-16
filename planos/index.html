@@ -953,6 +953,39 @@ html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 .crkm{position:absolute;top:9px;width:12px;height:12px;margin-left:-6px;transform:rotate(45deg);background:#C0392B;border:2px solid var(--card);z-index:2}.crkm.ok{background:#1E7A46}.crkm.risk{background:#D08A1E}
 .crtlr.kid .crtll a{font-weight:700}.crkms h2 a{color:var(--ink);text-decoration:none;display:inline-flex;gap:6px;align-items:center}
 .crimb{grid-column:3/5;font-size:12.5px!important}
+/*MEET*/
+.mtic{width:15px;height:15px;flex:none;vertical-align:-3px}
+.calchip .mtic{width:12px;height:12px;opacity:.85}
+.calmeettg{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:var(--card);transition:border-color .25s,background .25s}
+.calmeettg.on{border-color:#1E7A46;background:color-mix(in srgb,#1E7A46 10%,var(--card))}
+.calmeettg input{position:absolute;opacity:0;pointer-events:none}
+.calmeettg input:focus-visible~.mtsw{outline:2px solid var(--ink);outline-offset:2px}
+.mtsw{position:relative;flex:none;width:46px;height:26px;border-radius:13px;background:color-mix(in srgb,var(--ink) 22%,transparent);transition:background .25s}
+.mtknob{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;color:#4A5D66;display:grid;place-items:center;box-shadow:0 1px 3px #0004;transition:transform .35s cubic-bezier(.3,1.6,.5,1),color .25s}
+.mtknob .mtic{width:13px;height:13px;vertical-align:0}
+.calmeettg.on .mtsw{background:#1E7A46}
+.calmeettg.on .mtknob{transform:translateX(20px);color:#1E7A46}
+.mttx{display:grid;gap:1px;font-size:13.5px}
+.mtlink{gap:8px;align-items:center;flex-wrap:wrap}
+.mtlink code{font-size:12px;opacity:.8;user-select:all}
+.mtlink .join .mtic,.calrow .join .mtic{width:13px;height:13px;vertical-align:-2px}
+.mtok{color:#1E7A46!important}
+@media (prefers-reduced-motion:no-preference){
+ html:not(.noanim) .calmeettg.mtpop .mtknob{animation:mtKnob .5s cubic-bezier(.3,1.6,.5,1)}
+ html:not(.noanim) .calmeettg.mtpop.on .mtlens{animation:mtLens .6s ease-out;transform-origin:10.4px 8px}
+ html:not(.noanim) .mtnew{animation:mtNew 1.4s cubic-bezier(.2,.9,.3,1.2) both}
+ html:not(.noanim) a.join.mtsoon{animation:mtSoon 1.8s ease-in-out infinite}
+ html:not(.noanim) a.join .mtlens{transform-origin:10.4px 8px}
+ html:not(.noanim) a.join:hover .mtlens{animation:mtLens .6s ease-out}
+}
+@keyframes mtKnob{40%{scale:1.25}}
+@keyframes mtLens{0%{transform:scaleX(1)}30%{transform:scaleX(.2)}60%{transform:scaleX(1.25)}100%{transform:scaleX(1)}}
+@keyframes mtNew{0%{transform:scale(.6);opacity:0;box-shadow:0 0 0 0 #1E7A46aa}35%{transform:scale(1.08);opacity:1}60%{transform:scale(1);box-shadow:0 0 0 8px #1E7A4600}100%{transform:none}}
+@keyframes mtSoon{0%,100%{box-shadow:0 0 0 0 #1E7A4699}50%{box-shadow:0 0 0 6px #1E7A4600}}
+.calmeetb{display:inline-flex;align-items:center;gap:6px}
+.calmeetb .mtic{width:17px;height:17px}
+@media (max-width:700px){.calmeetb .nvt{display:none}.calmeetb{padding:0 10px;min-width:40px;justify-content:center}.calctl .btn.pri{padding:0 10px}}
+@media (prefers-reduced-motion:no-preference){html:not(.noanim) .calmeetb:hover .mtlens{animation:mtLens .6s ease-out;transform-origin:10.4px 8px}}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><script src="anim.js"></script><style id="icoCss">/*ICONOS-MIN*/
 .ico{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none;display:inline-block;overflow:visible}
 .ico.c-r{color:#C0392B}.ico.c-a{color:#C9A227}
@@ -5175,7 +5208,7 @@ function evNorm(e){const st=(e.start&&typeof e.start==='object')?e.start:{},en=(
   if(!join){const m=[e.location,e.description,e.meetingUrl,e.conferenceUrl,e.meetLink].filter(Boolean).join(' ').match(linkRe);if(m)join=m[0]}
   const kind=/zoom\.us/i.test(join)?'Zoom':/meet\.google/i.test(join)?'Meet':/teams\./i.test(join)?'Teams':'';
   return {id:e.id||e.eventId||Math.random().toString(36),title:e.summary||e.title||tt('(no title)','(sin título)'),day:sd,allDay,start:s0,end:s1,time:allDay?'':new Date(s0).toLocaleTimeString(LANG==='es'?'es-CR':'en-US',{hour:'numeric',minute:'2-digit'}),
-    join,kind,loc:e.location||'',url:e.htmlLink||e.viewUrl||e.url||'',who:(e.attendees||[]).length,desc:String(e.description||'').replace(/<[^>]+>/g,' ').slice(0,400),type:String(e.eventType||''),ical:String(e.iCalUID||'')}}
+    join,kind,loc:e.location||'',url:e.htmlLink||e.viewUrl||e.url||'',who:(e.attendees||[]).length,desc:String(e.description||'').replace(/<[^>]+>/g,' ').slice(0,400),type:String(e.eventType||''),ical:String(e.iCalUID||''),cr:String(((e.extendedProperties||{}).shared||{}).cr||''),raw:e}}
 const monthKey=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}`;
 function gcalRange(base){const a=new Date(base.getFullYear(),base.getMonth(),1);a.setDate(1-((a.getDay()+6)%7));const b=new Date(a);b.setDate(a.getDate()+42);return [a,b]}
 async function gcalLoad(base,force){if(!GC.on||!gcalOK()||MODE!=='live')return;const k=monthKey(base);if(!mcp&&!__crSync.gcal.ready()&&!force){GC.need=true;return}GC.need=false;if((GC.cache[k]&&!force)||GC.busy[k]||(GC.fail[k]&&Date.now()-GC.fail[k]<90000&&!force))return;GC.busy[k]=1;const [a,b]=gcalRange(base);
@@ -5184,14 +5217,14 @@ async function gcalLoad(base,force){if(!GC.on||!gcalOK()||MODE!=='live')return;c
     GC.cache[k]=L.map(evNorm).filter(e=>!/birthday|working_?location/i.test(e.type));GC.err='';delete GC.fail[k]}
   catch(e){GC.err=e&&e.code==='cal_off'?tt('Google Calendar isn’t enabled in the team’s Google project yet.','Google Calendar todavía no está activado en el proyecto de Google del equipo.'):e&&e.code==='gmail_scope'?tt('In the Google window, tick the Calendar box and tap Continue.','En la ventana de Google marca la casilla del Calendario y toca Continuar.'):mcp?mcpErr(e,'Google Calendar'):tt('Couldn’t load your calendar.','No se pudo cargar tu calendario.');GC.fail[k]=Date.now()}
   finally{delete GC.busy[k];typeof wgSoon==='function'&&wgSoon();if(V.view==='tasks')renderTasks();else if(V.view==='home')render();else if(V.view==='cal')renderCal()}}
-const evsOn=ds=>{const L=typeof calForDay==='function'?calForDay(ds):[];(GC.on?Object.values(GC.cache):[]).forEach(a=>a.forEach(e=>{if(e.day===ds&&!/^cr-/.test(e.ical||'')&&!L.some(x=>x.id===e.id))L.push(e)}));return L.sort((a,b)=>(a.allDay?0:1)-(b.allDay?0:1)||String(a.start).localeCompare(String(b.start)))};
+const evsOn=ds=>{const L=typeof calForDay==='function'?calForDay(ds):[];(GC.on?Object.values(GC.cache):[]).forEach(a=>a.forEach(e=>{if(e.day===ds&&!/^cr-/.test(e.ical||'')&&!(e.cr&&typeof calGet==='function'&&calGet(e.cr))&&!L.some(x=>x.id===e.id))L.push(e)}));return L.sort((a,b)=>(a.allDay?0:1)-(b.allDay?0:1)||String(a.start).localeCompare(String(b.start)))};
 const joinBtn=(e,sm)=>e.join?`<a class="btn ${sm?'sm':''} pri join" href="${esc(e.join)}" target="_blank" rel="noopener">▶ ${esc(tt('Join','Unirse'))}${e.kind?' · '+esc(e.kind):''}</a>`:'';
 function evMeetHTML(ds,title){const gok=GC.on&&gcalOK();if(!gok&&!evsOn(ds).length)return '';if(gok&&GC.need&&!mcp&&!evsOn(ds).length)return `<div class="row small muted gcneed">📆 ${esc(tt('See your meetings here:','Mira tus reuniones aquí:'))} <button type="button" class="btn sm" data-gcconn="1">${esc(tt('Connect my calendar','Conectar mi calendario'))}</button></div>`;const L=evsOn(ds);if(!L.length)return '';const now=Date.now();
   return `<div class="tkgrp evgrp"><div class="tkgh">📆 ${esc(title)} <span>${L.length}</span></div>${L.map(e=>{const past=e.end&&!e.allDay&&new Date(e.end).getTime()<now;return `<div class="evrow ${past?'past':''}" data-ev="${esc(e.id)}"><span class="evt">${esc(e.allDay?tt('All day','Todo el día'):e.time)}</span><div class="tkmain"><span class="tkt">${esc(e.title)}</span>${e.loc&&!linkRe.test(e.loc)?`<span class="tkmeta"><span>📍 ${esc(e.loc)}</span></span>`:''}</div>${past?'':joinBtn(e,true)}</div>`}).join('')}</div>`}
 function evModal(id){if(String(id).startsWith('ce:'))return calOpen(String(id).slice(3));let e=null;Object.values(GC.cache).forEach(a=>a.forEach(x=>{if(x.id===id)e=x}));if(!e)return;
   const lc=LANG==='es'?'es-CR':'en-US';const when=e.allDay?dmy(new Date(e.day+'T12:00:00').getTime())+' · '+tt('All day','Todo el día'):new Date(e.start).toLocaleString(lc,{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})+(e.end?' – '+new Date(e.end).toLocaleTimeString(lc,{hour:'numeric',minute:'2-digit'}):'');
   modal(e.title,`<p style="margin:0">🕒 ${esc(when)}</p>${e.loc?`<p class="small" style="margin:0">📍 ${esc(e.loc)}</p>`:''}${e.who?`<p class="small muted" style="margin:0">👥 ${e.who} ${esc(tt('guests','invitados'))}</p>`:''}${e.desc?`<p class="small" style="white-space:pre-wrap;max-height:30vh;overflow:auto">${esc(e.desc)}</p>`:''}
-   <div class="row">${joinBtn(e)}${e.url?`<a class="btn" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(tt('Open in Google Calendar','Abrir en Google Calendar'))}</a>`:''}${canWork()?`<button type="button" class="btn ghost" data-evtask="${esc(e.id)}">💧 ${esc(tt('Task from this meeting','Tarea de esta reunión'))}</button>`:''}</div>`,null)}
+   <div class="row">${joinBtn(e)}${e.url?`<a class="btn" href="${esc(e.url)}" target="_blank" rel="noopener">${esc(tt('Open in Google Calendar','Abrir en Google Calendar'))}</a>`:''}${canWork()?`<button type="button" class="btn ghost" data-evtask="${esc(e.id)}">💧 ${esc(tt('Task from this meeting','Tarea de esta reunión'))}</button>`:''}${typeof meetCanEdit==='function'&&meetCanEdit(e)?`<button type="button" class="btn ghost" data-gedit="${esc(e.id)}">✎ ${esc(tt('Edit','Editar'))}</button>`:''}</div>`,null)}
 
 /* ---- events ---- */
 let tkTmr=null;
@@ -6374,11 +6407,11 @@ function calOcc(e,a,b){const len=calLen(e),out=[];if(!e.day)return out;
 const calWhoOk=(kind,x)=>{const u=CAL.who==='me'?ME:CAL.who;if(!u)return true;if(kind==='ev')return calHas(x,u)||!(x.who||[]).length&&x.by===u;if(kind==='tk')return tkHas(x,u)||(!x.to&&x.by===u);return u===ME};
 /* everything to draw between a and b (day strings, inclusive) */
 function calItems(a,b){const out=[];
-  if(CAL.show.ev)(D.events||[]).forEach(e=>{if(!calWhoOk('ev',e))return;const len=calLen(e);calOcc(e,a,b).forEach(d=>out.push({k:'ev',id:e.id,occ:d,title:e.title||tt('(no title)','(sin título)'),day:d,end:addDays(d,len),allDay:!!e.allDay||!e.time,time:e.allDay?'':e.time||'',etime:e.allDay?'':e.etime||'',c:e.color||CALC[0],rep:!!e.rep,who:e.who||[],loc:e.loc||'',proj:e.project||''}))});
+  if(CAL.show.ev)(D.events||[]).forEach(e=>{if(!calWhoOk('ev',e))return;const len=calLen(e);calOcc(e,a,b).forEach(d=>out.push({k:'ev',id:e.id,occ:d,title:e.title||tt('(no title)','(sin título)'),day:d,end:addDays(d,len),allDay:!!e.allDay||!e.time,time:e.allDay?'':e.time||'',etime:e.allDay?'':e.etime||'',c:e.color||CALC[0],rep:!!e.rep,who:e.who||[],loc:e.loc||'',proj:e.project||'',join:(e.g&&e.g.link)||'',meet:!!(e.g&&e.g.link)}))});
   if(CAL.show.tk){const evIds=new Set((D.events||[]).map(e=>e.id));(D.tasks||[]).forEach(t=>{if(t.archived||!t.due||t.due<a||t.due>b)return;if(t.ev&&evIds.has(t.ev)&&CAL.show.ev)return;if(!calWhoOk('tk',t))return;
     out.push({k:'tk',id:t.id,title:t.title||tt('(untitled)','(sin título)'),day:t.due,end:t.due,allDay:!t.time,time:t.time||'',etime:'',c:t.prio?prioC(t.prio):'#1E7A46',done:!!t.done,who:tkWho(t)})})}
-  if(CAL.show.gc&&GC.on&&(!CAL.who||CAL.who==='me'||CAL.who===ME)){const seen=new Set();Object.values(GC.cache).forEach(L=>L.forEach(g=>{if(seen.has(g.id)||/^cr-/.test(g.ical||''))return;if(g.day<a||g.day>b)return;seen.add(g.id);
-    const ed=g.allDay&&g.end?addDays(String(g.end).slice(0,10),-1):g.day;out.push({k:'gc',id:g.id,title:g.title,day:g.day,end:ed>g.day?ed:g.day,allDay:g.allDay,time:g.allDay?'':calHMs(g.start),etime:g.allDay||!g.end?'':calHMs(g.end),c:'#4A90D9',join:g.join})}))}
+  if(CAL.show.gc&&GC.on&&(!CAL.who||CAL.who==='me'||CAL.who===ME)){const seen=new Set();Object.values(GC.cache).forEach(L=>L.forEach(g=>{if(seen.has(g.id)||/^cr-/.test(g.ical||'')||(g.cr&&calGet(g.cr)))return;if(g.day<a||g.day>b)return;seen.add(g.id);
+    const ed=g.allDay&&g.end?addDays(String(g.end).slice(0,10),-1):g.day;out.push({k:'gc',id:g.id,title:g.title,day:g.day,end:ed>g.day?ed:g.day,allDay:g.allDay,time:g.allDay?'':calHMs(g.start),etime:g.allDay||!g.end?'':calHMs(g.end),c:'#4A90D9',join:g.join,meet:/meet\.google/.test(g.join||'')})}))}
   return out.sort((x,y)=>(x.allDay?0:1)-(y.allDay?0:1)||(calMin(x.time)||0)-(calMin(y.time)||0)||String(x.title).localeCompare(String(y.title)))}
 const calHMs=iso=>{const d=new Date(iso);return isNaN(d)?'':`${pad2(d.getHours())}:${pad2(d.getMinutes())}`};
 const calOn=(L,ds)=>L.filter(x=>x.day<=ds&&x.end>=ds);
@@ -6399,7 +6432,7 @@ function calGc(){if(!CAL.show.gc||!GC.on||typeof gcalLoad!=='function')return;co
 function calChip(x,ds,full){const t=x.time?`<b>${esc(calHM(x.time))}</b> `:'';const ic=x.k==='tk'?`<span class="calck ${x.done?'on':''}" aria-hidden="true"></span>`:x.k==='gc'?'':'';
   const attr=x.k==='ev'?`data-cev="${esc(x.id)}" data-occ="${esc(x.occ)}" ${x.rep?'':'draggable="true" data-caldrag="ev:'+esc(x.id)+'"'}`:x.k==='tk'?`data-ctk="${esc(x.id)}" draggable="true" data-caldrag="tk:${esc(x.id)}"`:`data-ev="${esc(x.id)}"`;
   const tip=[x.title,x.time?calHM(x.time)+(x.etime?' – '+calHM(x.etime):''):'',x.k==='tk'?'Gotero':x.k==='gc'?'Google Calendar':'',x.loc||''].filter(Boolean).join(' · ');
-  return `<div class="calchip k-${x.k} ${x.allDay?'ad':''} ${x.done?'dn':''}" ${attr} style="--cc:${esc(x.c)}" title="${esc(tip)}">${ic}${t}<span class="ctt">${esc(x.title)}</span>${full&&x.who&&x.who.length?`<span class="calavs">${x.who.slice(0,3).map(u=>avHTML(u,18)).join('')}</span>`:''}</div>`}
+  return `<div class="calchip k-${x.k} ${x.allDay?'ad':''} ${x.done?'dn':''}" ${attr} style="--cc:${esc(x.c)}" title="${esc(tip)}">${ic}${x.meet&&typeof MEET_IC!=='undefined'?MEET_IC:''}${t}<span class="ctt">${esc(x.title)}</span>${full&&x.who&&x.who.length?`<span class="calavs">${x.who.slice(0,3).map(u=>avHTML(u,18)).join('')}</span>`:''}</div>`}
 /* ---- month ---- */
 function calMonthHTML(L){const [a]=calRange();const d0=new Date(CAL.d+'T12:00:00'),mo=d0.getMonth(),td=today();const narrow=innerWidth<=700;const max=narrow?3:4;
   const wd=LANG==='es'?['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];let cells='',rows=6;
@@ -6409,7 +6442,7 @@ function calMonthHTML(L){const [a]=calRange();const d0=new Date(CAL.d+'T12:00:00
   const sel=narrow?`<div class="calsel"><div class="calselh"><b>${esc((s=>s.charAt(0).toUpperCase()+s.slice(1))(new Date(CAL.d+'T12:00:00').toLocaleDateString(calLc(),{weekday:'long',day:'numeric',month:'long'})))}</b>${canWork()?`<button type="button" class="btn sm" data-calnew="${CAL.d}">+ ${esc(tt('New','Nuevo'))}</button>`:''}</div>${calListHTML(calOn(L,CAL.d),CAL.d)}</div>`:'';
   return `<div class="calm" style="--rows:${rows}"><div class="calwd">${wd.map(w=>`<span>${w}</span>`).join('')}</div><div class="calgrid">${cells}</div></div>${sel}`}
 function calListHTML(arr,ds){if(!arr.length)return `<p class="small muted calnone">${esc(tt('Nothing scheduled.','Nada programado.'))}</p>`;
-  return arr.map(x=>`<div class="calrow" ${x.k==='ev'?`data-cev="${esc(x.id)}" data-occ="${esc(x.occ)}"`:x.k==='tk'?`data-ctk="${esc(x.id)}"`:`data-ev="${esc(x.id)}"`} style="--cc:${esc(x.c)}"><span class="calrt">${x.allDay?esc(x.k==='tk'?tt('No time','Sin hora'):tt('All day','Todo el día')):esc(calHM(x.time))+(x.etime?`<small>${esc(calHM(x.etime))}</small>`:'')}</span><span class="calbar"></span><div class="calrm"><span class="ctt ${x.done?'dn':''}">${x.k==='tk'?`<span class="calck ${x.done?'on':''}"></span>`:''}${esc(x.title)}</span><span class="small muted">${[x.k==='tk'?'💧 Gotero':x.k==='gc'?'Google Calendar':'',x.proj?tkShortP(x.proj):'',x.loc&&!linkRe.test(x.loc)?'📍 '+x.loc:''].filter(Boolean).map(esc).join(' · ')}</span></div><span class="calavs">${(x.who||[]).slice(0,4).map(u=>avHTML(u,22)).join('')}</span>${x.join||(x.loc&&linkRe.test(x.loc))?`<a class="btn sm pri join" href="${esc(x.join||x.loc.match(linkRe)[0])}" target="_blank" rel="noopener">▶ ${esc(tt('Join','Unirse'))}</a>`:''}</div>`).join('')}
+  return arr.map(x=>`<div class="calrow" data-st="${x.time?new Date(x.day+'T'+x.time+':00').getTime():0}" ${x.k==='ev'?`data-cev="${esc(x.id)}" data-occ="${esc(x.occ)}"`:x.k==='tk'?`data-ctk="${esc(x.id)}"`:`data-ev="${esc(x.id)}"`} style="--cc:${esc(x.c)}"><span class="calrt">${x.allDay?esc(x.k==='tk'?tt('No time','Sin hora'):tt('All day','Todo el día')):esc(calHM(x.time))+(x.etime?`<small>${esc(calHM(x.etime))}</small>`:'')}</span><span class="calbar"></span><div class="calrm"><span class="ctt ${x.done?'dn':''}">${x.k==='tk'?`<span class="calck ${x.done?'on':''}"></span>`:''}${esc(x.title)}</span><span class="small muted">${[x.k==='tk'?'💧 Gotero':x.k==='gc'?'Google Calendar':'',x.proj?tkShortP(x.proj):'',x.loc&&!linkRe.test(x.loc)?'📍 '+x.loc:''].filter(Boolean).map(esc).join(' · ')}</span></div><span class="calavs">${(x.who||[]).slice(0,4).map(u=>avHTML(u,22)).join('')}</span>${x.join||(x.loc&&linkRe.test(x.loc))?`<a class="btn sm pri join" href="${esc(x.join||x.loc.match(linkRe)[0])}" target="_blank" rel="noopener">${x.meet&&typeof MEET_IC!=='undefined'?MEET_IC:'▶'} ${esc(tt('Join','Unirse'))}</a>`:''}</div>`).join('')}
 /* ---- week / day time grid ---- */
 const CAL_HH=44;
 function calLanes(arr){const s=arr.map(x=>{const a=calMin(x.time)||0;let b=calMin(x.etime);if(b===null||b<=a)b=a+(x.k==='tk'?30:60);return {x,a,b:Math.min(b,1440)}}).sort((p,q)=>p.a-q.a||q.b-p.b);
@@ -6432,11 +6465,11 @@ function renderCal(){const el=$('#calp');if(!el)return;const nv=$('#navCal');nv&
   const tg=(k,l,c)=>`<button type="button" class="caltg" data-caltg="${k}" aria-pressed="${!!CAL.show[k]}" style="--cc:${c}"><span></span>${esc(l)}</button>`;
   const gcBits=gcalOK()&&CAL.show.gc&&GC.on?`${GC.need&&!mcp?`<button type="button" class="btn sm" data-gcconn="1">${esc(innerWidth<=700?tt('Connect Google','Conectar Google'):tt('Connect my Google Calendar','Conectar mi Google Calendar'))}</button>`:''}${GC.err?`<span class="small" style="color:#C0392B">${esc(GC.err)}</span>`:''}${Object.keys(GC.busy).length?`<span class="small muted">${esc(tt('Loading…','Cargando…'))}</span>`:''}`:'';
   el.innerHTML=`<div class="calwrap"><header class="calh"><div class="row calnav"><button type="button" class="btn sm" data-calnav="0">${esc(tt('Today','Hoy'))}</button><button type="button" class="btn sm ghost" data-calnav="-1" aria-label="${esc(tt('Previous','Anterior'))}">‹</button><button type="button" class="btn sm ghost" data-calnav="1" aria-label="${esc(tt('Next','Siguiente'))}">›</button><h1>${esc(calTitle())}</h1></div>
-    <div class="row calctl"><div class="seg calvs" role="group">${vb('month',tt('Month','Mes'),'M')}${vb('week',tt('Week','Semana'),'S')}${vb('day',tt('Day','Día'),'D')}${vb('agenda',tt('Agenda','Agenda'),'A')}</div>${canWork()?`<button type="button" class="btn pri" data-calnew="${CAL.v==='month'&&innerWidth>700?today():CAL.d}">+ ${esc(tt('Schedule','Programar'))}</button>`:''}</div></header>
+    <div class="row calctl"><div class="seg calvs" role="group">${vb('month',tt('Month','Mes'),'M')}${vb('week',tt('Week','Semana'),'S')}${vb('day',tt('Day','Día'),'D')}${vb('agenda',tt('Agenda','Agenda'),'A')}</div>${canWork()?`<button type="button" class="btn pri" data-calnew="${CAL.v==='month'&&innerWidth>700?today():CAL.d}">+ ${esc(tt('Schedule','Programar'))}</button>`:''}${canWork()&&typeof meetOK==='function'&&meetOK()?`<button type="button" class="btn calmeetb" data-calmeet="${CAL.v==='month'&&innerWidth>700?today():CAL.d}" title="${esc(tt('New Google Meet meeting','Nueva reunión de Google Meet'))}">${MEET_IC} <span class="nvt">Meet</span></button>`:''}</div></header>
    <div class="row calf">${tg('ev',tt('Team events','Eventos del equipo'),CALC[0])}${tg('tk','Gotero','#1E7A46')}${gcalOK()?tg('gc','Google Calendar','#4A90D9'):''}
     <select class="sel calwho" id="calWho" aria-label="${esc(tt('Whose calendar','De quién'))}"><option value="">${esc(tt('Whole team','Todo el equipo'))}</option><option value="me" ${CAL.who==='me'?'selected':''}>${esc(tt('Only mine','Solo lo mío'))}</option>${P.filter(u=>u!==ME).map(u=>`<option value="${esc(u)}" ${CAL.who===u?'selected':''}>${esc(nm(u))}</option>`).join('')}</select>${gcBits}</div>
    <div class="calbody v-${CAL.v}">${CAL.v==='month'?calMonthHTML(L):CAL.v==='agenda'?calAgendaHTML(L):calTimeHTML(L,CAL.v==='day'?[CAL.d]:Array.from({length:7},(_,i)=>addDays(a,i)))}</div></div>`;
-  const s2=$('#calSc');if(s2)s2.scrollTop=CAL.scr!=null?CAL.scr:7*CAL_HH-6}
+  const s2=$('#calSc');if(s2)s2.scrollTop=CAL.scr!=null?CAL.scr:7*CAL_HH-6;typeof meetFx==='function'&&(meetFx(),meetSoon())}
 const calR=()=>{if(V.view==='cal')renderCal()};
 /* ---- event editor ---- */
 function calWhen(e,occ){const lc=calLc();const d=occ||e.day;const D0=new Date(d+'T12:00:00');let s=D0.toLocaleDateString(lc,{weekday:'long',day:'numeric',month:'long'});
@@ -6461,12 +6494,13 @@ function calModal(pre={},id){const e=id?calGet(id):null;const o={title:'',day:CA
    <label class="fld">${esc(tt('Notes','Notas'))}<textarea class="inp" name="notes" rows="3" ${dis}>${esc(o.notes||'')}</textarea></label>
    <div class="row calcolors" role="radiogroup" aria-label="Color">${CALC.map(c=>`<label style="--cc:${c}"><input type="radio" name="color" value="${c}" ${o.color===c?'checked':''} ${dis}><span></span></label>`).join('')}</div>
    ${o.mail?`<p class="small" style="margin:0">✉️ <a class="lnk" href="#mail" data-calmail="${esc(o.mail.tid||'')}">${esc(o.mail.subject||tt('Email','Correo'))}</a></p>`:''}
+   ${w&&typeof meetToggleHTML==='function'?meetToggleHTML(o,e):''}
    ${w?`<div class="calopts">${lk?`<p class="small" style="margin:0">💧 ${esc(tt('Gotero task','Tarea en Gotero'))}: <a class="lnk" href="#tareas" data-calopentk="${esc(lk.id)}">${esc(lk.title)}</a> <span class="muted">(${esc(tt('its date follows this event','su fecha sigue a este evento'))})</span></p>`:`<label class="row small" style="gap:6px"><input type="checkbox" name="mktk" ${pre.mktk?'checked':''}>💧 ${esc(tt('Also create a Gotero task for the team members','Crear también una tarea en Gotero para las personas del equipo'))}</label>`}
     <label class="row small" style="gap:6px"><input type="checkbox" name="send" ${(e?false:(o.guests||[]).length>0)?'checked':''}>✉️ ${esc(e?tt('Email the update to everyone (Gmail, with calendar invite)','Enviar la actualización por correo a todos (Gmail, con invitación de calendario)'):tt('Send the invitation by email (Gmail, with calendar invite)','Enviar la invitación por correo (Gmail, con invitación de calendario)'))}</label></div>`:''}
    ${e?`<p class="small muted" style="margin:0">${esc(tt('Created by','Creado por'))} ${esc(nm(e.by))} · ${esc(fmtTime(e.at))}${e.sent?` · ✉️ ${esc(tt('invite sent','invitación enviada'))} ${esc(fmtTime(e.sent))}`:''}</p>`:''}
    ${e&&w?`<div class="row"><button type="button" class="btn sm ghost" data-caldup="${esc(e.id)}">${esc(tt('Duplicate','Duplicar'))}</button><button type="button" class="btn sm ghost danger" data-caldel="${esc(e.id)}">${esc(tt('Delete event','Borrar evento'))}</button></div>`:''}`;
   modal(e?tt('Event','Evento'):tt('Schedule','Programar'),body,w?async fd=>calSaveForm(fd,e):null,e?tt('Save','Guardar'):tt('Schedule','Programar'));
-  $('#modal').classList.add('calmd');const sync=()=>{const ad=$('#mBody [name=allDay]');if(!ad)return;$$('#mBody .calt1').forEach(x=>x.style.opacity=ad.checked?.35:1)};sync();
+  $('#modal').classList.add('calmd');typeof meetInit==='function'&&meetInit();const sync=()=>{const ad=$('#mBody [name=allDay]');if(!ad)return;$$('#mBody .calt1').forEach(x=>x.style.opacity=ad.checked?.35:1)};sync();
   $('#mBody').addEventListener('change',ev=>{if(ev.target.matches('[data-calad]'))sync();if(ev.target.name==='time'){const t=calMin(ev.target.value),ee=$('#mBody [name=etime]');if(t!==null&&ee){const m=Math.min(1439,t+60);ee.value=`${pad2(Math.floor(m/60))}:${pad2(m%60)}`}}
     if(ev.target.name==='guests'){const s=$('#mBody [name=send]');if(s&&!e&&ev.target.value.trim())s.checked=true}})}
 async function calSaveForm(fd,e){const title=String(fd.get('title')||'').trim();if(!title){mErr(tt('Write a title.','Escribe un título.'));return false}
@@ -6487,7 +6521,8 @@ async function calSaveForm(fd,e){const title=String(fd.get('title')||'').trim();
     o.who.filter(u=>u!==ME).forEach(u=>pushTo(u,`📅 ${nm(ME)} ${tt('invited you','te invitó')}`,title+' · '+calWhen(ev),'cal-'+id,'#calendario'))}
   if(fd.get('mktk')&&!ev.tk){const ppl=o.who.length?o.who:[ME];const tid=await tkNew({title,to:ppl[0],also:ppl.slice(1),toBy:ME,toAt:now,due:o.day,time:o.time||'',project:o.project,notes:[o.loc,o.notes].filter(Boolean).join('\n'),ev:id,...(ev.mail?{mail:ev.mail}:{})});
     ev.tk=tid;if(MODE==='live'){const x=calGet(id);if(x)x.tk=tid}await put('events',id,{...strip(ev),tk:tid}).catch(()=>{})}
-  if(fd.get('send')){const r=await calInvite({...ev,id},'REQUEST');if(r){ev.sent=Date.now();if(MODE==='live'){const x=calGet(id);if(x)x.sent=ev.sent}await put('events',id,{...strip(ev)}).catch(()=>{})}}
+  const mt=typeof meetAfterSave==='function'?await meetAfterSave(fd,id,ev,e):false;
+  if(mt){}else if(fd.get('send')){const r=await calInvite({...ev,id},'REQUEST');if(r){ev.sent=Date.now();if(MODE==='live'){const x=calGet(id);if(x)x.sent=ev.sent}await put('events',id,{...strip(ev)}).catch(()=>{})}}
   else toast(e?tt('Event saved','Evento guardado'):tt('Scheduled','Programado'));
   CAL.pre=null;if(V.view==='cal')renderCal();else render()}
 const pre_mail=fd=>CAL.pre&&CAL.pre.mail||null;
@@ -6512,18 +6547,19 @@ async function calInvite(e,method){const to=calTo(e);if(!to.length){toast(tt('No
   catch(err){console.warn(err);toast(tt('The email didn’t go out. Check Gmail in the Mail tab.','El correo no salió. Revisa Gmail en la pestaña Mail.'));return false}}
 /* ---- open / delete ---- */
 function calOpen(id,occ){const e=calGet(id);if(!e)return;CAL.pre=null;calModal({},id)}
-async function calDel(id){const e=calGet(id);if(!e)return;const ask=e.sent&&calTo(e).length;
+async function calDel(id){const e=calGet(id);if(!e)return;const ask=!e.g&&e.sent&&calTo(e).length;
   modal(tt('Delete event?','¿Borrar el evento?'),`<p>${esc(e.title)}<br><small class="muted">${esc(calWhen(e))}</small></p>${ask?`<label class="row small" style="gap:6px"><input type="checkbox" name="cx" checked>✉️ ${esc(tt('Email the cancellation to the guests','Avisar la cancelación por correo a los invitados'))}</label>`:''}${e.tk&&tkGet(e.tk)?`<label class="row small" style="gap:6px"><input type="checkbox" name="tkx">💧 ${esc(tt('Also delete its Gotero task','Borrar también su tarea en Gotero'))}</label>`:''}`,async fd=>{
     if(fd.get('cx'))await calInvite(e,'CANCEL');if(fd.get('tkx')&&e.tk){await del('tasks',e.tk).catch(()=>{});if(MODE==='live')D.tasks=D.tasks.filter(t=>t.id!==e.tk)}
     (e.who||[]).filter(u=>u!==ME).forEach(u=>pushTo(u,`📅 ${nm(ME)} ${tt('cancelled','canceló')}`,e.title+' · '+calWhen(e),'cal-'+e.id,'#calendario'));
+    if(e.g&&typeof meetDrop==='function')await meetDrop(e);
     await del('events',id).catch(()=>{});if(MODE==='live')D.events=D.events.filter(x=>x.id!==id);toast(tt('Event deleted','Evento borrado'));calR();if(V.view!=='cal')render()},tt('Delete','Borrar'))}
 async function calShift(kind,id,day,time){if(kind==='tk'){const t=tkGet(id);if(!t||!tkCan(t))return;const p={due:day};if(time!=null)p.time=time;await tkPut(t,p);calR();return}
   const e=calGet(id);if(!e||!calCan(e))return;const len=calLen(e);const p={day,end:len?addDays(day,len):''};if(time!=null&&!e.allDay){const d=(calMin(e.etime)??calMin(e.time)+60)-calMin(e.time);p.time=time;const m=Math.min(1439,calMin(time)+Math.max(15,d));p.etime=`${pad2(Math.floor(m/60))}:${pad2(m%60)}`}
   else if(time!=null&&e.allDay){p.allDay=false;p.time=time;const m=Math.min(1439,calMin(time)+60);p.etime=`${pad2(Math.floor(m/60))}:${pad2(m%60)}`}
-  const ev={...strip(e),...p,up:Date.now(),upBy:ME,seq:(e.seq||0)+1};if(MODE==='live')Object.assign(e,p);await put('events',id,ev).catch(()=>toast(tt('Couldn’t save.','No se pudo guardar.')));
+  const ev={...strip(e),...p,up:Date.now(),upBy:ME,seq:(e.seq||0)+1};if(MODE==='live')Object.assign(e,p);await put('events',id,ev).catch(()=>toast(tt('Couldn’t save.','No se pudo guardar.')));if(e.g&&typeof meetPush==='function')meetPush({...ev,id,g:e.g},true);
   if(e.tk){const t=tkGet(e.tk);if(t)await tkPut(t,{due:ev.day,time:ev.allDay?'':ev.time||''})}
   (e.who||[]).filter(u=>u!==ME).forEach(u=>pushTo(u,`📅 ${nm(ME)} ${tt('moved','cambió')}: ${e.title}`,calWhen(ev),'cal-'+id,'#calendario'));
-  calR();if(e.sent&&calTo(e).length)toast(tt('Moved. Open it and tick “Email the update” to tell the guests.','Movido. Ábrelo y marca “Enviar la actualización” para avisar a los invitados.'))}
+  calR();if(e.sent&&!e.g&&calTo(e).length)toast(tt('Moved. Open it and tick “Email the update” to tell the guests.','Movido. Ábrelo y marca “Enviar la actualización” para avisar a los invitados.'))}
 /* ---- from an email (Mail tab) ---- */
 function calFromMail(){const th=ML.th||[];const m=th[th.length-1];if(!m)return;const it=ML.list.find(x=>x.id===ML.tid)||{};const subj=(th[0]&&th[0].subject)||it.subject||'';
   const me=mlMyMail();const g=[...new Set([mlAddr(m.from),...mlAddrs(m.to),...mlAddrs(m.cc)].filter(x=>x&&/@/.test(x)&&x.toLowerCase()!==me))];
@@ -6542,7 +6578,7 @@ function calNotify(){const L=(D.events||[]).filter(e=>e.by!==ME&&(e.who||[]).inc
   if(CAL_SEEN===null){CAL_SEEN=new Set(ids);return}const fresh=L.filter(e=>!CAL_SEEN.has(e.id));ids.forEach(i=>CAL_SEEN.add(i));if(!fresh.length)return;const e=fresh[0];
   toast(`📅 ${nm(e.by)} ${tt('invited you','te invitó')}: ${e.title}`);sysNotify(tt('New event in the calendar','Nuevo evento en el calendario'),`${nm(e.by)}: ${e.title} · ${calWhen(e)}`,'cal-'+e.id)}
 /* internal events for Gotero / Home ("Reuniones de hoy", Gotero calendar) */
-function calForDay(ds){return (D.events||[]).filter(e=>calHas(e,vaMe())||!(e.who||[]).length).flatMap(e=>calOcc(e,ds,ds).map(d=>{const t0=(e.allDay||!e.time)?'':e.time;const st=t0?new Date(ds+'T'+t0+':00'):null;const en=t0&&e.etime?new Date(ds+'T'+e.etime+':00'):null;const lk=String(e.loc||'').match(linkRe);
+function calForDay(ds){return (D.events||[]).filter(e=>calHas(e,vaMe())||!(e.who||[]).length).flatMap(e=>calOcc(e,ds,ds).map(d=>{const t0=(e.allDay||!e.time)?'':e.time;const st=t0?new Date(ds+'T'+t0+':00'):null;const en=t0&&e.etime?new Date(ds+'T'+e.etime+':00'):null;const lk=(e.g&&e.g.link?[e.g.link]:null)||String(e.loc||'').match(linkRe);
   return {id:'ce:'+e.id,title:e.title,day:ds,allDay:!t0,start:st?st.toISOString():ds,end:en?en.toISOString():'',time:t0?calHM(t0):'',join:lk?lk[0]:'',kind:lk?(/zoom/i.test(lk[0])?'Zoom':/meet/i.test(lk[0])?'Meet':'Teams'):'',loc:e.loc||'',url:'',who:(e.who||[]).length,desc:e.notes||'',type:'cr'}}))}
 /* ---- events ---- */
 document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
@@ -8026,6 +8062,88 @@ function croFlipRec(el){if(!croAnimOn())return null;const m=new Map();el.querySe
 function croFlipPlay(el,fp){if(!fp)return;let n=0;el.querySelectorAll('[data-crb]').forEach(b=>{const o=fp.get(b.dataset.crb);if(!o||n>80)return;const r=b.getBoundingClientRect();const dx=o.x-r.left,sw=r.width?o.w/r.width:1;if(Math.abs(dx)<1&&Math.abs(sw-1)<.01)return;n++;
   b.animate([{transform:`translateX(${dx}px) scaleX(${sw})`,transformOrigin:'left center'},{transform:'none',transformOrigin:'left center'}],{duration:520,delay:Math.min(n,20)*18,easing:'cubic-bezier(.34,1.3,.64,1)'})})}
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.name==='kind'&&t.closest&&t.closest('#mBody')){const k=$('#mBody .crmk');if(k){k.hidden=t.value!=='multi';if(!k.hidden)k.querySelector('textarea').focus()}}});
+
+/*MEET*/
+/* ================= Google Meet: create and edit Google Calendar meetings (with a Meet link) from the Calendario tab ================= */
+const MEET={flash:null,busy:0};try{if(localStorage.getItem('cr-anim')==='0')document.documentElement.classList.add('noanim')}catch(e){}
+const meetOK=()=>!!(window.__crSync&&__crSync.gcal&&__crSync.gcal.save);
+const MEET_IC='<svg class="mtic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><rect x="1.8" y="4.2" width="8.6" height="7.6" rx="1.6"/><path class="mtlens" d="M10.4 7.1l3.8-2.2v6.2l-3.8-2.2z"/></svg>';
+const meetTZ=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Costa_Rica'}catch(e){return 'America/Costa_Rica'}};
+const meetMine=g=>!!g&&(!g.by||g.by===ME);
+function meetErr(err){const c=err&&err.code;return c==='gmail_scope'?tt('In the Google window, allow the app to manage your calendar and try again.','En la ventana de Google permite que la app maneje tu calendario y vuelve a intentar.'):c==='cal_off'||c==='gmail_off'?tt('Google Calendar isn’t enabled in the team’s Google project yet.','Google Calendar todavía no está activado en el proyecto de Google del equipo.'):tt('Google Calendar didn’t answer. Try again.','Google Calendar no respondió. Intenta de nuevo.')}
+/* Google body for a team event */
+function meetWhen(day,end,allDay,time,etime){if(allDay||!time)return {start:{date:day},end:{date:addDays(end||day,1)}};const tz=meetTZ();
+  let et=etime&&etime>time?etime:(()=>{const m=Math.min(1439,calMin(time)+60);return `${pad2(Math.floor(m/60))}:${pad2(m%60)}`})();
+  return {start:{dateTime:`${day}T${time}:00`,timeZone:tz},end:{dateTime:`${end||day}T${et}:00`,timeZone:tz}}}
+function meetBody(e,create){const rr={d:'FREQ=DAILY',wd:'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR',w:'FREQ=WEEKLY',m:'FREQ=MONTHLY',y:'FREQ=YEARLY'}[e.rep];
+  const b={summary:e.title,description:[e.notes,e.project?tt('Project: ','Proyecto: ')+e.project:''].filter(Boolean).join('\n'),location:e.loc&&!/meet\.google\.com/.test(e.loc)?e.loc:'',
+    ...meetWhen(e.day,e.end,e.allDay,e.time,e.etime),recurrence:rr?['RRULE:'+rr]:[],attendees:calTo(e).map(x=>({email:x})),
+    reminders:e.rem===''||e.rem==null?{useDefault:false,overrides:[]}:{useDefault:false,overrides:[{method:'popup',minutes:+e.rem||0}]},
+    extendedProperties:{shared:{cr:e.id}},guestsCanModify:false};
+  if(create)b.conferenceData={createRequest:{requestId:'cr'+e.id+Date.now().toString(36),conferenceSolutionKey:{type:'hangoutsMeet'}}};return b}
+const meetLink=j=>{const v=((j&&j.conferenceData&&j.conferenceData.entryPoints)||[]).find(x=>x.entryPointType==='video');return (v&&v.uri)||(j&&j.hangoutLink)||''};
+/* create or update the Google meeting of a team event; returns the stored g */
+async function meetPush(ev,quiet){if(!meetOK())return null;const g=ev.g&&ev.g.id?ev.g:null;if(g&&!meetMine(g))return g;
+  MEET.busy++;if(!quiet)toast(g?tt('Updating the Google meeting…','Actualizando la reunión de Google…'):tt('Creating the Meet meeting…','Creando la reunión de Meet…'));
+  try{const j=await __crSync.gcal.save(meetBody(ev,!g||!g.link),g&&g.id);const ng={id:j.id,link:meetLink(j)||(g&&g.link)||'',url:j.htmlLink||'',by:ME};
+    if(MODE==='live'){const x=calGet(ev.id);if(x)x.g=ng}await put('events',ev.id,{...strip(ev),g:ng}).catch(()=>{});
+    if(!g)MEET.flash=ev.id;if(!quiet)toast(g?tt('Google meeting updated · guests notified','Reunión de Google actualizada · se avisó a los invitados'):tt('Meet ready · Google sent the invitation','Meet lista · Google mandó la invitación'));
+    try{if(typeof gcalLoad==='function'){GC.cache={};gcalLoad(new Date(ev.day+'T12:00:00'),true)}}catch(x){}return ng}
+  catch(err){console.warn(err);toast(meetErr(err));return null}finally{MEET.busy--;calR()}}
+async function meetDrop(ev){const g=ev.g;if(!g||!g.id||!meetMine(g)||!meetOK())return;try{await __crSync.gcal.del(g.id)}catch(err){if(!(err instanceof SyntaxError)){console.warn(err);toast(meetErr(err))}}}
+/* called from calSaveForm; true = Google takes care of the invitation email */
+async function meetAfterSave(fd,id,ev,e){const want=!!fd.get('meet');const cur=(calGet(id)||ev).g;
+  if(want){if(cur&&!meetMine(cur)){toast(tt(`The Google meeting belongs to ${nm(cur.by)}; ask them to change it there.`,`La reunión de Google es de ${nm(cur.by)}; pídele que la cambie.`));return true}
+    await meetPush({...ev,id,g:cur});return true}
+  if(cur&&meetMine(cur)){await meetDrop({g:cur});const x=calGet(id);if(x)delete x.g;const o={...strip(calGet(id)||ev)};delete o.g;await put('events',id,o).catch(()=>{});toast(tt('Meet removed · Google told the guests','Meet quitada · Google avisó a los invitados'))}
+  return false}
+function meetToggleHTML(o,e){if(!meetOK())return '';const g=e&&e.g;const on=!!(o.meet||g);const theirs=g&&!meetMine(g);
+  return `<label class="calmeettg ${on?'on':''}" data-meettg="1"><input type="checkbox" name="meet" ${on?'checked':''} ${theirs?'disabled':''}><span class="mtsw"><span class="mtknob">${MEET_IC}</span></span><span class="mttx"><b>${esc(tt('Google Meet video call','Videollamada de Google Meet'))}</b><small class="muted">${esc(theirs?tt(`Managed by ${nm(g.by)} in their Google Calendar`,`La maneja ${nm(g.by)} en su Google Calendar`):tt('Google creates the link and emails the invitation to everyone','Google crea el enlace y manda la invitación por correo a todos'))}</small></span></label>
+   ${g&&g.link?`<div class="row small mtlink"><a class="btn sm pri join" href="${esc(g.link)}" target="_blank" rel="noopener">${MEET_IC} ${esc(tt('Join','Unirse'))}</a><code>${esc(g.link.replace(/^https:\/\//,''))}</code><button type="button" class="btn sm ghost" data-meetcopy="${esc(g.link)}">${esc(tt('Copy link','Copiar enlace'))}</button>${g.url?`<a class="lnk" href="${esc(g.url)}" target="_blank" rel="noopener">${esc(tt('Open in Google Calendar','Abrir en Google Calendar'))}</a>`:''}</div>`:''}`}
+/* ---- edit a meeting that lives only in Google Calendar ---- */
+const meetRaw=id=>{let r=null;Object.values(GC.cache).forEach(a=>a.forEach(x=>{if(x.id===id)r=x}));return r};
+const meetCanEdit=x=>{const r=x&&x.raw;return !!(meetOK()&&r&&((r.organizer&&r.organizer.self)||(r.creator&&r.creator.self&&!r.organizer)))};
+function meetGModal(id,pre){const x=id?meetRaw(id):null;const r=(x&&x.raw)||{};const me=(mlMyMail()||'').toLowerCase();
+  const sd=x?x.day:(pre&&pre.day)||CAL.d||today();const allDay=x?x.allDay:false;const t0=x&&!allDay?calHMs(x.start):(pre&&pre.time)||'09:00';const t1=x&&!allDay&&x.end?calHMs(x.end):'';
+  const end=x&&x.end&&String(x.end).slice(0,10)!==sd?(allDay?addDays(String(x.end).slice(0,10),-1):dstr(new Date(x.end))):'';
+  const guests=(r.attendees||[]).filter(a=>!a.self&&String(a.email||'').toLowerCase()!==me&&!a.resource).map(a=>a.email);const has=!!(x&&x.join&&/meet\.google/.test(x.join));const sugg=typeof mlSugg==='function'?mlSugg():[];
+  modal(x?tt('Google meeting','Reunión de Google'):tt('New Meet meeting','Nueva reunión de Meet'),`<label class="fld">${esc(tt('Title','Título'))}<input class="inp" name="title" required value="${esc(x?x.title:(pre&&pre.title)||'')}"></label>
+   <div class="calfg"><label class="fld">${esc(tt('Date','Fecha'))}<input class="inp" type="date" name="day" required value="${esc(sd)}"></label><label class="fld calt1">${esc(tt('From','De'))}<input class="inp" type="time" name="time" value="${esc(allDay?'':t0)}"></label><label class="fld calt1">${esc(tt('To','A'))}<input class="inp" type="time" name="etime" value="${esc(allDay?'':t1)}"></label><label class="fld">${esc(tt('Until (several days)','Hasta (varios días)'))}<input class="inp" type="date" name="end" value="${esc(end)}"></label></div>
+   <label class="row small" style="gap:6px"><input type="checkbox" name="allDay" ${allDay?'checked':''} data-calad>${esc(tt('All day','Todo el día'))}</label>
+   <label class="fld">${esc(tt('Guests by email (comma separated)','Invitados por correo (separados por coma)'))}<input class="inp" name="guests" list="calDl" value="${esc(guests.join(', '))}" autocomplete="off" placeholder="nombre@empresa.com"><datalist id="calDl">${sugg.map(s=>`<option value="${esc(s)}">`).join('')}</datalist></label>
+   <label class="fld">${esc(tt('Place','Lugar'))}<input class="inp" name="loc" value="${esc(x&&x.loc&&!linkRe.test(x.loc)?x.loc:'')}"></label>
+   <label class="fld">${esc(tt('Notes','Notas'))}<textarea class="inp" name="notes" rows="3">${esc(r.description?String(r.description).replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,''):'')}</textarea></label>
+   <label class="calmeettg ${has||!x?'on':''}" data-meettg="1"><input type="checkbox" name="meet" ${has||!x?'checked':''} ${has?'disabled':''}><span class="mtsw"><span class="mtknob">${MEET_IC}</span></span><span class="mttx"><b>${esc(tt('Google Meet video call','Videollamada de Google Meet'))}</b><small class="muted">${esc(has?tt('This meeting already has its Meet link','Esta reunión ya tiene su enlace de Meet'):tt('Google creates the link and emails the invitation','Google crea el enlace y manda la invitación'))}</small></span></label>
+   ${has?`<div class="row small mtlink"><a class="btn sm pri join" href="${esc(x.join)}" target="_blank" rel="noopener">${MEET_IC} ${esc(tt('Join','Unirse'))}</a><code>${esc(x.join.replace(/^https:\/\//,''))}</code><button type="button" class="btn sm ghost" data-meetcopy="${esc(x.join)}">${esc(tt('Copy link','Copiar enlace'))}</button></div>`:''}
+   ${r.recurringEventId?`<p class="small muted" style="margin:0">🔁 ${esc(tt('Repeating meeting: changes apply only to this date.','Reunión que se repite: los cambios son solo para esta fecha.'))}</p>`:''}
+   ${x?`<div class="row"><button type="button" class="btn sm ghost danger" data-meetgdel="${esc(x.id)}">${esc(tt('Delete meeting','Borrar reunión'))}</button>${x.url?`<a class="lnk small" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(tt('Open in Google Calendar','Abrir en Google Calendar'))}</a>`:''}</div>`:''}`,
+   async fd=>{const title=String(fd.get('title')||'').trim();const day=String(fd.get('day')||'');if(!title||!day){mErr(tt('Write a title and pick a date.','Escribe un título y elige una fecha.'));return false}
+    const raw=String(fd.get('guests')||'').split(/[,;\s]+/).map(s=>s.trim()).filter(Boolean);const bad=raw.filter(s=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s));if(bad.length){mErr(tt('Check these emails: ','Revisa estos correos: ')+bad.join(', '));return false}
+    const ad=!!fd.get('allDay');const tm=ad?'':String(fd.get('time')||'');let en=String(fd.get('end')||'');if(en&&en<=day)en='';
+    const keep=(r.attendees||[]).filter(a=>a.self||a.resource||String(a.email||'').toLowerCase()===me);
+    const body={summary:title,description:String(fd.get('notes')||'').trim(),location:String(fd.get('loc')||'').trim(),...meetWhen(day,en,ad||!tm,tm,String(fd.get('etime')||'')),attendees:[...keep,...[...new Set(raw)].map(email=>{const o=(r.attendees||[]).find(a=>a.email===email);return o||{email}})]};
+    if(fd.get('meet')&&!has)body.conferenceData={createRequest:{requestId:'crg'+Date.now().toString(36),conferenceSolutionKey:{type:'hangoutsMeet'}}};
+    MEET.busy++;toast(x?tt('Saving in Google Calendar…','Guardando en Google Calendar…'):tt('Creating the Meet meeting…','Creando la reunión de Meet…'));
+    try{const j=await __crSync.gcal.save(body,x&&x.id);MEET.flash='g:'+j.id;GC.cache={};gcalLoad(new Date(day+'T12:00:00'),true);toast(x?tt('Saved · Google notified the guests','Guardado · Google avisó a los invitados'):tt('Meet ready · Google sent the invitation','Meet lista · Google mandó la invitación'))}
+    catch(err){console.warn(err);mErr(meetErr(err));return false}finally{MEET.busy--;calR()}},x?tt('Save','Guardar'):tt('Create meeting','Crear reunión'));
+  $('#modal').classList.add('calmd');const sync=()=>{const a=$('#mBody [name=allDay]');a&&$$('#mBody .calt1').forEach(q=>q.style.opacity=a.checked?.35:1)};sync();$('#mBody').addEventListener('change',ev=>{if(ev.target.matches('[data-calad]'))sync()})}
+function meetGDel(id){const x=meetRaw(id);if(!x)return;modal(tt('Delete meeting?','¿Borrar la reunión?'),`<p>${esc(x.title)}<br><small class="muted">${esc(x.allDay?x.day:new Date(x.start).toLocaleString(calLc(),{weekday:'long',day:'numeric',month:'long',hour:'numeric',minute:'2-digit'}))}</small></p><p class="small muted" style="margin:0">${esc(tt('Google will email the cancellation to the guests.','Google les manda la cancelación por correo a los invitados.'))}</p>`,
+  async()=>{try{await __crSync.gcal.del(id)}catch(err){if(!(err instanceof SyntaxError)){mErr(meetErr(err));return false}}Object.values(GC.cache).forEach(a=>{const i=a.findIndex(q=>q.id===id);if(i>=0)a.splice(i,1)});toast(tt('Meeting deleted','Reunión borrada'));calR();if(V.view!=='cal')render()},tt('Delete','Borrar'))}
+/* after each calendar render: animate a meeting that was just created */
+function meetFx(){if(!MEET.flash)return;const f=MEET.flash;const sel=f.startsWith('g:')?`#calp [data-ev="${CSS.escape(f.slice(2))}"]`:`#calp [data-cev="${CSS.escape(f)}"]`;const L=$$(sel);if(!L.length)return;MEET.flash=null;
+  L.forEach((el,i)=>{el.classList.remove('mtnew');void el.offsetWidth;el.style.animationDelay=(i*60)+'ms';el.classList.add('mtnew');setTimeout(()=>el.classList.remove('mtnew'),1600)})}
+/* join buttons glow when a meeting is about to start (10 min) */
+function meetSoon(){if(V.view!=='cal')return;const now=Date.now();$$('#calp .calrow a.join').forEach(a=>{const row=a.closest('[data-cev],[data-ev]');a.classList.toggle('mtsoon',!!row&&row.dataset.soon==='1')});
+  $$('#calp .calrow').forEach(r=>{const t=+r.dataset.st||0;const s=t&&t-now<10*6e4&&t-now>-15*6e4;r.dataset.soon=s?'1':'0';const a=r.querySelector('a.join');a&&a.classList.toggle('mtsoon',s)})}
+setInterval(meetSoon,30000);
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
+  if(b=T.closest('[data-meetcopy]')){e.preventDefault();const u=b.dataset.meetcopy;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{b.textContent='✓ '+tt('Copied','Copiado');b.classList.add('mtok')}).catch(()=>toast(u));return}
+  if(b=T.closest('[data-meetgdel]')){meetGDel(b.dataset.meetgdel);return}
+  if(b=T.closest('[data-gedit]')){const id=b.dataset.gedit;closeModal();setTimeout(()=>meetGModal(id),30);return}
+  if(b=T.closest('[data-calmeet]')){if(!canWork())return;CAL.pre=null;calModal({day:b.dataset.calmeet||CAL.d,meet:true});return}},true);
+document.addEventListener('change',e=>{const t=e.target;if(t.name==='meet'&&t.closest('[data-meettg]')){const l=t.closest('[data-meettg]');l.classList.toggle('on',t.checked);l.classList.remove('mtpop');void l.offsetWidth;l.classList.add('mtpop');
+  const s=$('#mBody [name=send]');if(s){const lab=s.closest('label');if(lab)lab.style.display=t.checked?'none':''}}});
+function meetInit(){const c=$('#mBody [name=meet]');const s=$('#mBody [name=send]');if(c&&s&&c.checked){const l=s.closest('label');if(l)l.style.display='none'}}
 
 init();
 }
