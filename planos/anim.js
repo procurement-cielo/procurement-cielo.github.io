@@ -79,6 +79,39 @@ body.an-open .tkdet,body.an-open .mlview{animation:anSide .36s var(--an-out) bot
 #navHome .an-light{opacity:0;transition:opacity .4s .15s}
 #navHome.an-open .hdoor{transform:scaleX(.35) skewY(-8deg)}
 #navHome.an-open .an-light{opacity:.35}
+/* Cronogramas: las barras del ícono se dibujan; adentro las barras crecen, los hitos brincan */
+#navCro svg *{transform-box:view-box}
+#navCro .an-gb{stroke-dasharray:1;stroke-dashoffset:0}
+#navCro.an-open .an-gb3{animation:anGbIdle 2.6s ease-in-out infinite}
+@keyframes anGbIdle{0%,100%{stroke-dashoffset:0}50%{stroke-dashoffset:.35}}
+@media (prefers-reduced-motion:no-preference){
+.crfresh .crr{animation:anRow .38s var(--an-out) both;animation-delay:calc(min(var(--i,0),24) * 16ms)}
+.crfresh .crbr,.crfresh .crsum,.crfresh .crseg{animation:anReveal .7s var(--an-out) both;animation-delay:calc(120ms + min(var(--i,0),24) * 22ms)}
+.crfresh .crms b,.crfresh .crmd{animation:anDia .55s var(--an-pop) both;animation-delay:calc(260ms + min(var(--i,0),24) * 22ms)}
+.crfresh .crtoday{animation:anToday .6s var(--an-out) .1s both;transform-origin:top}
+.crfresh .crdeps{animation:anFade .5s ease .55s both}
+.crfresh .crgate,.crfresh .crcard,.crfresh .crmsl{animation:anRow .42s var(--an-out) both;animation-delay:calc(min(var(--i,0),16) * 40ms)}
+.crfresh .crreg tbody tr{animation:anRow .36s var(--an-out) both;animation-delay:calc(min(var(--i,0),30) * 14ms)}
+.crfresh .crring{animation:anRing .9s var(--an-out) .2s both}
+.crfresh .crpb i{animation:anGrow .8s var(--an-out) .15s both;transform-origin:left}
+.crimr{animation:anRow .32s var(--an-out) both;animation-delay:calc(min(var(--i,0),20) * 22ms)}
+.crplr.ch{animation:anFlash 1s ease both}
+.crcard{transition:transform .35s var(--an-pop),border-color .2s,box-shadow .2s}.crcard:active{transform:scale(.97);transition-duration:.08s}
+@media (hover:hover){.crcard:hover{transform:translateY(-2px);box-shadow:0 6px 18px #0002}}
+.crbr,.crms{transition:box-shadow .2s,filter .2s}.crbr.drag,.crms.drag{box-shadow:0 8px 20px #0005;filter:brightness(1.12);transition:none}
+.crck{transition:transform .3s var(--an-pop),background-color .2s}.crck:active{transform:scale(.8)}
+.crring{transition:--p .7s var(--an-out)}
+.crtw{transition:transform .25s var(--an-pop)}.crtw:active{transform:scale(.7)}
+}
+@property --p{syntax:'<number>';inherits:true;initial-value:0}
+@keyframes anReveal{from{clip-path:inset(-12px 100% -12px -12px)}to{clip-path:inset(-12px -600px -12px -12px)}}
+@keyframes anGrow{from{transform:scaleX(0);opacity:.3}to{transform:none;opacity:1}}
+@keyframes anDia{from{transform:rotate(45deg) scale(0)}60%{transform:rotate(45deg) scale(1.25)}to{transform:rotate(45deg) scale(.8)}}
+.crfresh .crmd{animation-name:anDia2}@keyframes anDia2{from{transform:rotate(45deg) scale(0)}60%{transform:rotate(45deg) scale(1.3)}to{transform:rotate(45deg) scale(1)}}
+@keyframes anToday{from{transform:scaleY(0)}to{transform:none}}
+@keyframes anFade{from{opacity:0}}
+@keyframes anRing{from{--p:0}}
+@keyframes anFlash{0%{background:color-mix(in srgb,var(--accent) 35%,transparent)}}
 /* Dibujo: trazo del lápiz */
 #navDib svg *{transform-box:view-box}
 #navDib .an-pen{transform-origin:2.4px 13.6px}
@@ -182,6 +215,9 @@ const G={
     if(roof){roof.style.transformBox='view-box';roof.animate([{transform:'none'},{transform:'translateY(-2.6px) rotate(-6deg)',offset:.3},{transform:'translateY(.4px)',offset:.65},{transform:'none'}],{duration:560,easing:'ease-out'})}
     const r=ic.getBoundingClientRect();for(let i=0;i<3;i++){const d=document.createElement('i');d.className='an-fly';const z=3+i;d.style.cssText+=`width:${z}px;height:${z}px;border-radius:50%;background:currentColor;color:${getComputedStyle(ic).color}`;document.body.appendChild(d);
       const x=r.left+r.width*.74,y=r.top+r.height*.22;d.animate([{transform:`translate(${x}px,${y}px) scale(.4)`,opacity:0},{transform:`translate(${x+2}px,${y-6}px) scale(1)`,opacity:.55,offset:.35},{transform:`translate(${x+5+i*2}px,${y-16-i*3}px) scale(1.6)`,opacity:0}],{duration:900,delay:120+i*140,easing:'ease-out',fill:'both'}).onfinish=()=>d.remove()}},
+  /* Cronogramas: las tres barras se vuelven a dibujar una tras otra y el eje rebota */
+  navCro(a,ic){stateFix();const B=[...ic.querySelectorAll('.an-gb')];B.forEach((b,i)=>b.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:420,delay:90+i*120,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
+    const ax=ic.querySelector('.an-ax');if(ax)sp(ax,p=>({transform:`scale(${lerp(.86,1,p)})`,transformOrigin:'2px 14px'}),{k:260,c:12})},
   /* Dibujo: el lápiz hace un trazo (que se queda mientras estás en Dibujo) */
   navDib(a,ic){const pen=ic&&ic.querySelector('.an-pen');if(!pen)return;a.classList.remove('an-open');void a.offsetWidth;
     pen.animate([{transform:'none'},{transform:'translate(-1px,1px) rotate(-8deg)',offset:.12},{transform:'translate(2px,.4px) rotate(-4deg)',offset:.35},{transform:'translate(5px,1.2px) rotate(-6deg)',offset:.58},{transform:'translate(8px,.3px) rotate(-3deg)',offset:.8},{transform:'none'}],{duration:900,easing:'ease-in-out'});
@@ -191,7 +227,7 @@ function splash(x,y,col,delay){if(!on())return;for(let i=0;i<5;i++){const d=docu
   const s=2+Math.random()*2.5;d.style.cssText+=`width:${s}px;height:${s}px;border-radius:50%;background:${col}`;document.body.appendChild(d);
   const ang=Math.PI*(1+(i+.5)/5),v=10+Math.random()*10,dx=Math.cos(ang)*v,dy=Math.sin(ang)*v;
   d.animate([{transform:`translate(${x}px,${y}px)`,opacity:0},{transform:`translate(${x}px,${y}px)`,opacity:1,offset:.01},{transform:`translate(${x+dx}px,${y+dy}px)`,opacity:1,offset:.5},{transform:`translate(${x+dx*1.4}px,${y+dy*.2+8}px)`,opacity:0}],{duration:520,delay,easing:'cubic-bezier(.2,.7,.4,1)',fill:'both'}).onfinish=()=>d.remove()}}
-document.addEventListener('pointerdown',e=>{if(!on()||e.button>0)return;const a=e.target.closest&&e.target.closest('#navTasks,#navMail,#navMtx,#navSh,#navCal,#navList,#navSet,#themeBtn,#findBtn,#navHome,#navDib');if(!a)return;
+document.addEventListener('pointerdown',e=>{if(!on()||e.button>0)return;const a=e.target.closest&&e.target.closest('#navTasks,#navMail,#navMtx,#navSh,#navCal,#navList,#navSet,#themeBtn,#findBtn,#navHome,#navDib,#navCro');if(!a)return;
   const ic=a.querySelector('svg.nvi,svg');if(!ic)return;try{G[a.id](a,ic)}catch(err){}},true);
 
 
@@ -213,7 +249,12 @@ function stateFix(){envFix();const h=location.hash;
   const Dn=document.getElementById('navDib'),ds=Dn&&Dn.querySelector('svg');
   if(ds&&!ds.querySelector('.an-pen')){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','an-pen');[...ds.children].forEach(c=>g.appendChild(c));ds.appendChild(g);
     const t=document.createElementNS('http://www.w3.org/2000/svg','path');t.setAttribute('class','an-trace');t.setAttribute('d','M2.6 15.2c1.3-1.4 2.4 1 3.6-.2s2.2-1.5 3.3-.2 2 .9 3.3-.4');t.setAttribute('pathLength','1');ds.insertBefore(t,g);ds.setAttribute('overflow','visible')}
-  if(Dn)Dn.classList.toggle('an-open',h==='#dibujo'||h.startsWith('#dib-'))}
+  if(Dn)Dn.classList.toggle('an-open',h==='#dibujo'||h.startsWith('#dib-'));
+  // Cronogramas: cada barra del ícono es su propio trazo (para dibujarlas una por una)
+  const Cn=document.getElementById('navCro'),cs=Cn&&Cn.querySelector('svg');
+  if(cs&&!cs.querySelector('.an-gb')){const P=[...cs.querySelectorAll('path')];if(P.length>=2){P[0].classList.add('an-ax');const NS='http://www.w3.org/2000/svg';
+    ['M4.5 5h4.5','M6.5 8h5','M9 11h3.5'].forEach((d,i)=>{const q=document.createElementNS(NS,'path');q.setAttribute('d',d);q.setAttribute('pathLength','1');q.setAttribute('class','an-gb an-gb'+(i+1));cs.appendChild(q)});P[1].remove()}}
+  if(Cn)Cn.classList.toggle('an-open',h==='#cronogramas'||h.startsWith('#cro-'))}
 addEventListener('hashchange',stateFix);
 /* ---------- claro/oscuro: baja el sol y sale la luna ---------- */
 let thOld=null;

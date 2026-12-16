@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.29", "d": "16 dic", "n": ["Mejoras y ajustes generales de la app."]};
+self.__crVer={"v": "7.29.1", "d": "16 dic", "n": ["Animaciones y ajustes generales de la app."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
