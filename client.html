@@ -107,6 +107,27 @@ h2{font-size:clamp(28px,4vw,40px);font-weight:700;letter-spacing:-.035em;line-he
 .th.s5,.ph.s5{color:#1F7A4D;background:linear-gradient(145deg,#F1FAF4,#DCF0E3)}.th.s4,.ph.s4{color:#A4601C;background:linear-gradient(145deg,#FFF7EC,#F7E3C8)}
 .th.s3,.ph.s3{color:#2C7A8C;background:linear-gradient(145deg,#EFF9FA,#D6EEF1)}.th.s2,.ph.s2,.th.s1,.ph.s1{color:#B5583A;background:linear-gradient(145deg,#FEF3EE,#F8DED2)}
 .nw .ph .ic svg{width:54px;height:54px}
+.seg{display:inline-flex;background:rgba(0,0,0,.06);border-radius:10px;padding:2px}
+.seg button{border:0;background:none;border-radius:8px;padding:5px 12px;font-size:13px;font-weight:500;color:var(--s);transition:all .25s var(--ease)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.serious-link{border:0;background:none;color:#B5583A;font-size:15px;font-weight:500;margin-top:18px;padding:6px 4px}.serious-link:hover{text-decoration:underline}
+.thead{display:none;padding:40px 0 6px}.thead h1{font-size:clamp(34px,5vw,48px);font-weight:700;letter-spacing:-.04em;margin:0}.thead p{margin:4px 0 0;color:var(--mute);font-size:15px}.thead .serious-link{margin:0;font-size:15px}
+body.serious .hero,body.serious #newsBox,body.serious .psst{display:none}body.serious .thead{display:block}body.serious .stats{margin-top:18px}
+body.serious .st{padding:16px 18px}body.serious .st b{font-size:36px}body.serious .st i{display:none}body.serious h2{margin-top:36px}
+.csv{float:right;margin-top:-46px;border:0;background:rgba(0,0,0,.06);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:500}
+.csv:hover{background:rgba(0,0,0,.1)}
+.list.tbl{display:block}
+.tw{background:#fff;border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05);overflow:auto;animation:up .6s var(--ease)}
+.tw table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;min-width:760px;font-variant-numeric:tabular-nums}
+.tw th{position:sticky;top:0;background:#F5F5F7;text-align:left;font-weight:600;font-size:13px;color:var(--s);padding:10px 12px;border-bottom:1px solid rgba(0,0,0,.08);white-space:nowrap;cursor:pointer;user-select:none}
+.tw th:hover{color:var(--ink)}.tw th .ar2{opacity:.35;margin-left:4px;font-size:11px}.tw th.on .ar2{opacity:1;color:#B5583A}
+.tw td{padding:10px 12px;border-bottom:1px solid rgba(0,0,0,.06);vertical-align:middle;white-space:nowrap}
+.tw td.wr{white-space:normal;max-width:200px;line-height:1.35}.tw .it{white-space:normal;min-width:170px}
+.tw tr:last-child td{border-bottom:0}.tw tbody tr{cursor:pointer;transition:background .15s}.tw tbody tr:hover{background:#F9F9FB}
+.tw td:first-child,.tw th:first-child{position:sticky;left:0;z-index:1}.tw td:first-child{background:inherit;background-color:#fff}.tw tbody tr:hover td:first-child{background-color:#F9F9FB}.tw th:first-child{z-index:2}
+.tw .it{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink)}.tw .it .ti{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none}.tw .it .ti svg{width:18px;height:18px}
+.tw .mu{color:var(--mute)}.tw .bar{width:90px;height:5px;border-radius:3px;background:rgba(0,0,0,.07);overflow:hidden}.tw .bar i{display:block;height:100%;border-radius:3px}
+.tw .badge{margin:0}.tw tfoot td{background:#F5F5F7;font-weight:600;color:var(--s);font-size:13px}
 /* ---------- sheet ---------- */
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,0);z-index:30;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;transition:background .4s;backdrop-filter:blur(0);-webkit-backdrop-filter:blur(0)}
 .sheet.open{background:rgba(0,0,0,.32);pointer-events:auto;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
@@ -144,8 +165,8 @@ footer b{display:block;font-size:17px;font-weight:600;color:var(--ink);letter-sp
 /* ---------- fun ---------- */
 .spark{position:fixed;pointer-events:none;z-index:60;width:8px;height:8px;border-radius:2px;animation:fall 1.6s ease-out forwards}
 @keyframes fall{to{transform:translate(var(--dx),var(--dy)) rotate(260deg);opacity:0}}
-#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,160%);background:rgba(29,29,31,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;padding:13px 20px;border-radius:18px;font-size:15px;font-weight:500;box-shadow:0 14px 40px rgba(0,0,0,.25);z-index:70;max-width:min(92vw,460px);text-align:center;transition:transform .6s var(--ease);pointer-events:none}
-#toast.on{transform:translate(-50%,0)}#toast small{display:block;color:#FFC79E;font-size:12.5px;margin-top:3px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,calc(100% + 60px));opacity:0;background:rgba(29,29,31,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;padding:13px 20px;border-radius:18px;font-size:15px;font-weight:500;box-shadow:0 14px 40px rgba(0,0,0,.25);z-index:70;max-width:min(92vw,460px);text-align:center;transition:transform .6s var(--ease),opacity .4s;pointer-events:none}
+#toast.on{transform:translate(-50%,0);opacity:1}#toast small{display:block;color:#FFC79E;font-size:12.5px;margin-top:3px}
 .critter{position:fixed;z-index:65;pointer-events:none;font-size:46px}
 .toucan{top:22%;left:-140px;animation:fly 4.2s cubic-bezier(.45,.05,.55,.95) forwards}
 @keyframes fly{0%{transform:translate(0,0)}25%{transform:translate(30vw,-40px)}50%{transform:translate(60vw,20px)}75%{transform:translate(85vw,-30px)}100%{transform:translate(calc(100vw + 280px),0)}}
@@ -160,29 +181,29 @@ footer b{display:block;font-size:17px;font-weight:600;color:var(--ink);letter-sp
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style></head><body>
-<nav class="nav"><b>Rancho Cielo</b><span>Your orders</span></nav>
+<nav class="nav"><b>Rancho Cielo</b><div class="seg" id="seg"><button data-m="fun" class="on">Overview</button><button data-m="table">Table</button></div></nav>
 <section class="hero">
   <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
   <small id="hello">Welcome</small>
   <h1 id="h1"><span style="white-space:nowrap">Hey Wade &amp; Jamie<button id="wave" class="hi5" aria-label="Say hi">&#128075;</button></span><br><em>Rancho Cielo is coming together.</em></h1>
   <p id="sum">&nbsp;</p>
-  <div class="vibe" id="vibe">&nbsp;</div>
+  <div class="vibe" id="vibe">&nbsp;</div><div><button class="serious-link" id="toTable">Prefer a more serious view? Open the table &rarr;</button></div>
   <div class="ring" id="ring" title="Psst… tap me three times"><svg viewBox="0 0 128 128"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F59E5B"/><stop offset=".5" stop-color="#E5603F"/><stop offset="1" stop-color="#B5583A"/></linearGradient></defs>
     <circle class="bg" cx="64" cy="64" r="56" fill="none" stroke-width="8"/><circle class="fg" id="rgc" cx="64" cy="64" r="56" fill="none" stroke-width="8" stroke-dasharray="351.9" stroke-dashoffset="351.9"/></svg>
     <div class="v"><b id="pct">0%</b><span>of the journey</span></div></div>
 </section>
-<main id="main">
+<main id="main"><div class="thead" id="thead"><h1>Orders</h1><p>Rancho Cielo · <span id="tdate"></span> · <button class="serious-link" id="toFun">Back to the overview</button></p></div>
   <div class="stats" id="stats">
     <div class="st sk" style="height:118px;opacity:1"></div><div class="st sk" style="height:118px;opacity:1"></div><div class="st sk" style="height:118px;opacity:1"></div><div class="st sk" style="height:118px;opacity:1"></div>
   </div>
   <div id="newsBox"></div>
-  <h2 id="allH">All orders</h2><p class="lead" id="allL">Search by item, maker, country or area of the house.</p>
+  <h2 id="allH">All orders</h2><p class="lead" id="allL">Search by item, maker, country or area of the house.</p><button class="csv" id="csv" hidden>Export CSV</button>
   <div class="find"><div class="sb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search a piece, a maker, a room…" autocomplete="off"><button class="clr" id="clr" hidden aria-label="Clear">&#10005;</button></div>
     <div class="chips" id="chips"></div></div>
   <div class="list" id="list"></div>
   <button class="more" id="more" hidden>Show more</button>
 </main>
-<footer><b id="fname">Rancho Cielo</b>Made with pura vida in Costa Rica · Curated by Cieloroto Procurement<div class="psst" id="psst">Psst… there are 10 little secrets hidden on this page.</div></footer><div id="toast"></div>
+<footer><b id="fname">Rancho Cielo</b>Made with pura vida in Costa Rica · Curated by Cieloroto Procurement<div class="psst" id="psst">Psst… there are 9 little secrets hidden on this page.</div></footer><div id="toast"></div>
 <div class="sheet" id="sheet"><div id="sheetB"></div></div>
 <div id="full"><img id="fullI" alt=""><button id="fullX" aria-label="Close">&#10005;</button></div>
 <script>
@@ -259,6 +280,7 @@ function load(){
     .catch(function(e){ $('main').innerHTML='<div class="empty"><div>&#127807;</div><p>'+esc(e.message)+'</p><button class="more" onclick="location.reload()">Try again</button></div>'; });
 }
 function hero(){
+  try{ $('tdate').textContent='updated '+new Date(D.today+'T12:00:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}); }catch(e){}
   var h=D.hour, g=h<5?'Up late? Pura vida':h<12?'Buenos días':h<18?'Good afternoon':'Buenas noches';
   $('hello').textContent=g+' · '+new Date(D.today+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
   var c=D.count, parts=[];
@@ -313,7 +335,10 @@ function list(){
   var L=D.orders.filter(matches).sort(function(a,b){ return (b.step-a.step)||(b.updated||'').localeCompare(a.updated||''); });
   var lbl=FILTER?{5:'At Rancho Cielo',4:'In Costa Rica',3:'On their way',2:'In the making'}[FILTER]:'All orders';
   $('allH').textContent=lbl+(AREA?' · '+AREA:''); $('allL').textContent=L.length+(L.length===1?' order':' orders')+(Q?' matching “'+Q+'”':'')+'.';
+  $('list').classList.remove('tbl');
   if(!L.length){ var eg=Q&&searchEgg(Q,true); $('list').innerHTML=eg?'<div class="egg" style="grid-column:1/-1"><div>'+eg[0]+'</div><p>'+eg[1]+'</p></div>':'<div class="empty" style="grid-column:1/-1"><div>&#127807;</div><p>Nothing matches that search yet. Maybe it is still on island time.<br>Try another word, like a room or a maker.</p></div>'; $('more').hidden=true; return; }
+  $('list').classList.toggle('tbl',MODE==='table'); $('csv').hidden=MODE!=='table';
+  if(MODE==='table'){ table(L); return; }
   var show=L.slice(0,SHOWN);
   $('list').innerHTML=show.map(function(o){
     var jr='<div class="jr s'+o.step+'">'+[1,2,3,4,5].map(function(s,i){ return '<span class="d'+(s<=o.step?' f':'')+'" style="--i:'+i+'"></span>'; }).join('')+'</div>';
@@ -387,7 +412,7 @@ function sparkle(el){
 }
 
 // ---------- easter eggs (Stephan 16 Dec 2026: fun for Wade & Jamie) ----------
-var EGGS=['wave','toucan','puravida','sloth','cafecito','imperial','rain','konami','footer','playa'];
+var EGGS=['wave','toucan','puravida','sloth','cafecito','imperial','rain','footer','playa'];
 var VIBES=['Pura vida. Everything is moving along nicely.','Salt air, warm sand, and good news on the way.','Sunsets at Playa Hermosa are getting closer.','Low tide, high spirits.','Somewhere a hammock is already waiting for you.',
  'Tuanis news all around.','The howler monkeys have been informed and approve.','Mae, it is looking really good.','Life is better in flip-flops.','Good waves, good vibes, good progress.',
  'The jungle is getting dressed up for you.','Golden hour is our favorite hour.','Sand between the toes, pieces on their way.','Every box is one step closer to the beach.','Tropical forecast: sunny with a chance of deliveries.'];
@@ -425,8 +450,34 @@ function searchEgg(q,quiet){ var n=norm(q);
 $('wave').onclick=function(){ var w=$('wave'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); found('wave','¡Hola! Pura vida from Costa Rica.'); };
 (function(){ var n=0,t=null; $('ring').onclick=function(){ n++; clearTimeout(t); t=setTimeout(function(){ n=0; },900); if(n>=3){ n=0; critter('toucan',TOUCAN,4300); found('toucan','A toucan just flew by. Good sign!'); } }; })();
 (function(){ var n=0,t=null; $('fname').onclick=function(){ n++; clearTimeout(t); t=setTimeout(function(){ n=0; },1200); if(n>=5){ n=0; confetti(); found('footer','You found the secret door. Stephan says hi!'); } }; })();
-(function(){ var K=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'], i=0;
-  document.addEventListener('keydown',function(e){ i=(e.key===K[i]||e.key===K[i].toUpperCase())?i+1:(e.key===K[0]?1:0); if(i===K.length){ i=0; confetti(); critter('toucan',TOUCAN,4300); found('konami','Achievement unlocked: Rancho Cielo insider.'); } }); })();
+
+// ---------- serious view: a clean table (Stephan 16 Dec 2026) ----------
+var MODE=ls('rcView')==='table'?'table':'fun', SORT={k:'step',d:-1};
+var COLS_T=[['title','Item'],['from','Maker'],['origin','Origin'],['areas','Area'],['step','Status'],['prog','Progress'],['date','Date']];
+var BAR={5:'var(--palm)',4:'var(--sand)',3:'var(--sea)',2:'var(--sunset)',1:'var(--sunset)'};
+function sval(o,k){ if(k==='areas') return o.areas.join(', '); if(k==='prog'||k==='step') return o.step; return String(o[k]||''); }
+function sorted(L){ var k=SORT.k,d=SORT.d; return L.slice().sort(function(a,b){ var x=sval(a,k),y=sval(b,k); var c=(typeof x==='number')?x-y:String(x).localeCompare(String(y)); return (c*d)||(b.updated||'').localeCompare(a.updated||''); }); }
+function dateTxt(o){ var w=when(o); return o.step===5?(o.date?fmt(o.date):'Delivered'):(w||''); }
+function table(L){
+  L=sorted(L);
+  var h='<div class="tw"><table><thead><tr>'+COLS_T.map(function(c){ var on=SORT.k===c[0]; return '<th data-k="'+c[0]+'" class="'+(on?'on':'')+'">'+c[1]+'<span class="ar2">'+(on?(SORT.d>0?'&#9650;':'&#9660;'):'&#8597;')+'</span></th>'; }).join('')+'</tr></thead><tbody>'+
+    L.map(function(o){ return '<tr data-id="'+esc(o.id)+'"><td><div class="it"><span class="ti th s'+o.step+'">'+iconFor(o)+'</span>'+esc(o.title)+'</div></td><td class="wr">'+esc(o.from||'')+'</td><td class="mu">'+esc(o.origin||'')+'</td><td class="mu wr">'+esc(o.areas.join(', '))+'</td>'+
+      '<td><span class="badge b'+o.step+'">'+esc(D.steps[o.step-1])+'</span></td><td><div class="bar"><i style="width:'+(o.step*20)+'%;background:'+BAR[o.step]+'"></i></div></td><td class="mu">'+esc(dateTxt(o))+'</td></tr>'; }).join('')+
+    '</tbody><tfoot><tr><td>'+L.length+' orders</td><td colspan="3"></td><td>'+L.filter(function(o){ return o.step===5; }).length+' delivered</td><td colspan="2"></td></tr></tfoot></table></div>';
+  $('list').innerHTML=h; $('more').hidden=true;
+  [].forEach.call($('list').querySelectorAll('th'),function(th){ th.onclick=function(){ var k=th.dataset.k; SORT=SORT.k===k?{k:k,d:-SORT.d}:{k:k,d:(k==='step'||k==='prog'||k==='date')?-1:1}; list(); }; });
+  [].forEach.call($('list').querySelectorAll('tbody tr'),function(tr){ tr.onclick=function(){ open(tr.dataset.id); }; });
+}
+function setMode(m){ MODE=m; ls('rcView',m==='table'?'table':''); document.body.classList.toggle('serious',m==='table');
+  [].forEach.call($('seg').querySelectorAll('button'),function(b){ b.classList.toggle('on',b.dataset.m===m); });
+  if(D){ list(); } window.scrollTo({top:0,behavior:'smooth'}); }
+[].forEach.call($('seg').querySelectorAll('button'),function(b){ b.onclick=function(){ setMode(b.dataset.m); }; });
+$('toTable').onclick=function(){ setMode('table'); }; $('toFun').onclick=function(){ setMode('fun'); };
+$('csv').onclick=function(){ var L=sorted(D.orders.filter(matches)), q=function(v){ v=String(v==null?'':v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  var rows=[['Item','Maker','Origin','Area','Status','Date','Details']].concat(L.map(function(o){ return [o.title,o.from,o.origin,o.areas.join('; '),D.steps[o.step-1],dateTxt(o),o.detail]; }));
+  var blob=new Blob(['﻿'+rows.map(function(r){ return r.map(q).join(','); }).join('\n')],{type:'text/csv'}), a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='Rancho Cielo orders '+(D.today||'')+'.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },500); };
+document.body.classList.toggle('serious',MODE==='table'); [].forEach.call($('seg').querySelectorAll('button'),function(b){ b.classList.toggle('on',b.dataset.m===MODE); });
 load();
 </script>
 </body></html>
