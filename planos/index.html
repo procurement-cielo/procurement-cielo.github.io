@@ -6507,9 +6507,9 @@ const DB_PAPER=[['plain',['Plain','Liso']],['dots',['Dots','Puntos']],['grid',['
 const DB_SW=['#1D1F1E','#4A4F4D','#8E918F','#FFFFFF','#0D1F1C','#8F4F3B','#F2EFE9','#C0392B','#E07B1A','#E8C547','#1E7A46','#2E86C1','#2563C9','#7A4FA0','#D46A9F','#6B4A2F'];
 const DB_SIZES=[['screen',['This screen','Esta pantalla']],['letterL',['Letter landscape','Carta horizontal'],2200,1700],['letterP',['Letter portrait','Carta vertical'],1700,2200],['square',['Square','Cuadrado'],2048,2048],['wide',['Wide 16:9','Panorámico 16:9'],2560,1440],['a3',['Large sheet','Pliego grande'],3000,2120]];
 const DBK={sk:null,doc:null,L:[],ai:0,tool:'pencil',col:'#1D1F1E',recent:[],bs:{},view:{k:1,x:0,y:0},hist:[],fut:[],hb:0,ink:[],inkDone:0,dirty:false,saveT:0,saving:null,pen:false,penOnly:null,pmin:.18,pgam:.65,assist:true,panel:'',math:true,auto:false,autoT:0,live:null,fl:null,ptr:new Map(),st:null,ges:null,tsel:null,list:'mine',loading:null,wet:null,bak:null,peers:[],rs:{},cur:{},stage:null,font:null,gEdit:false,busy:{}};
-try{const s=JSON.parse(localStorage.getItem('cr-dib')||'{}');['tool','col','recent','bs','math','auto','penOnly','assist','list','pmin','pgam'].forEach(k=>{if(s[k]!==undefined)DBK[k]=s[k]})}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('cr-dib')||'{}');['tool','col','recent','bs','math','auto','penOnly','assist','list','pmin','pgam','lastBrush'].forEach(k=>{if(s[k]!==undefined)DBK[k]=s[k]})}catch(e){}
 if(!DBR[DBK.tool]&&!['fill','lasso','move','text','pick'].includes(DBK.tool))DBK.tool='pencil';
-const dbPref=()=>{try{localStorage.setItem('cr-dib',JSON.stringify({tool:DBK.tool,col:DBK.col,recent:DBK.recent,bs:DBK.bs,math:DBK.math,auto:DBK.auto,penOnly:DBK.penOnly,assist:DBK.assist,list:DBK.list,pmin:DBK.pmin,pgam:DBK.pgam}))}catch(e){}};
+const dbPref=()=>{try{localStorage.setItem('cr-dib',JSON.stringify({tool:DBK.tool,col:DBK.col,recent:DBK.recent,bs:DBK.bs,math:DBK.math,auto:DBK.auto,penOnly:DBK.penOnly,assist:DBK.assist,list:DBK.list,pmin:DBK.pmin,pgam:DBK.pgam,lastBrush:DBK.lastBrush}))}catch(e){}};
 const dbBS=t=>{const b=DBR[t];const s=DBK.bs[t]||{};return {sz:s.sz||b.sz,op:s.op!=null?s.op:b.op}};
 const dbBrush=()=>DBR[DBK.tool]&&DBK.tool!=='eraser'?DBK.tool:(DBR[DBK.lastBrush]&&DBK.lastBrush!=='eraser'?DBK.lastBrush:'pencil');
 const dbCv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
@@ -6575,18 +6575,19 @@ function dbView(){const st=DBK.stage;if(!st)return;const v=DBK.view;st.style.tra
 function dbFit(){const box=$('#dbCan');if(!box||!DBK.doc)return;const W=box.clientWidth,H=box.clientHeight,d=DBK.doc;const k=Math.min((W-20)/d.w,(H-20)/d.h);DBK.view={k,x:(W-d.w*k)/2,y:(H-d.h*k)/2};dbView()}
 const dbToDoc=(sx,sy)=>{const v=DBK.view;return [(sx-v.x)/v.k,(sy-v.y)/v.k]};
 const dbToScr=(x,y)=>{const v=DBK.view;return [x*v.k+v.x,y*v.k+v.y]};
-function dbLocal(e){const r=$('#dbCan').getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+let dbRc=null,dbRcT=0;addEventListener('resize',()=>{dbRc=null});addEventListener('scroll',()=>{dbRc=null},true);
+function dbLocal(e){const now=performance.now();if(!dbRc||now-dbRcT>250){const c=$('#dbCan');if(!c)return [0,0];dbRc=c.getBoundingClientRect();dbRcT=now}return [e.clientX-dbRc.left,e.clientY-dbRc.top]}
 
 /* ---------- history (undo / redo) ---------- */
 const DB_HMAX=160e6;
-const dbBytes=h=>h.t==='px'?(h.a?h.a.data.length:0)+(h.b?h.b.data.length:0):h.t==='multi'?h.list.reduce((s,x)=>s+dbBytes(x),0):0;
+const dbBytes=h=>h.t==='px'?h.r[2]*h.r[3]*8:h.t==='multi'?h.list.reduce((s,x)=>s+dbBytes(x),0):0;
 function dbPush(h){DBK.hist.push(h);DBK.fut=[];DBK.hb+=dbBytes(h);while(DBK.hist.length>80||(DBK.hb>DB_HMAX&&DBK.hist.length>1)){DBK.hb-=dbBytes(DBK.hist.shift())}dbDirty();dbUR()}
 function dbRect(x,y,w,h,W,H){const x0=Math.max(0,Math.floor(x)),y0=Math.max(0,Math.floor(y)),x1=Math.min(W,Math.ceil(x+w)),y1=Math.min(H,Math.ceil(y+h));return x1>x0&&y1>y0?[x0,y0,x1-x0,y1-y0]:null}
-function dbPx(l,r,before){/* r=[x,y,w,h]; before: canvas holding the old pixels */const a=before.getContext('2d').getImageData(r[0],r[1],r[2],r[3]);const b=l.ctx.getImageData(r[0],r[1],r[2],r[3]);return {t:'px',ly:l.id,r,a,b}}
+function dbPx(l,r,before){/* r=[x,y,w,h]; before: canvas holding the old pixels. Kept as GPU canvas crops (no slow pixel read-back on stroke end) */const cut=src=>{const c=dbCv(r[2],r[3]);c.getContext('2d').drawImage(src,r[0],r[1],r[2],r[3],0,0,r[2],r[3]);return c};return {t:'px',ly:l.id,r,a:cut(before),b:cut(l.cv)}}
 function dbLys(){return DBK.L.map(l=>({L:l,n:l.n,vis:l.vis,op:l.op,blend:l.blend}))}
 function dbApplyLys(list){DBK.L=list.map(o=>{Object.assign(o.L,{n:o.n,vis:o.vis,op:o.op,blend:o.blend});o.L.dirty=true;return o.L});DBK.ai=Math.min(DBK.ai,DBK.L.length-1);dbStageBuild()}
 function dbDo(h,back){if(h.t==='multi'){(back?[...h.list].reverse():h.list).forEach(x=>dbDo(x,back));return}
-  if(h.t==='px'){const l=dbLy(h.ly);if(!l)return;l.ctx.putImageData(back?h.a:h.b,h.r[0],h.r[1]);l.dirty=true;dbLiveRect(l,h.r)}
+  if(h.t==='px'){const l=dbLy(h.ly);if(!l)return;const im=back?h.a:h.b;l.ctx.clearRect(h.r[0],h.r[1],h.r[2],h.r[3]);if(im instanceof HTMLCanvasElement){l.ctx.save();l.ctx.globalAlpha=1;l.ctx.globalCompositeOperation='source-over';l.ctx.drawImage(im,h.r[0],h.r[1]);l.ctx.restore()}else l.ctx.putImageData(im,h.r[0],h.r[1]);l.dirty=true;dbLiveRect(l,h.r)}
   else if(h.t==='lys'){const cur=new Set(DBK.L.map(l=>l.id));dbApplyLys(back?h.a:h.b);if(h.ai!=null)DBK.ai=Math.max(0,DBK.L.findIndex(l=>l.id===(back?h.aiA:h.ai)));dbStageBuild();dbLiveLys(DBK.L.filter(l=>!cur.has(l.id)))}
   else if(h.t==='doc'){Object.assign(DBK.doc,back?h.a:h.b);dbPaper();dbOvSoon();dbLiveDoc()}}
 function dbUndo(){const h=DBK.hist.pop();if(!h){toast(tt('Nothing to undo','Nada que deshacer'));return}dbFlCancel(true);DBK.hb-=dbBytes(h);dbDo(h,true);DBK.fut.push(h);dbDirty();dbUR();dbPanelRef()}
