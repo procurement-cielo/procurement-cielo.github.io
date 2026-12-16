@@ -20,7 +20,7 @@ namespace Cieloroto
 {
     static class Program
     {
-        public const string Ver = "1.0";
+        public const string Ver = "1.1";
         public const string PageUrl = "https://app.cielorotocr.com/widgets.html";
         public const string AppUrl = "https://app.cielorotocr.com/";
         public const string UpdateUrl = "https://raw.githubusercontent.com/procurement-cielo/procurement-cielo.github.io/windows-release/version.json";
@@ -34,6 +34,7 @@ namespace Cieloroto
         {
             AppDomain.CurrentDomain.AssemblyResolve += FromResources;
             try { ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; } catch { }
+            if (Install.Needed()) Install.StopRunning();
             single = new Mutex(false, "Cieloroto.Widgets.Single");
             ShowSignal = new EventWaitHandle(false, EventResetMode.AutoReset, "Cieloroto.Widgets.Show");
             bool got;
@@ -47,6 +48,8 @@ namespace Cieloroto
                 catch (Exception e) { MessageBox.Show("No se pudo instalar en esta compu:\n" + e.Message, "Cieloroto", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             }
             Install.Cleanup();
+            Application.ThreadException += (s, e) => Log.W("ui: " + e.Exception);
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.W("fatal: " + e.ExceptionObject);
             Run();
         }
 
@@ -101,6 +104,15 @@ namespace Cieloroto
             Shortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Cieloroto Widgets.lnk"));
             if (!Settings.Has("auto")) SetAutoStart(true);
         }
+        public static void StopRunning()
+        {
+            int me = Process.GetCurrentProcess().Id;
+            foreach (Process p in Process.GetProcessesByName("CielorotoWidgets"))
+            {
+                if (p.Id == me) continue;
+                try { p.Kill(); p.WaitForExit(5000); } catch { }
+            }
+        }
         public static void Cleanup() { try { if (File.Exists(Target + ".old")) File.Delete(Target + ".old"); } catch { } }
         static void Shortcut(string lnk)
         {
@@ -127,6 +139,22 @@ namespace Cieloroto
                 else if (k.GetValue("CielorotoWidgets") != null) k.DeleteValue("CielorotoWidgets");
             }
             Settings.Set("auto", on ? "1" : "0");
+        }
+    }
+
+    // log.txt in the install folder, to see what happened on someone's computer
+    static class Log
+    {
+        public static string File { get { return Path.Combine(Program.Home, "log.txt"); } }
+        public static void W(string m)
+        {
+            try
+            {
+                Directory.CreateDirectory(Program.Home);
+                if (System.IO.File.Exists(File) && new FileInfo(File).Length > 200000) System.IO.File.Delete(File);
+                System.IO.File.AppendAllText(File, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + m + Environment.NewLine);
+            }
+            catch { }
         }
     }
 

@@ -16,6 +16,7 @@ namespace Cieloroto
     {
         const int Edge = 6;
         WebView2 web;
+        Label status;
         NotifyIcon tray;
         ToolStripMenuItem miTop, miAuto, miShow;
         bool top, quitting, ready;
@@ -42,22 +43,28 @@ namespace Cieloroto
             Bounds = r;
             top = Settings.Get("top", "0") == "1";
 
-            web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
-            Controls.Add(web);
+            status = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.FromArgb(0xF2, 0xEF, 0xE9), Font = new Font("Segoe UI", 10f), Text = "Cargando los widgets…" };
+            web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor, Visible = false };
+            Controls.Add(web); Controls.Add(status);
+            Log.W("inicio " + Program.Ver + " · " + Environment.OSVersion + " · 64bit=" + Environment.Is64BitProcess);
             BuildTray();
             Load += async (s, e) =>
             {
                 try
                 {
-                    CoreWebView2Environment.SetLoaderDllFolderPath(Program.LoaderFolder());
+                    string lf = Program.LoaderFolder(); Log.W("loader " + lf);
+                    CoreWebView2Environment.SetLoaderDllFolderPath(lf);
+                    string rv = null; try { rv = CoreWebView2Environment.GetAvailableBrowserVersionString(); } catch (Exception ex0) { Log.W("version: " + ex0); }
+                    Log.W("webview2 " + (rv ?? "no instalado"));
+                    if (rv == null) { Fail("Falta el componente WebView2 de Microsoft.\nToca aquí para instalarlo y luego vuelve a abrir Cieloroto Widgets.", "https://go.microsoft.com/fwlink/p/?LinkId=2124703"); return; }
                     var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Home, "datos"));
                     await web.EnsureCoreWebView2Async(env);
+                    Log.W("webview2 listo");
                 }
                 catch (Exception ex)
                 {
-                    if (MessageBox.Show("Falta el componente WebView2 de Microsoft para mostrar los widgets.\n¿Abrir la página para instalarlo?\n\n" + ex.Message, "Cieloroto", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
-                        try { Process.Start(new ProcessStartInfo("https://go.microsoft.com/fwlink/p/?LinkId=2124703") { UseShellExecute = true }); } catch { }
-                    quitting = true; Close(); return;
+                    Log.W("error: " + ex);
+                    Fail("No se pudieron cargar los widgets.\n" + ex.Message + "\n\nToca aquí para mandar el detalle.", null); return;
                 }
                 var c = web.CoreWebView2;
                 c.Settings.AreDefaultContextMenusEnabled = false;
@@ -67,7 +74,8 @@ namespace Cieloroto
                 c.WebMessageReceived += OnMessage;
                 c.NewWindowRequested += (o, a) => { a.Handled = true; Opener.Open(a.Uri); };
                 c.NavigationStarting += (o, a) => { if (!a.Uri.StartsWith(Program.PageUrl) && !a.Uri.StartsWith("about:")) { a.Cancel = true; Opener.Open(a.Uri); } };
-                c.NavigationCompleted += (o, a) => { if (!a.IsSuccess) ShowOffline(); };
+                c.NavigationCompleted += (o, a) => { Log.W("pagina " + a.IsSuccess + " " + a.WebErrorStatus); web.Visible = true; status.Visible = false; if (!a.IsSuccess) ShowOffline(); };
+                c.ProcessFailed += (o, a) => { Log.W("proceso: " + a.ProcessFailedKind); };
                 c.Navigate(Program.PageUrl);
                 ready = true;
             };
@@ -83,6 +91,12 @@ namespace Cieloroto
             var once = new System.Windows.Forms.Timer { Interval = 20000 };
             once.Tick += (s, e) => { once.Stop(); CheckUpdate(); };
             once.Start();
+        }
+
+        void Fail(string msg, string url)
+        {
+            status.Text = msg; status.Visible = true; web.Visible = false; status.Cursor = Cursors.Hand;
+            status.Click += (s, e) => { try { Process.Start(new ProcessStartInfo(url ?? Log.File) { UseShellExecute = true }); } catch { } };
         }
 
         void CheckUpdate()
@@ -135,13 +149,11 @@ namespace Cieloroto
 
         void SetTop(bool on) { top = on; Settings.Set("top", on ? "1" : "0"); miTop.Checked = on; ApplyLayer(); Tell(); }
 
-        // not "always on top": the window lives on the desktop, behind other windows, and stays when you press Win+D
+        // not "always on top": the window lives on the desktop, behind other windows
         void ApplyLayer()
         {
             if (!IsHandleCreated) return;
             TopMost = top;
-            IntPtr owner = top ? IntPtr.Zero : FindWindow("Progman", null);
-            SetWindowLongPtr(Handle, GWL_HWNDPARENT, owner);
             if (!top) SendBack();
         }
         void SendBack() { if (IsHandleCreated && !top) SetWindowPos(Handle, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); }
