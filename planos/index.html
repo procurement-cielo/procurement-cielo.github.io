@@ -6817,7 +6817,7 @@ function dbBind(){const can=$('#dbCan');if(!can||can._b)return;can._b=1;
 function dbZoomAt(sx,sy,f){const v=DBK.view;const k=Math.max(.03,Math.min(12,v.k*f));const [dx,dy]=dbToDoc(sx,sy);v.k=k;v.x=sx-dx*k;v.y=sy-dy*k;dbView()}
 let DB_SPACE=false;
 function dbDown(e){if(!DBK.doc)return;const can=$('#dbCan');try{can.setPointerCapture(e.pointerId)}catch(x){}
-  if(DBK.panel&&innerWidth<=700){DBK.panel='';dbTop();dbPanelRef()}
+  if(DBK.panel&&(innerWidth<=700||e.pointerType!=='touch'||!dbPenOnly())){DBK.panel='';dbTop();dbSide();dbPanelRef()}
   if(e.pointerType==='pen'&&!DBK.pen){DBK.pen=true}
   const [sx,sy]=dbLocal(e);DBK.ptr.set(e.pointerId,{x:sx,y:sy,x0:sx,y0:sy,t:e.pointerType,at:performance.now()});
   const touches=[...DBK.ptr.values()].filter(p=>p.t==='touch');
@@ -6841,8 +6841,12 @@ function dbDown(e){if(!DBK.doc)return;const can=$('#dbCan');try{can.setPointerCa
   if(DBK.fl)dbFlCommit();
   const l=dbAL();if(!l)return;if(!l.vis){toast(tt('This layer is hidden. Show it to draw on it.','Esta capa está oculta. Muéstrala para dibujar.'));return}
   dbBegin(e,x,y,l)}
-function dbTilt(e){if(e.pointerType!=='pen')return 0;let alt=e.altitudeAngle;if(alt==null){const tx=(e.tiltX||0)*Math.PI/180,ty=(e.tiltY||0)*Math.PI/180;if(!tx&&!ty)return 0;alt=Math.PI/2-Math.atan(Math.hypot(Math.tan(tx),Math.tan(ty)))}/* 0 = upright, 1 = flat; only counts past ~35° from upright */return Math.max(0,Math.min(1,(1.0-alt)/0.75))}
-function dbPress(e){if(e.pointerType!=='pen')return e.pointerType==='mouse'?.65:.7;const raw=Math.max(0,Math.min(1,e.pressure||.5));return DBK.pmin+(1-DBK.pmin)*Math.pow(raw,DBK.pgam)}
+function dbTilt(e){if(e.pointerType!=='pen')return 0;const t=dbTilt0(e);if(t==null)return DBK.ltl||0;const v=e.type==='pointerdown'||DBK.ltl==null?t:DBK.ltl*.6+t*.4;DBK.ltl=v;return v}
+function dbTilt0(e){let alt=e.altitudeAngle;if(alt!=null&&!(alt>0))return null;if(alt==null){const tx=(e.tiltX||0)*Math.PI/180,ty=(e.tiltY||0)*Math.PI/180;if(!tx&&!ty)return 0;alt=Math.PI/2-Math.atan(Math.hypot(Math.tan(tx),Math.tan(ty)))}/* 0 = upright, 1 = flat; only counts past ~35° from upright */return Math.max(0,Math.min(1,(1.0-alt)/0.75))}
+function dbPress(e){if(e.pointerType!=='pen')return e.pointerType==='mouse'?.65:.7;
+  /* iPad/Safari sometimes reports 0 (or nothing) for in-between pen events: reuse the last real value and smooth a little, so the line does not turn dashed */
+  let raw=+e.pressure;const down=e.type==='pointerdown';if(!(raw>0)){raw=DBK.lp!=null&&!down?DBK.lp:.5}else{raw=Math.min(1,raw);if(DBK.lp!=null&&!down)raw=DBK.lp*.45+raw*.55}DBK.lp=raw;
+  return DBK.pmin+(1-DBK.pmin)*Math.pow(raw,DBK.pgam)}
 function dbBegin(e,x,y,l){const t=DBK.tool;const v=dbBS(t);const er=!!DBR[t].erase;
   const ctx=er?l.ctx:DBK.wet.getContext('2d');
   const bk=DBK.bak.getContext('2d');bk.globalCompositeOperation='copy';bk.drawImage(l.cv,0,0);bk.globalCompositeOperation='source-over';
