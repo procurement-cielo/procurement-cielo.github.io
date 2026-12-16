@@ -7155,6 +7155,18 @@ addEventListener('keydown',e=>{if(V.view!=='draw'||!DBK.doc||!$('#modal').hidden
   if(k==='0'){dbFit();return}if(k==='+'||k==='='){const b=$('#dbCan');dbZoomAt(b.clientWidth/2,b.clientHeight/2,1.25);return}if(k==='-'){const b=$('#dbCan');dbZoomAt(b.clientWidth/2,b.clientHeight/2,.8);return}
   if(k==='l'){dbPanel('layers');return}});
 addEventListener('keyup',e=>{if(e.key===' ')DB_SPACE=false});
+/* S Pen / Apple Pencil on the toolbars: Chrome can treat a pen tap on a scrollable bar as a tiny scroll and drop the click, so pen taps are turned into clicks here, and sliders follow the pen */
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='pen'||!document.body.classList.contains('dbOn'))return;const t=e.target;if(!t.closest||t.closest('#dbCan'))return;
+  const r=t.closest('#dbEd input[type=range]');if(r){e.preventDefault();try{r.setPointerCapture(e.pointerId)}catch(x){}DBK.penRng={r,id:e.pointerId};dbPenRange(r,e);return}
+  const b=t.closest('#dbEd button,#dbEd label,#dbEd [data-dblsel],#dbEd [data-dblren]');if(b)DBK.penTap={b,x:e.clientX,y:e.clientY,t:performance.now()}},true);
+document.addEventListener('pointermove',e=>{const R=DBK.penRng;if(R&&R.id===e.pointerId){e.preventDefault();dbPenRange(R.r,e)}},true);
+document.addEventListener('pointerup',e=>{if(DBK.penRng&&DBK.penRng.id===e.pointerId){DBK.penRng.r.dispatchEvent(new Event('change',{bubbles:true}));DBK.penRng=null;return}
+  const P=DBK.penTap;DBK.penTap=null;if(!P||e.pointerType!=='pen')return;if(Math.hypot(e.clientX-P.x,e.clientY-P.y)>26||performance.now()-P.t>1200)return;
+  DBK.penClick=performance.now();const inp=P.b.tagName==='LABEL'&&P.b.querySelector('input');if(inp&&inp.type==='checkbox'){inp.checked=!inp.checked;inp.dispatchEvent(new Event('change',{bubbles:true}))}else if(inp&&inp.type==='file')inp.click();else P.b.click()},true);
+document.addEventListener('pointercancel',e=>{if(DBK.penRng&&DBK.penRng.id===e.pointerId)DBK.penRng=null},true);
+document.addEventListener('click',e=>{if(DBK.penClick&&e.isTrusted&&performance.now()-DBK.penClick<600){DBK.penClick=0;e.stopPropagation();e.preventDefault()}},true);
+function dbPenRange(r,e){const b=r.getBoundingClientRect(),vert=!!r.closest('.dbsl');const f=vert?(b.bottom-e.clientY)/b.height:(e.clientX-b.left)/b.width;const mn=+r.min||0,mx=+r.max||100;const v=Math.round(mn+(mx-mn)*Math.max(0,Math.min(1,f)));if(+r.value!==v){r.value=v;r.dispatchEvent(new Event('input',{bubbles:true}))}}
+
 addEventListener('hashchange',()=>{if(V.view!=='draw'&&DBK.sk)dbClose()});
 addEventListener('resize',()=>{if(DBK.doc&&V.view==='draw')dbOvSize()});
 {const h=document.documentElement;if(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches)h.classList.add('dbtouch')}
