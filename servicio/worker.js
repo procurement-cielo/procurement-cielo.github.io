@@ -104,6 +104,16 @@ export default {
       return new Response(JSON.stringify(await iaPrioridad(j, env)), { headers: H });
     }
     // Gotero task made from an email ("Aclarar a Noelia…"): Gemini asks what it needs to know, then writes the reply
+    // Dibujo tab: handwriting → typed text, and handwritten sums ("25 + 5 =") → the expression (the app does the maths)
+    if (u.pathname === '/ia/escritura') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      const H = { ...cors(o), 'Content-Type': 'application/json' };
+      if (!env.GEMINI_KEY) return new Response(JSON.stringify({ error: 'nokey' }), { status: 503, headers: H });
+      const txt = await req.text(); if (txt.length > 6e6) return new Response('{"error":"big"}', { status: 413, headers: H });
+      let j; try { j = JSON.parse(txt); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
+      return new Response(JSON.stringify(await iaEscritura(j, env)), { headers: H });
+    }
     if (u.pathname === '/ia/respuesta') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
       if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
@@ -364,6 +374,26 @@ async function geminiJSON(env, prompt, schema, temp) {
   if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
   const g = await r.json();
   try { return { out: JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')) }; } catch (e) { return { error: 'parse' }; }
+}
+async function iaEscritura(j, env) {
+  const img = String(j.img || '');
+  if (!/^[A-Za-z0-9+/=]{100,}$/.test(img)) return { error: 'noimg' };
+  const mate = j.mode === 'mate';
+  const prompt = mate
+    ? 'The image shows a handwritten arithmetic expression, usually followed by an equals sign. Transcribe ONLY the expression to the left of "=" as plain text using digits, decimal point, + - * / ^ ( ) and sqrt( ). Write × or x (multiplication) as *, ÷ or a fraction bar as / with parentheses where needed, a superscript as ^. If it is not a maths expression, return an empty string.'
+    : `Transcribe the handwritten text in this image exactly as written (it is usually ${j.lang === 'en' ? 'English' : 'Spanish'}, sometimes English; architecture notes). Keep line breaks between lines and keep numbers, units and symbols. Do not add anything. If nothing is legible, return an empty string.`;
+  const schema = mate ? { type: 'OBJECT', properties: { expr: { type: 'STRING' } }, required: ['expr'] } : { type: 'OBJECT', properties: { texto: { type: 'STRING' } }, required: ['texto'] };
+  const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/png', data: img } }, { text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0, thinkingConfig: /^gemini-[3-9]/.test(model) ? { thinkingLevel: 'low' } : /^gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : undefined } }) });
+  const L = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : await geminiModels(env);
+  let r = null;
+  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404) MODELS = null; }
+  if (!r) return { error: 'nomodel' };
+  if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
+  const g = await r.json();
+  let out; try { out = JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')); } catch (e) { return { error: 'parse' }; }
+  return mate ? { expr: clip(out.expr, 200) } : { texto: clip(out.texto, 4000) };
 }
 async function iaRespuesta(j, env) {
   const th = (j.thread || []).slice(-6).map(m => ({ de: clip(m.from, 200), para: clip(m.to, 400), cc: clip(m.cc, 400), fecha: clip(m.date, 40), texto: clip(m.body, 3000) }));
