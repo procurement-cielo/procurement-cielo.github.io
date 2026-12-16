@@ -6614,7 +6614,9 @@ async function dbNewFromImage(file){if(!file)return;let bmp;try{bmp=await create
   const M=3000;let w=bmp.width,h=bmp.height;const f=Math.min(1,M/Math.max(w,h));w=Math.round(w*f);h=Math.round(h*f);if(Math.max(w,h)<1200){const g=1200/Math.max(w,h);w=Math.round(w*g);h=Math.round(h*g)}
   const id='sk'+uid();DBK.freshImg=bmp;DBK.fresh={id,name:tt('Photo','Foto')+' '+new Date().toLocaleDateString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short'}),w,h,bg:'#FFFFFF',paper:'plain',g:Math.round(Math.max(w,h)/48),guide:{m:'off',vp:[[w*.2,h*.42],[w*.8,h*.42],[w*.5,h*1.6]],axo:[30,30]},layers:[],notes:[],by:ME,at:Date.now(),up:Date.now(),team:false,_new:true,_img:true};
   closeModal();location.hash='dib-'+id}
-async function dbClipImage(){try{if(!navigator.clipboard||!navigator.clipboard.read)throw 0;const items=await navigator.clipboard.read();for(const it of items){const t=it.types.find(x=>x.startsWith('image/'));if(t)return await it.getType(t)}toast(tt('There is no image on the clipboard. Take a screenshot or copy an image first.','No hay ninguna imagen copiada. Toma un screenshot o copia una imagen primero.'))}catch(e){toast(tt('The browser did not allow reading the clipboard. Use Gallery instead.','El navegador no dejó leer lo copiado. Usa Galería.'))}return null}
+async function dbClipImage(){try{if(!navigator.clipboard||!navigator.clipboard.read)throw 0;const items=await navigator.clipboard.read();for(const it of items){const t=it.types.find(x=>x.startsWith('image/'));if(t)return await it.getType(t)}dbClipFallback(false)}catch(e){console.warn('dib clip',e);dbClipFallback(true)}return null}
+function dbClipFallback(blocked){const g=document.querySelector('#modal [data-dbsrc="gal"]');toast(blocked?tt('The phone did not let the app read what you copied, so here is your gallery: your latest screenshot is first.','El teléfono no dejó leer lo copiado, así que te abro la galería: tu último screenshot sale de primero.'):tt('There is no copied image (screenshots are not copied automatically), so here is your gallery: your latest screenshot is first.','No hay imagen copiada (los screenshots no se copian solos), así que te abro la galería: tu último screenshot sale de primero.'));if(g)try{g.click()}catch(e){}}
+document.addEventListener('paste',e=>{const m=document.querySelector('#modal .dbsrc');if(!m||document.getElementById('modal').hidden)return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();e.stopPropagation();dbNewFromImage(it.getAsFile())}},true);
 async function dbOpen(id){if(DBK.sk===id&&DBK.doc)return;await dbClose();
   let rec=DBK.fresh&&DBK.fresh.id===id?DBK.fresh:(D.sketches||[]).find(s=>s.id===id);DBK.fresh=null;
   if(!rec){DBK.loading=id;return}DBK.loading=null;
@@ -7133,7 +7135,13 @@ function dbMatePick(kind){const mem=(cfg().members||[]).filter(m=>m.id&&m.id!==M
     U.forEach(u=>pushTo(u,kind==='invite'?tt('Draw with ','Dibuja con ')+who:who+tt(' sent you a drawing',' te mandó un dibujo'),DBK.name||'',('dib-'+DBK.sk).slice(0,60),'#dib-'+DBK.sk));toast(tt('Sent','Enviado'));dbPanelRef();return true},tt('Send','Enviar'))}
 
 /* ---------- handwriting → text (Gemini via the studio service; on-device recognizer as fallback) ---------- */
-async function dbIA(mode,png){const b=lvBase();if(!b||!window.__crPush||!__crPush.key)throw new Error('off');const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),20000);let r;try{r=await fetch(b+'ia/escritura',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},body:JSON.stringify({mode,img:png,lang:LANG})})}finally{clearTimeout(tm)}const j=await r.json().catch(()=>({error:'bad'}));if(j.error)throw new Error(j.error);return j}
+async function dbIA(mode,png){const b=lvBase();if(!b||!window.__crPush||!__crPush.key)throw new Error('off');const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),45000);let r;try{r=await fetch(b+'ia/escritura',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},body:JSON.stringify({mode,img:png,lang:LANG})})}finally{clearTimeout(tm)}const j=await r.json().catch(()=>({error:'http '+r.status}));if(!r.ok&&!j.error)j.error='http '+r.status;if(j.error){const er=new Error(String(j.error)+(j.detail?' · '+String(j.detail).slice(0,120):''));er.srv=1;throw er}return j}
+function dbIAErr(e){const m=String(e&&e.message||e||'');try{localStorage.setItem('cr-dib-err',new Date().toISOString()+' '+m)}catch(x){}console.warn('dib ia',e);
+  if(e&&e.name==='AbortError')return tt('Reading took too long. Try again.','La lectura tardó demasiado. Intenta otra vez.');
+  if(m==='off')return tt('The app is not connected to its server.','La app no está conectada a su servidor.');
+  if(!navigator.onLine)return tt('No internet connection.','No hay conexión a internet.');
+  if(e&&e.srv)return tt('The reading server answered: ','El servidor de lectura respondió: ')+m;
+  return tt('Could not reach the reading server: ','No se pudo llegar al servidor de lectura: ')+m}
 async function dbHwLocal(strokes){if(!navigator.createHandwritingRecognizer)throw new Error('nolocal');const rec=await navigator.createHandwritingRecognizer({languages:[LANG==='es'?'es':'en']});const dr=rec.startDrawing({recognitionType:'text'});
   strokes.forEach(s=>{const h=new HandwritingStroke();s.pts.forEach((p,i)=>h.addPoint({x:p[0],y:p[1],t:i*8}));dr.addStroke(h)});const res=await dr.getPrediction();dr.clear();rec.finish&&rec.finish();return (res&&res[0]&&res[0].text)||''}
 function dbInkImg(strokes,pad){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;strokes.forEach(s=>{x0=Math.min(x0,s.bb[0]);y0=Math.min(y0,s.bb[1]);x1=Math.max(x1,s.bb[2]);y1=Math.max(y1,s.bb[3])});
@@ -7146,12 +7154,12 @@ function dbNoteAdd(t,append){t=String(t||'').trim();if(!t)return;const last=DBK.
 async function dbTranscribeNew(auto){const S=DBK.ink.filter(s=>s.id>DBK.inkDone&&!s.math);if(!S.length)return;const top=S[S.length-1].id;
   const bb=[Math.min(...S.map(s=>s.bb[0])),Math.min(...S.map(s=>s.bb[1])),Math.max(...S.map(s=>s.bb[2])),Math.max(...S.map(s=>s.bb[3]))];const k='t'+top;DBK.busy[k]=[bb[2],bb[1]];dbOvSoon();
   try{const j=await dbRecognize('texto',S);DBK.inkDone=Math.max(DBK.inkDone,top);const prev=DBK.lastTB;const nl=prev&&bb[1]>prev[3]-(prev[3]-prev[1])*.3;DBK.lastTB=bb;if(j.texto)dbNoteAdd(j.texto,auto?(nl?'nl':'sp'):false);else if(!auto)toast(tt('Could not read any text there.','No se pudo leer texto ahí.'))}
-  catch(e){if(!auto)toast(tt('Handwriting needs internet right now.','La escritura a texto necesita internet.'))}finally{delete DBK.busy[k];dbOvSoon()}}
+  catch(e){if(!auto)toast(dbIAErr(e))}finally{delete DBK.busy[k];dbOvSoon()}}
 function dbTselDone(){const t=DBK.tsel;DBK.tsel=null;dbOvSoon();if(!t||!t.b)return;const [a,b]=t.b;const r=dbRect(Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),DBK.doc.w,DBK.doc.h);if(!r||r[2]<8||r[3]<8)return;
   const f=Math.min(2,1400/Math.max(r[2],r[3]));const c=dbCv(r[2]*f,r[3]*f),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.scale(f,f);x.translate(-r[0],-r[1]);
   const dark=dbLum(DBK.doc.bg)<.5;if(dark)x.filter='invert(1)';DBK.L.forEach(l=>{if(!l.vis)return;x.globalAlpha=l.op;x.drawImage(l.cv,0,0)});
   const S=DBK.ink.filter(s=>s.bb[0]>=r[0]-4&&s.bb[1]>=r[1]-4&&s.bb[2]<=r[0]+r[2]+4&&s.bb[3]<=r[1]+r[3]+4);const k='a'+Date.now();DBK.busy[k]=[r[0]+r[2],r[1]];dbOvSoon();
-  dbRecognize('texto',S,c.toDataURL('image/png').split(',')[1]).then(j=>{if(j.texto){dbNoteAdd(j.texto);DBK.panel='notes';dbTop();dbPanelRef();toast(tt('Added to notes','Agregado a notas'))}else toast(tt('Could not read any text there.','No se pudo leer texto ahí.'))}).catch(()=>toast(tt('Handwriting needs internet right now.','La escritura a texto necesita internet.'))).finally(()=>{delete DBK.busy[k];dbOvSoon()})}
+  dbRecognize('texto',S,c.toDataURL('image/png').split(',')[1]).then(j=>{if(j.texto){dbNoteAdd(j.texto);DBK.panel='notes';dbTop();dbPanelRef();toast(tt('Added to notes','Agregado a notas'))}else toast(tt('Could not read any text there.','No se pudo leer texto ahí.'))}).catch(e=>toast(dbIAErr(e))).finally(()=>{delete DBK.busy[k];dbOvSoon()})}
 
 /* ---------- maths: "25 + 5 =" → writes 30 in a handwritten style ---------- */
 function dbIsDash(s){const w=s.bb[2]-s.bb[0],h=s.bb[3]-s.bb[1];return w>3&&h<Math.max(w*.5,3)&&s.pts.length>=2}
@@ -7171,7 +7179,7 @@ function dbMathCheck(s){const prev=DBK.ink[DBK.ink.length-2];if(!prev||prev.ly!=
     const H=Math.max(14,Math.min(exb[3]-exb[1],lh*1.6));const px=H*.95;const cv=dbTextCanvas(out,'hand',px,s.c||DBK.col);
     const x0=eq[2]+H*.35,y0=cy-cv.height/2;const r=dbRect(x0,y0,cv.width,cv.height,d.w,d.h);if(!r)return;
     const bk=dbCv(d.w,d.h);bk.getContext('2d').drawImage(l.cv,0,0);l.ctx.drawImage(cv,x0,y0);l.dirty=true;dbPush(dbPx(l,r,bk));dbLiveRect(l,r)})
-   .catch(e=>{console.warn('dib math',e);toast(tt('Maths needs internet right now.','Las cuentas necesitan internet.'))}).finally(()=>{delete DBK.busy[k];dbOvSoon()})}
+   .catch(e=>toast(dbIAErr(e))).finally(()=>{delete DBK.busy[k];dbOvSoon()})}
 function dbCalc(src){let s=String(src).normalize('NFKC').replace(/[×xX·∙•]/g,'*').replace(/[÷:]/g,'/').replace(/[−–—]/g,'-').replace(/√/g,'sqrt').replace(/\^/g,'^').replace(/=+\s*$/,'').replace(/\s+/g,'');
   if(!/\./.test(s)&&/\d,\d{1,2}(?!\d)/.test(s))s=s.replace(/(\d),(\d)/g,'$1.$2');else s=s.replace(/(\d),(?=\d{3}\b)/g,'$1');
   if(!/^[\d.+\-*/^()%a-z]+$/.test(s)||!/\d/.test(s))throw new Error('bad');let i=0;
