@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.31", "d": "16 dic", "n": ["La app se actualiza sola en todos los aparatos: cuando sale una versión nueva, se instala en cuanto dejas de usarla un momento (o al salir y volver), sin perder lo que estabas haciendo.", "Si estás escribiendo, con una ventana abierta, dibujando o en una revisión en vivo, espera a que termines. Toca el aviso para esperar."]};
+self.__crVer={"v": "7.31.1", "d": "16 dic", "n": ["Arreglado: los avisos ahora sí muestran el ícono de su tipo (gota, sobre, calendario…) y arriba vuelve a salir el logo de Cieloroto."]};
 /* Cieloroto: version label (bottom right) and automatic updates.
    When a new version is published it installs by itself on every device (phone, iPad, PC, Android app):
    the app looks for it on open, when it comes back to the screen, when the signal returns and every 15 min,

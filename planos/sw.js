@@ -1,5 +1,5 @@
 /* Cieloroto offline service worker. Precaches the whole app; fonts are cached on first use. */
-const VER='cr-731autoupd01';
+const VER='cr-7311avisos01';
 const FILES=["./", "act.js", "anim.js", "dropbox.js", "fonts/hamburg-hand-bold.otf", "ext.js", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/badge-96.png", "icons/notif/n-gotero.png", "icons/notif/b-gotero.png", "icons/notif/n-hecha.png", "icons/notif/b-hecha.png", "icons/notif/n-comentario.png", "icons/notif/b-comentario.png", "icons/notif/n-revision.png", "icons/notif/b-revision.png", "icons/notif/n-envivo.png", "icons/notif/b-envivo.png", "icons/notif/n-calendario.png", "icons/notif/b-calendario.png", "icons/notif/n-correo.png", "icons/notif/b-correo.png", "icons/notif/n-dibujo.png", "icons/notif/b-dibujo.png", "icons/notif/n-aviso.png", "icons/notif/b-aviso.png", "index.html", "install.js", "lib/fontkit.umd.min.js", "lib/pdf-lib.min.js", "lib/pdfjs/pdf.min.js", "lib/pdfjs/pdf.worker.min.js", "manifest.webmanifest", "move.js", "push.js", "shim.js", "sync.js", "ver.js"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VER).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:'reload'})).then(r=>{if(!r.ok)throw new Error(f);return c.put(f,r)})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('cr-')&&k!==VER&&k!=='cr-runtime').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -25,11 +25,11 @@ self.addEventListener('fetch',e=>{
   }
 });
 // Alerts: each kind of notice shows its own icon (drop for Gotero, envelope for Mail...). Kind = d.k, or guessed from the tag.
-const NK=(k,t)=>{if(k)return k;t=String(t||'');return /^tkd-/.test(t)?'hecha':/^tkc-/.test(t)?'comentario':/^tk/.test(t)?'gotero':/^ho-/.test(t)?'revision':/^lvs-/.test(t)?'envivo':/^cal-/.test(t)?'calendario':/^(correos|ml-|mail)/.test(t)?'correo':/^dib-/.test(t)?'dibujo':'aviso'};
+const NK=(k,t)=>{if(k)return k;t=String(t||'');const m=t.match(/^cr-test-([a-z]+)-/);if(m)return m[1];return /^tkd-/.test(t)?'hecha':/^tkc-/.test(t)?'comentario':/^tk/.test(t)?'gotero':/^ho-/.test(t)?'revision':/^lvs-/.test(t)?'envivo':/^cal-/.test(t)?'calendario':/^(correos|ml-|mail)/.test(t)?'correo':/^dib-/.test(t)?'dibujo':'aviso'};
 const NKS=['gotero','hecha','comentario','revision','envivo','calendario','correo','dibujo','aviso'];
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(err){d={title:'Cieloroto',body:e.data?e.data.text():''}}
   const ne=x=>String(x||'').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s{2,}/g,' ').trim();let k=NK(d.k,d.tag);if(!NKS.includes(k))k='aviso';
-  e.waitUntil(Promise.all([self.registration.showNotification(ne(d.title)||'Cieloroto',{body:ne(d.body),tag:d.tag||undefined,icon:'icons/notif/n-'+k+'.png',badge:'icons/notif/b-'+k+'.png',data:{url:d.url||'#tareas',k}}),
+  e.waitUntil(Promise.all([self.registration.showNotification(ne(d.title)||'Cieloroto',{body:ne(d.body),tag:d.tag||undefined,icon:'icons/notif/n-'+k+'.png',badge:'icons/badge-96.png',data:{url:d.url||'#tareas',k}}),
     // if the app is open, its tab icon does a little "you have something" animation
     self.clients.matchAll({type:'window'}).then(cs=>cs.forEach(c=>c.postMessage({crNotif:k}))).catch(()=>{})]))});
 self.addEventListener('notificationclick',e=>{e.notification.close();const url=new URL('./'+((e.notification.data&&e.notification.data.url)||'#tareas'),self.registration.scope).href;

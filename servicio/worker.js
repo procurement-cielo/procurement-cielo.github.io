@@ -275,7 +275,7 @@ export default {
     if (!env.VAPID_PRIVATE_JWK) return new Response('falta VAPID_PRIVATE_JWK', { status: 500, headers: cors(o) });
     let j; try { j = await req.json(); } catch (e) { return new Response('bad json', { status: 400, headers: cors(o) }); }
     const subs = (j.subs || []).filter(s => s && /^https:\/\//.test(s.endpoint) && s.keys && s.keys.p256dh && s.keys.auth).slice(0, 20);
-    const payload = JSON.stringify({ title: String(j.title || 'Cieloroto').slice(0, 120), body: String(j.body || '').slice(0, 400), tag: String(j.tag || '').slice(0, 80), url: String(j.url || '#tareas').slice(0, 200) });
+    const payload = JSON.stringify({ title: String(j.title || 'Cieloroto').slice(0, 120), body: String(j.body || '').slice(0, 400), tag: String(j.tag || '').slice(0, 80), url: String(j.url || '#tareas').slice(0, 200), k: String(j.k || '').replace(/[^a-z]/g, '').slice(0, 20) });
     const out = await Promise.all(subs.map(s => sendOne(s, payload).catch(() => 0)));
     // 404/410 = that device unsubscribed; the app removes it
     return new Response(JSON.stringify({ ok: true, status: out, gone: subs.filter((s, i) => out[i] === 404 || out[i] === 410).map(s => s.endpoint) }), { headers: { ...cors(o), 'Content-Type': 'application/json' } });
