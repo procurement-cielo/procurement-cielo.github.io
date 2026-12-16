@@ -3,13 +3,18 @@
 <style>body{margin:0;background:#0D1F1C;color:#F2EFE9;font:15px system-ui,sans-serif;display:grid;place-items:center;height:100vh}</style></head>
 <body><p>Cargando versión de prueba…</p>
 <script>
-/* Versión de prueba: abre la app de siempre (misma cuenta y mismos datos) y le suma las capas en prueba.
-   Hoy: animaciones (anim.js). Para quitarla basta con borrar este archivo. */
+/* Versión de prueba: abre la app de siempre (misma cuenta y mismos datos) y le suma las animaciones.
+   anim.js se trae directo de GitHub para que siempre sea la última (la app guarda copias en caché);
+   si no hay internet usa la copia local. Para quitar la prueba basta con borrar este archivo. */
 (async()=>{
   try{
-    const r=await fetch('index.html',{cache:'no-store'});let h=await r.text();
-    const extra='<script>window.__crAnimTag=1<\/script><script src="anim.js?'+Date.now()+'"><\/script>';
-    h=h.replace(/<head([^>]*)>/i,m=>m+extra);
+    const RAW='https://raw.githubusercontent.com/procurement-cielo/procurement-cielo.github.io/main/planos/anim.js';
+    const [h0,an]=await Promise.all([
+      fetch('index.html',{cache:'no-store'}).then(r=>r.text()),
+      fetch(RAW+'?t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).catch(()=>fetch('anim.js',{cache:'no-store'}).then(r=>r.text()))
+    ]);
+    const extra='<script>window.__crAnimTag=1<\/script><script>'+an.replace(/<\/script/gi,'<\\/script')+'<\/script>';
+    const h=h0.replace(/<head([^>]*)>/i,m=>m+extra);
     document.open();document.write(h);document.close();
   }catch(e){document.body.innerHTML='<p>No se pudo abrir la prueba. Revisa la conexión y recarga.</p>'}
 })();
