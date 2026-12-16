@@ -79,6 +79,31 @@ body.an-open .tkdet,body.an-open .mlview{animation:anSide .36s var(--an-out) bot
 #navHome .an-light{opacity:0;transition:opacity .4s .15s}
 #navHome.an-open .hdoor{transform:scaleX(.35) skewY(-8deg)}
 #navHome.an-open .an-light{opacity:.35}
+/* Equipo: las dos personas se saludan; adentro las tarjetas entran en cascada, los anillos se llenan y los semáforos laten */
+#navEq svg *{transform-box:fill-box}
+#navEq .an-p1,#navEq .an-p2{transform-origin:50% 100%;transition:transform .45s var(--an-pop)}
+#navEq.an-open .an-p2{transform:translateX(-.6px) rotate(-6deg)}
+@media (prefers-reduced-motion:no-preference){
+.eqtabs a{transition:color .2s,border-color .3s var(--an-out),transform .3s var(--an-pop)}.eqtabs a:active{transform:scale(.94)}
+.eqfresh .eqcard,.eqfresh .eqtbl,.eqfresh .crempty{animation:anRow .42s var(--an-out) both;animation-delay:calc(min(var(--i,0),12) * 40ms)}
+.eqfresh .eqgrid>.eqcard:nth-child(2){--i:1}.eqfresh .eqgrid>.eqcard:nth-child(3){--i:2}.eqfresh .eqgrid>.eqcard:nth-child(4){--i:3}
+.eqfresh .eqpr,.eqfresh .eqtm,.eqfresh .eqdec,.eqfresh .eqalr,.eqfresh .eqtk,.eqfresh .eqcob,.eqfresh tbody tr,.eqfresh .eqac{animation:anRow .36s var(--an-out) both;animation-delay:calc(140ms + min(var(--i,0),20) * 30ms)}
+.eqfresh .eqring{animation:eqRing .9s var(--an-out) .25s both}
+.eqfresh .eqbar i{animation:eqGrow .8s var(--an-out) .3s both;transform-origin:left}
+.eqfresh .eqsumg div{animation:anRow .4s var(--an-pop) both}.eqfresh .eqsumg div:nth-child(2){animation-delay:50ms}.eqfresh .eqsumg div:nth-child(3){animation-delay:100ms}.eqfresh .eqsumg div:nth-child(4){animation-delay:150ms}.eqfresh .eqsumg div:nth-child(5){animation-delay:200ms}
+.eqfresh .eqcheck{animation:eqPop .6s var(--an-pop) .2s both}
+.eqdot.r{animation:eqBeat 1.6s ease-in-out infinite}.eqdot.y{animation:eqBeat 2.6s ease-in-out infinite}
+.eqtick,.eqck input{transition:transform .3s var(--an-pop),background-color .2s}.eqtick:active{transform:scale(.8)}
+.eqtick.on{animation:eqPop .45s var(--an-pop)}
+.eqck label{transition:background-color .2s}.eqck label.on{animation:eqFlash .7s ease}
+.eqsumt{animation:anRow .5s var(--an-out) both}
+.eqbadge{animation:eqPop .5s var(--an-pop) both}
+}
+@keyframes eqRing{from{--p:0}}
+@keyframes eqGrow{from{transform:scaleX(0)}}
+@keyframes eqPop{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
+@keyframes eqBeat{0%,100%{box-shadow:0 0 0 3px currentColor}50%{box-shadow:0 0 0 7px transparent}}
+@keyframes eqFlash{0%{background:light-dark(#dff0e5,#1d4a35)}100%{background:transparent}}
 /* Cronogramas: las barras del ícono se dibujan; adentro las barras crecen, los hitos brincan */
 #navCro svg *{transform-box:view-box}
 #navCro .an-gb{stroke-dasharray:1;stroke-dashoffset:0}
@@ -218,6 +243,10 @@ const G={
   /* Cronogramas: las tres barras se vuelven a dibujar una tras otra y el eje rebota */
   navCro(a,ic){stateFix();const B=[...ic.querySelectorAll('.an-gb')];B.forEach((b,i)=>b.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:420,delay:90+i*120,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}));
     const ax=ic.querySelector('.an-ax');if(ax)sp(ax,p=>({transform:`scale(${lerp(.86,1,p)})`,transformOrigin:'2px 14px'}),{k:260,c:12})},
+  /* Equipo: la persona de adelante brinca y la de atrás le contesta */
+  navEq(a,ic){const p1=ic.querySelector('.an-p1'),p2=ic.querySelector('.an-p2');
+    if(p1)p1.animate([{transform:'none'},{transform:'translateY(-3px) scale(1.06,.94)',offset:.3},{transform:'translateY(.5px) scale(.97,1.03)',offset:.6},{transform:'none'}],{duration:520,easing:'ease-out',composite:'add'});
+    if(p2)p2.animate([{transform:'none'},{transform:'translateY(-2.4px) rotate(-10deg)',offset:.35},{transform:'rotate(5deg)',offset:.7},{transform:'none'}],{duration:560,delay:180,easing:'ease-out',composite:'add'});stateFix()},
   /* Dibujo: el lápiz hace un trazo (que se queda mientras estás en Dibujo) */
   navDib(a,ic){const pen=ic&&ic.querySelector('.an-pen');if(!pen)return;a.classList.remove('an-open');void a.offsetWidth;
     pen.animate([{transform:'none'},{transform:'translate(-1px,1px) rotate(-8deg)',offset:.12},{transform:'translate(2px,.4px) rotate(-4deg)',offset:.35},{transform:'translate(5px,1.2px) rotate(-6deg)',offset:.58},{transform:'translate(8px,.3px) rotate(-3deg)',offset:.8},{transform:'none'}],{duration:900,easing:'ease-in-out'});
@@ -227,7 +256,7 @@ function splash(x,y,col,delay){if(!on())return;for(let i=0;i<5;i++){const d=docu
   const s=2+Math.random()*2.5;d.style.cssText+=`width:${s}px;height:${s}px;border-radius:50%;background:${col}`;document.body.appendChild(d);
   const ang=Math.PI*(1+(i+.5)/5),v=10+Math.random()*10,dx=Math.cos(ang)*v,dy=Math.sin(ang)*v;
   d.animate([{transform:`translate(${x}px,${y}px)`,opacity:0},{transform:`translate(${x}px,${y}px)`,opacity:1,offset:.01},{transform:`translate(${x+dx}px,${y+dy}px)`,opacity:1,offset:.5},{transform:`translate(${x+dx*1.4}px,${y+dy*.2+8}px)`,opacity:0}],{duration:520,delay,easing:'cubic-bezier(.2,.7,.4,1)',fill:'both'}).onfinish=()=>d.remove()}}
-document.addEventListener('pointerdown',e=>{if(!on()||e.button>0)return;const a=e.target.closest&&e.target.closest('#navTasks,#navMail,#navMtx,#navSh,#navCal,#navList,#navSet,#themeBtn,#findBtn,#navHome,#navDib,#navCro');if(!a)return;
+document.addEventListener('pointerdown',e=>{if(!on()||e.button>0)return;const a=e.target.closest&&e.target.closest('#navTasks,#navMail,#navMtx,#navSh,#navCal,#navList,#navSet,#themeBtn,#findBtn,#navHome,#navDib,#navCro,#navEq');if(!a)return;
   const ic=a.querySelector('svg.nvi,svg');if(!ic)return;try{G[a.id](a,ic)}catch(err){}},true);
 
 
@@ -254,7 +283,8 @@ function stateFix(){envFix();const h=location.hash;
   const Cn=document.getElementById('navCro'),cs=Cn&&Cn.querySelector('svg');
   if(cs&&!cs.querySelector('.an-gb')){const P=[...cs.querySelectorAll('path')];if(P.length>=2){P[0].classList.add('an-ax');const NS='http://www.w3.org/2000/svg';
     ['M4.5 5h4.5','M6.5 8h5','M9 11h3.5'].forEach((d,i)=>{const q=document.createElementNS(NS,'path');q.setAttribute('d',d);q.setAttribute('pathLength','1');q.setAttribute('class','an-gb an-gb'+(i+1));cs.appendChild(q)});P[1].remove()}}
-  if(Cn)Cn.classList.toggle('an-open',h==='#cronogramas'||h.startsWith('#cro-'))}
+  if(Cn)Cn.classList.toggle('an-open',h==='#cronogramas'||h.startsWith('#cro-'));
+  const En=document.getElementById('navEq');if(En)En.classList.toggle('an-open',h==='#equipo'||h.startsWith('#eq-'))}
 addEventListener('hashchange',stateFix);
 /* ---------- claro/oscuro: baja el sol y sale la luna ---------- */
 let thOld=null;
