@@ -86,11 +86,11 @@ body.an-open .tkdet,body.an-open .mlview{animation:anSide .36s var(--an-out) bot
 @keyframes anGbIdle{0%,100%{stroke-dashoffset:0}50%{stroke-dashoffset:.35}}
 @media (prefers-reduced-motion:no-preference){
 .crfresh .crr{animation:anRow .38s var(--an-out) both;animation-delay:calc(min(var(--i,0),24) * 16ms)}
-.crfresh .crbr,.crfresh .crsum,.crfresh .crseg{animation:anReveal .7s var(--an-out) both;animation-delay:calc(120ms + min(var(--i,0),24) * 22ms)}
-.crfresh .crms b,.crfresh .crmd{animation:anDia .55s var(--an-pop) both;animation-delay:calc(260ms + min(var(--i,0),24) * 22ms)}
+.crfresh .crbr,.crfresh .crsum,.crfresh .crseg,.crfresh .crks{animation:anReveal .7s var(--an-out) both;animation-delay:calc(120ms + min(var(--i,0),24) * 22ms)}
+.crfresh .crms b,.crfresh .crmd,.crfresh .crkm{animation:anDia .55s var(--an-pop) both;animation-delay:calc(260ms + min(var(--i,0),24) * 22ms)}
 .crfresh .crtoday{animation:anToday .6s var(--an-out) .1s both;transform-origin:top}
 .crfresh .crdeps{animation:anFade .5s ease .55s both}
-.crfresh .crgate,.crfresh .crcard,.crfresh .crmsl{animation:anRow .42s var(--an-out) both;animation-delay:calc(min(var(--i,0),16) * 40ms)}
+.crfresh .crgate,.crfresh .crcard,.crfresh .crmsl,.crfresh .crbld>*{animation:anRow .42s var(--an-out) both;animation-delay:calc(min(var(--i,0),16) * 40ms)}
 .crfresh .crreg tbody tr{animation:anRow .36s var(--an-out) both;animation-delay:calc(min(var(--i,0),30) * 14ms)}
 .crfresh .crring{animation:anRing .9s var(--an-out) .2s both}
 .crfresh .crpb i{animation:anGrow .8s var(--an-out) .15s both;transform-origin:left}

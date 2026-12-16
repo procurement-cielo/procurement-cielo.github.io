@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.30", "d": "16 dic", "n": ["Los avisos del celular y la compu muestran el ícono de lo que son: gota para Gotero, sobre para correo, calendario, plano, lápiz de Dibujo.", "Si la app está abierta cuando llega un aviso, su pestaña se mueve para que lo veas.", "En Ajustes › Enviar prueba llegan avisos de ejemplo de cada tipo."]};
+self.__crVer={"v": "7.30.1", "d": "16 dic", "n": ["Ajustes generales de la app."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
