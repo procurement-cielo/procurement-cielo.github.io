@@ -7163,6 +7163,49 @@ function dbTselDone(){const t=DBK.tsel;DBK.tsel=null;dbOvSoon();if(!t||!t.b)retu
 
 /* ---------- maths: "25 + 5 =" → writes 30 in a handwritten style ---------- */
 function dbIsDash(s){const w=s.bb[2]-s.bb[0],h=s.bb[3]-s.bb[1];return w>3&&h<Math.max(w*.5,3)&&s.pts.length>=2}
+/* ---------- local maths reader (no internet): digits + - × ÷ ( ) . with a $P point-cloud recogniser ---------- */
+const DBQ=(()=>{const arc=(cx,cy,rx,ry,a0,a1,n)=>{const o=[];n=n||14;for(let i=0;i<=n;i++){const t=(a0+(a1-a0)*i/n)*Math.PI/180;o.push([cx+Math.cos(t)*rx,cy+Math.sin(t)*ry])}return o};
+  const T={
+   '0':[[arc(.5,.5,.38,.5,-90,270,24)]],
+   '1':[[[[.25,.25],[.55,0],[.55,1]]],[[[.25,.25],[.55,0],[.55,1]],[[.3,1],[.8,1]]]],
+   '2':[[[...arc(.5,.28,.38,.28,200,360,10),[.85,.38],[.1,1],[.95,1]]],[[...arc(.5,.3,.4,.3,180,380,12),[.1,1],[.95,.98]]]],
+   '3':[[[...arc(.45,.25,.4,.25,-150,90,12),...arc(.45,.75,.45,.25,-90,150,12)]],[[[.1,0],[.85,0],[.4,.42],...arc(.45,.72,.45,.28,-90,150,12)]]],
+   '4':[[[[.7,0],[0,.68],[1,.68]],[[.7,.15],[.7,1]]],[[[.15,0],[.08,.62],[.95,.62]],[[.72,.1],[.72,1]]],[[[.15,0],[.08,.62],[.72,.62]],[[.72,0],[.72,1]]],[[[.2,0],[.1,.6],[.85,.6],[.8,.1],[.78,1]]]],
+   '5':[[[[.85,0],[.2,0],[.15,.42],...arc(.48,.68,.42,.32,-120,150,12)]],[[[.2,0],[.15,.42],...arc(.48,.68,.42,.32,-120,150,12)],[[.2,0],[.9,0]]]],
+   '6':[[[[.75,0],[.35,.3],...arc(.5,.7,.4,.3,180,-180,22)]],[[...arc(.75,.75,.65,.75,-100,-180,8),...arc(.5,.72,.38,.28,180,-180,20)]],[[[.7,0],[.3,.35],[.15,.7],...arc(.5,.72,.36,.28,180,-160,18)]]],
+   '7':[[[[0,0],[1,0],[.35,1]]],[[[0,0],[1,0],[.35,1]],[[.25,.5],[.85,.5]]]],
+   '8':[[[...arc(.5,.25,.3,.25,90,-270,16),...arc(.5,.75,.38,.25,-90,270,16)]],[[...arc(.5,.25,.3,.25,0,360,16)],[...arc(.5,.75,.38,.25,0,360,16)]]],
+   '9':[[[...arc(.5,.3,.38,.3,0,360,20),[.88,.3],[.75,1]]],[[...arc(.5,.3,.38,.3,-10,350,18),[.85,.25],[.85,1]]],[[...arc(.5,.3,.38,.3,0,-360,20),[.88,.3],[.75,1]]]],
+};
+  const N=32;
+  const cloud=strokes=>{let P=[];strokes.forEach((st,si)=>st.forEach(q=>P.push([q[0],q[1],si])));
+    let L=0;for(let i=1;i<P.length;i++)if(P[i][2]===P[i-1][2])L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);const I=L/(N-1)||1;let D=0;const o=[P[0].slice(0,2)];
+    for(let i=1;i<P.length;i++){if(P[i][2]!==P[i-1][2])continue;let a=P[i-1],b=P[i];let d=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      while(D+d>=I&&d>0){const t=(I-D)/d;const q=[a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])];o.push(q);a=[q[0],q[1],b[2]];d=Math.hypot(b[0]-a[0],b[1]-a[1]);D=0}D+=d}
+    while(o.length<N)o.push(P[P.length-1].slice(0,2));o.length=N;
+    let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;o.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])});const sc=Math.max(x1-x0,y1-y0)||1;
+    const c=o.reduce((a,q)=>[a[0]+q[0]/N,a[1]+q[1]/N],[0,0]);return o.map(q=>[(q[0]-c[0])/sc,(q[1]-c[1])/sc])};
+  const sd=(A,B)=>{let s=0;for(let i=0;i<N;i++)s+=Math.hypot(A[i][0]-B[i][0],A[i][1]-B[i][1]);return s/N};
+  const perms=a=>a.length<=1?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(r=>[x,...r]));
+  const vars=strokes=>{const out=[];perms(strokes).forEach(o=>{const k=o.length;for(let m=0;m<(1<<k);m++)out.push(o.map((st,i)=>m&(1<<i)?st.slice().reverse():st))});return out};
+  const TP=[];Object.entries(T).forEach(([k,vs])=>vs.forEach(v0=>{const v=v0.map(st=>st.map(q=>[q[0]*.62,q[1]]));vars(v).forEach(w=>TP.push([k,cloud(w),v.length]))}));
+  return {cloud,TP,classify(strokes){const C=cloud(strokes);const n=strokes.length;let best=null,bd=1e9;TP.forEach(([k,t,tn])=>{const d=sd(C,t)+(tn===n?0:.06);if(d<bd){bd=d;best=k}});return {k:best,d:bd}}}})();
+function dbLocalMath(strokes){/* strokes: ink records {pts:[[x,y,i]],bb} → {ex, ok} */
+  const S=strokes.map(q=>({p:q.pts.map(v=>[v[0],v[1]]),bb:q.bb})).sort((a,b)=>a.bb[0]-b.bb[0]);if(!S.length)return {ex:'',ok:false};
+  const G=[];S.forEach(st=>{const g=G[G.length-1];if(g){const w=Math.min(st.bb[2]-st.bb[0],g.bb[2]-g.bb[0]);const ov=Math.min(st.bb[2],g.bb[2])-Math.max(st.bb[0],g.bb[0]);if(ov>Math.max(1,w*.3)||(st.bb[0]+st.bb[2])/2<g.bb[2]){g.s.push(st);g.bb=[Math.min(g.bb[0],st.bb[0]),Math.min(g.bb[1],st.bb[1]),Math.max(g.bb[2],st.bb[2]),Math.max(g.bb[3],st.bb[3])];return}}G.push({s:[st],bb:st.bb.slice()})});
+  const hs=G.map(g=>g.bb[3]-g.bb[1]).sort((a,b)=>a-b);const lh=Math.max(4,hs[Math.floor(hs.length*.75)]||4);
+  const straight=st=>{const p=st.p;let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);const c=Math.hypot(p[p.length-1][0]-p[0][0],p[p.length-1][1]-p[0][1]);return c>0&&L<c*1.18};
+  const ang=st=>{const p=st.p,a=p[0],b=p[p.length-1];return Math.abs(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI)%180};/* 0 = horizontal, 90 = vertical */
+  const kind=st=>{const A=ang(st);const v=Math.abs(A-90);if(v<30)return 'v';if(A<25||A>155)return 'h';return A<90?'d1':'d2'};
+  let ex='',ok=true,worst=0;
+  for(const g of G){const w=g.bb[2]-g.bb[0],h=g.bb[3]-g.bb[1];
+    if(Math.max(w,h)<lh*.22){ex+='.';continue}
+    const allS=g.s.every(straight);
+    if(g.s.length===1&&allS){const k=kind(g.s[0]);if(k==='h'&&h<lh*.35){ex+='-';continue}if(k==='v'){ex+='1';continue}if(k==='d1'||k==='d2'){ex+=h>lh*.6?'/':'1';continue}}
+    if(g.s.length===2&&allS){const k=g.s.map(kind).sort().join();if(k==='h,v'){ex+='+';continue}if(k==='d1,d2'){ex+='*';continue}if(k==='h,h'){ex+='=';continue}}
+    if(g.s.length>=2&&g.s.some(st=>straight(st)&&kind(st)==='h')&&g.s.filter(st=>Math.max(st.bb[2]-st.bb[0],st.bb[3]-st.bb[1])<lh*.22).length>=2){ex+='/';continue}
+    const r=DBQ.classify(g.s.map(st=>st.p));worst=Math.max(worst,r.d);ex+=r.k}
+  ex=ex.replace(/^\.+|\.+$/g,'');return {ex,ok:ok&&worst<.2,worst}}
 function dbMathCheck(s){const prev=DBK.ink[DBK.ink.length-2];if(!prev||prev.ly!==s.ly||s.at-prev.at>6000||!dbIsDash(s)||!dbIsDash(prev))return;
   const a=prev.bb,b=s.bb;const w=Math.max(a[2]-a[0],b[2]-b[0]);const ov=Math.min(a[2],b[2])-Math.max(a[0],b[0]);if(ov<Math.min(a[2]-a[0],b[2]-b[0])*.4)return;const gap=Math.abs((a[1]+a[3])/2-(b[1]+b[3])/2);if(gap<Math.max(2,w*.06)||gap>w*1.3)return;
   const eq=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];const cy=(eq[1]+eq[3])/2;
@@ -7174,7 +7217,7 @@ function dbMathCheck(s){const prev=DBK.ink[DBK.ink.length-2];if(!prev||prev.ly!=
   if(!pick.length)return;const all=[...pick,prev,s];const k='m'+s.id;
   const exb=[Math.min(...pick.map(q=>q.bb[0])),Math.min(...pick.map(q=>q.bb[1])),Math.max(...pick.map(q=>q.bb[2])),Math.max(...pick.map(q=>q.bb[3]))];
   DBK.busy[k]=[eq[2]+lh*.6,cy];dbOvSoon();
-  (async()=>{const png=dbInkImg(all);const tryEx=t=>{const ex=String(t||'').replace(/\n/g,' ').split('=')[0].trim();let v;try{v=dbCalc(ex)}catch(e){v=NaN}return {ex,v}};let r=tryEx((await dbRecognize('texto',all,png)).texto);if(!isFinite(r.v)){try{r=tryEx((await dbRecognize('mate',all,png)).expr)}catch(e){}}return r})().then(async ({ex,v})=>{if(!ex||!isFinite(v)){console.warn('dib math',j);toast(tt('I could not read that sum. Write the numbers a bit bigger and try again.','No pude leer esa cuenta. Escribe los números un poco más grandes y vuelve a intentar.'));return}
+  (async()=>{const png=dbInkImg(all);const tryEx=t=>{const ex=String(t||'').replace(/\n/g,' ').split('=')[0].trim();let v;try{v=dbCalc(ex)}catch(e){v=NaN}return {ex,v}};const loc=dbLocalMath(pick);const rl=tryEx(loc.ex);if(loc.ok&&isFinite(rl.v))return rl;let r;try{r=tryEx((await dbRecognize('texto',all,png)).texto);if(!isFinite(r.v)){try{r=tryEx((await dbRecognize('mate',all,png)).expr)}catch(e){}}}catch(e){if(isFinite(rl.v))return rl;throw e}if(!isFinite(r.v)&&isFinite(rl.v))return rl;return r})().then(async ({ex,v})=>{if(!ex||!isFinite(v)){console.warn('dib math',j);toast(tt('I could not read that sum. Write the numbers a bit bigger and try again.','No pude leer esa cuenta. Escribe los números un poco más grandes y vuelve a intentar.'));return}
     all.forEach(q=>q.math=1);const out=dbFmtNum(v,ex);await dbHandFont();const l=dbLy(s.ly);if(!l)return;const d=DBK.doc;
     const H=Math.max(14,Math.min(exb[3]-exb[1],lh*1.6));const px=H*.95;const cv=dbTextCanvas(out,'hand',px,s.c||DBK.col);
     const x0=eq[2]+H*.35,y0=cy-cv.height/2;const r=dbRect(x0,y0,cv.width,cv.height,d.w,d.h);if(!r)return;
