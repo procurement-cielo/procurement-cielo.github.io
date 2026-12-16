@@ -6794,6 +6794,8 @@ async function dbSave(){if(!DBK.sk||!DBK.doc)return;if(DBK.saving)return DBK.sav
     else await put('sketches',id,rec)}
   catch(e){DBK.dirty=true;console.warn('dib save',e)}finally{DBK.saving=null}})();return DBK.saving}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&DBK.sk&&DBK.dirty)dbSave()});
+/*AUTO-UPDATE*/ // ver.js waits for these before switching to a new version: a drawing still saving, or a live review with other people
+window.__crBusy=()=>!!((DBK.sk&&(DBK.dirty||DBK.saving))||(LV.ws&&lvOthers().length));
 
 /* ---------- gallery ---------- */
 function renderDib(){const el=$('#dbp');if(!el)return;const nv=$('#navDib');nv&&nv.setAttribute('aria-current',V.view==='draw'?'page':'false');

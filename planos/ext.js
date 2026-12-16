@@ -60,7 +60,7 @@ async function flush(){
   finally{flushing=false;if(PEND.size&&!flushT)flushT=setTimeout(flush,800)}
 }
 addEventListener('online',flush);
-addEventListener('beforeunload',e=>{if(PEND.size){e.preventDefault();e.returnValue=''}});
+addEventListener('beforeunload',e=>{if(PEND.size){e.preventDefault();e.returnValue=''}});self.__crExtBusy=()=>PEND.size>0;
 const SENDS=/^(marks|items)\/[A-Za-z0-9_-]+$|^data\/users\/ext-[a-z0-9-]+\/perfil$/;
 async function write(path,data,opts={}){
   const rec=data==null?null:clone(data);

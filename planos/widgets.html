@@ -236,6 +236,14 @@ $('#tabs').addEventListener('wheel',e=>{if(S.mode!=='stack')return;e.preventDefa
 document.addEventListener('keydown',e=>{if(e.key==='F5'){e.preventDefault();load(true)}if(e.key==='Escape'&&S.qa){S.qa=null;draw()}});
 draw();load();setInterval(()=>{if(!S.qa)load()},120000);setInterval(()=>{if(!S.qa&&!document.hidden)draw()},60000);
 window.addEventListener('focus',()=>{if(S.d&&Date.now()-(S.d.at||0)>60000)load()});
+/* new app version published: the widget window reloads itself (never while quick-add is open) */
+(()=>{let v0='',pend=false;const vOf=t=>(String(t).match(/"v"\s*:\s*"([^"]+)"/)||[])[1]||'';
+  const go=()=>{if(S.qa){pend=true;return}location.reload()};
+  const chk=async()=>{if(!navigator.onLine)return;try{const r='serviceWorker' in navigator&&await navigator.serviceWorker.getRegistration();if(r){await r.update();return}
+    const v=vOf(await (await fetch('ver.js',{cache:'no-store'})).text());if(!v)return;if(!v0)v0=v;else if(v!==v0)go()}catch(e){}};
+  if('serviceWorker' in navigator){let had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had){had=true;return}go()})}
+  chk();setInterval(()=>{if(pend)go();else chk()},15*60000);setInterval(()=>{if(pend)go()},20000);
+})();
 })();
 </script>
 </body>
