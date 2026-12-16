@@ -92,7 +92,7 @@ function $(i){return document.getElementById(i);}
 function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k)||''; if(v) localStorage.setItem(k,v); else localStorage.removeItem(k); }catch(e){ return ''; } }
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function img(t){ if(!t) return ''; return /^(data:|https?:)/.test(t)?t:'data:image/jpeg;base64,'+t; }
-var KEY=(function(){ var m=location.hash.match(/k=([\w]+)/); if(m){ ls('wmKey',m[1]); return m[1]; } return ls('wmKey'); })();
+var KEY=(function(){ var m=location.hash.match(/k=([\w]+)/)||location.hash.match(/^#(\w{6,})$/); if(m){ ls('wmKey',m[1]); return m[1]; } return ls('wmKey'); })();
 var WHO=ls('wmWho');
 function call(fn){ var a=[].slice.call(arguments,1);
   return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:[KEY].concat(a),who:WHO}),credentials:'omit',redirect:'follow'})
