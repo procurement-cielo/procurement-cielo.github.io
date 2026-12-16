@@ -78,9 +78,21 @@ body.an-open .tkdet,body.an-open .mlview{animation:anSide .36s var(--an-out) bot
 /* píldora de la pestaña activa */
 .nav{position:relative}
 .nav.an-pill a[aria-current=page]{background:transparent}
+.nav.an-pill a[aria-current=page]:not(.an-cur){color:var(--mist)}
 .an-pill-b{position:absolute;left:0;top:0;height:0;width:0;border-radius:8px;background:#ffffff14;pointer-events:none;z-index:0;opacity:0;transition:opacity .2s}
 .nav a{position:relative;z-index:1}
 .nav .nvi,#navSet svg,#themeBtn svg,#findBtn svg{transform-box:fill-box}
+.an-env{overflow:visible}.an-env path{transform-box:view-box}
+.an-env .an-flap{transform-origin:8px 3.8px;transition:transform .45s var(--an-pop)}
+.an-env .an-let{opacity:0;transform:translateY(4px);transition:transform .5s var(--an-pop),opacity .15s}
+.an-env .an-pock{opacity:0;transition:opacity .2s}
+#navMail.an-open .an-flap{transform:scaleY(-.8)}
+#navMail.an-open .an-let{opacity:1;transform:translateY(-1.6px);transition-delay:.18s}
+#navMail.an-open .an-pock{opacity:1}
+#themeBtn.an-sky{position:relative;overflow:hidden}
+#themeBtn .an-sky-old{position:absolute;left:50%;top:50%;pointer-events:none}
+.tkempty{animation:anBreath 3.2s ease-in-out infinite}
+@keyframes anBreath{50%{transform:translateY(-2px)}}
 }
 .an-fly{position:fixed;pointer-events:none;z-index:2147483600;margin:0;left:0;top:0}
 .an-out{pointer-events:none!important}
@@ -108,26 +120,35 @@ function fly(src){const r=src.getBoundingClientRect();const c=src.cloneNode(true
   document.body.appendChild(c);return {c,r}}
 const G={
   /* Gotero: la gota cae, salpica, y sale otra nueva arriba */
-  navTasks(a,ic){const {c,r}=fly(ic);
+  navTasks(a,ic){const {c,r}=fly(ic);const bar=(document.querySelector('header.top')||a).getBoundingClientRect();
+    const fall=Math.max(r.height*.8,bar.bottom-r.bottom+r.height*.05),col=getComputedStyle(ic).color;
+    // cae con gravedad hasta la barra, se aplasta y salpica
     c.animate([{transform:`translate(${r.left}px,${r.top}px)`,opacity:1},
-      {transform:`translate(${r.left}px,${r.top+r.height*.9}px) scale(.85,1.2)`,opacity:.9,offset:.75},
-      {transform:`translate(${r.left}px,${r.top+r.height*1.15}px) scale(1.5,.25)`,opacity:0}],{duration:430,easing:'cubic-bezier(.55,0,1,.45)'}).onfinish=()=>c.remove();
-    splash(r.left+r.width/2,r.bottom+r.height*.2,getComputedStyle(ic).color,330);
-    sp(ic,p=>({transform:`translateY(${lerp(-4,0,Math.min(p,1.2))}px) scale(${Math.max(0,p)})`,transformOrigin:'50% 15%',opacity:Math.min(1,p*1.4)}),{k:260,c:13,delay:300,fill:'backwards'})},
+      {transform:`translate(${r.left}px,${r.top+fall*.35}px) scale(.92,1.08)`,opacity:1,offset:.45},
+      {transform:`translate(${r.left}px,${r.top+fall}px) scale(.8,1.25)`,opacity:1,offset:.86},
+      {transform:`translate(${r.left}px,${r.top+fall+r.height*.35}px) scale(1.7,.2)`,opacity:0}],{duration:470,easing:'cubic-bezier(.5,0,.9,.6)'}).onfinish=()=>c.remove();
+    const yb=bar.bottom-1,xb=r.left+r.width/2;
+    splash(xb,yb,col,400);ripple(xb,yb,col,410);
+    // la nueva gota se forma despacio arriba
+    sp(ic,p=>({transform:`translateY(${lerp(-3,0,Math.min(p,1.1))}px) scale(${Math.max(0,p)})`,transformOrigin:'50% 12%',opacity:Math.min(1,p*1.3)}),{k:90,c:9,delay:650,fill:'backwards'})},
   /* Mail: el sobre sale volando y vuelve */
-  navMail(a,ic){ic.animate([{transform:'none'},{transform:'translate(9px,-7px) rotate(-14deg) scale(.7)',opacity:0,offset:.4},{transform:'translate(-8px,4px) scale(.7)',opacity:0,offset:.41},{transform:'none',opacity:1}],{duration:560,easing:'cubic-bezier(.3,.7,.3,1.2)'})},
+  navMail(){},
   /* Matrices: la cuadrícula gira un cuarto */
   navMtx(a,ic){sp(ic,p=>({transform:`rotate(${lerp(-90,0,p)}deg) scale(${lerp(.7,1,p)})`}),{k:240,c:15})},
   /* Hojas: la hoja se voltea */
   navSh(a,ic){sp(ic,p=>({transform:`perspective(60px) rotateY(${lerp(180,0,p)}deg)`}),{k:200,c:15})},
-  /* Calendario: brinca la hoja del día */
-  navCal(a,ic){sp(ic,p=>({transform:`translateY(${lerp(-6,0,p)}px) rotate(${lerp(-12,0,p)}deg)`}),{k:300,c:11})},
-  /* Revisiones: la lupa revisa */
-  navList(a,ic){ic.animate([{transform:'none'},{transform:'rotate(-14deg) scale(1.1)'},{transform:'rotate(10deg) scale(1.1)'},{transform:'rotate(-5deg)'},{transform:'none'}],{duration:520,easing:'ease-in-out'})},
+  /* Calendario: se arranca la hoja y aparece la siguiente */
+  navCal(a,ic){const {c,r}=fly(ic);c.style.transformOrigin='15% 20%';
+    c.animate([{transform:`translate(${r.left}px,${r.top}px)`,opacity:1},{transform:`translate(${r.left+2}px,${r.top-1}px) rotate(-10deg)`,opacity:1,offset:.25},
+      {transform:`translate(${r.left+14}px,${r.top+26}px) rotate(58deg) scale(.85)`,opacity:0}],{duration:620,easing:'cubic-bezier(.4,0,.8,.5)'}).onfinish=()=>c.remove();
+    sp(ic,p=>({transform:`translateY(${lerp(3,0,p)}px) scale(${lerp(.82,1,p)})`,opacity:Math.min(1,p*2)}),{k:260,c:16,delay:120,fill:'backwards'})},
+  /* Revisiones: la lupa recorre la hoja */
+  navList(a,ic){const L=[...ic.querySelectorAll('circle')];const h=ic.querySelectorAll('path');if(h.length)L.push(h[h.length-1]);
+    const k=[{transform:'none'},{transform:'translate(-4px,-5px)',offset:.25},{transform:'translate(-6px,-1.5px)',offset:.5},{transform:'translate(-2.5px,-7px)',offset:.72},{transform:'none'}];
+    L.forEach(e=>e.animate(k,{duration:950,easing:'ease-in-out'}));sp(ic,p=>({transform:`scale(${lerp(1.12,1,p)})`}),{k:200,c:12})},
   /* Ajustes: el engrane gira */
   navSet(a,ic){sp(ic,p=>({transform:`rotate(${lerp(-120,0,p)}deg)`}),{k:180,c:12})},
-  /* claro/oscuro: el sol/luna da la vuelta */
-  themeBtn(a,ic){sp(ic,p=>({transform:`rotate(${lerp(-200,0,p)}deg) scale(${lerp(.4,1,p)})`}),{k:200,c:14})},
+  themeBtn(){},
   findBtn(a,ic){ic.animate([{transform:'none'},{transform:'translate(-2px,-2px) scale(1.15)'},{transform:'translate(2px,1px) scale(1.15)'},{transform:'none'}],{duration:420,easing:'ease-in-out'})},
   /* Inicio (texto): rebote suave */
   navHome(a){sp(a,p=>({transform:`translateY(${lerp(-4,0,p)}px)`}),{k:320,c:12})},
@@ -139,13 +160,69 @@ function splash(x,y,col,delay){if(!on())return;for(let i=0;i<5;i++){const d=docu
 document.addEventListener('pointerdown',e=>{if(!on()||e.button>0)return;const a=e.target.closest&&e.target.closest('#navTasks,#navMail,#navMtx,#navSh,#navCal,#navList,#navSet,#themeBtn,#findBtn,#navHome');if(!a)return;
   const ic=a.querySelector('svg.nvi,svg');if(a.id!=='navHome'&&!ic)return;try{G[a.id](a,ic)}catch(err){}},true);
 
+
+function ripple(x,y,col,delay){if(!on())return;const d=document.createElement('i');d.className='an-fly';d.style.cssText+=`width:24px;height:6px;border-radius:50%;border:1.5px solid ${col}`;document.body.appendChild(d);
+  d.animate([{transform:`translate(${x-12}px,${y-3}px) scale(.2)`,opacity:0},{transform:`translate(${x-12}px,${y-3}px) scale(.3)`,opacity:.9,offset:.01},{transform:`translate(${x-12}px,${y-3}px) scale(1.6,1.2)`,opacity:0}],{duration:620,delay,easing:'cubic-bezier(.2,.7,.3,1)',fill:'both'}).onfinish=()=>d.remove()}
+
+/* ---------- Mail: el sobre se abre mientras estás en Mail y se cierra al salir ---------- */
+const ENV='<svg class="nvi an-env" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" overflow="visible"><path d="M2 3.8H14"/><path class="an-flap" d="M2 3.8 8 8.3 14 3.8"/><g class="an-let"><rect x="4.2" y="2" width="7.6" height="7" rx=".6" fill="var(--an-envbg,#0D1F1C)" stroke-width="1.2"/><path stroke-width="1.1" d="M5.9 4.2h4.2M5.9 6h2.8"/></g><path d="M2 3.8V12.2H14V3.8"/><path class="an-pock" stroke-width="1.2" d="M2.3 11.9 6.7 8.6M13.7 11.9 9.3 8.6"/></svg>';
+function envFix(){const a=document.getElementById('navMail');if(!a)return;const sv=a.querySelector('svg.nvi');if(sv&&!sv.classList.contains('an-env')){const t=document.createElement('template');t.innerHTML=ENV;sv.replaceWith(t.content.firstChild)}
+  a.classList.toggle('an-open',location.hash==='#mail');
+  // el papel de la carta tapa la solapa: mismo color que el fondo de la pestaña activa
+  const h=document.querySelector('header.top');if(h){const m=getComputedStyle(h).backgroundColor.match(/\d+(\.\d+)?/g);if(m){const [r,g,b]=m.map(Number),f=c=>Math.round(c+(255-c)*.078);a.style.setProperty('--an-envbg',`rgb(${f(r)},${f(g)},${f(b)})`)}}}
+addEventListener('hashchange',envFix);
+/* ---------- claro/oscuro: baja el sol y sale la luna ---------- */
+let thOld=null;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('#themeBtn');if(!b||!on())return;const sv=b.querySelector('svg');thOld=sv?sv.cloneNode(true):null},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#themeBtn');if(!b||!on())return;const old=thOld;thOld=null;
+  setTimeout(()=>{envFix();const nw=b.querySelector('svg');if(!nw)return;b.classList.add('an-sky');const toDark=document.documentElement.dataset.theme!=='light';
+    if(old){old.classList.add('an-sky-old');b.appendChild(old);old.animate([{transform:'translate(-50%,-50%)',opacity:1},{transform:'translate(-50%,-50%) translate(0,70%) rotate(30deg)',opacity:.7,offset:.6},{transform:'translate(-50%,-50%) translate(0,110%) rotate(40deg)',opacity:0}],{duration:520,easing:'cubic-bezier(.5,0,.75,0)'}).onfinish=()=>old.remove()}
+    sp(nw,p=>({transform:`translateY(${lerp(18,0,p)}px) rotate(${lerp(toDark?0:-40,0,p)}deg)`,opacity:Math.min(1,p*1.6)}),{k:120,c:13,delay:260,fill:'backwards'});
+    // un velo suave del color nuevo cruza la pantalla
+    const v=document.createElement('i');v.className='an-fly';const r=b.getBoundingClientRect();const R=Math.hypot(innerWidth,innerHeight);
+    v.style.cssText+=`width:${2*R}px;height:${2*R}px;border-radius:50%;background:${getComputedStyle(document.body).backgroundColor};opacity:.35`;document.body.appendChild(v);
+    const cx=r.left+r.width/2-R,cy=r.top+r.height/2-R;v.animate([{transform:`translate(${cx}px,${cy}px) scale(0)`,opacity:.45},{transform:`translate(${cx}px,${cy}px) scale(1)`,opacity:0}],{duration:650,easing:'cubic-bezier(.3,.6,.3,1)'}).onfinish=()=>v.remove()},20)});
+
+/* ---------- easter eggs ---------- */
+/* lluvia de gotas: tocar el logo 5 veces seguidas, escribir "gota" fuera de un campo, o terminar todo lo pendiente */
+function rain(n){if(!on())return;n=n||40;const col=getComputedStyle(document.documentElement).getPropertyValue('--terra').trim()||'#C8643C';
+  for(let i=0;i<n;i++){const d=document.createElement('i');d.className='an-fly';const s=6+Math.random()*8;
+    d.innerHTML=`<svg viewBox="0 0 16 16" width="${s}" height="${s*1.2}"><path fill="${Math.random()<.5?col:'#7FB7C9'}" d="M8 1.9C6 4.8 3.8 7.5 3.8 10.1a4.2 4.2 0 0 0 8.4 0C12.2 7.5 10 4.8 8 1.9z"/></svg>`;document.body.appendChild(d);
+    const x=Math.random()*innerWidth,dur=900+Math.random()*900,del=Math.random()*900;
+    d.animate([{transform:`translate(${x}px,-30px)`,opacity:.95},{transform:`translate(${x+(Math.random()-.5)*30}px,${innerHeight+20}px)`,opacity:.95}],{duration:dur,delay:del,easing:'cubic-bezier(.45,0,.9,.6)',fill:'both'}).onfinish=()=>d.remove()}}
+window.__crRain=rain;
+let brandN=0,brandT=0;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.top .brand');if(!b||!on())return;const sv=b.querySelector('svg');
+  sp(sv,p=>({transform:`scale(${lerp(.92,1,p)},${lerp(1.08,1,p)})`}),{k:300,c:9});
+  brandN=Date.now()-brandT<600?brandN+1:1;brandT=Date.now();if(brandN>=5){brandN=0;rain(60)}},true);
+let typed='';document.addEventListener('keydown',e=>{const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;typed=(typed+(e.key||'')).slice(-4).toLowerCase();if(typed==='gota'){typed='';rain(50)}});
+/* estrella de Mail: chispas al destacar */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mlstar]');if(!b||!on())return;const was=b.classList.contains('on');if(was)return;
+  const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;for(let i=0;i<8;i++){const d=document.createElement('i');d.className='an-fly';d.style.cssText+='width:4px;height:4px;border-radius:50%;background:#E8B23A';document.body.appendChild(d);
+    const ang=i/8*Math.PI*2,v=14+Math.random()*6;d.animate([{transform:`translate(${x-2}px,${y-2}px) scale(1)`,opacity:1},{transform:`translate(${x-2+Math.cos(ang)*v}px,${y-2+Math.sin(ang)*v}px) scale(.3)`,opacity:0}],{duration:520,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>d.remove()}},true);
+/* avatar, Sugerencias y versión: rebotan al tocarlos */
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('#meBtn,#sugBtn,#crVer');if(!b||!on())return;
+  sp(b,p=>({transform:`scale(${lerp(.86,1,p)})`}),{k:340,c:11})},true);
+/* herramientas del plano: el ícono elegido da un saltito */
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tool]');if(!b||!on()||b.disabled)return;const k=b.dataset.tool;
+  requestAnimationFrame(()=>{const n=document.querySelector(`[data-tool="${CSS.escape(k)}"][aria-pressed=true]`)||b;const ic=n.querySelector('svg')||n;sp(ic,p=>({transform:`scale(${lerp(.6,1,p)}) rotate(${lerp(-12,0,p)}deg)`}),{k:300,c:12})})},true);
+/* agregar tarea: una gotita cae del botón a la lista */
+document.addEventListener('submit',e=>{const f=e.target;if(!on()||!f.classList||!f.classList.contains('tkadd'))return;const i=f.querySelector('input');if(!i||!i.value.trim())return;
+  const b=f.querySelector('button')||f;const r=b.getBoundingClientRect();const d=document.createElement('i');d.className='an-fly';d.innerHTML='<svg viewBox="0 0 16 16" width="12" height="14"><path fill="currentColor" d="M8 1.9C6 4.8 3.8 7.5 3.8 10.1a4.2 4.2 0 0 0 8.4 0C12.2 7.5 10 4.8 8 1.9z"/></svg>';
+  d.style.color=getComputedStyle(b).backgroundColor;document.body.appendChild(d);const x=r.left+r.width/2-6;
+  d.animate([{transform:`translate(${x}px,${r.top}px) scale(.3)`,opacity:0},{transform:`translate(${x}px,${r.bottom-2}px) scale(1)`,opacity:1,offset:.3},{transform:`translate(${x}px,${r.bottom+46}px) scale(.8,1.2)`,opacity:0}],{duration:560,easing:'cubic-bezier(.4,0,.9,.6)'}).onfinish=()=>d.remove()},true);
+
 /* ---------- píldora que se desliza a la pestaña activa ---------- */
-let pill=null,pillAt=null;
+let pill=null,pillAt=null,pillId=null;
 function pillMove(){const nav=document.querySelector('.top .nav');if(!nav||!on())return;
   if(!pill||!pill.isConnected){pill=document.createElement('span');pill.className='an-pill-b';nav.prepend(pill);nav.classList.add('an-pill')}
-  const a=nav.querySelector('a[aria-current=page]');if(!a||a.offsetParent===null){pill.style.opacity='0';pillAt=null;return}
+  // a veces quedan dos pestañas marcadas (Mail se queda marcada al salir): gana la que coincide con la dirección
+  const cs=[...nav.querySelectorAll('a[aria-current=page]')],h=location.hash||'#';
+  const a=cs.length>1?(cs.find(x=>x.getAttribute('href')===h)||cs[cs.length-1]):cs[0];
+  nav.querySelectorAll('a.an-cur').forEach(x=>{if(x!==a)x.classList.remove('an-cur')});if(a)a.classList.add('an-cur');
+  if(!a||a.offsetParent===null){pill.style.opacity='0';pillAt=null;pillId=null;return}
   const to={x:a.offsetLeft,y:a.offsetTop,w:a.offsetWidth,h:a.offsetHeight};
-  const fr=pillAt;pillAt=to;pill.style.opacity='1';
+  const fr=pillId===a.id?null:pillAt;pillAt=to;pillId=a.id;pill.style.opacity='1';
   const tf=q=>`translate(${q.x}px,${q.y}px)`;
   pill.style.transform=tf(to);pill.style.width=to.w+'px';pill.style.height=to.h+'px';
   if(fr&&(fr.x!==to.x||fr.w!==to.w)&&pill.animate){const s=spring(260,22);
@@ -175,25 +252,29 @@ function dropToGotero(row){const t=document.getElementById('navTasks');const ic=
   for(let i=0;i<=N;i++){const t=i/N,e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,x=lerp(x0,x1,e),y=lerp(y0,y1,e)-Math.sin(Math.PI*t)*Math.min(160,Math.abs(y0-y1)*.5+60),sc=1-.45*t;kf.push({transform:`translate(${x}px,${y}px) scale(${sc})`,opacity:t>.92?(1-t)/.08:1})}
   d.animate(kf,{duration:720,easing:'linear'}).onfinish=()=>{d.remove();sp(ic,p=>({transform:`scale(${lerp(1.6,1,p)})`}),{k:300,c:10});splash(b.left+b.width/2,b.bottom,getComputedStyle(ic).color,0)}}
 
-/* ---------- Gotero: marcar una tarea hecha ---------- */
+/* ---------- Gotero: marcar una tarea hecha: el cuadrito se vuelve gota y cae (con el sonido) ---------- */
+function boxToDrop(c){const r=c.getBoundingClientRect();if(!r.width)return;const col=getComputedStyle(c).getPropertyValue('--pc').trim()||'#1E7A46';
+  const d=document.createElement('i');d.className='an-fly';const S=r.width;d.style.cssText+=`width:${S}px;height:${S}px;background:${col};border-radius:6px`;document.body.appendChild(d);
+  const x=r.left,y=r.top,fall=Math.min(90,innerHeight-r.bottom-10);
+  d.animate([
+    {transform:`translate(${x}px,${y}px) rotate(0deg) scale(1)`,borderRadius:'6px'},
+    {transform:`translate(${x}px,${y-4}px) rotate(45deg) scale(.62)`,borderRadius:'0 50% 50% 50%',offset:.28},
+    {transform:`translate(${x}px,${y+fall*.25}px) rotate(45deg) scale(.55,.6)`,borderRadius:'0 50% 50% 50%',offset:.55},
+    {transform:`translate(${x}px,${y+fall}px) rotate(45deg) scale(.5,.62)`,borderRadius:'0 50% 50% 50%',opacity:1,offset:.9},
+    {transform:`translate(${x}px,${y+fall+2}px) rotate(45deg) scale(.9,.2)`,borderRadius:'50%',opacity:0}],{duration:620,easing:'cubic-bezier(.45,0,.85,.55)'}).onfinish=()=>d.remove();
+  splash(x+S/2,y+fall+S*.6,col,560);ripple(x+S/2,y+fall+S*.6,col,560);
+  const row=c.closest('.tkrow');if(row)sp(row,p=>({transform:`scale(${lerp(.97,1,p)})`}),{k:300,c:12});
+  setTimeout(()=>{const T=document.querySelector('#tasks:not([hidden]) .tkempty');if(T&&!document.querySelector('#tasks .tkck:not(:checked):not([disabled])'))rain(36)},900)}
 document.addEventListener('change',e=>{const c=e.target;if(!on()||!(c instanceof HTMLInputElement)||c.type!=='checkbox')return;
   if(!c.classList.contains('tkck')){sp(c,p=>({transform:`scale(${lerp(.6,1,p)})`}),{k:320,c:12});return}
-  if(!c.checked)return;
-  const r=c.getBoundingClientRect(),col=getComputedStyle(c).getPropertyValue('--pc').trim()||'#1E7A46';
-  // anillo
-  const ring=document.createElement('i');ring.className='an-fly';ring.style.cssText+=`width:${r.width}px;height:${r.height}px;border-radius:7px;border:2px solid ${col}`;document.body.appendChild(ring);
-  ring.animate([{transform:`translate(${r.left}px,${r.top}px) scale(1)`,opacity:.9},{transform:`translate(${r.left}px,${r.top}px) scale(2.3)`,opacity:0}],{duration:520,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>ring.remove();
-  // gotitas
-  for(let i=0;i<7;i++){const d=document.createElement('i');d.className='an-fly';const s=3+Math.random()*3;d.style.cssText+=`width:${s}px;height:${s*1.25}px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:${col}`;document.body.appendChild(d);
-    const x=r.left+r.width/2,y=r.top+r.height/2,ang=-Math.PI/2+(i-3)*.42+(Math.random()-.5)*.2,v=18+Math.random()*14,dx=Math.cos(ang)*v,dy=Math.sin(ang)*v;
-    d.animate([{transform:`translate(${x}px,${y}px) scale(.4)`,opacity:1},{transform:`translate(${x+dx}px,${y+dy}px) scale(1)`,opacity:1,offset:.45},{transform:`translate(${x+dx*1.3}px,${y+dy*.3+14}px) scale(.6)`,opacity:0}],{duration:640,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>d.remove()}
-  const row=c.closest('.tkrow');if(row)sp(row,p=>({transform:`scale(${lerp(.97,1,p)})`}),{k:300,c:12})},true);
+  if(c.checked)boxToDrop(c)},true);
 
 ready(()=>{
   mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden'],attributeOldValue:true});
   new MutationObserver(pillSoon).observe(document.querySelector('.top .nav')||document.body,{subtree:true,attributes:true,attributeFilter:['aria-current'],childList:true});
-  addEventListener('resize',pillSoon);setTimeout(pillSoon,300);setTimeout(pillSoon,1500);
-  enter();
+  addEventListener('resize',pillSoon);try{const ro=new ResizeObserver(pillSoon);document.querySelectorAll('.top .nav a').forEach(x=>ro.observe(x));ro.observe(document.querySelector('.top .nav'))}catch(e){}
+  new MutationObserver(pillSoon).observe(document.querySelector('header.top')||document.body,{attributes:true,attributeFilter:['class']});setTimeout(pillSoon,300);setTimeout(pillSoon,1500);
+  enter();envFix();new MutationObserver(envFix).observe(document.getElementById('navMail')||document.body,{childList:true});
   if(window.__crAnimTag){const t=document.createElement('div');t.id='anTag';t.textContent='Prueba · animaciones';document.body.appendChild(t)}
 });
 })();
