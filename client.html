@@ -228,7 +228,7 @@ function countUp(el,to,ms,suffix){ var t0=null; suffix=suffix||'';
 
 function load(){
   if(!KEY && !window.MOCK){ $('main').innerHTML='<div class="empty"><div>&#128274;</div><p>Please open the private link that Cieloroto sent you.</p></div>'; $('sum').textContent=''; return; }
-  call('apiClientHome').then(function(r){ D=r; hero(); stats(); news(); chips(); list(); loadThumbs(); })
+  call('apiClientHome').then(function(r){ D=r; (D.orders||[]).forEach(cleanOrder); hero(); stats(); news(); chips(); list(); loadThumbs(); })
     .catch(function(e){ $('main').innerHTML='<div class="empty"><div>&#127807;</div><p>'+esc(e.message)+'</p><button class="more" onclick="location.reload()">Try again</button></div>'; });
 }
 function hero(){
@@ -256,6 +256,9 @@ function stats(){
       SHOWN=24; list(); if(FILTER==='5') sparkle(b); $('allH').scrollIntoView({behavior:'smooth'}); };
   });
 }
+var BADNAME=/deposit|balance|shipping|freight|insurance|handling|\btax|\bfees?\b|payment|discount|invoice|proforma|\bpi\b|surcharge|packing|crating|transport|courier|customs/i;
+function okName(n){ return !!n && !BADNAME.test(n); }
+function cleanOrder(o){ o.items=(o.items||[]).filter(okName); if(o.detail && (!/\s/.test(o.detail.trim()) || o.detail.toLowerCase()===String(o.title).toLowerCase())) o.detail=''; return o; }
 function byId(id){ for(var i=0;i<D.orders.length;i++) if(D.orders[i].id===id) return D.orders[i]; return null; }
 function news(){
   var L=(D.news||[]).map(byId).filter(Boolean);
@@ -327,7 +330,7 @@ function open(id){
   $('sx').onclick=closeSheet;
   if(o.step===5) setTimeout(function(){ sparkle($('sheetB').querySelector('.badge')); },500);
   if(o.nPhotos||o.items.length) call('apiClientOrder',id).then(function(its){
-    var ph=its.filter(function(x){ return x.thumb; }), no=its.filter(function(x){ return !x.thumb && x.name; });
+    its=its.filter(function(x){ return !x.name || okName(x.name); }); var ph=its.filter(function(x){ return x.thumb; }), no=its.filter(function(x){ return !x.thumb && x.name; });
     var h='';
     if(ph.length) h+='<h2 style="font-size:21px;margin-top:6px">What’s inside</h2><div class="its">'+ph.map(function(x){ return '<button data-n="'+x.n+'"'+(x.hasPhoto?'':' disabled')+'><img src="'+img(x.thumb)+'" alt=""><span>'+esc((x.qty&&x.qty!=='1'?x.qty+' × ':'')+(x.name||''))+'</span></button>'; }).join('')+'</div>';
     if(no.length) h+=(ph.length?'':'<h2 style="font-size:21px;margin-top:6px">What’s inside</h2>')+'<ul class="lst">'+no.slice(0,30).map(function(x){ return '<li>'+esc((x.qty&&x.qty!=='1'?x.qty+' × ':'')+x.name)+'</li>'; }).join('')+'</ul>';
