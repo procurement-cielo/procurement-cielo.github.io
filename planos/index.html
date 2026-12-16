@@ -684,7 +684,7 @@ body:has(#rv:not([hidden]) #crRail) #syncPill{left:62px}
 }
 @media print{.calf,.calctl,.calnav .btn{display:none}}
 /*DIB*/
-#navDib{display:none}html.dbtouch #navDib{display:inline-flex}
+html:not(.dbtouch) #navDib{}
 .dbpage{padding:0;max-width:none}
 .dbi{width:18px;height:18px;flex:none;vertical-align:middle}
 .dbg{padding:16px 18px 40px;max-width:1300px;margin:0 auto}
@@ -817,6 +817,7 @@ body.dbOn #dbp{transform:none!important;animation:none!important;filter:none!imp
 .dbfrow{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}.dbfrow+.dbfrow{padding-left:6px;border-left:1px solid #ffffff22}
 @media (max-width:700px){.dbfbar{flex-direction:column;gap:4px}.dbfrow+.dbfrow{padding-left:0;border-left:0;padding-top:4px;border-top:1px solid #ffffff22}}
 .dbshpb .dbchip{border:1px solid #ffffff26;background:#ffffff10;color:#F2EFE9;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}.dbshpb .dbchip.on{background:#2563C9;border-color:#2563C9}
+html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><script src="anim.js"></script><style id="icoCss">/*ICONOS-MIN*/
 .ico{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none;display:inline-block;overflow:visible}
 .ico.c-r{color:#C0392B}.ico.c-a{color:#C9A227}
