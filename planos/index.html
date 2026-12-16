@@ -800,6 +800,8 @@ body.dbOn #dbp{transform:none!important;animation:none!important;filter:none!imp
 .dbsrc{margin-bottom:6px}.dbsrcb{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.dbsrcb .btn{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
 .dbslh{display:grid;place-items:center;opacity:.85}.dbslh .dbi{width:18px;height:18px}
 @media (max-width:700px){.dbtop{gap:1px;padding:5px 4px}.dbtop .dbtb{width:32px}.dbtop .dbtb .dbi{width:19px;height:19px}.dbcol{width:28px;height:28px;margin:0 2px 0 4px}}
+
+.dbstools{display:flex;flex-direction:column;gap:6px;align-items:center}.dbsq.cur{background:#8F4F3B;color:#F2EFE9}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><script src="anim.js"></script><style id="icoCss">/*ICONOS-MIN*/
 .ico{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none;display:inline-block;overflow:visible}
 .ico.c-r{color:#C0392B}.ico.c-a{color:#C9A227}
@@ -6433,7 +6435,7 @@ const DIP={
  lasso:'<path d="M8 2.4c3.4 0 6 1.6 6 3.8s-2.6 3.8-6 3.8c-1.2 0-2.3-.2-3.2-.6M3 8.2C2.4 7.6 2 6.9 2 6.2 2 4 4.6 2.4 8 2.4M4.8 9.4c-1 .4-1.4 1.2-1 2 .5 1 2 1 2.4 2.2"/>',
  move:'<path d="M8 1.6v12.8M1.6 8h12.8M8 1.6 6.2 3.4M8 1.6l1.8 1.8M8 14.4l-1.8-1.8M8 14.4l1.8-1.8M1.6 8l1.8-1.8M1.6 8l1.8 1.8M14.4 8l-1.8-1.8M14.4 8l-1.8 1.8"/>',
  text:'<path d="M3 3.6V2.4h10v1.2M8 2.4v11.2M6 13.6h4"/>',
- pick:'<path d="M10.8 2.6a1.9 1.9 0 0 1 2.6 2.6l-1.6 1.6-2.6-2.6zM9.6 5.4l-6 6-.8 2.6 2.6-.8 6-6"/>',
+ pick:'<path d="M9.4 2.9 13.1 6.6M10.9 1.9a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3l-1.3 1.3-3.2-3.2zM10.2 5.8 5 11H3.6v-1.4l5.2-5.2"/><path d="M3.6 12.6s-1.2 1.3-1.2 2a1.2 1.2 0 0 0 2.4 0c0-.7-1.2-2-1.2-2z" fill="currentColor" stroke="none"/>',
  layers:'<path d="M8 2 14.2 5.2 8 8.4 1.8 5.2zM1.8 8.2 8 11.4l6.2-3.2M1.8 11 8 14.2l6.2-3.2"/>',
  undo:'<path d="M5.6 4.2 2.4 7.4l3.2 3.2M2.6 7.4h7a4 4 0 0 1 0 8H7.4"/>',
  redo:'<path d="M10.4 4.2l3.2 3.2-3.2 3.2M13.4 7.4h-7a4 4 0 0 0 0 8h2.2"/>',
@@ -6490,7 +6492,7 @@ try{const s=JSON.parse(localStorage.getItem('cr-dib')||'{}');['tool','col','rece
 if(!DBR[DBK.tool]&&!['fill','lasso','move','text','pick'].includes(DBK.tool))DBK.tool='pencil';
 const dbPref=()=>{try{localStorage.setItem('cr-dib',JSON.stringify({tool:DBK.tool,col:DBK.col,recent:DBK.recent,bs:DBK.bs,math:DBK.math,auto:DBK.auto,penOnly:DBK.penOnly,assist:DBK.assist,list:DBK.list,pmin:DBK.pmin,pgam:DBK.pgam}))}catch(e){}};
 const dbBS=t=>{const b=DBR[t];const s=DBK.bs[t]||{};return {sz:s.sz||b.sz,op:s.op!=null?s.op:b.op}};
-const dbBrush=()=>DBR[DBK.tool]?DBK.tool:(DBK.lastBrush||'pencil');
+const dbBrush=()=>DBR[DBK.tool]&&DBK.tool!=='eraser'?DBK.tool:(DBR[DBK.lastBrush]&&DBK.lastBrush!=='eraser'?DBK.lastBrush:'pencil');
 const dbCv=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c};
 const dbCtx=c=>c.getContext('2d',{willReadFrequently:false});
 const dbLum=h=>{const m=String(h).replace('#','');const n=parseInt(m.length===3?m.split('').map(x=>x+x).join(''):m,16);const r=(n>>16)&255,g=(n>>8)&255,b=n&255;return (0.299*r+0.587*g+0.114*b)/255};
@@ -6660,7 +6662,7 @@ function dbEditorHTML(){const el=$('#dbp');document.body.classList.add('dbOn');
    <div class="dbtop" id="dbTop"></div>
    <div class="dbside" id="dbSide">
      <div class="dbsl" title="${esc(tt('Line size','Grosor de línea'))}"><span class="dbslh">${dic('thick')}</span><input type="range" id="dbSz" min="0" max="1000" orient="vertical"><span id="dbSzV"></span></div>
-     <button type="button" class="dbsq" id="dbPickBtn" title="${esc(tt('Eyedropper','Gotero de color'))}">${dic('pick')}</button>
+     <div class="dbstools" id="dbSTools"></div>
      <div class="dbsl" title="${esc(tt('Opacity','Opacidad'))}"><span class="dbslh">${dic('opac')}</span><input type="range" id="dbOp" min="2" max="100" orient="vertical"><span id="dbOpV"></span></div>
      <button type="button" class="dbsq" id="dbUndo" title="${esc(tt('Undo (two-finger tap)','Deshacer (toque con dos dedos)'))}">${dic('undo')}</button>
      <button type="button" class="dbsq" id="dbRedo" title="${esc(tt('Redo (three-finger tap)','Rehacer (toque con tres dedos)'))}">${dic('redo')}</button>
@@ -6684,10 +6686,10 @@ function dbTop(){const t=$('#dbTop');if(!t)return;const b=dbBrush();const isB=!!
    <button type="button" class="dbtb${dbPenOnly()?'':' on'}" data-dbt="finger" aria-pressed="${!dbPenOnly()}" title="${esc(dbPenOnly()?tt('Finger drawing is off: fingers move and zoom. Tap to draw with your finger.','Dibujar con el dedo: apagado (los dedos mueven y hacen zoom). Toca para dibujar con el dedo.'):tt('Finger drawing is on. Tap to draw with the pen only.','Dibujar con el dedo: encendido. Toca para dibujar solo con el lápiz.'))}">${dic('finger')}</button>
    <button type="button" class="dbtb" data-dbp="notes" title="${esc(tt('Handwriting to text, math','Escritura a texto, cuentas'))}" aria-pressed="${DBK.panel==='notes'}">${dic('hand')}</button>
    <button type="button" class="dbtb" data-dbp="layers" title="${esc(tt('Layers','Capas'))}" aria-pressed="${DBK.panel==='layers'}">${dic('layers')}</button>
-   <button type="button" class="dbtb${isB?' cur':''}" data-dbp="brush" title="${esc(tt(DBR[b].n[0],DBR[b].n[1]))}" aria-pressed="${DBK.panel==='brush'}">${dic(DBR[DBK.tool]&&DBK.tool!=='eraser'?DBK.tool:['fill','text','pick'].includes(DBK.tool)?DBK.tool:b)}</button>
+   <button type="button" class="dbtb${isB?' cur':''}" data-dbp="brush" title="${esc(tt(DBR[b].n[0],DBR[b].n[1]))}" aria-pressed="${DBK.panel==='brush'}">${dic(b)}</button>
    <button type="button" class="dbtb${DBK.tool==='eraser'?' cur':''}" data-dbtool="eraser" title="${esc(tt('Eraser','Borrador'))}">${dic('eraser')}</button>
    <button type="button" class="dbcol" data-dbp="color" title="${esc(tt('Colour','Color'))}" style="--c:${esc(DBK.col)}"></button>`}
-function dbSide(){const s=$('#dbSz'),o=$('#dbOp');if(!s)return;const t=DBR[DBK.tool]?DBK.tool:dbBrush();const b=DBR[t],v=dbBS(t);
+function dbSide(){const s=$('#dbSz'),o=$('#dbOp');if(!s)return;const st=$('#dbSTools');if(st)st.innerHTML=[['fill',tt('Fill','Rellenar')],['pick',tt('Eyedropper','Gotero de color')],['text',tt('Text','Texto')]].map(([k,n])=>`<button type="button" class="dbsq${DBK.tool===k?' cur':''}" data-dbtool="${k}" aria-pressed="${DBK.tool===k}" title="${esc(n)}" data-tip="${esc(n)}">${dic(k)}</button>`).join('');const t=DBR[DBK.tool]?DBK.tool:dbBrush();const b=DBR[t],v=dbBS(t);
   s.value=Math.round(1000*Math.log(v.sz/b.min)/Math.log(b.max/b.min));o.value=Math.round(v.op*100);$('#dbSzV').textContent=Math.round(v.sz);$('#dbOpV').textContent=Math.round(v.op*100)+'%'}
 function dbSetTool(t){if(DBK.fl&&t!==DBK.tool)dbFlCommit();if(DBR[t]&&t!=='eraser')DBK.lastBrush=t;DBK.tool=t;dbPref();dbTop();dbSide();dbOvSoon()}
 function dbSetCol(c){DBK.col=c;DBK.recent=[c,...DBK.recent.filter(x=>x!==c)].slice(0,8);if(!DBR[DBK.tool]||DBK.tool==='eraser')dbSetTool(DBK.lastBrush||'pencil');dbPref();const b=$('.dbcol');b&&b.style.setProperty('--c',c)}
@@ -6697,10 +6699,6 @@ function dbPanel(p){DBK.panel=DBK.panel===p?'':p;dbTop();dbPanelRef()}
 function dbPanelRef(){const el=$('#dbPop');if(!el)return;const p=DBK.panel;if(!p||!DBK.doc){el.hidden=true;el.innerHTML='';return}el.hidden=false;el.dataset.p=p;
   const btn=$(`#dbTop [data-dbp="${p}"]`);
   if(p==='brush'){el.innerHTML=`<div class="dbph">${esc(tt('Brushes','Pinceles'))}</div><div class="dbbl">${DB_BRUSHES.map(k=>`<button type="button" class="dbbr" data-dbtool="${k}" aria-pressed="${DBK.tool===k}">${dic(k)}<span>${esc(tt(DBR[k].n[0],DBR[k].n[1]))}</span><i class="dbprev" data-dbprev="${k}"></i></button>`).join('')}</div>
-     <div class="dbph">${esc(tt('Tools','Herramientas'))}</div><div class="dbbl two">
-     <button type="button" class="dbbr" data-dbtool="fill" aria-pressed="${DBK.tool==='fill'}">${dic('fill')}<span>${esc(tt('Fill','Rellenar'))}</span></button>
-     <button type="button" class="dbbr" data-dbtool="text" aria-pressed="${DBK.tool==='text'}">${dic('text')}<span>${esc(tt('Text','Texto'))}</span></button>
-     <button type="button" class="dbbr" data-dbtool="pick" aria-pressed="${DBK.tool==='pick'}">${dic('pick')}<span>${esc(tt('Eyedropper','Gotero de color'))}</span></button></div>
      <label class="dbchk"><input type="checkbox" id="dbPenOnly" ${dbPenOnly()?'checked':''}> ${esc(tt('Draw with the pen only (fingers move and zoom)','Dibujar solo con el lápiz (los dedos mueven y hacen zoom)'))}</label>
      <div class="dbph">${esc(tt('Pen pressure','Presión del lápiz'))}</div>
      <label class="dbrng" title="${esc(tt('How thick and dark a very light touch already draws','Qué tan grueso y oscuro sale un toque muy suave'))}">${esc(tt('Minimum','Mínima'))} <input type="range" id="dbPmin" min="0" max="70" value="${Math.round(DBK.pmin*100)}"><span>${Math.round(DBK.pmin*100)}%</span></label>
@@ -7097,6 +7095,7 @@ document.addEventListener('click',e=>{if(V.view!=='draw')return;const t=e.target
   if(ds.dbopen){location.hash='dib-'+ds.dbopen;return}
   if(ds.dbt==='back'){location.hash='dibujo';return}
   if(ds.dbt==='finger'){DBK.penOnly=!dbPenOnly();dbPref();dbTop();if(DBK.panel==='brush')dbPanelRef();toast(dbPenOnly()?tt('Pen only: fingers move and zoom.','Solo lápiz: los dedos mueven y hacen zoom.'):tt('Finger drawing on: one finger draws, two fingers move and zoom.','Dibujar con el dedo: un dedo dibuja, dos dedos mueven y hacen zoom.'));return}
+  if(ds.dbp==='brush'&&(!DBR[DBK.tool]||DBK.tool==='eraser')&&DBK.panel!=='brush'){dbSetTool(dbBrush());return}
   if(ds.dbp){dbPanel(ds.dbp);return}
   if(ds.dbtool){dbSetTool(ds.dbtool);if(DBK.panel==='brush')dbPanelRef();if(innerWidth<=700&&DBK.panel==='brush'){DBK.panel='';dbTop();dbPanelRef()}return}
   if(ds.dbc){dbSetCol(ds.dbc);dbPanelRef();return}
@@ -7119,7 +7118,7 @@ document.addEventListener('click',e=>{if(V.view!=='draw')return;const t=e.target
   if(ds.dbmn){const k=ds.dbmn;if(k==='paste')dbPasteBtn();else if(k==='share'||k==='png'||k==='pdf')dbExport(k).catch(()=>toast(tt('Could not export.','No se pudo exportar.')));else if(k==='mate'||k==='invite')dbMatePick(k);
     else if(k==='fit')dbFit();else if(k==='fs'){const ed=$('#dbEd');document.fullscreenElement?document.exitFullscreen():ed.requestFullscreen&&ed.requestFullscreen().catch(()=>{})}
     else if(k==='ren'){const n=prompt(tt('Name','Nombre'),DBK.name||'');if(n&&n.trim()){DBK.name=n.trim();dbDirty();dbTop()}}return}
-  if(t.id==='dbUndo'){dbUndo();return}if(t.id==='dbRedo'){dbRedo();return}if(t.id==='dbPickBtn'){dbSetTool('pick');return}});
+  if(t.id==='dbUndo'){dbUndo();return}if(t.id==='dbRedo'){dbRedo();return}});
 function dbBgInk(){const dark=dbLum(DBK.doc.bg)<.45,ink=dbLum(DBK.col);if(dark&&ink<.3)dbSetCol('#F2EFE9');else if(!dark&&ink>.85)dbSetCol('#1D1F1E')}
 document.addEventListener('input',e=>{if(V.view!=='draw'||!DBK.doc)return;const t=e.target;
   if(t.id==='dbSz'||t.id==='dbOp'){const k=DBR[DBK.tool]?DBK.tool:dbBrush();const b=DBR[k];const v=dbBS(k);if(t.id==='dbSz')v.sz=+(b.min*Math.pow(b.max/b.min,t.value/1000)).toFixed(1);else v.op=t.value/100;DBK.bs[k]=v;dbSide();clearTimeout(DBK.prefT);DBK.prefT=setTimeout(dbPref,500);DBK.prevUntil=performance.now()+1100;dbOvSoon();setTimeout(dbOvSoon,1150);return}
