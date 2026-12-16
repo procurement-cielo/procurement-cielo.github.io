@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.27.1", "d": "15 dic", "n": ["La lupa de Revisiones ahora sí recorre la hoja cuando tocas la pestaña."]};
+self.__crVer={"v": "7.28", "d": "16 dic", "n": ["En el celular el plano sale primero: arriba solo queda volver, el nombre, Vista (zoom, escala, tamaño de textos, calco) y el menú ⋯ con exportar, correo, tarea y lo demás.", "Al elegir una herramienta de dibujo, a su lado salen sus opciones en una barrita vertical: colores, grosor de línea, relleno, lupa y snap. Tócala otra vez para esconderlas.", "Nuevo: grosor de línea (fino, normal, grueso) para líneas, flechas, rectángulos, nubes, lápiz y áreas; se recuerda por herramienta."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
