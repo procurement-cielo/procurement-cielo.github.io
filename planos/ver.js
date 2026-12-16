@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.30.1", "d": "16 dic", "n": ["Ajustes generales de la app."]};
+self.__crVer={"v": "7.31", "d": "16 dic", "n": ["La app se actualiza sola en todos los aparatos: cuando sale una versión nueva, se instala en cuanto dejas de usarla un momento (o al salir y volver), sin perder lo que estabas haciendo.", "Si estás escribiendo, con una ventana abierta, dibujando o en una revisión en vivo, espera a que termines. Toca el aviso para esperar."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
