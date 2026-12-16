@@ -683,7 +683,7 @@ body:has(#rv:not([hidden]) #crRail) #syncPill{left:62px}
  .calrt{width:56px}
 }
 @media print{.calf,.calctl,.calnav .btn{display:none}}
-</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><style id="icoCss">/*ICONOS-MIN*/
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><script src="anim.js"></script><style id="icoCss">/*ICONOS-MIN*/
 .ico{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none;display:inline-block;overflow:visible}
 .ico.c-r{color:#C0392B}.ico.c-a{color:#C9A227}
 .tb .ico.hdi,#navSet .ico,#themeBtn .ico{width:18px;height:18px;vertical-align:middle}
@@ -2817,6 +2817,8 @@ const MB={
 
 /* ---------- unread badge ---------- */
 function mlBadge(){const a=$('#navMail');if(!a)return;const n=ML.unread;a.innerHTML=`<svg class="nvi" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M2 3.8h12v8.4H2zM2.4 4.2 8 8.6l5.6-4.4"/></svg> <span class="nvt">Mail</span>${n&&n!=='0'?` <span class="nbadge">${esc(String(n))}</span>`:''}`;a.setAttribute('aria-current',V.view==='mail'?'page':'false')}
+/* v7.27: Mail stayed highlighted after leaving it */
+addEventListener('hashchange',()=>{const a=document.getElementById('navMail');if(a)a.setAttribute('aria-current',location.hash==='#mail'?'page':'false')});
 async function mlCount(){if(!mlAvail()||!mlReady())return;try{const n=await MB.unread();if(String(n)!==String(ML.unread)){ML.unread=n;mlBadge();if(V.view==='mail')mlDraw()}}catch(e){}}
 function mlTick(){clearTimeout(ML.tm);ML.tm=setTimeout(async()=>{if(!document.hidden){await mlCount();if(V.view==='mail'&&!ML.tid&&!ML.loading&&Date.now()-ML.lastFetch>55000)mlLoad(false,true)}mlTick()},V.view==='mail'?60000:180000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)mlCount()});

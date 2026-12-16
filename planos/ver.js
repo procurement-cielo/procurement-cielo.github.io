@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.26", "d": "15 dic", "n": ["Widgets en el escritorio de Windows: una sola ventana con tu pila de widgets (Hoy, Calendario del mes, Agenda, Revisiones, Correo, Equipo, Proyectos). Tú eliges cuáles y en qué orden.", "Se conectan con un botón y se actualizan solos mientras la app está abierta. Desde ahí también agregas tareas y eventos."]};
+self.__crVer={"v": "7.27", "d": "15 dic", "n": ["Animaciones en toda la app: cada pestaña de arriba tiene su gesto (la gota del Gotero cae y sale otra, el sobre de Mail se abre mientras estás ahí, el calendario arranca la hoja, el sol baja y sale la luna).", "Al marcar una tarea hecha, el cuadrito se vuelve gota y cae con el sonido. Al deslizar un correo, vuelve con un rebote suave.", "Ventanas, menús, paneles y avisos entran y salen con suavidad. Hay algunas sorpresas escondidas 💧"]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
