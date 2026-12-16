@@ -932,6 +932,16 @@ html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 .crmact{gap:6px}.crmact .sp{flex:1}
 .crsw{display:flex;gap:6px;flex-wrap:wrap}.crsw input{position:absolute;opacity:0}.crsw span{display:block;width:26px;height:26px;border-radius:50%;border:3px solid transparent;cursor:pointer}.crsw input:checked+span{border-color:var(--ink)}
 .crsc.prt{max-height:none;overflow:visible}
+.crms.fx b{background:#C0392B;outline:2px solid #fff3;}.crms.fx.ok b{background:#1E7A46}.crms .ico,.crnm .ico{width:12px;height:12px}
+.crbr.fx{border-style:dashed}
+.crgb{gap:8px;align-items:center}.crplanall{gap:10px;align-items:center}
+.crimp{display:grid;gap:4px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px}
+.crimr{display:grid;grid-template-columns:22px 118px 120px 1fr;gap:6px;align-items:center;font-size:13px}.crimr small{grid-column:3/5;margin-top:-4px}.crimr .inp{min-height:30px;padding:3px 6px;font-size:13px}
+.crimr.our .crimd{color:var(--accent-ink);font-weight:700}
+@media (max-width:560px){.crimr{grid-template-columns:22px 1fr}.crimr select,.crimr input.inp,.crimr small{grid-column:2}}
+.crpmsg{padding:8px 10px;border-radius:8px;font-size:13.5px;margin:0}.crpmsg.ok{background:#1E7A4622}.crpmsg.warn{background:#D08A1E22}.crpmsg.bad{background:#C0392B22}
+.crpl{display:grid;gap:2px;max-height:320px;overflow:auto}.crplr{display:grid;grid-template-columns:16px 1fr 26px 120px 70px;gap:6px;align-items:center;font-size:13px;padding:3px 4px;border-radius:6px}.crplr.ch{background:light-dark(#f3ede4,#1d3a34)}
+.crgate li.muted{display:block}.crgate.ext{opacity:.72}.crgate.ext .crring{display:none}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><script src="anim.js"></script><style id="icoCss">/*ICONOS-MIN*/
 .ico{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none;display:inline-block;overflow:visible}
 .ico.c-r{color:#C0392B}.ico.c-a{color:#C9A227}
@@ -3237,7 +3247,7 @@ function mlReadHTML(){if(!ML.tid)return `<div class="mlempty muted mlnone">${esc
   const bar=`<div class="mlrbar"><button type="button" class="btn sm ghost mlback" data-mlback>‹ ${esc(tt('Back','Volver'))}</button>
    ${tr?`<button type="button" class="btn sm" data-mla="untrash">↩ ${esc(tt('Restore','Restaurar'))}</button>`:sp?`<button type="button" class="btn sm" data-mla="unspam">${esc(tt('Not spam','No es spam'))}</button>`:`${inb?`<button type="button" class="btn sm" data-mla="archive" title="E">🗄 ${esc(tt('Archive','Archivar'))}</button>`:`<button type="button" class="btn sm" data-mla="inbox">📥 ${esc(tt('Move to inbox','Mover a recibidos'))}</button>`}<button type="button" class="btn sm" data-mla="trash" title="#">🗑 ${esc(tt('Delete','Eliminar'))}</button>`}
    <button type="button" class="btn sm" data-mla="unread">${esc(tt('Unread','No leído'))}</button><button type="button" class="btn sm" data-mla="label">🏷 ${esc(tt('Labels','Etiquetas'))}</button>
-   ${sp||tr?'':`<button type="button" class="btn sm ghost" data-mla="spam">⚠ Spam</button>`}${typeof tkQuickModal==='function'?`<button type="button" class="btn sm ghost" data-mla="task" title="${esc(tt('Make a Gotero task from this email','Crear una tarea de Gotero con este correo'))}">💧 Gotero</button>`:''}${typeof calFromMail==='function'?`<button type="button" class="btn sm ghost" data-mla="cal" title="${esc(tt('Schedule an event from this email','Programar un evento con este correo'))}">${typeof ic==='function'?ic('cal'):''} ${esc(tt('Schedule','Agendar'))}</button>`:''}
+   ${sp||tr?'':`<button type="button" class="btn sm ghost" data-mla="spam">⚠ Spam</button>`}${typeof tkQuickModal==='function'?`<button type="button" class="btn sm ghost" data-mla="task" title="${esc(tt('Make a Gotero task from this email','Crear una tarea de Gotero con este correo'))}">💧 Gotero</button>`:''}${typeof calFromMail==='function'?`<button type="button" class="btn sm ghost" data-mla="cal" title="${esc(tt('Schedule an event from this email','Programar un evento con este correo'))}">${typeof ic==='function'?ic('cal'):''} ${esc(tt('Schedule','Agendar'))}</button>`:''}${typeof croOK==='function'&&croOK()?`<button type="button" class="btn sm ghost" data-mla="cro" title="${esc(tt('Import the dates of this email into a schedule','Importar las fechas de este correo a un cronograma'))}">${esc(tt('Dates to schedule','Fechas a cronograma'))}</button>`:''}
    <a class="btn sm ghost" href="${esc(it.url||(th[0]&&th[0].url)||'https://mail.google.com/mail/u/0/#all/'+ML.tid)}" target="_blank" rel="noopener" title="${esc(tt('Open in Gmail','Abrir en Gmail'))}">↗ Gmail</a></div>`;
   const ul=[...labs].map(mlLabName).filter(Boolean);
   return `${bar}<div class="mlread"><h2 class="mlsubj">${esc(subj||tt('(no subject)','(sin asunto)'))}${ul.map(l=>` <span class="mllab">${esc(l)}</span>`).join('')}</h2>
@@ -3401,7 +3411,7 @@ document.addEventListener('click',async ev=>{const T=ev.target;if(!T.closest)ret
   if(x=T.closest('[data-mlck]')){ev.stopPropagation();const id=x.dataset.mlck;x.checked?ML.sel.add(id):ML.sel.delete(id);mlDraw();return}
   if(x=T.closest('[data-mlstar]')){ev.stopPropagation();const t=ML.list.find(y=>y.id===x.dataset.mlstar);if(!t)return;t.star=!t.star;mlDraw();try{await (t.star?MB.mod(t.id,['STARRED'],[]):MB.mod(t.id,[],['STARRED']))}catch(e){t.star=!t.star;mlDraw();toast(mlErrText(e))}return}
   if(x=T.closest('[data-mlb]')){const k=x.dataset.mlb;if(k==='none'){ML.sel.clear();mlDraw();return}return mlAct(k,[...ML.sel])}
-  if(x=T.closest('[data-mla]')){const k=x.dataset.mla;if(k==='task')return mlTask();if(k==='cal')return calFromMail();return mlAct(k,[ML.tid])}
+  if(x=T.closest('[data-mla]')){const k=x.dataset.mla;if(k==='task')return mlTask();if(k==='cal')return calFromMail();if(k==='cro')return croFromMail();return mlAct(k,[ML.tid])}
   if(x=T.closest('[data-mlrep]'))return mlReply(x.dataset.mlrep);
   if(T.closest('[data-mlback]')){if(history.state&&history.state.mlt){history.back();return}ML.tid=null;ML.th=null;mlDraw();return}
   if(x=T.closest('[data-mltog]')){ML.openIdx=ML.openIdx||new Set();const id=x.dataset.mltog;const th=ML.th||[];if(th.length&&th[th.length-1].id===id)return;ML.openIdx.has(id)?ML.openIdx.delete(id):ML.openIdx.add(id);mlDraw();return}
@@ -7526,15 +7536,16 @@ const cPct=it=>it.st==='ok'?100:it.st==='rev'?80:it.st==='proc'?(+it.pct||50):0;
 function croResolve(doc){const by=new Map(doc.it.map(i=>[i.id,i]));
   doc.it.forEach(i=>{i.dep=(i.dep||[]).filter(d=>d!==i.id&&by.has(d));i.req=(i.req||[]).filter(d=>by.has(d));if(!i.s)i.s=doc.start||today();i.s=cSnap(doc,i.s)});
   for(let pass=0;pass<40;pass++){let ch=false;
-    doc.it.forEach(i=>{if(!i.dep.length)return;let e='';i.dep.forEach(d=>{const p=by.get(d);const pe=cEnd(doc,p);const nx=i.k==='h'?pe:cAdd(doc,pe,1);if(nx>e)e=nx});if(e&&i.s<e){i.s=e;ch=true}});
+    doc.it.forEach(i=>{if(!i.dep.length||i.fx)return;let e='';i.dep.forEach(d=>{const p=by.get(d);const pe=cEnd(doc,p);const nx=i.k==='h'?pe:cAdd(doc,pe,1);if(nx>e)e=nx});if(e&&i.s<e){i.s=e;ch=true}});
     if(!ch)break}
   return doc}
 const croSpan=(doc,L)=>{L=L||doc.it;if(!L.length)return [doc.start||today(),doc.start||today()];let a=L[0].s,b=cEnd(doc,L[0]);L.forEach(i=>{if(i.s<a)a=i.s;const e=cEnd(doc,i);if(e>b)b=e});return [a,b]};
 const croProg=(doc,L)=>{L=(L||doc.it).filter(i=>i.st!=='na'&&i.k!=='h');let w=0,t=0;L.forEach(i=>{const d=Math.max(1,+i.d||1);w+=d;t+=d*cPct(i)});return w?Math.round(t/w):0};
 const croLate=(doc,i)=>i.st!=='ok'&&i.st!=='na'&&cEnd(doc,i)<today();
 function croGate(doc,h){const by=new Map(doc.it.map(i=>[i.id,i]));const R=(h.req||[]).map(id=>by.get(id)).filter(Boolean);const ok=R.filter(i=>i.st==='ok'||i.st==='na').length;
-  const risk=R.filter(i=>i.st!=='ok'&&i.st!=='na'&&cEnd(doc,i)>h.s).length;const done=h.st==='ok'||(R.length>0&&ok===R.length);const late=!done&&h.s<today();
-  return {R,ok,n:R.length,risk,done,late}}
+  const lim=h.fx?cAdd(doc,h.s,-croBuf(doc)):h.s;const risk=R.filter(i=>i.st!=='ok'&&i.st!=='na'&&cEnd(doc,i)>lim).length;const done=h.st==='ok'||(R.length>0&&ok===R.length);const late=!done&&h.s<today();
+  return {R,ok,n:R.length,risk,done,late,lim}}
+const croBuf=doc=>doc.buf==null?2:+doc.buf;
 const croNextMs=doc=>doc.it.filter(i=>i.k==='h'&&i.st!=='ok').sort((a,b)=>a.s<b.s?-1:1)[0];
 const croWhoL=(doc,id)=>{if(!id)return '';const w=(doc.who||[]).find(x=>x.id===id);return w?w.n:(NAMES[id]||id)};
 const croWhoC=(doc,id)=>{const w=(doc.who||[]).find(x=>x.id===id);return (w&&w.c)||'#4A5D66'};
@@ -7604,7 +7615,7 @@ function croDocHTML(doc){const p=croProg(doc);const late=doc.it.filter(i=>croLat
   const body=CRO.v==='simple'?croSimpleHTML(doc):CRO.v==='hitos'?croMsHTML(doc):CRO.v==='planos'?croRegHTML(doc):croGanttHTML(doc);
   return `<div class="crwrap crdoc"><header class="crh"><div class="row crtl"><a class="btn sm ghost" href="#cronogramas" aria-label="${esc(tt('Back','Volver'))}">‹</a><div><h1 class="crname">${esc(doc.name||tt('Untitled','Sin nombre'))}</h1><div class="small muted">${doc.project?esc(doc.project)+' · ':''}${p}% ${esc(tt('done','avance'))}${late?` · <span class="crlate">${late} ${esc(tt('late','atrasado'+(late>1?'s':'')))}</span>`:''}${nx?` · ${ic('flag')} ${esc(nx.n)} ${esc(cFmt(nx.s))}`:''}</div></div></div>
     <div class="row crctl"><div class="seg crvs" role="group">${vb('gantt','Gantt')}${vb('simple',tt('Simple','Simple'))}${vb('hitos',tt('Milestones','Hitos'))}${vb('planos',tt('Drawings','Planos'))}</div>
-     <button type="button" class="btn sm" data-crexp="1">${esc(tt('Export','Exportar'))}</button><button type="button" class="btn sm ghost" data-crset="1" title="${esc(tt('Schedule settings','Ajustes del cronograma'))}">${ic('gear')}</button></div></header>
+     <button type="button" class="btn sm" data-crimp="1">${esc(tt('Import dates','Importar fechas'))}</button><button type="button" class="btn sm" data-crexp="1">${esc(tt('Export','Exportar'))}</button><button type="button" class="btn sm ghost" data-crset="1" title="${esc(tt('Schedule settings','Ajustes del cronograma'))}">${ic('gear')}</button></div></header>
    <div class="row crbar2">${CRO.v==='gantt'?`<div class="seg crzs">${zb('d',tt('Days','Días'))}${zb('w',tt('Weeks','Semanas'))}${zb('m',tt('Months','Meses'))}</div><button type="button" class="btn sm" data-crtoday="1">${esc(tt('Today','Hoy'))}</button>`:''}
     ${CRO.v!=='simple'?`<select class="inp crsel" data-crf="who">${whoOpts}</select><select class="inp crsel" data-crf="st">${stOpts}</select><input class="inp crq" data-crf="q" placeholder="${esc(tt('Search…','Buscar…'))}" value="${esc(CRO.f.q)}">${croFOn()?`<button type="button" class="lnk" data-crfclr="1">${esc(tt('Clear','Limpiar'))}</button>`:''}`:''}
     <span class="sp"></span><button type="button" class="btn sm" data-cradd="t">＋ ${esc(tt('Task','Tarea'))}</button><button type="button" class="btn sm" data-cradd="p">＋ ${esc(tt('Drawing','Plano'))}</button><button type="button" class="btn sm" data-cradd="h">◆ ${esc(tt('Milestone','Hito'))}</button><button type="button" class="btn sm ghost" data-craddph="1">＋ ${esc(tt('Phase','Fase'))}</button></div>
@@ -7635,9 +7646,9 @@ function croGanttHTML(doc,opt){opt=opt||{};const [t0,t1]=croRange(doc,opt.print)
     const g=i.k==='h'?croGate(doc,i):null;const stc=g?(g.done?'#1E7A46':g.late?'#C0392B':g.risk?'#D08A1E':'#9AA3A3'):cstC(i.st);
     const lab=`${i.k==='p'&&i.code?`<small>${esc(i.code)}</small> `:''}${esc(i.n)}`;
     const bw=X(e)+px-X(i.s);const inside=bw>Math.min(240,i.n.length*6.6+24);
-    const bar=i.k==='h'?`<div class="crms${g.done?' ok':g.late?' late':g.risk?' risk':''}" data-crb="${esc(i.id)}" style="left:${X(i.s)+px/2}px" title="${esc(i.n+' · '+cFmt(i.s,1))}"><b></b><span>${esc(i.n)}${g.n?` · ${g.ok}/${g.n}`:''}</span></div>`
-      :`<div class="crbr k${i.k}${late?' late':''}${i.st==='ok'?' ok':''}${inside?'':' out'}" data-crb="${esc(i.id)}" style="left:${X(i.s)}px;width:${bw}px;--c:${esc(r.p.c)}" title="${esc(i.n+' · '+cFmt(i.s,1)+' → '+cFmt(e,1))}"><i style="width:${cPct(i)}%"></i><span>${lab}</span>${opt.print?'':'<em data-crrs="1"></em>'}</div>`;
-    html+=`<div class="crr${late?' islate':''}"><div class="crl" data-cred="${esc(i.id)}"><span class="crind"></span><span class="crdot" style="background:${stc}" title="${esc(g?(g.done?tt('Met','Cumplido'):g.late?tt('Late','Atrasado'):g.risk?tt('At risk','En riesgo'):tt('Pending','Pendiente')):cstL(i.st))}"></span><span class="crnm">${i.k==='h'?'◆ ':i.k==='p'?ic('doc'):''}${lab}${(i.ln||[]).length?' '+ic('link'):''}</span>${narrow?'':`<span class="crc cw">${croChip(doc,i.who)}</span><span class="crc cd">${esc(cFmt(i.s))}</span><span class="crc cn">${i.k==='h'?'':esc(i.d||1)}</span><span class="crc cd">${i.k==='h'?'':esc(cFmt(e))}</span><span class="crc cs">${i.k==='h'?(g.n?g.ok+'/'+g.n:''):cPct(i)+'%'}</span>`}</div>
+    const bar=i.k==='h'?`<div class="crms${g.done?' ok':g.late?' late':g.risk?' risk':''}${i.fx?' fx':''}" data-crb="${esc(i.id)}" style="left:${X(i.s)+px/2}px" title="${esc(i.n+' · '+cFmt(i.s,1))}"><b></b><span>${i.fx?ic('lock')+' ':''}${esc(i.n)}${g.n?` · ${g.ok}/${g.n}`:''}</span></div>`
+      :`<div class="crbr k${i.k}${late?' late':''}${i.st==='ok'?' ok':''}${i.fx?' fx':''}${inside?'':' out'}" data-crb="${esc(i.id)}" style="left:${X(i.s)}px;width:${bw}px;--c:${esc(r.p.c)}" title="${esc(i.n+' · '+cFmt(i.s,1)+' → '+cFmt(e,1))}"><i style="width:${cPct(i)}%"></i><span>${lab}</span>${opt.print?'':'<em data-crrs="1"></em>'}</div>`;
+    html+=`<div class="crr${late?' islate':''}"><div class="crl" data-cred="${esc(i.id)}"><span class="crind"></span><span class="crdot" style="background:${stc}" title="${esc(g?(g.done?tt('Met','Cumplido'):g.late?tt('Late','Atrasado'):g.risk?tt('At risk','En riesgo'):tt('Pending','Pendiente')):cstL(i.st))}"></span><span class="crnm">${i.fx?ic('lock'):''}${i.k==='h'?'◆ ':i.k==='p'?ic('doc'):''}${lab}${(i.ln||[]).length?' '+ic('link'):''}</span>${narrow?'':`<span class="crc cw">${croChip(doc,i.who)}</span><span class="crc cd">${esc(cFmt(i.s))}</span><span class="crc cn">${i.k==='h'?'':esc(i.d||1)}</span><span class="crc cd">${i.k==='h'?'':esc(cFmt(e))}</span><span class="crc cs">${i.k==='h'?(g.n?g.ok+'/'+g.n:''):cPct(i)+'%'}</span>`}</div>
      <div class="crt" style="width:${W}px">${bar}</div></div>`});
   let deps='';doc.it.forEach(i=>{const b=pos.get(i.id);if(!b)return;(i.dep||[]).forEach(d=>{const a=pos.get(d);if(!a)return;const x1=a.h?a.x0+px/2+6:a.x1,x2=b.h?b.x0+px/2-7:b.x0;const mx=Math.max(x1+6,Math.min(x2-6,x1+6));
     deps+=`<path d="M${x1} ${a.y}H${mx}V${b.y}H${x2-2}"/>`})});
@@ -7667,13 +7678,14 @@ function croSimpleHTML(doc,opt){opt=opt||{};const rows=doc.ph.map(p=>{const I=do
 
 /* ---- milestones (gates) ---- */
 function croMsHTML(doc,opt){opt=opt||{};const by=new Map(doc.it.map(i=>[i.id,i]));const M=croFiltered(doc).filter(i=>i.k==='h').sort((a,b)=>a.s<b.s?-1:1);
+  const fxN=M.filter(h=>h.fx&&h.st!=='ok'&&(h.our||(h.req||[]).length)).length;const top=opt.print||!fxN?'':`<div class="row crplanall"><button type="button" class="btn sm pri" data-crplanall="1">${esc(tt('Propose a plan for all '+fxN+' deadlines','Proponer plan para las '+fxN+' fechas límite'))}</button><span class="small muted">${esc(tt('Spreads your deliverables backwards from each deadline, leaving '+croBuf(doc)+' working days of buffer.','Reparte tus entregables hacia atrás desde cada fecha límite, dejando '+croBuf(doc)+' días hábiles de colchón.'))}</span></div>`;
   if(!M.length)return `<p class="muted crwrap">${esc(tt('No milestones yet. Add one with ◆ Milestone.','Todavía no hay hitos. Agrega uno con ◆ Hito.'))}</p>`;
-  return `<div class="crmsg">${M.map(h=>{const g=croGate(doc,h);const left=cDiff(today(),h.s);const ph=doc.ph.find(p=>p.id===h.ph)||{};
+  return `${top}<div class="crmsg">${M.map(h=>{const g=croGate(doc,h);const left=cDiff(today(),h.s);const ph=doc.ph.find(p=>p.id===h.ph)||{};
     const stt=g.done?tt('Met','Cumplido'):g.late?tt('Late','Atrasado'):g.risk?tt('At risk','En riesgo'):tt('On track','En tiempo');
-    return `<article class="crgate${g.done?' ok':g.late?' late':g.risk?' risk':''}" style="--c:${esc(ph.c||'#888')}"><header><div><span class="cap">${esc(ph.n||'')}</span><h3 data-cred="${esc(h.id)}">◆ ${esc(h.n)}</h3><div class="small muted">${esc(cFmt(h.s,1))} · ${g.done?'':left>=0?esc(left===0?tt('today','hoy'):left===1?tt('1 day left','falta 1 día'):tt(left+' days left','faltan '+left+' días')):esc(left===-1?tt('1 day ago','hace 1 día'):tt(-left+' days ago','hace '+(-left)+' días'))}${h.who?' · '+esc(croWhoL(doc,h.who)):''}</div></div>
+    return `<article class="crgate${g.done?' ok':g.late?' late':g.risk?' risk':''}${h.fx&&!h.our&&!g.n?' ext':''}" style="--c:${esc(ph.c||'#888')}"><header><div><span class="cap">${esc(ph.n||'')}</span><h3 data-cred="${esc(h.id)}">${h.fx?ic('lock')+' ':'◆ '}${esc(h.n)}</h3><div class="small muted">${esc(cFmt(h.s,1))}${h.fx?' · '+esc(tt('deadline','fecha límite'))+(croBuf(doc)?' ('+esc(tt('aim for ','meta ')+cFmt(g.lim))+')':''):''} · ${g.done?'':left>=0?esc(left===0?tt('today','hoy'):left===1?tt('1 day left','falta 1 día'):tt(left+' days left','faltan '+left+' días')):esc(left===-1?tt('1 day ago','hace 1 día'):tt(-left+' days ago','hace '+(-left)+' días'))}${h.who?' · '+esc(croWhoL(doc,h.who)):''}</div></div>
       <div class="crring" style="--p:${g.n?Math.round(g.ok/g.n*100):0}"><b>${g.ok}/${g.n}</b><small>${esc(stt)}</small></div></header>
       <ul>${g.R.map(i=>{const e=cEnd(doc,i);const ok=i.st==='ok'||i.st==='na';const rk=!ok&&e>h.s;return `<li class="${ok?'ok':rk?'risk':''}">${opt.print?`<span class="crck">${ok?'✓':''}</span>`:`<button type="button" class="crck" data-crtick="${esc(i.id)}" aria-pressed="${ok}" aria-label="${esc(tt('Mark done','Marcar listo'))}">${ok?'✓':''}</button>`}<span class="crli" data-cred="${esc(i.id)}">${i.code?`<small>${esc(i.code)}</small> `:''}${esc(i.n)}</span><span class="small muted">${croChip(doc,i.who)} ${esc(cFmt(e))}${rk?' · '+esc(tt('ends after the milestone','termina después del hito')):''}</span></li>`}).join('')||`<li class="muted small">${esc(tt('No required deliverables. Edit the milestone to choose them.','Sin entregables requeridos. Edita el hito para escogerlos.'))}</li>`}</ul>
-      ${opt.print?'':`<button type="button" class="lnk small" data-crreq="${esc(h.id)}">${esc(tt('Choose required deliverables…','Escoger entregables requeridos…'))}</button>`}</article>`}).join('')}</div>`}
+      ${opt.print?'':`<div class="row crgb"><button type="button" class="btn sm" data-crplan="${esc(h.id)}">${esc(tt('Propose plan to make it','Proponer plan para llegar'))}</button><button type="button" class="lnk small" data-crreq="${esc(h.id)}">${esc(tt('Required deliverables…','Entregables requeridos…'))}</button></div>`}</article>`}).join('')}</div>`}
 
 /* ---- drawing register ---- */
 function croRegHTML(doc,opt){opt=opt||{};const all=CRO.kinds==='all';const L=croFiltered(doc).filter(i=>all?i.k!=='h':i.k==='p');
@@ -7712,6 +7724,7 @@ function croItemModal(doc,it,isNew){CRO.edit={doc:doc.id,id:it.id,isNew};CRO.del
     <label class="fld crk-d">${esc(doc.wd?tt('Working days','Días hábiles'):tt('Days','Días'))}<input class="inp" type="number" min="1" max="999" name="d" value="${esc(it.d||5)}"></label>
     <label class="fld">${esc(tt('Status','Estado'))}<select class="inp" name="st">${CST.map(s=>`<option value="${s[0]}" ${it.st===s[0]?'selected':''}>${esc(tt(s[1],s[2]))}</option>`).join('')}</select></label>
     <label class="fld crk-d">${esc(tt('% done (in progress)','% de avance (en proceso)'))}<input class="inp" type="number" min="0" max="100" step="5" name="pct" value="${esc(it.pct||'')}" placeholder="50"></label></div>
+   <label class="crrad"><input type="checkbox" name="fx" ${it.fx?'checked':''}> ${ic('lock')} ${esc(tt('Fixed date (a deadline from the project; it never moves by itself)','Fecha fija (fecha límite del proyecto; nunca se mueve sola)'))}</label>
    <details class="crdet" ${(it.dep||[]).length?'open':''}><summary>${esc(tt('Starts after…','Empieza después de…'))} <small>${(it.dep||[]).length||''}</small></summary>${croPick(doc,'dep',it.dep||[],it.id)}<p class="small muted">${esc(tt('If any of these is delayed, this one moves by itself.','Si alguno de estos se atrasa, este se corre solo.'))}</p></details>
    <details class="crdet crk-h" open><summary>${esc(tt('Required to meet this milestone','Necesario para cumplir este hito'))} <small>${(it.req||[]).length||''}</small></summary>${croPick(doc,'req',it.req||[],it.id,i=>i.k!=='h')}</details>
    <details class="crdet" ${(it.ln||[]).length?'open':''}><summary>${esc(tt('Links to drawings and tasks','Vínculos a planos y tareas'))} <small>${(it.ln||[]).length||''}</small></summary>
@@ -7721,14 +7734,14 @@ function croItemModal(doc,it,isNew){CRO.edit={doc:doc.id,id:it.id,isNew};CRO.del
     <div class="crg2"><label class="fld">${esc(tt('Link (Drive, Dropbox, web)','Enlace (Drive, Dropbox, web)'))}<input class="inp" name="lurl" type="url" placeholder="https://"></label><label class="fld">${esc(tt('Link name','Nombre del enlace'))}<input class="inp" name="lurln"></label></div>
     <label class="crrad"><input type="checkbox" name="mktk"> ${ic('drop')} ${esc(tt('Create a Gotero task for the person responsible (due on the end date)','Crear tarea en Gotero para el responsable (vence en la fecha de fin)'))}</label></details>
    <label class="fld">${esc(tt('Notes','Notas'))}<textarea class="inp" name="nt" rows="2">${esc(it.nt||'')}</textarea></label>
-   ${isNew?'':`<div class="row crmact"><button type="button" class="btn sm ghost" data-crmv="-1">↑ ${esc(tt('Up','Subir'))}</button><button type="button" class="btn sm ghost" data-crmv="1">↓ ${esc(tt('Down','Bajar'))}</button><button type="button" class="btn sm ghost" data-crdup="1">${esc(tt('Duplicate','Duplicar'))}</button><span class="sp"></span><button type="button" class="btn sm ghost danger" data-crdel="1">${esc(tt('Delete','Borrar'))}</button></div>`}</div>`;
+   ${isNew?'':`<div class="row crmact"><button type="button" class="btn sm ghost" data-crmv="-1">↑ ${esc(tt('Up','Subir'))}</button><button type="button" class="btn sm ghost" data-crmv="1">↓ ${esc(tt('Down','Bajar'))}</button><button type="button" class="btn sm ghost" data-crdup="1">${esc(tt('Duplicate','Duplicar'))}</button>${k==='h'?`<button type="button" class="btn sm" data-crplan="${esc(it.id)}">${esc(tt('Propose plan','Proponer plan'))}</button>`:''}<span class="sp"></span><button type="button" class="btn sm ghost danger" data-crdel="1">${esc(tt('Delete','Borrar'))}</button></div>`}</div>`;
   modal(isNew?tt('Add ','Agregar ')+ckL(k).toLowerCase():ckL(k),body,async fd=>{const d=croGet(CRO.edit.doc);if(!d)return;let x=d.it.find(i=>i.id===CRO.edit.id);
     const n=String(fd.get('n')||'').trim();if(!n){mErr(tt('Write a name.','Escribe un nombre.'));return false}
     if(!x){x={id:CRO.edit.id};d.it.push(x)}
     x.n=n;x.k=String(fd.get('k'));x.ph=String(fd.get('ph'));x.code=x.k==='p'?String(fd.get('code')||'').trim():'';if(!x.code)delete x.code;
     let w=String(fd.get('who')||'');if(w==='__new'){const nn=String(fd.get('whonew')||'').trim();if(nn){w='x'+uid().slice(-6);d.who=[...(d.who||[]),{id:w,n:nn,c:CROC[(d.who||[]).length%CROC.length]}]}else w=''}x.who=w;
     x.s=String(fd.get('s')||today());x.d=x.k==='h'?0:Math.max(1,+fd.get('d')||1);x.st=String(fd.get('st')||'pend');const pc=+fd.get('pct');if(x.st==='proc'&&pc)x.pct=Math.min(100,pc);else delete x.pct;
-    x.dep=fd.getAll('dep').map(String);if(x.k==='h')x.req=fd.getAll('req').map(String);else delete x.req;x.nt=String(fd.get('nt')||'').trim();if(!x.nt)delete x.nt;
+    x.dep=fd.getAll('dep').map(String);if(fd.get('fx'))x.fx=1;else delete x.fx;if(x.k==='h')x.req=fd.getAll('req').map(String);else delete x.req;x.nt=String(fd.get('nt')||'').trim();if(!x.nt)delete x.nt;
     const keep=new Set(fd.getAll('lkeep').map(Number));const ln=(x.ln||[]).filter((l,i)=>keep.has(i));
     const r=String(fd.get('lrv')||'');if(r){const rv=D.reviews.find(z=>z.id===r);ln.push({k:'rv',id:r,n:rv?rv.name:''})}
     const m=String(fd.get('lmx')||'');if(m){const mx=(D.mtx||[]).find(z=>z.id===m);ln.push({k:'mx',id:m,n:mx?mx.name:''})}
@@ -7753,12 +7766,13 @@ function croSetModal(doc){CRO.edit={doc:doc.id};CRO.del=0;const P=typeof projLis
   modal(tt('Schedule settings','Ajustes del cronograma'),`<label class="fld">${esc(tt('Name','Nombre'))}<input class="inp" name="name" value="${esc(doc.name||'')}" required></label>
    <label class="fld">${esc(tt('Project','Proyecto'))}<input class="inp" name="project" list="crPj2" value="${esc(doc.project||'')}"><datalist id="crPj2">${P.map(p=>`<option value="${esc(p)}">`).join('')}</datalist></label>
    <div class="crg2"><label class="fld">${esc(tt('Start date','Fecha de inicio'))}<input class="inp" type="date" name="start" value="${esc(doc.start||today())}"></label><label class="crrad" style="align-self:end;flex-wrap:nowrap;padding-bottom:8px"><input type="checkbox" name="shift"> ${esc(tt('Move the whole schedule to this date','Mover todo el cronograma a esta fecha'))}</label></div>
+   <label class="fld">${esc(tt('Buffer before deadlines (working days)','Colchón antes de las fechas límite (días hábiles)'))}<input class="inp" type="number" min="0" max="30" name="buf" value="${croBuf(doc)}" style="max-width:120px"></label>
    <label class="crrad"><input type="checkbox" name="wd" ${doc.wd?'checked':''}> ${esc(tt('Count working days only (skip Saturday and Sunday)','Contar solo días hábiles (sin sábado ni domingo)'))}</label>
    <label class="fld">${esc(tt('People and companies (one per line)','Responsables, personas y empresas (uno por línea)'))}<textarea class="inp" name="who" rows="6">${esc((doc.who||[]).map(w=>w.n).join('\n'))}</textarea><small>${esc(tt('Renaming a line keeps its assignments. Lines you delete leave their items with no one.','Si cambias un nombre se mantienen sus asignaciones. Si borras una línea, lo suyo queda sin responsable.'))}</small></label>
    ${boss?`<fieldset class="fld"><legend>${esc(tt('Who can see the Schedules tab','Quién ve la pestaña Cronogramas'))}</legend><div class="row">${team.map(i=>`<label class="crrad"><input type="checkbox" name="acc" value="${esc(i)}" ${croWho().includes(i)?'checked':''} ${i===ME?'disabled':''}> ${esc(croNm(i))}</label>`).join('')}</div></fieldset>`:''}
    <div class="row crmact"><button type="button" class="btn sm ghost" data-crtpl="1">${ic('star')} ${esc(tt('Save as template','Guardar como plantilla'))}</button><button type="button" class="btn sm ghost" data-crdupdoc="1">${esc(tt('Duplicate','Duplicar'))}</button><span class="sp"></span><button type="button" class="btn sm ghost danger" data-crdeldoc="1">${esc(tt('Delete schedule','Borrar cronograma'))}</button></div>`,async fd=>{
     const d=croGet(CRO.edit.doc);const name=String(fd.get('name')||'').trim();if(!name){mErr(tt('Write a name.','Escribe un nombre.'));return false}
-    d.name=name;d.project=String(fd.get('project')||'').trim();const ns=String(fd.get('start')||d.start);if(fd.get('shift')&&ns!==d.start){const dd=cDiff(d.start,ns);d.it.forEach(i=>i.s=addDays(i.s,dd))}d.start=ns;d.wd=!!fd.get('wd');
+    d.name=name;d.project=String(fd.get('project')||'').trim();const ns=String(fd.get('start')||d.start);if(fd.get('shift')&&ns!==d.start){const dd=cDiff(d.start,ns);d.it.forEach(i=>i.s=addDays(i.s,dd))}d.start=ns;d.wd=!!fd.get('wd');d.buf=Math.max(0,Math.min(30,+fd.get('buf')||0));
     const lines=String(fd.get('who')||'').split('\n').map(x=>x.trim()).filter(Boolean);const old=d.who||[];
     d.who=lines.map((n,ix)=>{const same=old.find(w=>w.n===n);if(same)return same;const pos=old[ix];if(pos&&!lines.includes(pos.n))return {...pos,n};return {id:'x'+uid().slice(-6),n,c:CROC[ix%CROC.length]}});
     const ids=new Set(d.who.map(w=>w.id));d.it.forEach(i=>{if(i.who&&!ids.has(i.who))i.who=''});
@@ -7810,6 +7824,9 @@ document.addEventListener('click',e=>{if(V.view!=='cro'&&!CRO.edit)return;const 
   if(b=T.closest('[data-crreq]')){const h=doc.it.find(i=>i.id===b.dataset.crreq);h&&croReqModal(doc,h);return}
   if(b=T.closest('[data-crtick]')){const i=doc.it.find(x=>x.id===b.dataset.crtick);if(i){i.st=i.st==='ok'?'pend':'ok';croCommit(doc)}return}
   if(b=T.closest('[data-cred]')){if(T.closest('a.crln'))return;e.preventDefault();const i=doc.it.find(x=>x.id===b.dataset.cred);i&&croItemModal(doc,i,false);return}
+  if(T.closest('[data-crimp]')){croImpModal(doc,'');return}
+  if(b=T.closest('[data-crplan]')){const h=(doc||croGet(CRO.edit&&CRO.edit.doc)).it.find(i=>i.id===b.dataset.crplan);if(h)croPlanModal(doc||croGet(CRO.edit.doc),h);return}
+  if(T.closest('[data-crplanall]')){croPlanAll(doc);return}
   /* inside the item / phase / settings window */
   const E=CRO.edit;if(!E)return;const d=croGet(E.doc);if(!d)return;
   if(b=T.closest('[data-crmv]')){const ix=d.it.findIndex(i=>i.id===E.id);const x=d.it[ix];if(!x)return;const same=d.it.map((i,k)=>[i,k]).filter(([i])=>i.ph===x.ph).map(([,k])=>k);const p=same.indexOf(ix)+ +b.dataset.crmv;if(p<0||p>=same.length)return;const j=same[p];[d.it[ix],d.it[j]]=[d.it[j],d.it[ix]];croSave(d);renderCro();toast(tt('Moved','Movido'));return}
@@ -7834,7 +7851,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(V.view!=='cro'||!t||
 
 /* drag bars: move, or stretch from the right end */
 document.addEventListener('pointerdown',e=>{if(V.view!=='cro'||e.button>0)return;const bar=e.target.closest&&e.target.closest('#crp [data-crb]');if(!bar)return;const doc=croCur();if(!doc)return;const it=doc.it.find(i=>i.id===bar.dataset.crb);if(!it)return;
-  const rs=!!e.target.closest('[data-crrs]')&&it.k!=='h';const px=CRO_PX[CRO.z]||13;const x0=e.clientX;const l0=parseFloat(bar.style.left),w0=parseFloat(bar.style.width)||0;let moved=false,dd=0;
+  const rs=!!e.target.closest('[data-crrs]')&&it.k!=='h';if(it.fx){croItemModal(doc,it,false);return}const px=CRO_PX[CRO.z]||13;const x0=e.clientX;const l0=parseFloat(bar.style.left),w0=parseFloat(bar.style.width)||0;let moved=false,dd=0;
   try{bar.setPointerCapture(e.pointerId)}catch(err){}bar.classList.add('drag');e.preventDefault();
   const mv=ev=>{const dx=ev.clientX-x0;if(Math.abs(dx)>4)moved=true;if(!moved)return;dd=Math.round(dx/px);if(rs)bar.style.width=Math.max(px,w0+dd*px)+'px';else bar.style.left=(l0+dd*px)+'px'};
   const up=()=>{bar.removeEventListener('pointermove',mv);bar.removeEventListener('pointerup',up);bar.removeEventListener('pointercancel',up);bar.classList.remove('drag');
@@ -7844,6 +7861,105 @@ document.addEventListener('pointerdown',e=>{if(V.view!=='cro'||e.button>0)return
     croCommit(doc)};
   bar.addEventListener('pointermove',mv);bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up)});
 addEventListener('resize',()=>{if(V.view==='cro'&&(CRO.v==='simple'||!V.croid)){clearTimeout(CRO.rt);CRO.rt=setTimeout(renderCro,200)}});
+
+/* ================= deadlines: import (email text, Mail tab, project PDF, picture) and plan backwards ================= */
+const CMON={jan:0,ene:0,feb:1,mar:2,apr:3,abr:3,may:4,jun:5,jul:6,aug:7,ago:7,sep:8,set:8,oct:9,nov:10,dec:11,dic:11};
+const cMon=w=>{const k=String(w||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').slice(0,3);return k in CMON?CMON[k]:-1};
+const cYmd=(y,m,d)=>`${y}-${pad2(m+1)}-${pad2(d)}`;
+function cGuessY(m,d,ctx){if(ctx)return ctx;const t=new Date();let y=t.getFullYear();const c=new Date(y,m,d,12);if(c-t<-120*864e5)y++;return y}
+/* bullets like "Dec 16 | VIDA / WQG: 100% infrastructure…" or "16 dic – Cieloroto: entrega 60%" */
+function croParseMail(txt){const out=[];let ctxY=null,last=null;const MN='(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|ene|abr|ago|set|dic)[a-záéíóú]*';
+  const head=new RegExp('^\\s*('+MN+')\\s+(\\d{4})\\s*$','i');
+  const A=new RegExp('^[\\s•·*\\-–]*(before|by|no later than|antes del?|a más tardar el|hasta el)?\\s*('+MN+')\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(\\d{4}))?\\s*[|:–—-]\\s*(.+)$','i');
+  const B=new RegExp('^[\\s•·*\\-–]*(before|by|antes del?|a más tardar el|hasta el)?\\s*(\\d{1,2})\\s+(?:de\\s+)?('+MN+')\\.?(?:\\s+(?:de\\s+)?(\\d{4}))?\\s*[|:–—-]\\s*(.+)$','i');
+  String(txt||'').replace(/\r/g,'').split('\n').forEach(raw=>{const l=raw.replace(/ /g,' ').trim();if(!l){last=null;return}
+    let m=l.match(head);if(m&&cMon(m[1])>=0){ctxY=+m[2];last=null;return}
+    let mo,dd,yy,rest,bef;if((m=l.match(A))&&cMon(m[2])>=0){bef=m[1];mo=cMon(m[2]);dd=+m[3];yy=m[4]?+m[4]:null;rest=m[5]}else if((m=l.match(B))&&cMon(m[3])>=0){bef=m[1];dd=+m[2];mo=cMon(m[3]);yy=m[4]?+m[4]:null;rest=m[5]}
+    if(rest!=null&&dd>=1&&dd<=31){const y=yy||cGuessY(mo,dd,ctxY);let party='',desc=rest.trim();const c=desc.match(/^([^:]{2,60}):\s*(.+)$/);if(c){party=c[1].trim();desc=c[2].trim()}
+      last={k:'h',s:cYmd(y,mo,dd),party,desc,bef:!!bef};out.push(last);return}
+    if(last&&!/^(january|february|march|april|may|june|july|august|september|october|november|december|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\b/i.test(l)&&/^[a-z0-9(]/i.test(l)&&last.desc.length<400)last.desc+=' '+l;else last=null});
+  return out.map(x=>({...x,n:croShort(x.desc),our:/cieloroto|\bcr team\b/i.test(x.party+' '+x.desc)}))}
+const croShort=s=>{s=String(s||'').replace(/\s+/g,' ').trim().replace(/\.$/,'');return s.length>90?s.slice(0,88).replace(/\s\S*$/,'')+'…':s};
+/* rows of a project schedule (MS Project / Excel printed to PDF): "12  Earth movement 100%  3 weeks 14 Sep 2026  2 Oct 2026" */
+function croParseTable(lines){const DT=/(\d{1,2})[\s\-\/]+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec|ene|abr|ago|set|dic)[a-záéíóú]*\.?[\s\-\/,]+(\d{4})/gi;const rows=[];
+  lines.forEach(L=>{const t=L.t;const ds=[...t.matchAll(DT)];if(ds.length<2){const pr=rows[rows.length-1];if(pr&&!ds.length&&L.x!=null&&Math.abs(L.x-pr.x)<6&&/^[A-Za-z0-9%]/.test(t.trim())&&t.trim().split(/\s+/).length<=4&&!pr.joined){pr.n+=' '+t.trim();pr.joined=1}return}
+    const d1=ds[0],d2=ds[1];const s=cYmd(+d1[3],cMon(d1[2]),+d1[1]),e=cYmd(+d2[3],cMon(d2[2]),+d2[1]);
+    let n=t.slice(0,d1.index).trim();n=n.replace(/^\d+\s+/,'').replace(/\s+\d+(?:[.,]\d+)?\s*(?:days?|d|weeks?|wks?|w|months?|mons?|mo|días?|dias?|semanas?|meses?|mes)\s*\??\s*$/i,'').replace(/\s+\?$/,'').trim();
+    if(!n)return;rows.push({n,s,e:e<s?s:e,x:L.nx!=null?L.nx:L.x})});
+  /* nesting from the x of each title: a row followed by a deeper row is a group */
+  const xs=[...new Set(rows.map(r=>Math.round(r.x/4)))].sort((a,b)=>a-b);rows.forEach(r=>r.lv=xs.indexOf(Math.round(r.x/4)));
+  rows.forEach((r,i)=>{const nx=rows[i+1];r.grp=!!nx&&nx.lv>r.lv});
+  const cnt={};rows.filter(r=>r.grp).forEach(r=>cnt[r.lv]=(cnt[r.lv]||0)+1);const PL=Object.keys(cnt).map(Number).sort((a,b)=>a-b).find(l=>cnt[l]>=2);
+  const out=[];let ph=null;rows.forEach(r=>{if(r.grp){if(PL!=null&&r.lv===PL)ph=r.n;return}out.push({k:r.s===r.e?'h':'t',s:r.s,e:r.e,n:croShort(r.n),party:'',desc:r.n,ph:ph||'',our:/\bcr team\b|cieloroto|permit set|construction documents/i.test((ph||'')+' '+r.n)})});
+  return out}
+async function croPdfLines(file){const lib=await pdfjs();const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const lines=[];
+  for(let p=1;p<=Math.min(pdf.numPages,30);p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();const by=new Map();
+    tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=Math.round(it.transform[5]/3);let row=by.get(y);if(!row){row=[];by.set(y,row)}row.push({x:it.transform[4],s:it.str})});
+    [...by.entries()].sort((a,b)=>b[0]-a[0]).forEach(([y,row])=>{row.sort((a,b)=>a.x-b.x);const txt=row.map(r=>r.s).join(' ').replace(/\s+/g,' ');const tit=row.find(r=>!/^\d+$/.test(r.s.trim()));lines.push({t:txt,x:row[0].x,nx:tit?tit.x:row[0].x})})}
+  return lines}
+async function croImgText(file){const bmp=await createImageBitmap(file);const sc=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  if(typeof dbIA!=='function')throw new Error('off');const r=await dbIA('texto',c.toDataURL('image/png').split(',')[1]);return String((r&&r.texto)||'')}
+
+function croImpModal(doc,pre){CRO.imp={doc:doc?doc.id:null,rows:[]};CRO.edit={doc:doc?doc.id:null,imp:1};
+  modal(tt('Import project dates','Importar fechas del proyecto'),`<p class="small muted">${esc(tt('Paste the email with the deadlines, or upload the project schedule (PDF) or a screenshot. Every date becomes a fixed deadline that never moves by itself.','Pega el correo con las fechas, o sube el cronograma del proyecto (PDF) o un screenshot. Cada fecha queda como fecha límite fija que nunca se mueve sola.'))}</p>
+   ${doc?'':`<label class="fld">${esc(tt('Into schedule','En el cronograma'))}<select class="inp" name="cdoc">${croDocs().map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}<option value="__new">${esc(tt('+ New schedule from the full template','+ Cronograma nuevo con la plantilla completa'))}</option></select></label>`}
+   <label class="fld">${esc(tt('Email text','Texto del correo'))}<textarea class="inp" name="txt" rows="6" placeholder="Dec 16 | VIDA / WQG: 100% infrastructure design…">${esc(pre||'')}</textarea></label>
+   <div class="row" style="gap:8px;align-items:center"><button type="button" class="btn sm pri" data-crread="1">${esc(tt('Read dates','Leer fechas'))}</button><label class="btn sm">${esc(tt('Upload PDF or picture','Subir PDF o imagen'))}<input type="file" accept="application/pdf,image/*" data-crfile="1" hidden></label><span class="small muted" id="crImpMsg"></span></div>
+   <div id="crImpRows"></div>
+   <label class="fld">${esc(tt('Put them in','Ponerlas en'))}<select class="inp" name="iph"><option value="__new">${esc(tt('New phase “Project dates”','Fase nueva “Fechas del proyecto”'))}</option><option value="__grp">${esc(tt('One phase per group of the PDF','Una fase por cada grupo del PDF'))}</option>${doc?doc.ph.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join(''):''}</select></label>`,async fd=>{
+    const rows=CRO.imp.rows.filter((r,i)=>fd.get('ir'+i));if(!rows.length){mErr(tt('Read the dates first and tick the ones to import.','Primero lee las fechas y marca las que quieres importar.'));return false}
+    let d=CRO.imp.doc?croGet(CRO.imp.doc):null;const cd=String(fd.get('cdoc')||'');if(!d&&cd&&cd!=='__new')d=croGet(cd);
+    if(!d){const st=rows.reduce((m,r)=>r.s<m?r.s:m,today());d=croFromBuiltin('full',st<today()?today():st);d.id=uid();d.name=tt('Project schedule','Cronograma del proyecto');d.by=ME;d.at=Date.now()}
+    const where=String(fd.get('iph')||'__new');const phOf=new Map();
+    const getPh=name=>{if(where!=='__new'&&where!=='__grp')return where;const n=where==='__grp'&&name?name:tt('Project dates','Fechas del proyecto');let p=d.ph.find(x=>x.n===n);if(!p){p={id:'f'+uid().slice(-5),n,c:'#C0392B'};if(where==='__new'||!phOf.size)d.ph.unshift(p);else{const ix=d.ph.indexOf(phOf.get('__last'));d.ph.splice(ix+1,0,p)}phOf.set('__last',p)}return p.id};
+    let n=0;rows.forEach((r,ix)=>{const kind=String(fd.get('ik'+ix)||r.k);let who='';if(r.party){let w=(d.who||[]).find(x=>x.n.toLowerCase()===r.party.toLowerCase());if(!w){w={id:'x'+uid().slice(-6),n:r.party,c:CROC[(d.who||[]).length%CROC.length]};d.who=[...(d.who||[]),w]}who=w.id}
+      if(r.our&&!who)who=(d.who||[]).some(w=>w.id===ME)?ME:'';
+      const it={id:'i'+uid().slice(-7),ph:getPh(r.ph),k:kind==='h'?'h':'t',n:String(fd.get('in'+ix)||r.n).trim()||r.n,s:kind==='h'?(r.e||r.s):r.s,d:kind==='h'?0:Math.max(1,cCount(d,cSnap(d,r.s),r.e||r.s)),who,dep:[],st:'pend',fx:1,nt:r.desc&&r.desc!==r.n?r.desc:undefined};if(it.k==='h')it.req=[];if(r.our)it.our=1;if(!it.nt)delete it.nt;
+      it.s=cSnap(d,it.s,true);d.it.push(it);n++});
+    croResolve(d);croSave(d,true);toast(tt(n+' dates imported. Open Milestones to choose what each one needs and propose a plan.',n+' fechas importadas. En Hitos escoge qué necesita cada una y toca Proponer plan.'));CRO.v='hitos';croKeep();CRO.edit=null;if(V.croid!==d.id)location.hash='#cro-'+d.id;else renderCro()},tt('Import','Importar'));
+  if(pre)setTimeout(()=>croImpRead(),50)}
+function croImpShow(rows,msg){CRO.imp.rows=rows;const m=$('#crImpMsg');if(m)m.textContent=msg||'';const el=$('#crImpRows');if(!el)return;
+  el.innerHTML=rows.length?`<div class="crimp">${rows.map((r,i)=>`<div class="crimr${r.our?' our':''}"><input type="checkbox" name="ir${i}" ${r.skip?'':'checked'} aria-label="${esc(tt('Import','Importar'))}"><span class="crimd">${esc(cFmt(r.s,1))}${r.e&&r.e!==r.s?' → '+esc(cFmt(r.e,1)):''}${r.bef?' <small>'+esc(tt('(before)','(antes)'))+'</small>':''}</span><select class="inp" name="ik${i}"><option value="h" ${r.k==='h'?'selected':''}>◆ ${esc(tt('Deadline','Fecha límite'))}</option><option value="t" ${r.k!=='h'?'selected':''}>▬ ${esc(tt('Bar','Barra'))}</option></select><input class="inp" name="in${i}" value="${esc(r.n)}"><small class="muted">${esc([r.party,r.ph].filter(Boolean).join(' · '))}${r.our?' · <b>'+esc(tt('ours','nuestro'))+'</b>':''}</small></div>`).join('')}</div>`:`<p class="small muted">${esc(tt('No dates found. Each line should look like “Dec 16 | Who: what” or “16 dic – Quién: qué”.','No encontré fechas. Cada línea debe verse como “Dec 16 | Quién: qué” o “16 dic – Quién: qué”.'))}</p>`}
+function croImpRead(){const t=($('#mBody textarea[name=txt]')||{}).value||'';const rows=croParseMail(t);croImpShow(rows,rows.length?tt(rows.length+' dates found','Encontré '+rows.length+' fechas'):'')}
+async function croImpFile(f){const msg=t=>{const m=$('#crImpMsg');if(m)m.textContent=t};
+  try{if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){msg(tt('Reading the PDF…','Leyendo el PDF…'));const L=await croPdfLines(f);let rows=croParseTable(L);if(!rows.length){rows=croParseMail(L.map(l=>l.t).join('\n'))}
+      rows.forEach(r=>{if(r.e&&r.e<today()&&r.s<today())r.skip=1});const sel=$('#mBody select[name=iph]');if(sel&&rows.some(r=>r.ph))sel.value='__grp';
+      croImpShow(rows,tt(rows.length+' rows found (past ones unticked)','Encontré '+rows.length+' filas (las que ya pasaron van sin marcar)'));return}
+    msg(tt('Reading the picture…','Leyendo la imagen…'));const t=await croImgText(f);const ta=$('#mBody textarea[name=txt]');if(ta)ta.value=t;croImpRead()}
+  catch(e){console.error(e);msg(/off|429|quota|gemini/i.test(String(e&&e.message))?tt('The picture could not be read right now. Copy the email text and paste it here.','Ahora no se pudo leer la imagen. Copia el texto del correo y pégalo aquí.'):tt('That file could not be read.','No se pudo leer ese archivo.'))}}
+function croFromMail(){const th=ML.th||[];const m=th[th.length-1];if(!m)return;const strip=h=>String(h||'').replace(/<(br|\/p|\/div|\/li|li|\/h\d)[^>]*>/gi,'\n').replace(/<li[^>]*>/gi,'• ').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#39;|&rsquo;/g,"'");
+  let t=m.text||strip(m.html)||m.snippet||'';t=t.split(/\n(?:On .{5,80} wrote:|El .{5,80} escribió:|-{2,} ?Original Message|De: )/)[0];const cur=V.view==='cro'?croCur():null;croImpModal(cur,t)}
+
+/* ---- propose a plan backwards from a deadline ---- */
+function croPlanCalc(doc,h,buf,from,req){const by=new Map(doc.it.map(i=>[i.id,{...i}]));const done=i=>i.st==='ok'||i.st==='na';
+  const S=new Set();const st=[...req];while(st.length){const id=st.pop();const i=by.get(id);if(!i||S.has(id)||done(i)||i.id===h.id)continue;if(i.fx&&!req.includes(id))continue;S.add(id);(i.dep||[]).forEach(d=>st.push(d))}
+  const L=[...S].map(id=>by.get(id));const target=cSnap(doc,cAdd(doc,h.s,-buf),true);const floor=cSnap(doc,from>today()?from:today());
+  const succ=new Map(L.map(i=>[i.id,[]]));L.forEach(i=>(i.dep||[]).forEach(d=>{if(succ.has(d))succ.get(d).push(i)}));
+  const run=()=>{const fin=new Set();let guard=0;while(fin.size<L.length&&guard++<500){L.forEach(i=>{if(fin.has(i.id))return;const sc=succ.get(i.id);if(!sc.every(j=>fin.has(j.id)))return;let lim=target;sc.forEach(j=>{const c=j.k==='h'?j.s:cAdd(doc,j.s,-1);if(c<lim)lim=c});
+      if(i.k==='h')i.s=lim;else i.s=cAdd(doc,lim,-(Math.max(1,+i.d||1)-1));fin.add(i.id)})}return L.reduce((m,i)=>i.s<m?i.s:m,target)};
+  const orig=new Map(L.map(i=>[i.id,+i.d||1]));let first=run();const need=cCount(doc,first,target),avail=cCount(doc,floor,target);let ratio=1,fit=first>=floor;
+  for(let k=0;k<8&&!fit;k++){ratio=Math.min(ratio,avail/Math.max(1,cCount(doc,first,target)))*(k?0.93:1);L.forEach(i=>{if(i.k!=='h')i.d=Math.max(1,Math.floor(orig.get(i.id)*ratio))});first=run();fit=first>=floor}
+  const out=[];L.forEach(i=>{(i.dep||[]).forEach(d=>{if(S.has(d))return;const p=by.get(d);if(!p||done(p))return;const pe=cEnd(doc,p);const nx=i.k==='h'?pe:cAdd(doc,pe,1);if(nx>i.s)out.push({i,p})})});
+  const ord=new Map(doc.it.map((x,ix)=>[x.id,ix]));L.sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:ord.get(a.id)-ord.get(b.id));
+  return {L,target,floor,need,avail,fit,ratio:Math.round(ratio*100),first,blocks:out,orig}}
+function croPlanModal(doc,h){CRO.edit={doc:doc.id,plan:h.id};const buf=croBuf(doc);
+  const body=()=>{const req=CRO.pr||(h.req||[]);const P=croPlanCalc(doc,h,CRO.pb,CRO.pf,req);CRO.pc=P;
+    return `<p class="small">${h.fx?ic('lock'):'◆'} <b>${esc(h.n)}</b> · ${esc(cFmt(h.s,1))} · ${esc(tt('aim to finish by','meta para terminar'))} <b>${esc(cFmt(P.target,1))}</b></p>
+     <div class="crg2"><label class="fld">${esc(tt('Buffer (working days)','Colchón (días hábiles)'))}<input class="inp" type="number" min="0" max="30" name="pbuf" value="${CRO.pb}"></label><label class="fld">${esc(tt('Start no earlier than','Empezar desde'))}<input class="inp" type="date" name="pfrom" value="${esc(CRO.pf)}"></label></div>
+     <details class="crdet" ${req.length?'':'open'}><summary>${esc(tt('What it needs','Lo que necesita'))} <small>${req.length}</small></summary>${croPick(doc,'preq',req,h.id,i=>i.k!=='h'||!i.fx)}<button type="button" class="btn sm" data-crprc="1">${esc(tt('Recalculate','Recalcular'))}</button></details>
+     ${!P.L.length?`<p class="muted">${esc(tt('Choose what this deadline needs (drawings, tasks) and tap Recalculate.','Escoge lo que necesita esta fecha (planos, tareas) y toca Recalcular.'))}</p>`:`
+     <p class="crpmsg ${P.fit?(P.ratio<100?'warn':'ok'):'bad'}">${P.fit?(P.ratio<100?esc(tt(`It fits only if work is compressed to ${P.ratio}% of the planned days: ${P.need} working days of work in ${P.avail}.`,`Solo cabe comprimiendo el trabajo al ${P.ratio}% de los días planeados: ${P.need} días hábiles de trabajo en ${P.avail}.`)):esc(tt(`It fits: ${P.need} working days of work, ${P.avail} available.`,`Cabe: ${P.need} días hábiles de trabajo y tienes ${P.avail}.`))):esc(tt(`It does not fit even at 1 day each. You would need to start ${cFmt(P.first,1)} or move the deadline.`,`No cabe ni con 1 día por entregable. Habría que empezar el ${cFmt(P.first,1)} o mover la fecha.`))}</p>
+     <div class="crpl">${P.L.map(i=>{const o=doc.it.find(x=>x.id===i.id);const ch=o.s!==i.s||(+o.d||1)!==(+i.d||1);return `<div class="crplr${ch?' ch':''}"><span>${i.k==='h'?'◆':i.k==='p'?ic('doc'):'·'}</span><span>${i.code?`<small>${esc(i.code)}</small> `:''}${esc(i.n)}</span><span class="small">${croChip(doc,i.who)}</span><span class="small">${esc(cFmt(i.s))}${i.k==='h'?'':' → '+esc(cFmt(cEnd(doc,i)))}</span><span class="small muted">${i.k==='h'?'':(i.d||1)+'d'+((+o.d||1)!==(+i.d||1)?' ('+tt('was ','antes ')+(o.d||1)+')':'')}</span></div>`}).join('')}</div>
+     ${P.blocks.length?`<p class="small crpmsg warn">${esc(tt('Depends on things outside this plan that finish later: ','Depende de cosas fuera de este plan que terminan después: '))}${P.blocks.map(b=>esc(b.p.n)).join(', ')}</p>`:''}`}`};
+  CRO.pb=buf;CRO.pf=today();CRO.pr=null;CRO.pbody=body;
+  modal(tt('Propose plan','Proponer plan'),body(),async()=>{const d=croGet(CRO.edit.doc);const P=CRO.pc;if(!d||!P||!P.L.length)return;const hh=d.it.find(i=>i.id===CRO.edit.plan);if(hh&&CRO.pr)hh.req=CRO.pr;
+    P.L.forEach(n=>{const x=d.it.find(i=>i.id===n.id);if(!x)return;x.s=n.s;if(x.k!=='h')x.d=n.d});croCommit(d);toast(tt('Plan applied. Each item now ends in time for the deadline.','Plan aplicado. Cada entregable ahora termina a tiempo para la fecha.'))},tt('Apply plan','Aplicar plan'))}
+function croPlanRe(){const f=$('#mBody');if(!f||!CRO.pbody)return;CRO.pb=Math.max(0,Math.min(30,+(f.querySelector('[name=pbuf]')||{}).value||0));CRO.pf=(f.querySelector('[name=pfrom]')||{}).value||today();const r=[...f.querySelectorAll('[name=preq]:checked')].map(x=>x.value);CRO.pr=r;const op=f.querySelector('details[open]');f.innerHTML=CRO.pbody();if(op){const d=f.querySelector('details');d&&(d.open=true)}}
+function croPlanAll(doc){const M=doc.it.filter(i=>i.k==='h'&&i.fx&&i.st!=='ok').sort((a,b)=>a.s<b.s?1:-1);const d=JSON.parse(JSON.stringify(doc));let ok=0,bad=[],none=[];
+  M.forEach(h0=>{const h=d.it.find(i=>i.id===h0.id);if(!(h.req||[]).length){none.push(h.n);return}const P=croPlanCalc(d,h,croBuf(d),today(),h.req);P.L.forEach(n=>{const x=d.it.find(i=>i.id===n.id);x.s=n.s;if(x.k!=='h')x.d=n.d});if(P.fit)ok++;else bad.push(h.n)});
+  modal(tt('Plan for all deadlines','Plan para todas las fechas límite'),`<p>${esc(tt(`${ok} deadlines fit.`,`${ok} fechas límite caben.`))}</p>${bad.length?`<p class="crpmsg bad">${esc(tt('Do not fit: ','No caben: '))}${bad.map(esc).join(', ')}</p>`:''}${none.length?`<p class="small muted">${esc(tt('Without required deliverables (skipped): ','Sin entregables requeridos (no se tocaron): '))}${none.map(esc).join(', ')}</p>`:''}<p class="small muted">${esc(tt('Later deadlines are planned first; earlier ones win when they share deliverables.','Se planean primero las fechas más lejanas; si comparten entregables, manda la más cercana.'))}</p>`,async()=>{d.up=Date.now();croResolve(d);croSave(d,true);renderCro()},tt('Apply','Aplicar'))}
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest||!CRO.edit)return;if(T.closest('[data-crread]')){croImpRead();return}if(T.closest('[data-crprc]')){croPlanRe();return}});
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.closest||!CRO.edit)return;if(t.dataset&&t.dataset.crfile&&t.files&&t.files[0]){croImpFile(t.files[0]);t.value='';return}if(CRO.edit.plan&&(t.name==='pbuf'||t.name==='pfrom'))croPlanRe()});
 
 init();
 }
