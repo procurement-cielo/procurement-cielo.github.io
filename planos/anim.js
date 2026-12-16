@@ -374,4 +374,19 @@ ready(()=>{
   enter();stateFix();new MutationObserver(envFix).observe(document.getElementById('navMail')||document.body,{childList:true});
   if(window.__crAnimTag){const t=document.createElement('div');t.id='anTag';t.textContent='Prueba · animaciones';document.body.appendChild(t)}
 });
+
+/* Avisos que llegan con la app abierta: el ícono de su pestaña hace su gesto, se sacude y suelta una onda (gota para Gotero, sobre para Mail…) */
+const NK_TAB={gotero:'navTasks',hecha:'navTasks',comentario:'navTasks',revision:'navList',envivo:'navList',calendario:'navCal',correo:'navMail',dibujo:'navDib'};
+let nkLast=0;
+function notifAnim(k){if(!on()||document.visibilityState!=='visible')return;const now=Date.now();if(now-nkLast<1200)return;nkLast=now;
+  const a=document.getElementById(NK_TAB[k]||'');const ic=a&&!a.hidden&&a.querySelector('svg.nvi,svg');if(!ic||!ic.getBoundingClientRect().width)return;
+  try{if(k!=='correo'&&G[a.id])G[a.id](a,ic)}catch(e){}
+  if(k==='correo'){const f=ic.querySelector('.an-flap');if(f)f.animate([{transform:'none'},{transform:'scaleY(-1)',offset:.35},{transform:'scaleY(-1)',offset:.65},{transform:'none'}],{duration:900,easing:'ease-in-out'})}
+  ic.animate([{transform:'none'},{transform:'rotate(-14deg)',offset:.15},{transform:'rotate(11deg)',offset:.32},{transform:'rotate(-7deg)',offset:.5},{transform:'rotate(4deg)',offset:.68},{transform:'none'}],{duration:760,delay:k==='gotero'||k==='hecha'||k==='comentario'?900:0,easing:'ease-in-out',composite:'add'});
+  const r=ic.getBoundingClientRect(),col=getComputedStyle(ic).color,z=Math.max(r.width,r.height)+6;
+  for(let i=0;i<2;i++){const d=document.createElement('i');d.className='an-fly';d.style.cssText+=`width:${z}px;height:${z}px;border-radius:50%;border:1.5px solid ${col}`;document.body.appendChild(d);
+    const x=r.left+r.width/2-z/2,y=r.top+r.height/2-z/2;
+    d.animate([{transform:`translate(${x}px,${y}px) scale(.6)`,opacity:.9},{transform:`translate(${x}px,${y}px) scale(2.1)`,opacity:0}],{duration:900,delay:i*260,easing:'cubic-bezier(.2,.7,.3,1)',fill:'backwards'}).onfinish=()=>d.remove()}}
+window.__crNotifAnim=notifAnim;
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.crNotif)notifAnim(e.data.crNotif)})}catch(e){}
 })();
