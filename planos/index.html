@@ -6531,7 +6531,8 @@ function dbSprite(kind,col,n){const k=kind+'|'+col+'|'+(n||0);let c=DBSP.get(k);
   if(DBSP.size>120)DBSP.clear();DBSP.set(k,c);return c}
 
 /* ---------- stroke engine (same code draws local and remote strokes) ---------- */
-function dbStroke(o){return {...o,b:DBR[o.tool],last:null,rem:0,rng:dbRng(o.seed||1),bb:[1e9,1e9,-1e9,-1e9],pts:[]}}
+const dbEB=k=>k&&k!=='eraser'&&DBR[k]&&!DBR[k].erase?{...DBR[k],erase:1,n:DBR.eraser.n}:DBR.eraser;
+function dbStroke(o){return {...o,b:o.tool==='eraser'?dbEB(o.ek):DBR[o.tool],last:null,rem:0,rng:dbRng(o.seed||1),bb:[1e9,1e9,-1e9,-1e9],pts:[]}}
 const dbRad=(st,p)=>{const b=st.b;return Math.max(.35,st.sz/2*(1-b.pz+b.pz*p))};
 function dbDab(st,x,y,p){const b=st.b,ctx=st.ctx,r=dbRad(st,p);let a=b.flow*(1-b.pa+b.pa*p);
   const col=b.erase?'#000':st.col;let spr;
@@ -6618,7 +6619,7 @@ async function dbOpen(id){if(DBK.sk===id&&DBK.doc)return;await dbClose();
   if(!rec){DBK.loading=id;return}DBK.loading=null;
   DBK.sk=id;DBK.doc={w:rec.w,h:rec.h,bg:rec.bg||'#FFFFFF',paper:rec.paper||'plain',g:rec.g||48,guide:JSON.parse(JSON.stringify(rec.guide||{m:'off',vp:[],axo:[30,30]}))};
   if(!DBK.doc.guide.vp||DBK.doc.guide.vp.length<3)DBK.doc.guide.vp=[[rec.w*.2,rec.h*.42],[rec.w*.8,rec.h*.42],[rec.w*.5,rec.h*1.6]];if(!DBK.doc.guide.axo)DBK.doc.guide.axo=[30,30];
-  DBK.name=rec.name;DBK.notes=(rec.notes||[]).map(n=>({...n}));DBK.team=!!rec.team;DBK.owner=rec.by||ME;
+  DBK.ek=rec.ek||'eraser';DBK.name=rec.name;DBK.notes=(rec.notes||[]).map(n=>({...n}));DBK.team=!!rec.team;DBK.owner=rec.by||ME;
   DBK.hist=[];DBK.fut=[];DBK.hb=0;DBK.ink=[];DBK.inkDone=0;DBK.rs={};DBK.cur={};
   DBK.paper=dbCv(rec.w,rec.h);DBK.paper.className='dbpaper';DBK.wet=dbCv(rec.w,rec.h);DBK.wet.className='dbly dbwet';DBK.bak=dbCv(rec.w,rec.h);
   DBK.L=[];const fi=rec._img&&DBK.freshImg;DBK.freshImg=null;
@@ -6643,7 +6644,7 @@ async function dbSave(){if(!DBK.sk||!DBK.doc)return;if(DBK.saving)return DBK.sav
     for(const k of (DBK.stk||[])){if(k.img)continue;const b=await dbBlob(k.cv);if(b)k.img=await putAsset(b)}
     const tb=await dbBlob(dbFlat(true,420),'image/jpeg',.82);const thumb=tb?await putAsset(tb):null;
     const prev=(D.sketches||[]).find(s=>s.id===id)||{};const d=DBK.doc;
-    const rec={...strip(prev),id,name:DBK.name,w:d.w,h:d.h,bg:d.bg,paper:d.paper,g:d.g,guide:d.guide,layers:DBK.L.map(l=>({id:l.id,n:l.n,vis:l.vis,op:l.op,blend:l.blend,img:l.img})),notes:DBK.notes,stickers:(DBK.stk||[]).filter(k=>k.img).map(k=>({id:k.id,img:k.img,w:k.cv.width,h:k.cv.height})),thumb,by:prev.by||DBK.owner||ME,at:prev.at||Date.now(),up:Date.now(),upBy:ME,team:!!DBK.team};
+    const rec={...strip(prev),id,name:DBK.name,w:d.w,h:d.h,bg:d.bg,paper:d.paper,g:d.g,guide:d.guide,layers:DBK.L.map(l=>({id:l.id,n:l.n,vis:l.vis,op:l.op,blend:l.blend,img:l.img})),notes:DBK.notes,ek:DBK.ek||'eraser',stickers:(DBK.stk||[]).filter(k=>k.img).map(k=>({id:k.id,img:k.img,w:k.cv.width,h:k.cv.height})),thumb,by:prev.by||DBK.owner||ME,at:prev.at||Date.now(),up:Date.now(),upBy:ME,team:!!DBK.team};
     delete rec._new;
     if(MODE==='local'){const i=D.sketches.findIndex(s=>s.id===id);if(i>=0)D.sketches[i]=rec;else D.sketches.push(rec)}
     else await put('sketches',id,rec)}
@@ -6709,7 +6710,7 @@ function dbTop(){const t=$('#dbTop');if(!t)return;const b=dbBrush();const isB=!!
    <button type="button" class="dbtb" data-dbp="notes" title="${esc(tt('Handwriting to text, math','Escritura a texto, cuentas'))}" aria-pressed="${DBK.panel==='notes'}">${dic('hand')}</button>
    <button type="button" class="dbtb" data-dbp="layers" title="${esc(tt('Layers','Capas'))}" aria-pressed="${DBK.panel==='layers'}">${dic('layers')}</button>
    <button type="button" class="dbtb${isB?' cur':''}" data-dbp="brush" title="${esc(tt(DBR[b].n[0],DBR[b].n[1]))}" aria-pressed="${DBK.panel==='brush'}">${dic(b)}</button>
-   <button type="button" class="dbtb${DBK.tool==='eraser'?' cur':''}" data-dbtool="eraser" title="${esc(tt('Eraser','Borrador'))}">${dic('eraser')}</button>
+   <button type="button" class="dbtb${DBK.tool==='eraser'?' cur':''}" data-dbtool="eraser" aria-pressed="${DBK.panel==='eraser'}" title="${esc(tt('Eraser (tap again for eraser types)','Borrador (tócalo otra vez para elegir el tipo)'))}">${dic('eraser')}</button>
    <button type="button" class="dbcol" data-dbp="color" title="${esc(tt('Colour','Color'))}" style="--c:${esc(DBK.col)}"></button>`}
 function dbSide(){const s=$('#dbSz'),o=$('#dbOp');if(!s)return;const st=$('#dbSTools');if(st)st.innerHTML=[['fill',tt('Fill','Rellenar')],['pick',tt('Eyedropper','Gotero de color')],['text',tt('Text','Texto')]].map(([k,n])=>`<button type="button" class="dbsq${DBK.tool===k?' cur':''}" data-dbtool="${k}" aria-pressed="${DBK.tool===k}" title="${esc(n)}" data-tip="${esc(n)}">${dic(k)}</button>`).join('')+`<button type="button" class="dbsq${DBK.panel==='stk'||DBK.rec?' cur':''}" data-dbp="stk" title="${esc(tt('Saved stickers of this drawing','Stickers guardados de este dibujo'))}" data-tip="${esc(tt('Stickers','Stickers'))}">${dic('stk')}</button>`;const t=DBR[DBK.tool]?DBK.tool:dbBrush();const b=DBR[t],v=dbBS(t);
   s.value=Math.round(1000*Math.log(v.sz/b.min)/Math.log(b.max/b.min));o.value=Math.round(v.op*100);$('#dbSzV').textContent=Math.round(v.sz);$('#dbOpV').textContent=Math.round(v.op*100)+'%'}
@@ -6720,7 +6721,8 @@ function dbSetCol(c){DBK.col=c;DBK.recent=[c,...DBK.recent.filter(x=>x!==c)].sli
 function dbPanel(p){DBK.panel=DBK.panel===p?'':p;dbTop();dbSide();dbPanelRef()}
 function dbPanelRef(){const el=$('#dbPop');if(!el)return;const p=DBK.panel;if(!p||!DBK.doc){el.hidden=true;el.innerHTML='';return}el.hidden=false;el.dataset.p=p;
   const btn=$(`#dbTop [data-dbp="${p}"]`);
-  if(p==='brush'){el.innerHTML=`<div class="dbph">${esc(tt('Brushes','Pinceles'))}</div><div class="dbbl">${DB_BRUSHES.map(k=>`<button type="button" class="dbbr" data-dbtool="${k}" aria-pressed="${DBK.tool===k}">${dic(k)}<span>${esc(tt(DBR[k].n[0],DBR[k].n[1]))}</span><i class="dbprev" data-dbprev="${k}"></i></button>`).join('')}</div>
+  if(p==='eraser'){el.innerHTML=`<div class="dbph">${esc(tt('Eraser type (remembered in this drawing)','Tipo de borrador (se recuerda en este dibujo)'))}</div><div class="dbbl">${['eraser',...DB_BRUSHES].map(k=>`<button type="button" class="dbbr" data-dbek="${k}" aria-pressed="${(DBK.ek||'eraser')===k}">${dic(k==='eraser'?'eraser':k)}<span>${esc(k==='eraser'?tt('Normal eraser','Borrador normal'):tt(DBR[k].n[0]+' eraser','Borrar con '+DBR[k].n[1].toLowerCase()))}</span></button>`).join('')}</div><p class="small muted">${esc(tt('Size and opacity of the eraser are on the left bars.','El grosor del borrador se ajusta en la barra de la izquierda.'))}</p>`}
+  else if(p==='brush'){el.innerHTML=`<div class="dbph">${esc(tt('Brushes','Pinceles'))}</div><div class="dbbl">${DB_BRUSHES.map(k=>`<button type="button" class="dbbr" data-dbtool="${k}" aria-pressed="${DBK.tool===k}">${dic(k)}<span>${esc(tt(DBR[k].n[0],DBR[k].n[1]))}</span><i class="dbprev" data-dbprev="${k}"></i></button>`).join('')}</div>
      <label class="dbchk"><input type="checkbox" id="dbPenOnly" ${dbPenOnly()?'checked':''}> ${esc(tt('Draw with the pen only (fingers move and zoom)','Dibujar solo con el lápiz (los dedos mueven y hacen zoom)'))}</label>
      <div class="dbph">${esc(tt('Pen pressure','Presión del lápiz'))}</div>
      <label class="dbrng" title="${esc(tt('How thick and dark a very light touch already draws','Qué tan grueso y oscuro sale un toque muy suave'))}">${esc(tt('Minimum','Mínima'))} <input type="range" id="dbPmin" min="0" max="70" value="${Math.round(DBK.pmin*100)}"><span>${Math.round(DBK.pmin*100)}%</span></label>
@@ -6840,10 +6842,10 @@ function dbBegin(e,x,y,l){const t=DBK.tool;const v=dbBS(t);const er=!!DBR[t].era
   const bk=DBK.bak.getContext('2d');bk.globalCompositeOperation='copy';bk.drawImage(l.cv,0,0);bk.globalCompositeOperation='source-over';
   if(!er){DBK.wet.style.opacity=v.op;DBK.wet.style.mixBlendMode=dbCss(l.blend);ctx.clearRect(0,0,DBK.wet.width,DBK.wet.height)}
   const seed=(Math.random()*1e9)|0;const k=uid();
-  const st=dbStroke({tool:t,sz:v.sz,op:v.op,col:DBK.col,ctx,seed,wet:!er});
+  const st=dbStroke({tool:t,ek:DBK.ek,sz:v.sz,op:v.op,col:DBK.col,ctx,seed,wet:!er});
   Object.assign(st,{id:e.pointerId,pt:e.pointerType,ly:l.id,k,o:[x,y],raw:[[x,y,dbPress(e),Date.now()]],sm:[x,y],out:[],t0:performance.now(),mvAt:performance.now(),hold:null,line:false});
   st.tilt=dbTilt(e);DBK.st=st;const g=DBK.doc.guide;st.mode=DBK.assist&&g.m!=='off'?(g.m==='ruler'?'ruler':'guide'):'free';
-  dbLiveSend({t:'ds0',k,ly:l.id,tool:t,sz:v.sz,op:v.op,col:DBK.col,seed});
+  dbLiveSend({t:'ds0',k,ly:l.id,tool:t,ek:DBK.ek,sz:v.sz,op:v.op,col:DBK.col,seed});
   if(st.mode==='free')dbFeed(st,x,y,dbPress(e));dbHoldArm(st)}
 function dbFeed(st,x,y,p){dbAdd(st,x,y,p);st.out.push(x,y,p);st.q=(st.q||[]);st.q.push(+x.toFixed(1),+y.toFixed(1),+p.toFixed(3));dbLiveFlush()}
 function dbRedraw(st,pts){/* replace the stroke with pts (straight line / ellipse / guide) */
@@ -7142,7 +7144,7 @@ function dbLiveMsg(j){const L=DBK.live;if(!L||!DBK.doc)return;const d=DBK.doc;
   if(j.t==='ds0'){const l=dbLy(j.ly);if(!l)return;const er=DBR[j.tool]&&DBR[j.tool].erase;let cv=null,ctx=l.ctx;
     if(!er){cv=dbCv(d.w,d.h);cv.className='dbly';cv.style.opacity=j.op;cv.style.mixBlendMode=dbCss(l.blend);l.cv.after(cv);ctx=cv.getContext('2d')}
     const bak=er?(()=>{const c=dbCv(d.w,d.h);c.getContext('2d').drawImage(l.cv,0,0);return c})():null;
-    DBK.rs[j.k]={ly:l.id,cv,bak,st:dbStroke({tool:j.tool,sz:j.sz,op:j.op,col:j.col,ctx,seed:j.seed,wet:!er}),op:j.op,f};return}
+    DBK.rs[j.k]={ly:l.id,cv,bak,st:dbStroke({tool:j.tool,ek:j.ek,sz:j.sz,op:j.op,col:j.col,ctx,seed:j.seed,wet:!er}),op:j.op,f};return}
   const R=j.k&&DBK.rs[j.k];
   if(j.t==='dsp'&&R){const p=j.p||[];for(let i=0;i<p.length;i+=3)dbAdd(R.st,p[i],p[i+1],p[i+2]);if(DBK.cur[f]&&p.length){DBK.cur[f].x=p[p.length-3];DBK.cur[f].y=p[p.length-2];DBK.cur[f].at=Date.now();dbOvSoon()}return}
   if(j.t==='dsr'&&R){const l=dbLy(R.ly);if(R.bak&&l){l.ctx.save();l.ctx.globalCompositeOperation='copy';l.ctx.drawImage(R.bak,0,0);l.ctx.restore()}else if(R.cv)R.cv.getContext('2d').clearRect(0,0,d.w,d.h);R.st.last=null;R.st.rem=0;dbReplay(R.st,j.p||[]);return}
@@ -7166,6 +7168,8 @@ document.addEventListener('click',e=>{if(V.view!=='draw')return;const t=e.target
   if(ds.dbp==='brush'&&(!DBR[DBK.tool]||DBK.tool==='eraser')&&DBK.panel!=='brush'){dbSetTool(dbBrush());return}
   if(ds.dbp){dbPanel(ds.dbp);return}
   if(ds.dbstkrec){dbRecStart();return}if(ds.dbpaste){dbPasteClip(ds.dbpaste==='new');return}if(ds.dbstkdel){dbStkDel(ds.dbstkdel);return}if(ds.dbrec){ds.dbrec==='ok'?dbRecDone():dbRecStop();return}
+  if(ds.dbek){DBK.ek=ds.dbek;dbDirty();if(DBK.tool!=='eraser')dbSetTool('eraser');if(innerWidth<=700){DBK.panel='';dbTop();dbSide()}dbPanelRef();return}
+  if(ds.dbtool==='eraser'&&(DBK.tool==='eraser'||DBK.panel==='eraser')&&t.closest('#dbTop')){dbPanel('eraser');return}
   if(ds.dbtool){dbSetTool(ds.dbtool);if(DBK.panel==='brush')dbPanelRef();if(innerWidth<=700&&DBK.panel==='brush'){DBK.panel='';dbTop();dbPanelRef()}return}
   if(ds.dbc){dbSetCol(ds.dbc);dbPanelRef();return}
   if(ds.dbgm){const g=DBK.doc.guide;const a={guide:JSON.parse(JSON.stringify(g))};g.m=ds.dbgm;if(g.m!=='off')DBK.assist=true;dbPref();dbDirty();dbLiveDoc();dbOvSoon();dbTop();dbPanelRef();
