@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.31.1", "d": "16 dic", "n": ["Arreglado: los avisos ahora sí muestran el ícono de su tipo (gota, sobre, calendario…) y arriba vuelve a salir el logo de Cieloroto."]};
+self.__crVer={"v": "7.33", "d": "16 dic", "n": ["📹 Reuniones de Google Meet desde el Calendario: botón “Meet” arriba, o activa “Videollamada de Google Meet” al programar. Google crea el enlace y manda la invitación a todos.", "✎ Edita o borra tus reuniones de Google Calendar sin salir de la app (abre la reunión y toca “Editar”). Si cambias la hora o la arrastras a otro día, Google avisa a los invitados.", "🔗 Cada reunión muestra “Unirse”, el enlace para copiar y se ilumina cuando está por empezar.", "La primera vez Google te pide permiso para manejar tu calendario."]};
 /* Cieloroto: version label (bottom right) and automatic updates.
    When a new version is published it installs by itself on every device (phone, iPad, PC, Android app):
    the app looks for it on open, when it comes back to the screen, when the signal returns and every 15 min,
