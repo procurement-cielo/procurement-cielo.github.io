@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.29", "d": "16 dic", "n": ["Nueva pestaña Cronogramas (solo Stephan y Ricardo): cronogramas por proyecto con Gantt, vista simple, hitos con sus entregables y lista de planos.", "Arranca con una plantilla de todo el proceso: levantamiento, anteproyecto, desarrollo, core constructivo (estructurales, tipologías de pared, uniones), ingenierías, constructivos, permisos CFIA y municipales, interiorismo, mobiliario y planos de taller.", "Arrastra las barras para mover o alargar; lo que depende de algo atrasado se corre solo. Todo se puede editar: fases, tareas, planos, hitos, responsables y colores.", "Cada hito dice qué planos tienen que estar listos y avisa si falta algo. Cada plano se puede vincular a su revisión, a una matriz, a un enlace o a una tarea de Gotero.", "Exporta a PDF o Excel, y guarda tu cronograma como plantilla para el próximo proyecto."]};
+self.__crVer={"v": "7.29", "d": "16 dic", "n": ["Mejoras y ajustes generales de la app."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
