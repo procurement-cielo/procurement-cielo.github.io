@@ -802,6 +802,20 @@ body.dbOn #dbp{transform:none!important;animation:none!important;filter:none!imp
 @media (max-width:700px){.dbtop{gap:1px;padding:5px 4px}.dbtop .dbtb{width:32px}.dbtop .dbtb .dbi{width:19px;height:19px}.dbcol{width:28px;height:28px;margin:0 2px 0 4px}}
 
 .dbstools{display:flex;flex-direction:column;gap:6px;align-items:center}.dbsq.cur{background:#8F4F3B;color:#F2EFE9}
+
+.dbfbar{flex-wrap:wrap;justify-content:center;max-width:calc(100vw - 70px)}.dbfsep{width:1px;height:24px;background:#ffffff22;margin:0 2px}
+.dbbr:disabled{opacity:.35}
+.dbstk{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin:10px 0 6px}
+.dbstki{position:relative;aspect-ratio:1;border-radius:10px;background:#F2EFE9 repeating-conic-gradient(#0000000a 0 25%,transparent 0 50%) 0 0/14px 14px;overflow:visible;display:grid;place-items:center;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.dbstki img{width:84%;height:84%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.dbstkx{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#2a2f2d;color:#F2EFE9;display:grid;place-items:center;padding:0;cursor:pointer}.dbstkx .dbi{width:11px;height:11px}
+.dbstkg{position:fixed;z-index:60;max-width:110px;max-height:110px;transform:translate(-50%,-50%);pointer-events:none;opacity:.85;filter:drop-shadow(0 6px 14px #0007)}
+.dbrec{position:absolute;left:50%;top:calc(var(--dbTopH,56px) + 10px);transform:translateX(-50%);z-index:5;display:flex;gap:8px;align-items:center;background:#161a19ee;border:1px solid #c0392b88;border-radius:14px;padding:6px 8px 6px 12px;box-shadow:0 8px 30px #0008;color:#F2EFE9;font-size:13px;max-width:calc(100vw - 70px)}
+.dbrec .btn{background:#ffffff14;color:#F2EFE9;border-color:#ffffff22}.dbrec .btn.pri{background:#8F4F3B;border-color:#8F4F3B}
+.dbrecdot{width:10px;height:10px;border-radius:50%;background:#e74c3c;flex:none;animation:dbRecP 1.2s ease-in-out infinite}@keyframes dbRecP{50%{opacity:.3}}
+@media (max-width:700px){.dbrect{font-size:12px;line-height:1.2}}
+.dbfrow{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}.dbfrow+.dbfrow{padding-left:6px;border-left:1px solid #ffffff22}
+@media (max-width:700px){.dbfbar{flex-direction:column;gap:4px}.dbfrow+.dbfrow{padding-left:0;border-left:0;padding-top:4px;border-top:1px solid #ffffff22}}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><script src="anim.js"></script><style id="icoCss">/*ICONOS-MIN*/
 .ico{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none;display:inline-block;overflow:visible}
 .ico.c-r{color:#C0392B}.ico.c-a{color:#C9A227}
@@ -6460,6 +6474,11 @@ const DIP={
  paper:'<path d="M3 2h10v12H3z"/><path d="M5.6 4.6h.1M8 4.6h.1M10.4 4.6h.1M5.6 7h.1M8 7h.1M10.4 7h.1M5.6 9.4h.1M8 9.4h.1M10.4 9.4h.1M5.6 11.8h.1M8 11.8h.1M10.4 11.8h.1"/>',
  math:'<path d="M2.6 4.4h4M4.6 2.4v4M9.4 4.4h4M2.8 10.2l3.6 3.6M6.4 10.2l-3.6 3.6M9.4 11h4M9.4 13.2h4"/>',
  hand:'<path d="M2 12.6c1.6-3 2.6-6.4 3.4-6.4s-.4 5 .6 5 1.6-6.4 2.8-6.4-.2 5.6 1 5.6 1.4-2.6 2.4-2.6.4 2 1.8 2"/>',
+ copy:'<path d="M5.4 5.4h8v8h-8zM10.6 5.4V2.6h-8v8h2.8"/>',
+ dupl:'<path d="M2 9.6 8 12.8l6-3.2M2 6.4 8 3.2l6 3.2L8 9.6z"/><path d="M12.4 1.4v3.6M10.6 3.2h3.6"/>',
+ dupp:'<path d="M5.4 5.4h8v8h-8zM10.6 5.4V2.6h-8v8h2.8M9.4 7.6v3.6M7.6 9.4h3.6"/>',
+ stk:'<path d="M3 2.4h7.2l3.4 3.4v4.4a3.4 3.4 0 0 1-3.4 3.4H3a.6.6 0 0 1-.6-.6V3a.6.6 0 0 1 .6-.6z"/><path d="M13.6 9.4h-2a1.4 1.4 0 0 0-1.4 1.4v2.8"/><path d="M5.6 6.6h.1M8.6 6.6h.1M5.4 9c.8.9 2.4.9 3.2 0"/>',
+ rec:'<circle cx="8" cy="8" r="5.8"/><circle cx="8" cy="8" r="2.6" fill="currentColor"/>',
  flip:'<path d="M8 1.6v12.8M6 4 2 12h4zM10 4l4 8h-4z"/>',
  flipv:'<path d="M1.6 8h12.8M4 6l8-4v4zM4 10l8 4v-4z"/>',
  check:'<path d="M2.8 8.4 6.2 11.8 13.2 4.4"/>',
@@ -6605,11 +6624,12 @@ async function dbOpen(id){if(DBK.sk===id&&DBK.doc)return;await dbClose();
   if(fi){const bg=dbLayer(null,tt('Picture','Foto'),rec.w,rec.h);bg.ctx.imageSmoothingQuality='high';bg.ctx.drawImage(fi,0,0,rec.w,rec.h);const ve=dbLayer(null,tt('White veil','Velo blanco'),rec.w,rec.h);ve.ctx.fillStyle='#fff';ve.ctx.fillRect(0,0,rec.w,rec.h);ve.op=.25;DBK.L.push(bg,ve,dbLayer(null,tt('Drawing','Dibujo'),rec.w,rec.h))}
   const ls=fi?[]:rec.layers&&rec.layers.length?rec.layers:[{id:'l'+uid(),n:tt('Layer 1','Capa 1')}];
   for(const m of ls){const l=dbLayer(m.id,m.n,rec.w,rec.h);Object.assign(l,{vis:m.vis!==false,op:m.op!=null?m.op:1,blend:m.blend||'source-over',img:m.img||null,dirty:!m.img});DBK.L.push(l)}
+  DBK.rec=null;DBK.stk=(rec.stickers||[]).map(m=>{const k={id:m.id,img:m.img,cv:dbCv(m.w||10,m.h||10),t:''};if(m.img){const im=new Image();im.onload=()=>{try{k.cv.getContext('2d').drawImage(im,0,0);k.t=dbStkThumb(k.cv);if(DBK.panel==='stk')dbPanelRef()}catch(e){}};im.src=urlOf(m.img)}return k});
   DBK.ai=Math.max(0,DBK.L.length-1);DBK.dirty=!!rec._new;if(rec._new){dbSaveSoon(400)}
   renderDib();
   await Promise.all(DBK.L.map(l=>l.img?new Promise(ok=>{const im=new Image();im.onload=()=>{try{l.ctx.drawImage(im,0,0)}catch(e){}ok()};im.onerror=()=>ok();im.src=urlOf(l.img)}):0));
   dbLiveWant()}
-async function dbClose(){if(!DBK.sk)return;dbFlCancel(true);clearTimeout(DBK.saveT);if(DBK.dirty)try{await dbSave()}catch(e){}dbLiveClose();DBK.sk=null;DBK.doc=null;DBK.L=[];DBK.hist=[];DBK.fut=[];DBK.hb=0;DBK.stage=null;document.body.classList.remove('dbOn')}
+async function dbClose(){if(!DBK.sk)return;dbFlCancel(true);DBK.rec=null;clearTimeout(DBK.saveT);if(DBK.dirty)try{await dbSave()}catch(e){}dbLiveClose();DBK.sk=null;DBK.doc=null;DBK.L=[];DBK.hist=[];DBK.fut=[];DBK.hb=0;DBK.stage=null;document.body.classList.remove('dbOn')}
 function dbDirty(){DBK.dirty=true;dbSaveSoon()}
 function dbSaveSoon(ms){clearTimeout(DBK.saveT);DBK.saveT=setTimeout(()=>dbSave().catch(()=>{}),ms||4000)}
 const dbBlob=(c,type,q)=>new Promise(ok=>c.toBlob(b=>ok(b),type||'image/png',q));
@@ -6619,9 +6639,10 @@ function dbFlat(withPaper,maxW){const d=DBK.doc;let f=1;if(maxW&&d.w>maxW)f=maxW
 async function dbSave(){if(!DBK.sk||!DBK.doc)return;if(DBK.saving)return DBK.saving;
   const id=DBK.sk;DBK.saving=(async()=>{try{DBK.dirty=false;
     for(const l of DBK.L){if(!l.dirty&&l.img)continue;l.dirty=false;const b=await dbBlob(l.cv);if(b)l.img=await putAsset(b)}
+    for(const k of (DBK.stk||[])){if(k.img)continue;const b=await dbBlob(k.cv);if(b)k.img=await putAsset(b)}
     const tb=await dbBlob(dbFlat(true,420),'image/jpeg',.82);const thumb=tb?await putAsset(tb):null;
     const prev=(D.sketches||[]).find(s=>s.id===id)||{};const d=DBK.doc;
-    const rec={...strip(prev),id,name:DBK.name,w:d.w,h:d.h,bg:d.bg,paper:d.paper,g:d.g,guide:d.guide,layers:DBK.L.map(l=>({id:l.id,n:l.n,vis:l.vis,op:l.op,blend:l.blend,img:l.img})),notes:DBK.notes,thumb,by:prev.by||DBK.owner||ME,at:prev.at||Date.now(),up:Date.now(),upBy:ME,team:!!DBK.team};
+    const rec={...strip(prev),id,name:DBK.name,w:d.w,h:d.h,bg:d.bg,paper:d.paper,g:d.g,guide:d.guide,layers:DBK.L.map(l=>({id:l.id,n:l.n,vis:l.vis,op:l.op,blend:l.blend,img:l.img})),notes:DBK.notes,stickers:(DBK.stk||[]).filter(k=>k.img).map(k=>({id:k.id,img:k.img,w:k.cv.width,h:k.cv.height})),thumb,by:prev.by||DBK.owner||ME,at:prev.at||Date.now(),up:Date.now(),upBy:ME,team:!!DBK.team};
     delete rec._new;
     if(MODE==='local'){const i=D.sketches.findIndex(s=>s.id===id);if(i>=0)D.sketches[i]=rec;else D.sketches.push(rec)}
     else await put('sketches',id,rec)}
@@ -6689,13 +6710,13 @@ function dbTop(){const t=$('#dbTop');if(!t)return;const b=dbBrush();const isB=!!
    <button type="button" class="dbtb${isB?' cur':''}" data-dbp="brush" title="${esc(tt(DBR[b].n[0],DBR[b].n[1]))}" aria-pressed="${DBK.panel==='brush'}">${dic(b)}</button>
    <button type="button" class="dbtb${DBK.tool==='eraser'?' cur':''}" data-dbtool="eraser" title="${esc(tt('Eraser','Borrador'))}">${dic('eraser')}</button>
    <button type="button" class="dbcol" data-dbp="color" title="${esc(tt('Colour','Color'))}" style="--c:${esc(DBK.col)}"></button>`}
-function dbSide(){const s=$('#dbSz'),o=$('#dbOp');if(!s)return;const st=$('#dbSTools');if(st)st.innerHTML=[['fill',tt('Fill','Rellenar')],['pick',tt('Eyedropper','Gotero de color')],['text',tt('Text','Texto')]].map(([k,n])=>`<button type="button" class="dbsq${DBK.tool===k?' cur':''}" data-dbtool="${k}" aria-pressed="${DBK.tool===k}" title="${esc(n)}" data-tip="${esc(n)}">${dic(k)}</button>`).join('');const t=DBR[DBK.tool]?DBK.tool:dbBrush();const b=DBR[t],v=dbBS(t);
+function dbSide(){const s=$('#dbSz'),o=$('#dbOp');if(!s)return;const st=$('#dbSTools');if(st)st.innerHTML=[['fill',tt('Fill','Rellenar')],['pick',tt('Eyedropper','Gotero de color')],['text',tt('Text','Texto')]].map(([k,n])=>`<button type="button" class="dbsq${DBK.tool===k?' cur':''}" data-dbtool="${k}" aria-pressed="${DBK.tool===k}" title="${esc(n)}" data-tip="${esc(n)}">${dic(k)}</button>`).join('')+`<button type="button" class="dbsq${DBK.panel==='stk'||DBK.rec?' cur':''}" data-dbp="stk" title="${esc(tt('Saved stickers of this drawing','Stickers guardados de este dibujo'))}" data-tip="${esc(tt('Stickers','Stickers'))}">${dic('stk')}</button>`;const t=DBR[DBK.tool]?DBK.tool:dbBrush();const b=DBR[t],v=dbBS(t);
   s.value=Math.round(1000*Math.log(v.sz/b.min)/Math.log(b.max/b.min));o.value=Math.round(v.op*100);$('#dbSzV').textContent=Math.round(v.sz);$('#dbOpV').textContent=Math.round(v.op*100)+'%'}
 function dbSetTool(t){if(DBK.fl&&t!==DBK.tool)dbFlCommit();if(DBR[t]&&t!=='eraser')DBK.lastBrush=t;DBK.tool=t;dbPref();dbTop();dbSide();dbOvSoon()}
 function dbSetCol(c){DBK.col=c;DBK.recent=[c,...DBK.recent.filter(x=>x!==c)].slice(0,8);if(!DBR[DBK.tool]||DBK.tool==='eraser')dbSetTool(DBK.lastBrush||'pencil');dbPref();const b=$('.dbcol');b&&b.style.setProperty('--c',c)}
 
 /* popovers */
-function dbPanel(p){DBK.panel=DBK.panel===p?'':p;dbTop();dbPanelRef()}
+function dbPanel(p){DBK.panel=DBK.panel===p?'':p;dbTop();dbSide();dbPanelRef()}
 function dbPanelRef(){const el=$('#dbPop');if(!el)return;const p=DBK.panel;if(!p||!DBK.doc){el.hidden=true;el.innerHTML='';return}el.hidden=false;el.dataset.p=p;
   const btn=$(`#dbTop [data-dbp="${p}"]`);
   if(p==='brush'){el.innerHTML=`<div class="dbph">${esc(tt('Brushes','Pinceles'))}</div><div class="dbbl">${DB_BRUSHES.map(k=>`<button type="button" class="dbbr" data-dbtool="${k}" aria-pressed="${DBK.tool===k}">${dic(k)}<span>${esc(tt(DBR[k].n[0],DBR[k].n[1]))}</span><i class="dbprev" data-dbprev="${k}"></i></button>`).join('')}</div>
@@ -6720,6 +6741,12 @@ function dbPanelRef(){const el=$('#dbPop');if(!el)return;const p=DBK.panel;if(!p
      ${g.m==='axo'?`<div class="dbaxo"><label>${esc(tt('Left angle','Ángulo izquierdo'))} <select class="sel" data-dbax="0">${[15,30,45,60,75].map(a=>`<option ${g.axo[0]===a?'selected':''}>${a}</option>`).join('')}</select>°</label><label>${esc(tt('Right angle','Ángulo derecho'))} <select class="sel" data-dbax="1">${[15,30,45,60,75].map(a=>`<option ${g.axo[1]===a?'selected':''}>${a}</option>`).join('')}</select>°</label></div>`:''}
      ${g.m!=='off'?`<label class="dbchk"><input type="checkbox" id="dbAssist" ${DBK.assist?'checked':''}> ${esc(g.m==='ruler'?tt('Lock strokes to straight lines (snaps every 15°)','Bloquear trazos en líneas rectas (se ajusta cada 15°)'):tt('Drawing assist: strokes follow the guide lines','Asistencia: los trazos siguen las líneas guía'))}</label>`:''}
      ${/^p/.test(g.m)?`<p class="small muted">${esc(tt('Drag the vanishing points (circles) to place them. You can drop them outside the sheet too: zoom out.','Arrastra los puntos de fuga (círculos) para ubicarlos. También pueden quedar fuera de la hoja: aleja el zoom.'))}</p>`:''}`}
+  else if(p==='stk'){el.innerHTML=`<div class="dbph">${esc(tt('Stickers of this drawing','Stickers de este dibujo'))}</div>
+     <div class="dbbl two"><button type="button" class="dbbr" data-dbstkrec="1">${dic('rec')}<span>${esc(tt('Record','Grabar'))}</span></button>
+     <button type="button" class="dbbr" data-dbpaste="same" ${DBK.clip?'':'disabled'}>${dic('paste')}<span>${esc(tt('Paste here','Pegar aquí'))}</span></button>
+     <button type="button" class="dbbr" data-dbpaste="new" ${DBK.clip?'':'disabled'}>${dic('dupl')}<span>${esc(tt('Paste on new layer','Pegar en capa nueva'))}</span></button></div>
+     <div class="dbstk">${DBK.stk.map(k=>`<div class="dbstki" data-dbstk="${k.id}"><img src="${k.t}" alt="" draggable="false"><button type="button" class="dbstkx" data-dbstkdel="${k.id}" title="${esc(tt('Delete','Borrar'))}">${dic('x')}</button></div>`).join('')}</div>
+     <p class="small muted">${DBK.stk.length?esc(tt('Drag one onto the drawing, or tap it to drop it in the middle. Paste it as many times as you like.','Arrastra uno al dibujo o tócalo para ponerlo en el centro. Lo puedes pegar cuantas veces quieras.')):esc(tt('Tap Record, draw something and tap Save. It stays here, only in this drawing, ready to paste again and again. You can also save a selection with the sticker button.','Toca Grabar, dibuja algo y toca Guardar. Queda aquí, solo en este dibujo, listo para pegarlo las veces que quieras. También puedes guardar una selección con el botón de sticker.'))}</p>`}
   else if(p==='notes'){el.innerHTML=`<div class="dbph">${esc(tt('Handwriting','Escritura a mano'))}</div>
      <label class="dbchk"><input type="checkbox" id="dbMath" ${DBK.math?'checked':''}> ${dic('math')} ${esc(tt('Solve maths: write 25 + 5 = and the result appears','Resolver cuentas: escribe 25 + 5 = y aparece el resultado'))}</label>
      <label class="dbchk"><input type="checkbox" id="dbAuto" ${DBK.auto?'checked':''}> ${esc(tt('Turn my handwriting into notes as I write','Pasar mi letra a notas mientras escribo'))}</label>
@@ -6929,9 +6956,9 @@ function dbFlDown(e){e.stopPropagation();e.preventDefault();const f=DBK.fl;if(!f
   const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up)};
   el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 function dbFbar(){const b=$('#dbFbar');if(!b)return;const f=DBK.fl;if(!f){b.hidden=true;b.innerHTML='';return}b.hidden=false;
-  b.innerHTML=`<button type="button" class="dbtb" data-dbfl="fh" title="${esc(tt('Flip horizontally','Voltear horizontal'))}">${dic('flip')}</button><button type="button" class="dbtb" data-dbfl="fv" title="${esc(tt('Flip vertically','Voltear vertical'))}">${dic('flipv')}</button>
+  b.innerHTML=`<span class="dbfrow"><button type="button" class="dbtb" data-dbfl="cp" title="${esc(tt('Copy','Copiar'))}">${dic('copy')}</button><button type="button" class="dbtb" data-dbfl="dup" title="${esc(tt('Duplicate','Duplicar'))}">${dic('dupp')}</button><button type="button" class="dbtb" data-dbfl="dupn" title="${esc(tt('Duplicate on a new layer','Duplicar en capa nueva'))}">${dic('dupl')}</button><button type="button" class="dbtb" data-dbfl="stk" title="${esc(tt('Save as sticker','Guardar como sticker'))}">${dic('stk')}</button></span><span class="dbfrow"><button type="button" class="dbtb" data-dbfl="fh" title="${esc(tt('Flip horizontally','Voltear horizontal'))}">${dic('flip')}</button><button type="button" class="dbtb" data-dbfl="fv" title="${esc(tt('Flip vertically','Voltear vertical'))}">${dic('flipv')}</button>
    ${f.kind==='img'?`<label class="dbrng">${esc(tt('Opacity','Opacidad'))} <input type="range" min="5" max="100" value="${Math.round((f.op!=null?f.op:1)*100)}" data-dbflop="1"></label>`:''}
-   <button type="button" class="btn sm" data-dbfl="x">${esc(tt('Cancel','Cancelar'))}</button><button type="button" class="btn sm pri" data-dbfl="ok">${dic('check')} ${esc(tt('Done','Listo'))}</button>`}
+   <button type="button" class="btn sm" data-dbfl="x">${esc(tt('Cancel','Cancelar'))}</button><button type="button" class="btn sm pri" data-dbfl="ok">${dic('check')} ${esc(tt('Done','Listo'))}</button></span>`}
 function dbFlBox(f){const w=f.cv.width*f.s/2,h=f.cv.height*f.s/2,c=Math.cos(f.r),s=Math.sin(f.r);const P=[[-w,-h],[w,-h],[w,h],[-w,h]].map(([a,b])=>[f.x+a*c-b*s,f.y+a*s+b*c]);const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}
 function dbFlCommit(){const f=DBK.fl;if(!f)return;DBK.fl=null;dbFlRender();dbFbar();const d=DBK.doc;
   let l=dbLy(f.ly);const hl=[];
@@ -6944,6 +6971,45 @@ function dbFlCommit(){const f=DBK.fl;if(!f)return;DBK.fl=null;dbFlRender();dbFba
   dbPanelRef()}
 function dbFlCancel(quiet){const f=DBK.fl;if(!f)return;DBK.fl=null;const l=dbLy(f.ly);if(f.copy&&l){l.ctx.save();l.ctx.globalCompositeOperation='copy';l.ctx.drawImage(f.copy,0,0);l.ctx.restore()}dbFlRender();dbFbar()}
 
+/* ---------- copy, duplicate, paste, stickers (per drawing) ---------- */
+function dbFlBake(f){const b=dbFlBox(f);const c=dbCv(b[2]-b[0],b[3]-b[1]),x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(f.r);x.scale(f.s*f.fx,f.s*f.fy);x.imageSmoothingQuality='high';x.globalAlpha=f.op!=null?f.op:1;x.drawImage(f.cv,-f.cv.width/2,-f.cv.height/2);return c}
+function dbClone(cv){const c=dbCv(cv.width,cv.height);c.getContext('2d').drawImage(cv,0,0);return c}
+function dbMid(){const box=$('#dbCan');return dbToDoc(box.clientWidth/2,box.clientHeight/2)}
+function dbFlAct(a){const f=DBK.fl;if(!f)return;const baked=dbFlBake(f);
+  if(a==='cp'){DBK.clip=baked;DBK.clipT=Date.now();if(DBK.panel==='stk')dbPanelRef();toast(tt('Copied. Paste it from Stickers, or with Ctrl+V.','Copiado. Pégalo desde Stickers (o con Ctrl+V).'));return}
+  if(a==='stk'){dbStkAdd(baked);return}
+  const off=24/Math.max(.2,DBK.view.k),x=f.x+off,y=f.y+off;dbFlCommit();
+  dbFlStart(a==='dupn'?{cv:baked,x,y,kind:'dup',newLayer:true,name:tt('Copy','Copia')}:{cv:baked,x,y,kind:'dup',ly:(dbAL()||{}).id});
+  toast(a==='dupn'?tt('Duplicated on a new layer. Move it and tap Done.','Duplicado en una capa nueva. Muévelo y toca Listo.'):tt('Duplicated. Move it and tap Done.','Duplicado. Muévelo y toca Listo.'))}
+function dbPasteClip(newLayer,at){if(!DBK.clip||!DBK.doc)return;if(DBK.fl)dbFlCommit();const [x,y]=at||dbMid();
+  dbFlStart(newLayer?{cv:dbClone(DBK.clip),x,y,kind:'dup',newLayer:true,name:tt('Copy','Copia')}:{cv:dbClone(DBK.clip),x,y,kind:'dup',ly:(dbAL()||{}).id});if(innerWidth<=700&&DBK.panel){DBK.panel='';dbTop();dbSide();dbPanelRef()}}
+function dbStkThumb(cv){const f=Math.min(1,120/Math.max(cv.width,cv.height));const c=dbCv(cv.width*f,cv.height*f);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/png')}
+function dbStkAdd(cv){const r=dbAlphaBox(cv);if(!r){toast(tt('There is nothing to save.','No hay nada que guardar.'));return}const c=dbCv(r[2],r[3]);c.getContext('2d').drawImage(cv,-r[0],-r[1]);
+  DBK.stk.push({id:'st'+uid(),cv:c,img:null,t:dbStkThumb(c)});dbDirty();dbSide();if(DBK.panel==='stk')dbPanelRef();toast(tt('Saved in Stickers (only in this drawing).','Guardado en Stickers (solo en este dibujo).'))}
+function dbStkDel(id){DBK.stk=DBK.stk.filter(k=>k.id!==id);dbDirty();dbPanelRef()}
+function dbStkPlace(id,at){const k=DBK.stk.find(q=>q.id===id);if(!k||!DBK.doc)return;if(DBK.fl)dbFlCommit();const [x,y]=at||dbMid();dbFlStart({cv:dbClone(k.cv),x,y,kind:'dup',ly:(dbAL()||{}).id})}
+/* record: everything drawn between Record and Save becomes a sticker */
+function dbRecStart(){if(!DBK.doc)return;if(DBK.fl)dbFlCommit();DBK.rec={snap:DBK.L.map(l=>({id:l.id,c:dbClone(l.cv)}))};DBK.panel='';if(!DBR[DBK.tool]||DBK.tool==='eraser')DBK.tool=dbBrush();dbTop();dbSide();dbPanelRef();dbRecBar()}
+function dbRecBar(){let b=$('#dbRec');const ed=$('#dbEd');if(!DBK.rec){b&&b.remove();return}if(!b&&ed){b=document.createElement('div');b.id='dbRec';b.className='dbrec';ed.append(b)}if(!b)return;
+  b.innerHTML=`<span class="dbrecdot"></span><span class="dbrect">${esc(tt('Recording sticker: draw it, then Save','Grabando sticker: dibújalo y toca Guardar'))}</span><button type="button" class="btn sm" data-dbrec="x">${esc(tt('Cancel','Cancelar'))}</button><button type="button" class="btn sm pri" data-dbrec="ok">${dic('check')} ${esc(tt('Save','Guardar'))}</button>`}
+function dbRecStop(){DBK.rec=null;dbRecBar();dbSide()}
+function dbRecDone(){const R=DBK.rec;if(!R)return;const d=DBK.doc,W=d.w,H=d.h;const out=dbCv(W,H),ox=out.getContext('2d');
+  DBK.L.forEach(l=>{if(!l.vis)return;const sn=R.snap.find(q=>q.id===l.id);const cur=l.ctx.getImageData(0,0,W,H);
+    if(sn){const old=sn.c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data;const a=cur.data;let any=false;
+      for(let i=0;i<a.length;i+=4){if(a[i]===old[i]&&a[i+1]===old[i+1]&&a[i+2]===old[i+2]&&a[i+3]===old[i+3])a[i+3]=0;else any=true}if(!any)return}
+    const t=dbCv(W,H);t.getContext('2d').putImageData(cur,0,0);ox.globalAlpha=l.op;ox.drawImage(t,0,0)});
+  DBK.rec=null;dbRecBar();dbStkAdd(out)}
+/* stickers: tap = middle of the view, drag = drop where you let go */
+document.addEventListener('pointerdown',e=>{const it=e.target.closest&&e.target.closest('#dbPop [data-dbstk]');if(!it||e.target.closest('[data-dbstkx],.dbstkx'))return;e.preventDefault();
+  const id=it.dataset.dbstk,x0=e.clientX,y0=e.clientY;let g=null;
+  const mv=ev=>{if(!g&&Math.hypot(ev.clientX-x0,ev.clientY-y0)>10){g=document.createElement('img');g.className='dbstkg';g.src=it.querySelector('img').src;document.body.append(g);if(innerWidth<=700){$('#dbPop').style.visibility='hidden'}}
+    if(g){g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px'}};
+  const up=ev=>{removeEventListener('pointermove',mv,true);removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);const pop=$('#dbPop');if(pop)pop.style.visibility='';
+    if(g){g.remove();const can=$('#dbCan');const r=can&&can.getBoundingClientRect();const over=document.elementFromPoint(ev.clientX,ev.clientY);
+      if(r&&ev.type==='pointerup'&&over&&!over.closest('#dbPop,#dbSide,#dbTop')&&ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom){const [sx,sy]=dbLocal(ev);dbStkPlace(id,dbToDoc(sx,sy));if(innerWidth<=700&&DBK.panel){DBK.panel='';dbTop();dbSide();dbPanelRef()}}return}
+    if(ev.type==='pointerup'){dbStkPlace(id);if(innerWidth<=700&&DBK.panel){DBK.panel='';dbTop();dbSide();dbPanelRef()}}};
+  addEventListener('pointermove',mv,true);addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)},true);
+
 /* ---------- images: paste, insert, drop ---------- */
 async function dbImgFile(file){if(!DBK.doc)return;let bmp;try{bmp=await createImageBitmap(file)}catch(e){toast(tt('That image could not be read.','No se pudo leer esa imagen.'));return}
   if(DBK.fl)dbFlCommit();const cv=dbCv(bmp.width,bmp.height);cv.getContext('2d').drawImage(bmp,0,0);
@@ -6954,6 +7020,7 @@ async function dbPasteBtn(){try{if(!navigator.clipboard||!navigator.clipboard.re
   catch(e){toast(tt('Paste is blocked here. Long-press the canvas area or use “Insert image”.','Pegar está bloqueado aquí. Usa “Insertar imagen”.'))}}
 document.addEventListener('paste',e=>{if(V.view!=='draw'||!DBK.doc||!$('#modal').hidden)return;const t=e.target;if(t&&t.closest&&t.closest('input,textarea,[contenteditable]'))return;
   const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();dbImgFile(it.getAsFile());return}
+  if(DBK.clip&&DBK.clipT>Date.now()-36e5&&!(e.clipboardData&&e.clipboardData.getData('text/plain').trim())){e.preventDefault();dbPasteClip(false);return}
   const tx=e.clipboardData&&e.clipboardData.getData('text/plain');if(tx&&tx.trim()){e.preventDefault();dbTextFloat(tx.trim(),'sans')}});
 
 /* ---------- text ---------- */
@@ -7097,6 +7164,7 @@ document.addEventListener('click',e=>{if(V.view!=='draw')return;const t=e.target
   if(ds.dbt==='finger'){DBK.penOnly=!dbPenOnly();dbPref();dbTop();if(DBK.panel==='brush')dbPanelRef();toast(dbPenOnly()?tt('Pen only: fingers move and zoom.','Solo lápiz: los dedos mueven y hacen zoom.'):tt('Finger drawing on: one finger draws, two fingers move and zoom.','Dibujar con el dedo: un dedo dibuja, dos dedos mueven y hacen zoom.'));return}
   if(ds.dbp==='brush'&&(!DBR[DBK.tool]||DBK.tool==='eraser')&&DBK.panel!=='brush'){dbSetTool(dbBrush());return}
   if(ds.dbp){dbPanel(ds.dbp);return}
+  if(ds.dbstkrec){dbRecStart();return}if(ds.dbpaste){dbPasteClip(ds.dbpaste==='new');return}if(ds.dbstkdel){dbStkDel(ds.dbstkdel);return}if(ds.dbrec){ds.dbrec==='ok'?dbRecDone():dbRecStop();return}
   if(ds.dbtool){dbSetTool(ds.dbtool);if(DBK.panel==='brush')dbPanelRef();if(innerWidth<=700&&DBK.panel==='brush'){DBK.panel='';dbTop();dbPanelRef()}return}
   if(ds.dbc){dbSetCol(ds.dbc);dbPanelRef();return}
   if(ds.dbgm){const g=DBK.doc.guide;const a={guide:JSON.parse(JSON.stringify(g))};g.m=ds.dbgm;if(g.m!=='off')DBK.assist=true;dbPref();dbDirty();dbLiveDoc();dbOvSoon();dbTop();dbPanelRef();
@@ -7108,7 +7176,7 @@ document.addEventListener('click',e=>{if(V.view!=='draw')return;const t=e.target
   if(ds.dblvis!=null){e.stopPropagation();const l=DBK.L[+ds.dblvis];if(!l)return;const a=dbLys();l.vis=!l.vis;dbPush({t:'lys',a,b:dbLys()});dbStageBuild();dbLiveLys();dbPanelRef();return}
   if(ds.dblren!=null&&+ds.dblren===DBK.ai&&e.detail>=2){const l=DBK.L[+ds.dblren];const n=prompt(tt('Layer name','Nombre de la capa'),l.n);if(n&&n.trim()){const a=dbLys();l.n=n.trim();dbPush({t:'lys',a,b:dbLys()});dbLiveLys();dbPanelRef()}return}
   if(ds.dblsel!=null||ds.dblren!=null){const i=+(ds.dblsel!=null?ds.dblsel:ds.dblren);if(i!==DBK.ai){if(DBK.fl)dbFlCommit();DBK.ai=i;dbStageBuild();dbPanelRef()}return}
-  if(ds.dbfl){const f=DBK.fl;if(!f)return;if(ds.dbfl==='ok'){dbFlCommit();if(DBK.tool==='move')dbSetTool(DBK.lastBrush||'pencil')}else if(ds.dbfl==='x'){dbFlCancel()}else if(ds.dbfl==='fh'){f.fx*=-1;dbFlRender()}else if(ds.dbfl==='fv'){f.fy*=-1;dbFlRender()}return}
+  if(ds.dbfl){const f=DBK.fl;if(!f)return;if(['cp','dup','dupn','stk'].includes(ds.dbfl)){dbFlAct(ds.dbfl);return}if(ds.dbfl==='ok'){dbFlCommit();if(DBK.tool==='move')dbSetTool(DBK.lastBrush||'pencil')}else if(ds.dbfl==='x'){dbFlCancel()}else if(ds.dbfl==='fh'){f.fx*=-1;dbFlRender()}else if(ds.dbfl==='fv'){f.fy*=-1;dbFlRender()}return}
   if(ds.dbn==='area'){DBK.tsel={};DBK.panel='';dbTop();dbPanelRef();toast(tt('Drag a box around the handwriting.','Arrastra un recuadro alrededor de lo escrito.'));return}
   if(ds.dbn==='new'){dbTranscribeNew(false);return}
   if(ds.dbnc){const n=DBK.notes.find(x=>x.id===ds.dbnc);if(n&&navigator.clipboard)navigator.clipboard.writeText(n.t).then(()=>toast(tt('Copied','Copiado')),()=>{});return}
@@ -7144,8 +7212,12 @@ addEventListener('keydown',e=>{if(V.view!=='draw'||!DBK.doc||!$('#modal').hidden
   const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?dbRedo():dbUndo();return}
   if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();dbRedo();return}
+  if((e.ctrlKey||e.metaKey)&&k==='c'&&DBK.fl){e.preventDefault();dbFlAct('cp');return}
+  if((e.ctrlKey||e.metaKey)&&k==='d'&&DBK.fl){e.preventDefault();dbFlAct(e.shiftKey?'dupn':'dup');return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key===' '){DB_SPACE=true;e.preventDefault();return}
+  if(e.key==='Enter'&&DBK.rec&&!DBK.fl){e.preventDefault();dbRecDone();return}
+  if(e.key==='Escape'&&DBK.rec&&!DBK.fl){dbRecStop();return}
   if(e.key==='Escape'){if(DBK.fl)dbFlCancel();else if(DBK.tsel){DBK.tsel=null;dbOvSoon()}else if(DBK.panel){DBK.panel='';dbTop();dbPanelRef()}return}
   if(e.key==='Enter'&&DBK.fl){dbFlCommit();return}
   const map={b:'pencil',p:'pen',n:'fine',m:'marker',a:'air',e:'eraser',g:'fill',s:'lasso',v:'move',t:'text',i:'pick'};
