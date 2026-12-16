@@ -816,6 +816,7 @@ body.dbOn #dbp{transform:none!important;animation:none!important;filter:none!imp
 @media (max-width:700px){.dbrect{font-size:12px;line-height:1.2}}
 .dbfrow{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}.dbfrow+.dbfrow{padding-left:6px;border-left:1px solid #ffffff22}
 @media (max-width:700px){.dbfbar{flex-direction:column;gap:4px}.dbfrow+.dbfrow{padding-left:0;border-left:0;padding-top:4px;border-top:1px solid #ffffff22}}
+.dbshpb .dbchip{border:1px solid #ffffff26;background:#ffffff10;color:#F2EFE9;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}.dbshpb .dbchip.on{background:#2563C9;border-color:#2563C9}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><script src="anim.js"></script><style id="icoCss">/*ICONOS-MIN*/
 .ico{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none;display:inline-block;overflow:visible}
 .ico.c-r{color:#C0392B}.ico.c-a{color:#C9A227}
@@ -6591,7 +6592,7 @@ function dbDo(h,back){if(h.t==='multi'){(back?[...h.list].reverse():h.list).forE
   if(h.t==='px'){const l=dbLy(h.ly);if(!l)return;const im=back?h.a:h.b;l.ctx.clearRect(h.r[0],h.r[1],h.r[2],h.r[3]);if(im instanceof HTMLCanvasElement){l.ctx.save();l.ctx.globalAlpha=1;l.ctx.globalCompositeOperation='source-over';l.ctx.drawImage(im,h.r[0],h.r[1]);l.ctx.restore()}else l.ctx.putImageData(im,h.r[0],h.r[1]);l.dirty=true;dbLiveRect(l,h.r)}
   else if(h.t==='lys'){const cur=new Set(DBK.L.map(l=>l.id));dbApplyLys(back?h.a:h.b);if(h.ai!=null)DBK.ai=Math.max(0,DBK.L.findIndex(l=>l.id===(back?h.aiA:h.ai)));dbStageBuild();dbLiveLys(DBK.L.filter(l=>!cur.has(l.id)))}
   else if(h.t==='doc'){Object.assign(DBK.doc,back?h.a:h.b);dbPaper();dbOvSoon();dbLiveDoc()}}
-function dbUndo(){const h=DBK.hist.pop();if(!h){toast(tt('Nothing to undo','Nada que deshacer'));return}dbFlCancel(true);DBK.hb-=dbBytes(h);dbDo(h,true);DBK.fut.push(h);dbDirty();dbUR();dbPanelRef()}
+function dbUndo(){if(DBK.shp){dbShpX();return}const h=DBK.hist.pop();if(!h){toast(tt('Nothing to undo','Nada que deshacer'));return}dbFlCancel(true);DBK.hb-=dbBytes(h);dbDo(h,true);DBK.fut.push(h);dbDirty();dbUR();dbPanelRef()}
 function dbRedo(){const h=DBK.fut.pop();if(!h)return;dbDo(h,false);DBK.hist.push(h);DBK.hb+=dbBytes(h);dbDirty();dbUR();dbPanelRef()}
 function dbUR(){const u=$('#dbUndo'),r=$('#dbRedo');if(u)u.disabled=!DBK.hist.length;if(r)r.disabled=!DBK.fut.length}
 
@@ -6631,7 +6632,7 @@ async function dbOpen(id){if(DBK.sk===id&&DBK.doc)return;await dbClose();
   renderDib();
   await Promise.all(DBK.L.map(l=>l.img?new Promise(ok=>{const im=new Image();im.onload=()=>{try{l.ctx.drawImage(im,0,0)}catch(e){}ok()};im.onerror=()=>ok();im.src=urlOf(l.img)}):0));
   dbLiveWant()}
-async function dbClose(){if(!DBK.sk)return;dbFlCancel(true);DBK.rec=null;clearTimeout(DBK.saveT);if(DBK.dirty)try{await dbSave()}catch(e){}dbLiveClose();DBK.sk=null;DBK.doc=null;DBK.L=[];DBK.hist=[];DBK.fut=[];DBK.hb=0;DBK.stage=null;document.body.classList.remove('dbOn')}
+async function dbClose(){if(!DBK.sk)return;if(DBK.shp)dbShpDone();dbFlCancel(true);DBK.rec=null;clearTimeout(DBK.saveT);if(DBK.dirty)try{await dbSave()}catch(e){}dbLiveClose();DBK.sk=null;DBK.doc=null;DBK.L=[];DBK.hist=[];DBK.fut=[];DBK.hb=0;DBK.stage=null;document.body.classList.remove('dbOn')}
 function dbDirty(){DBK.dirty=true;dbSaveSoon()}
 function dbSaveSoon(ms){clearTimeout(DBK.saveT);DBK.saveT=setTimeout(()=>dbSave().catch(()=>{}),ms||4000)}
 const dbBlob=(c,type,q)=>new Promise(ok=>c.toBlob(b=>ok(b),type||'image/png',q));
@@ -6714,7 +6715,7 @@ function dbTop(){const t=$('#dbTop');if(!t)return;const b=dbBrush();const isB=!!
    <button type="button" class="dbcol" data-dbp="color" title="${esc(tt('Colour','Color'))}" style="--c:${esc(DBK.col)}"></button>`}
 function dbSide(){const s=$('#dbSz'),o=$('#dbOp');if(!s)return;const st=$('#dbSTools');if(st)st.innerHTML=[['fill',tt('Fill','Rellenar')],['pick',tt('Eyedropper','Gotero de color')],['text',tt('Text','Texto')]].map(([k,n])=>`<button type="button" class="dbsq${DBK.tool===k?' cur':''}" data-dbtool="${k}" aria-pressed="${DBK.tool===k}" title="${esc(n)}" data-tip="${esc(n)}">${dic(k)}</button>`).join('')+`<button type="button" class="dbsq${DBK.panel==='stk'||DBK.rec?' cur':''}" data-dbp="stk" title="${esc(tt('Saved stickers of this drawing','Stickers guardados de este dibujo'))}" data-tip="${esc(tt('Stickers','Stickers'))}">${dic('stk')}</button>`;const t=DBR[DBK.tool]?DBK.tool:dbBrush();const b=DBR[t],v=dbBS(t);
   s.value=Math.round(1000*Math.log(v.sz/b.min)/Math.log(b.max/b.min));o.value=Math.round(v.op*100);$('#dbSzV').textContent=Math.round(v.sz);$('#dbOpV').textContent=Math.round(v.op*100)+'%'}
-function dbSetTool(t){if(DBK.fl&&t!==DBK.tool)dbFlCommit();if(DBR[t]&&t!=='eraser')DBK.lastBrush=t;DBK.tool=t;dbPref();dbTop();dbSide();dbOvSoon()}
+function dbSetTool(t){if(DBK.fl&&t!==DBK.tool)dbFlCommit();if(DBK.shp)dbShpDone();if(DBR[t]&&t!=='eraser')DBK.lastBrush=t;DBK.tool=t;dbPref();dbTop();dbSide();dbOvSoon()}
 function dbSetCol(c){DBK.col=c;DBK.recent=[c,...DBK.recent.filter(x=>x!==c)].slice(0,8);if(!DBR[DBK.tool]||DBK.tool==='eraser')dbSetTool(DBK.lastBrush||'pencil');dbPref();const b=$('.dbcol');b&&b.style.setProperty('--c',c)}
 
 /* popovers */
@@ -6800,6 +6801,7 @@ function dbOvDraw(){const c=$('#dbOv');if(!c||!DBK.doc)return;const x=c.getConte
     x.globalAlpha=b.erase?.35:bv.op;x.fillStyle=b.erase?'#888':DBK.col;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.globalAlpha=1;
     x.strokeStyle=dark?'rgba(255,255,255,.55)':'rgba(0,0,0,.35)';x.lineWidth=1;x.beginPath();x.arc(cx,cy,r+.5,0,7);x.stroke();
     x.fillStyle=dark?'#F2EFE9':'#1D1F1E';x.font='600 12px Montserrat,system-ui';x.textAlign='center';x.textBaseline='top';x.fillText(Math.round(bv.sz)+' px · '+Math.round(bv.op*100)+'%',cx,cy+Math.max(r+26,44)+6)}
+  if(DBK.shp)dbShpOv(x);
   const now=Date.now();Object.entries(DBK.cur).forEach(([k,o])=>{if(now-o.at>6000)return;const p=dbToScr(o.x,o.y);x.fillStyle=o.c||'#2563C9';x.beginPath();x.arc(p[0],p[1],5,0,7);x.fill();x.font='600 11px Montserrat,system-ui';x.textAlign='left';x.textBaseline='middle';const w=x.measureText(o.n||'').width;x.globalAlpha=.9;x.fillRect(p[0]+8,p[1]-8,w+10,16);x.globalAlpha=1;x.fillStyle='#fff';x.fillText(o.n||'',p[0]+13,p[1])})}
 
 /* ---------- pointer input ---------- */
@@ -6818,6 +6820,7 @@ function dbDown(e){if(!DBK.doc)return;const can=$('#dbCan');try{can.setPointerCa
   const touches=[...DBK.ptr.values()].filter(p=>p.t==='touch');
   if(e.pointerType==='touch'&&touches.length>=2){/* second finger: cancel a fresh stroke, start pinch */
     if(DBK.st&&DBK.st.pt==='touch'){dbAbort()}clearTimeout(DBK.holdT);dbGesStart();return}
+  if(DBK.shp){if(dbShpDown(e,sx,sy))return;if(!(e.pointerType==='touch'&&dbPenOnly()))dbShpDone()}
   if(DBK.ges&&e.pointerType==='touch'){return}
   const pan=e.button===1||e.button===2||DB_SPACE||(e.pointerType==='touch'&&dbPenOnly());
   if(pan){DBK.pan={id:e.pointerId,sx,sy,x:DBK.view.x,y:DBK.view.y,t0:performance.now()};
@@ -6861,12 +6864,15 @@ function dbHoldArm(st){clearTimeout(DBK.holdT);if(st.mode!=='free')return;DBK.ho
   /* ellipse only if it closes and goes round about once */
   const per=Math.PI*(3*((x1-x0)+(y1-y0))/2-Math.sqrt((3*(x1-x0)/2+(y1-y0)/2)*((x1-x0)/2+3*(y1-y0)/2)));
   const closed=!straight&&Math.hypot(a[0]-b[0],a[1]-b[1])<len*.15&&len*DBK.view.k>90&&len>per*.8&&len<per*1.3;
+  const shut=!straight&&Math.hypot(a[0]-b[0],a[1]-b[1])<Math.max(len*.14,18/DBK.view.k)&&len*DBK.view.k>90;
+  if(shut){const V=dbPolyFit(r,x0,y0,x1,y1);if(V){st.line='poly';st.pm=pm;st.shp={k:'poly',v:V,m:'free'};dbRedraw(st,dbShpPts({k:'poly',v:V,m:'free'},pm));if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}return}}
   if(!straight&&!closed)return;
   if(closed){const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=(x1-x0)/2,ry=(y1-y0)/2;const pts=[];const N=Math.max(48,Math.round((rx+ry)/3));for(let i=0;i<=N;i++){const t=i/N*Math.PI*2;pts.push(cx+Math.cos(t)*rx,cy+Math.sin(t)*ry,pm)}st.line='ell';st.ell=[cx,cy,rx,ry,pm];dbRedraw(st,pts)}
   else{st.line='ln';st.pm=pm;dbRedraw(st,[a[0],a[1],pm,b[0],b[1],pm])}
   if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}},560)}
 function dbSnapAng(dx,dy,step,tol){const a=Math.atan2(dy,dx),s=step*Math.PI/180;const r=Math.round(a/s)*s;if(Math.abs(r-a)<tol*Math.PI/180){const L=Math.hypot(dx,dy);return [Math.cos(r)*L,Math.sin(r)*L]}return [dx,dy]}
 function dbMove(e){const [sx,sy]=dbLocal(e);const P=DBK.ptr.get(e.pointerId);if(P){P.x=sx;P.y=sy}
+  if(DBK.shp&&DBK.shp.drag&&DBK.shp.drag.id===e.pointerId){dbShpMove(sx,sy);return}
   if(DBK.ges){dbGesMove();return}
   if(DBK.live&&DBK.doc&&(e.pointerType!=='touch'||!dbPenOnly())){const now=performance.now();if(now-(DBK.curAt||0)>90){DBK.curAt=now;const [x,y]=dbToDoc(sx,sy);dbLiveSend({t:'dcur',x:Math.round(x),y:Math.round(y)})}}
   if(DBK.pan&&DBK.pan.id===e.pointerId){DBK.view.x=DBK.pan.x+sx-DBK.pan.sx;DBK.view.y=DBK.pan.y+sy-DBK.pan.sy;dbView();return}
@@ -6879,6 +6885,7 @@ function dbMove(e){const [sx,sy]=dbLocal(e);const P=DBK.ptr.get(e.pointerId);if(
     if(Math.hypot(x-last[0],y-last[1])*DBK.view.k>2.5){st.mvAt=performance.now();dbHoldArm(st)}
     st.raw.push([x,y,p,Date.now()]);st.tilt=dbTilt(ev);
     if(st.line==='ln'){let [dx,dy]=[x-st.o[0],y-st.o[1]];[dx,dy]=dbSnapAng(dx,dy,15,4);dbRedraw(st,[st.o[0],st.o[1],st.pm,st.o[0]+dx,st.o[1]+dy,st.pm]);continue}
+    if(st.line==='poly')continue;
     if(st.line==='ell'){const [cx,cy]=st.ell;const rx=Math.max(2,Math.abs(x-cx)),ry=Math.max(2,Math.abs(y-cy));const pts=[];const N=Math.max(48,Math.round((rx+ry)/3));for(let i=0;i<=N;i++){const t=i/N*Math.PI*2;pts.push(cx+Math.cos(t)*rx,cy+Math.sin(t)*ry,st.ell[4])}dbRedraw(st,pts);continue}
     if(st.mode==='ruler'){let [dx,dy]=[x-st.o[0],y-st.o[1]];[dx,dy]=dbSnapAng(dx,dy,15,5);const pm=st.raw.reduce((s,q)=>s+q[2],0)/st.raw.length;dbRedraw(st,[st.o[0],st.o[1],pm,st.o[0]+dx,st.o[1]+dy,pm]);continue}
     if(st.mode==='guide'){if(!st.dir){if(Math.hypot(x-st.o[0],y-st.o[1])*DBK.view.k<12)continue;
@@ -6888,6 +6895,7 @@ function dbMove(e){const [sx,sy]=dbLocal(e);const P=DBK.ptr.get(e.pointerId);if(
       const t=(x-st.o[0])*st.dir[0]+(y-st.o[1])*st.dir[1];dbFeed(st,st.o[0]+st.dir[0]*t,st.o[1]+st.dir[1]*t,p);continue}
     const f=1-st.b.sm*.85;st.sm=[st.sm[0]+(x-st.sm[0])*f,st.sm[1]+(y-st.sm[1])*f];dbFeed(st,st.sm[0],st.sm[1],p)}}
 function dbUp(e){const P=DBK.ptr.get(e.pointerId);DBK.ptr.delete(e.pointerId);clearTimeout(DBK.holdT);
+  if(DBK.shp&&DBK.shp.drag&&DBK.shp.drag.id===e.pointerId){DBK.shp.drag=null;dbShpBar();return}
   if(DBK.ges){if(!DBK.ptr.size){const g=DBK.ges;DBK.ges=null;const dt=performance.now()-g.t0;if(dt<300&&g.mv<14&&Math.abs(Math.log(DBK.view.k/g.k0))<.04){if(g.max===2)dbUndo();else if(g.max>=3)dbRedo()}}return}
   if(DBK.pan&&DBK.pan.id===e.pointerId){DBK.pan=null;return}
   if(DBK.vpd&&DBK.vpd.id===e.pointerId){const a=DBK.vpd.a,i=DBK.vpd.i;DBK.vpd=null;dbDirty();dbLiveDoc();return}
@@ -6896,6 +6904,7 @@ function dbUp(e){const P=DBK.ptr.get(e.pointerId);DBK.ptr.delete(e.pointerId);cl
   const st=DBK.st;if(!st||st.id!==e.pointerId)return;
   if(st.mode==='free'&&!st.line){const r=st.raw[st.raw.length-1];for(let i=1;i<=3;i++){const f=i/3;dbFeed(st,st.sm[0]+(r[0]-st.sm[0])*f,st.sm[1]+(r[1]-st.sm[1])*f,r[2])}}
   if(st.mode==='guide'&&!st.dir&&st.raw.length){const q=st.raw[0];dbFeed(st,q[0],q[1],q[2])}
+  if(st.line&&st.mode==='free'&&!st.b.erase){dbShpStart(st);return}
   dbCommit(st)}
 function dbAbort(){const st=DBK.st;if(!st)return;DBK.st=null;const l=dbLy(st.ly);if(st.b.erase&&l){l.ctx.save();l.ctx.globalCompositeOperation='copy';l.ctx.drawImage(DBK.bak,0,0);l.ctx.restore()}else DBK.wet.getContext('2d').clearRect(0,0,DBK.wet.width,DBK.wet.height);dbLiveSend({t:'dsx',k:st.k});dbOvSoon()}
 function dbCommit(st){dbLiveFlush(true);clearTimeout(DBK.lfT);DBK.st=null;dbOvSoon();dbLiveSend({t:'ds1',k:st.k});const l=dbLy(st.ly);if(!l)return;const d=DBK.doc;const q=st.bb;
@@ -6973,6 +6982,68 @@ function dbFlCommit(){const f=DBK.fl;if(!f)return;DBK.fl=null;dbFlRender();dbFba
   if(r){hl.push(dbPx(l,r,before));dbLiveRect(l,r)}if(hl.length)dbPush(hl.length===1?hl[0]:{t:'multi',list:hl});if(DBK.tool==='move'||DBK.tool==='lasso'){}
   dbPanelRef()}
 function dbFlCancel(quiet){const f=DBK.fl;if(!f)return;DBK.fl=null;const l=dbLy(f.ly);if(f.copy&&l){l.ctx.save();l.ctx.globalCompositeOperation='copy';l.ctx.drawImage(f.copy,0,0);l.ctx.restore()}dbFlRender();dbFbar()}
+
+/* ---------- editable shapes (line, ellipse, triangle, rectangle) ---------- */
+function dbRdp(P,a,b,eps,out){let m=-1,md=0;const [ax,ay]=P[a],[bx,by]=P[b];const L=Math.hypot(bx-ax,by-ay)||1;
+  for(let i=a+1;i<b;i++){const d=Math.abs((P[i][0]-ax)*(by-ay)-(P[i][1]-ay)*(bx-ax))/L;if(d>md){md=d;m=i}}
+  if(md>eps&&m>0){dbRdp(P,a,m,eps,out);out.push(m);dbRdp(P,m,b,eps,out)}}
+function dbSegD(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const L=dx*dx+dy*dy||1;let t=((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)}
+function dbPolyFit(r,x0,y0,x1,y1){const size=Math.max(x1-x0,y1-y0);if(size*DBK.view.k<30)return null;const P=r.map(q=>[q[0],q[1]]);
+  let f=0,fd=0;P.forEach((q,i)=>{const d=Math.hypot(q[0]-P[0][0],q[1]-P[0][1]);if(d>fd){fd=d;f=i}});if(f<2||f>P.length-3)return null;
+  const idx=[0];dbRdp(P,0,f,size*.085,idx);idx.push(f);dbRdp(P,f,P.length-1,size*.085,idx);
+  let V=idx.map(i=>P[i]);
+  /* merge the end with the start, drop near-duplicates and straight-through points */
+  for(let k=0;k<3;k++){V=V.filter((v,i)=>{const n=V[(i+1)%V.length];return Math.hypot(v[0]-n[0],v[1]-n[1])>size*.12||V.length<=3});
+    V=V.filter((v,i)=>{if(V.length<=3)return true;const a=V[(i-1+V.length)%V.length],c=V[(i+1)%V.length];const u=[a[0]-v[0],a[1]-v[1]],w=[c[0]-v[0],c[1]-v[1]];const cs=(u[0]*w[0]+u[1]*w[1])/((Math.hypot(...u)*Math.hypot(...w))||1);return cs>-.94})}
+  if(V.length<3||V.length>4)return null;
+  /* must really be that polygon: points close to its edges, and a better fit than an ellipse */
+  let pe=0,pm=0;P.forEach(q=>{let d=1e9;for(let i=0;i<V.length;i++)d=Math.min(d,dbSegD(q,V[i],V[(i+1)%V.length]));pe+=d;pm=Math.max(pm,d)});pe/=P.length;
+  const cx=(x0+x1)/2,cy=(y0+y1)/2,rx=Math.max(1,(x1-x0)/2),ry=Math.max(1,(y1-y0)/2);let ee=0;P.forEach(q=>{ee+=Math.abs(Math.hypot((q[0]-cx)/rx,(q[1]-cy)/ry)-1)*(rx+ry)/2});ee/=P.length;
+  if(pm>size*.11||pe>ee*.8)return null;return V.map(v=>[v[0],v[1]])}
+const dbRot=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
+function dbShpVerts(S){if(S.k==='ln')return S.v;if(S.k==='ell')return null;
+  if(S.m==='reg'){const n=S.n;return Array.from({length:n},(_,i)=>{const t=S.a+i*2*Math.PI/n;return [S.c[0]+Math.cos(t)*S.r,S.c[1]+Math.sin(t)*S.r]})}
+  if(S.m==='rect'){return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,w])=>{const d=dbRot(u*S.w/2,w*S.h/2,S.a);return [S.c[0]+d[0],S.c[1]+d[1]]})}
+  return S.v}
+function dbShpPts(S,pm){const o=[];if(S.k==='ell'){const [cx,cy,rx,ry]=S.e;const N=Math.max(48,Math.round((rx+ry)/3));for(let i=0;i<=N;i++){const t=i/N*Math.PI*2;o.push(cx+Math.cos(t)*rx,cy+Math.sin(t)*ry,pm)}return o}
+  const V=dbShpVerts(S);V.forEach(v=>o.push(v[0],v[1],pm));if(S.k==='poly')o.push(V[0][0],V[0][1],pm,V[1][0],V[1][1],pm);return o}
+function dbShpStart(st){DBK.st=null;dbLiveFlush(true);let S;
+  if(st.line==='ell'){const o=st.out;let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let i=0;i<o.length;i+=3){a=Math.min(a,o[i]);b=Math.min(b,o[i+1]);c=Math.max(c,o[i]);d=Math.max(d,o[i+1])}S={k:'ell',e:[(a+c)/2,(b+d)/2,(c-a)/2,(d-b)/2],m:'free'};st.pm=st.ell[4]}
+  else if(st.line==='ln'){const o=st.out;S={k:'ln',v:[[o[0],o[1]],[o[o.length-3],o[o.length-2]]]}}
+  else S=st.shp;
+  S.st=st;S.pm=st.pm||.6;DBK.shp=S;dbShpBar();dbOvSoon()}
+function dbShpRedraw(){const S=DBK.shp;if(!S)return;if(S.k==='poly'&&S.m!=='free')S.v=dbShpVerts(S);dbRedraw(S.st,dbShpPts(S,S.pm));dbOvSoon()}
+function dbShpDone(){const S=DBK.shp;if(!S)return;DBK.shp=null;dbShpBar();dbCommit(S.st);dbOvSoon()}
+function dbShpX(){const S=DBK.shp;if(!S)return;DBK.shp=null;dbShpBar();DBK.st=S.st;dbAbort();dbOvSoon()}
+function dbShpHandles(S){if(S.k==='ell'){const [cx,cy,rx,ry]=S.e;return [[cx+rx,cy,0],[cx,cy+ry,1],[cx-rx,cy,2],[cx,cy-ry,3],[cx,cy,-1]]}
+  const V=dbShpVerts(S);const h=V.map((v,i)=>[v[0],v[1],i]);if(S.k==='poly'){const c=V.reduce((a,v)=>[a[0]+v[0]/V.length,a[1]+v[1]/V.length],[0,0]);h.push([c[0],c[1],-1])}else{h.push([(V[0][0]+V[1][0])/2,(V[0][1]+V[1][1])/2,-1])}return h}
+function dbShpDown(e,sx,sy){const S=DBK.shp;let best=null,bd=26;dbShpHandles(S).forEach(h=>{const q=dbToScr(h[0],h[1]);const d=Math.hypot(q[0]-sx,q[1]-sy);if(d<bd){bd=d;best=h}});
+  if(!best)return false;const [x,y]=dbToDoc(sx,sy);S.drag={id:e.pointerId,i:best[2],x0:x,y0:y,snap:JSON.parse(JSON.stringify({e:S.e,v:dbShpVerts(S),c:S.c,r:S.r,a:S.a,w:S.w,h:S.h}))};return true}
+function dbShpMove(sx,sy){const S=DBK.shp,D=S.drag;const [x,y]=dbToDoc(sx,sy);const i=D.i,o=D.snap;
+  if(i===-1){const dx=x-D.x0,dy=y-D.y0;if(S.k==='ell')S.e=[o.e[0]+dx,o.e[1]+dy,o.e[2],o.e[3]];else if(S.m==='reg'||S.m==='rect')S.c=[o.c[0]+dx,o.c[1]+dy];else S.v=o.v.map(v=>[v[0]+dx,v[1]+dy]);dbShpRedraw();return}
+  if(S.k==='ell'){const [cx,cy]=S.e;let rx=S.e[2],ry=S.e[3];if(i===0||i===2)rx=Math.max(2,Math.abs(x-cx));else ry=Math.max(2,Math.abs(y-cy));if(S.m==='circle'){const r=i===0||i===2?rx:ry;rx=ry=r}S.e=[cx,cy,rx,ry];dbShpRedraw();return}
+  if(S.k==='ln'){const other=S.v[1-i];let [dx,dy]=dbSnapAng(x-other[0],y-other[1],15,3);S.v[i]=[other[0]+dx,other[1]+dy];dbShpRedraw();return}
+  if(S.m==='reg'){S.r=Math.max(4,Math.hypot(x-S.c[0],y-S.c[1]));let a=Math.atan2(y-S.c[1],x-S.c[0])-i*2*Math.PI/S.n;const st=Math.PI/12;const sn=Math.round(a/st)*st;if(Math.abs(sn-a)<.05)a=sn;S.a=a;dbShpRedraw();return}
+  if(S.m==='rect'){const op=o.v[(i+2)%4];const d=dbRot(x-op[0],y-op[1],-S.a);const sg=[[-1,-1],[1,-1],[1,1],[-1,1]][i];const w=Math.max(4,d[0]*sg[0]),h=Math.max(4,d[1]*sg[1]);S.w=w;S.h=h;const c=dbRot(sg[0]*w/2,sg[1]*h/2,S.a);S.c=[op[0]+c[0],op[1]+c[1]];dbShpRedraw();return}
+  S.v[i]=[x,y];dbShpRedraw()}
+function dbShpOpt(k){const S=DBK.shp;if(!S)return;if(k==='ok'){dbShpDone();return}if(k==='x'){dbShpX();return}
+  if(S.k==='ell'){if(k==='circle'){S.m=S.m==='circle'?'free':'circle';if(S.m==='circle'){const r=(S.e[2]+S.e[3])/2;S.e[2]=S.e[3]=r}}}
+  else if(S.k==='poly'){const V=dbShpVerts(S);const n=V.length;const c=V.reduce((a,v)=>[a[0]+v[0]/n,a[1]+v[1]/n],[0,0]);
+    if(k==='free'){S.v=V;S.m='free'}
+    else if(k==='reg'){S.m='reg';S.n=n;S.c=c;S.r=V.reduce((s,v)=>s+Math.hypot(v[0]-c[0],v[1]-c[1]),0)/n;let a=Math.atan2(V[0][1]-c[1],V[0][0]-c[0]);
+      /* keep it upright: snap so one side is level */const base=n===4?Math.PI/4:-Math.PI/2;const st=n===4?Math.PI/2:2*Math.PI/3;a=base+Math.round((a-base)/st)*st;S.a=a}
+    else if(k==='rect'&&n===4){S.m='rect';S.c=c;let a=Math.atan2(V[1][1]-V[0][1],V[1][0]-V[0][0]);const sn=Math.round(a/(Math.PI/2))*(Math.PI/2);if(Math.abs(sn-a)<.12)a=sn;S.a=a;
+      const L=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]);S.w=(L(V[0],V[1])+L(V[2],V[3]))/2;S.h=(L(V[1],V[2])+L(V[3],V[0]))/2}}
+  dbShpRedraw();dbShpBar()}
+function dbShpBar(){let b=$('#dbShpB');const ed=$('#dbEd');const S=DBK.shp;if(!S){b&&b.remove();return}if(!b&&ed){b=document.createElement('div');b.id='dbShpB';b.className='dbfbar dbshpb';ed.append(b)}if(!b)return;
+  const n=S.k==='poly'?dbShpVerts(S).length:0;const ch=(k,lab,on)=>`<button type="button" class="dbchip${on?' on':''}" data-dbshp="${k}" aria-pressed="${!!on}">${esc(lab)}</button>`;
+  let opts='';if(S.k==='ell')opts=ch('circle',tt('Perfect circle','Círculo perfecto'),S.m==='circle');
+  else if(n===3)opts=ch('reg',tt('Equilateral','Equilátero'),S.m==='reg')+ch('free',tt('Free','Libre'),S.m==='free');
+  else if(n===4)opts=ch('reg',tt('Perfect square','Cuadrado perfecto'),S.m==='reg')+ch('rect',tt('Rectangle','Rectángulo'),S.m==='rect')+ch('free',tt('Free','Libre'),S.m==='free');
+  b.innerHTML=`${opts?`<span class="dbfrow">${opts}</span>`:''}<span class="dbfrow"><button type="button" class="btn sm" data-dbshp="x">${esc(tt('Remove','Quitar'))}</button><button type="button" class="btn sm pri" data-dbshp="ok">${dic('check')} ${esc(tt('Done','Listo'))}</button></span>`}
+function dbShpOv(x){const S=DBK.shp;if(!S)return;if(S.k!=='ell'&&S.k!=='ln'){const V=dbShpVerts(S).map(v=>dbToScr(v[0],v[1]));x.save();x.strokeStyle='#2563C9';x.setLineDash([5,4]);x.lineWidth=1.2;x.beginPath();V.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();x.stroke();x.restore()}
+  else if(S.k==='ell'){const [cx,cy,rx,ry]=S.e;const a=dbToScr(cx-rx,cy-ry),b=dbToScr(cx+rx,cy+ry);x.save();x.strokeStyle='#2563C9';x.setLineDash([5,4]);x.lineWidth=1.2;x.strokeRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);x.restore()}
+  dbShpHandles(S).forEach(h=>{const q=dbToScr(h[0],h[1]);x.beginPath();if(h[2]===-1){x.fillStyle='#2563C9';x.arc(q[0],q[1],6,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke()}else{x.fillStyle='#fff';x.strokeStyle='#2563C9';x.lineWidth=2;x.arc(q[0],q[1],9,0,7);x.fill();x.stroke()}})}
 
 /* ---------- copy, duplicate, paste, stickers (per drawing) ---------- */
 function dbFlBake(f){const b=dbFlBox(f);const c=dbCv(b[2]-b[0],b[3]-b[1]),x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(f.r);x.scale(f.s*f.fx,f.s*f.fy);x.imageSmoothingQuality='high';x.globalAlpha=f.op!=null?f.op:1;x.drawImage(f.cv,-f.cv.width/2,-f.cv.height/2);return c}
@@ -7167,6 +7238,7 @@ document.addEventListener('click',e=>{if(V.view!=='draw')return;const t=e.target
   if(ds.dbt==='finger'){DBK.penOnly=!dbPenOnly();dbPref();dbTop();if(DBK.panel==='brush')dbPanelRef();toast(dbPenOnly()?tt('Pen only: fingers move and zoom.','Solo lápiz: los dedos mueven y hacen zoom.'):tt('Finger drawing on: one finger draws, two fingers move and zoom.','Dibujar con el dedo: un dedo dibuja, dos dedos mueven y hacen zoom.'));return}
   if(ds.dbp==='brush'&&(!DBR[DBK.tool]||DBK.tool==='eraser')&&DBK.panel!=='brush'){dbSetTool(dbBrush());return}
   if(ds.dbp){dbPanel(ds.dbp);return}
+  if(ds.dbshp){dbShpOpt(ds.dbshp);return}
   if(ds.dbstkrec){dbRecStart();return}if(ds.dbpaste){dbPasteClip(ds.dbpaste==='new');return}if(ds.dbstkdel){dbStkDel(ds.dbstkdel);return}if(ds.dbrec){ds.dbrec==='ok'?dbRecDone():dbRecStop();return}
   if(ds.dbek){DBK.ek=ds.dbek;dbDirty();if(DBK.tool!=='eraser')dbSetTool('eraser');if(innerWidth<=700){DBK.panel='';dbTop();dbSide()}dbPanelRef();return}
   if(ds.dbtool==='eraser'&&(DBK.tool==='eraser'||DBK.panel==='eraser')&&t.closest('#dbTop')){dbPanel('eraser');return}
@@ -7221,6 +7293,8 @@ addEventListener('keydown',e=>{if(V.view!=='draw'||!DBK.doc||!$('#modal').hidden
   if((e.ctrlKey||e.metaKey)&&k==='d'&&DBK.fl){e.preventDefault();dbFlAct(e.shiftKey?'dupn':'dup');return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key===' '){DB_SPACE=true;e.preventDefault();return}
+  if(e.key==='Enter'&&DBK.shp){e.preventDefault();dbShpDone();return}
+  if(e.key==='Escape'&&DBK.shp){dbShpX();return}
   if(e.key==='Enter'&&DBK.rec&&!DBK.fl){e.preventDefault();dbRecDone();return}
   if(e.key==='Escape'&&DBK.rec&&!DBK.fl){dbRecStop();return}
   if(e.key==='Escape'){if(DBK.fl)dbFlCancel();else if(DBK.tsel){DBK.tsel=null;dbOvSoon()}else if(DBK.panel){DBK.panel='';dbTop();dbPanelRef()}return}
