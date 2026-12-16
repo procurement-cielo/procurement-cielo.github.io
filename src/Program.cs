@@ -20,8 +20,9 @@ namespace Cieloroto
 {
     static class Program
     {
-        public const string Ver = "1.1";
-        public const string PageUrl = "https://app.cielorotocr.com/widgets.html";
+        public const string Ver = "1.2";
+        public const string PageUrl = "https://app.cielorotocr.com/widgets";
+        public static bool IsPage(string u) { u = (u ?? "").Split('?', '#')[0]; return u == PageUrl || u == PageUrl + ".html"; }
         public const string AppUrl = "https://app.cielorotocr.com/";
         public const string UpdateUrl = "https://raw.githubusercontent.com/procurement-cielo/procurement-cielo.github.io/windows-release/version.json";
         public const string ExeName = "CielorotoWidgets.exe";

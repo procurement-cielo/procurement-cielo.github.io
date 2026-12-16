@@ -10,7 +10,7 @@
     <LangVersion>7.3</LangVersion>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Product>Cieloroto Widgets</Product>
     <Company>Cieloroto</Company>
     <Description>Widgets de Cieloroto en el escritorio</Description>

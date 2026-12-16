@@ -73,8 +73,15 @@ namespace Cieloroto
                 c.Settings.AreDevToolsEnabled = false;
                 c.WebMessageReceived += OnMessage;
                 c.NewWindowRequested += (o, a) => { a.Handled = true; Opener.Open(a.Uri); };
-                c.NavigationStarting += (o, a) => { if (!a.Uri.StartsWith(Program.PageUrl) && !a.Uri.StartsWith("about:")) { a.Cancel = true; Opener.Open(a.Uri); } };
-                c.NavigationCompleted += (o, a) => { Log.W("pagina " + a.IsSuccess + " " + a.WebErrorStatus); web.Visible = true; status.Visible = false; if (!a.IsSuccess) ShowOffline(); };
+                // the server serves widgets.html as /widgets (redirect): both stay here; other app pages open in the app
+                c.NavigationStarting += (o, a) => { if (!Program.IsPage(a.Uri) && !a.Uri.StartsWith("about:") && !a.Uri.StartsWith("data:")) { a.Cancel = true; Opener.Open(a.Uri); } };
+                c.NavigationCompleted += (o, a) =>
+                {
+                    Log.W("pagina " + a.IsSuccess + " " + a.WebErrorStatus + " " + c.Source);
+                    if (a.IsSuccess) { web.Visible = true; status.Visible = false; offline = false; return; }
+                    if (a.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled) return; // we cancelled it ourselves
+                    ShowOffline();
+                };
                 c.ProcessFailed += (o, a) => { Log.W("proceso: " + a.ProcessFailedKind); };
                 c.Navigate(Program.PageUrl);
                 ready = true;
@@ -114,13 +121,15 @@ namespace Cieloroto
             Application.Exit();
         }
 
+        bool offline;
         void ShowOffline()
         {
+            if (offline) return; offline = true;
+            status.Text = "Sin conexión.\nLos widgets vuelven solos al haber internet."; status.Visible = true; web.Visible = false;
             try
             {
-                web.CoreWebView2.NavigateToString("<html><body style=\"margin:0;height:100vh;display:grid;place-items:center;background:#0D1F1C;color:#F2EFE9;font:14px 'Segoe UI',sans-serif;text-align:center\"><div><b>Sin conexión</b><br><span style=\"color:#A5ADB0\">Los widgets vuelven solos al haber internet.</span></div></body></html>");
                 var t = new System.Windows.Forms.Timer { Interval = 60000 };
-                t.Tick += (s, e) => { t.Stop(); try { web.CoreWebView2.Navigate(Program.PageUrl); } catch { } };
+                t.Tick += (s, e) => { t.Stop(); offline = false; try { web.CoreWebView2.Navigate(Program.PageUrl); } catch { } };
                 t.Start();
             }
             catch { }
