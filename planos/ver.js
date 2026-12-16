@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.27.1", "d": "15 dic", "n": ["La lupa de Revisiones ahora sí recorre la hoja cuando tocas la pestaña."]};
+self.__crVer={"v": "7.28", "d": "16 dic", "n": ["Nueva pestaña Dibujo (en celular, iPad y tablets): un cuaderno de bocetos con lápiz, lapicero, rapidógrafo, pincel, marcador y aerógrafo. Siente la presión del S Pen y del Apple Pencil, y la inclinación para sombrear.", "Fondo blanco, papel, gris u oscuro; papel con puntos, cuadrícula, renglones o isométrico. Capas, deshacer con dos dedos, y si dejas el lápiz quieto al final del trazo se vuelve una línea recta.", "Guías de perspectiva de 1, 2 y 3 puntos, isométrico y axonométrico, o líneas rectas bloqueadas.", "Escribe a mano y pásalo a notas en texto. Si escribes una cuenta como 25 + 5 = aparece el resultado con letra a mano.", "Pega imágenes (Ctrl+V o Pegar), envía el dibujo como imagen o PDF, y activa En vivo para dibujar todos en la misma hoja."]};
 /* Cieloroto: version label (bottom right) and "new version ready" button */
 (function(){
 const V=self.__crVer||{v:'?',d:''};
