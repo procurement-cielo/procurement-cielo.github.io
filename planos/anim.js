@@ -142,10 +142,15 @@ const G={
     c.animate([{transform:`translate(${r.left}px,${r.top}px)`,opacity:1},{transform:`translate(${r.left+2}px,${r.top-1}px) rotate(-10deg)`,opacity:1,offset:.25},
       {transform:`translate(${r.left+14}px,${r.top+26}px) rotate(58deg) scale(.85)`,opacity:0}],{duration:620,easing:'cubic-bezier(.4,0,.8,.5)'}).onfinish=()=>c.remove();
     sp(ic,p=>({transform:`translateY(${lerp(3,0,p)}px) scale(${lerp(.82,1,p)})`,opacity:Math.min(1,p*2)}),{k:260,c:16,delay:120,fill:'backwards'})},
-  /* Revisiones: la lupa recorre la hoja */
-  navList(a,ic){const L=[...ic.querySelectorAll('circle')];const h=ic.querySelectorAll('path');if(h.length)L.push(h[h.length-1]);
-    const k=[{transform:'none'},{transform:'translate(-4px,-5px)',offset:.25},{transform:'translate(-6px,-1.5px)',offset:.5},{transform:'translate(-2.5px,-7px)',offset:.72},{transform:'none'}];
-    L.forEach(e=>e.animate(k,{duration:950,easing:'ease-in-out'}));sp(ic,p=>({transform:`scale(${lerp(1.12,1,p)})`}),{k:200,c:12})},
+  /* Revisiones: la lupa recorre la hoja (la app redibuja este ícono al tocarlo: animamos el nuevo) */
+  navList(a){const t0=performance.now();
+    const go=()=>{const ic=a.querySelector('svg');if(!ic)return;const el=performance.now()-t0;if(el>1000)return;
+      const L=[...ic.querySelectorAll('circle')];const h=ic.querySelectorAll('path');if(h.length)L.push(h[h.length-1]);
+      const k=[{transform:'none'},{transform:'translate(-5px,-6px)',offset:.22},{transform:'translate(-7px,-1px)',offset:.45},{transform:'translate(-3px,-8px)',offset:.68},{transform:'translate(-6px,-4px)',offset:.84},{transform:'none'}];
+      L.forEach(e=>{e.style.transformBox='view-box';const an=e.animate(k,{duration:1100,easing:'ease-in-out'});an.currentTime=el})};
+    // si la vuelve a redibujar mientras se mueve, seguimos con la nueva donde iba
+    const mo=new MutationObserver(()=>requestAnimationFrame(go));mo.observe(a,{childList:true});setTimeout(()=>mo.disconnect(),1100);
+    go()},
   /* Ajustes: el engrane gira */
   navSet(a,ic){sp(ic,p=>({transform:`rotate(${lerp(-120,0,p)}deg)`}),{k:180,c:12})},
   themeBtn(){},
