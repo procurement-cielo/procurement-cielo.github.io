@@ -65,13 +65,34 @@ main#rv:not([hidden]){animation:anFade .25s ease-out both}
 .btn:active:not(:disabled),.tb:active,.chip:active,.sugbtn:active{transform:scale(.94);transition-duration:.08s}
 .btn.pri:hover:not(:disabled){box-shadow:0 4px 14px #0002}
 /* listas: entran en cascada solo al cambiar de pantalla */
-body.an-enter .tkrow,body.an-enter .mlrow,body.an-enter .rvlist>*,body.an-enter .tkgrp,body.an-enter .card{animation:anRow .42s var(--an-out) both}
-${Array.from({length:14},(_,i)=>`body.an-enter :is(.tkrow,.mlrow,.rvlist>*,.tkgrp,.card):nth-child(${i+2}){animation-delay:${(i+1)*28}ms}`).join('')}
-body.an-enter :is(.tkrow,.mlrow,.rvlist>*,.tkgrp,.card):nth-child(n+16){animation-delay:420ms}
+body.an-enter .tkrow,body.an-enter .mlrow,body.an-enter .rvlist>*,body.an-enter .tkgrp,body.an-enter .card,body.an-enter .dbcard{animation:anRow .42s var(--an-out) both}
+${Array.from({length:14},(_,i)=>`body.an-enter :is(.tkrow,.mlrow,.rvlist>*,.tkgrp,.card,.dbcard):nth-child(${i+2}){animation-delay:${(i+1)*28}ms}`).join('')}
+body.an-enter :is(.tkrow,.mlrow,.rvlist>*,.tkgrp,.card,.dbcard):nth-child(n+16){animation-delay:420ms}
 @keyframes anRow{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* detalle que se abre al tocar (tarea, correo) */
 body.an-open .tkdet,body.an-open .mlview{animation:anSide .36s var(--an-out) both}
 @keyframes anSide{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+
+/* Inicio: puerta y luz */
+#navHome svg path{transform-box:view-box}
+#navHome .hdoor{transform-origin:6.8px 13.6px;transition:transform .5s var(--an-pop)}
+#navHome .an-light{opacity:0;transition:opacity .4s .15s}
+#navHome.an-open .hdoor{transform:scaleX(.35) skewY(-8deg)}
+#navHome.an-open .an-light{opacity:.35}
+/* Dibujo: trazo del lápiz */
+#navDib svg *{transform-box:view-box}
+#navDib .an-pen{transform-origin:2.4px 13.6px}
+#navDib .an-trace{fill:none;stroke:currentColor;stroke-width:1.2;stroke-dasharray:1;stroke-dashoffset:1;opacity:.85;transition:stroke-dashoffset .25s ease-in,opacity .25s}
+#navDib.an-open .an-trace{stroke-dashoffset:0;transition:stroke-dashoffset .8s ease-in-out .08s}
+/* Dibujo: editor, paneles y barras */
+.dbed{animation:anEd .38s var(--an-out) both}
+@keyframes anEd{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.dbpop:not([hidden]){animation:anMenu .28s var(--an-pop) both;transform-origin:top center}
+#dbFbar:not([hidden]){animation:anFbar .4s var(--an-pop) both}
+@keyframes anFbar{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
+.dbtb,.dbsw button,.dbcard,.dbla button,.dbgseg button{transition:transform .35s var(--an-pop),background-color .2s,box-shadow .2s,color .2s}
+.dbtb:active:not(:disabled),.dbsw button:active,.dbla button:active,.dbcard:active{transform:scale(.9);transition-duration:.08s}
+.dbcard:active{transform:scale(.97)}
 /* filas: al pasar el mouse se levantan un pelo */
 .tkrow{transition:transform .3s var(--an-pop),box-shadow .2s,border-color .2s,background-color .2s}
 @media (hover:hover){.tkrow:hover{transform:translateY(-1px);box-shadow:0 3px 10px #0001}}
@@ -155,15 +176,23 @@ const G={
   navSet(a,ic){sp(ic,p=>({transform:`rotate(${lerp(-120,0,p)}deg)`}),{k:180,c:12})},
   themeBtn(){},
   findBtn(a,ic){ic.animate([{transform:'none'},{transform:'translate(-2px,-2px) scale(1.15)'},{transform:'translate(2px,1px) scale(1.15)'},{transform:'none'}],{duration:420,easing:'ease-in-out'})},
-  /* Inicio (texto): rebote suave */
-  navHome(a){sp(a,p=>({transform:`translateY(${lerp(-4,0,p)}px)`}),{k:320,c:12})},
+  /* Inicio: la casita da un brinco, el techo se levanta y sale humito de la chimenea */
+  navHome(a,ic){if(!ic)return;const roof=ic.querySelector('.hroof'),body=ic.querySelector('.hbody');
+    sp(ic,p=>({transform:`translateY(${lerp(-5,0,p)}px) scale(${lerp(1.08,1,p)},${lerp(.9,1,p)})`,transformOrigin:'50% 100%'}),{k:300,c:11});
+    if(roof){roof.style.transformBox='view-box';roof.animate([{transform:'none'},{transform:'translateY(-2.6px) rotate(-6deg)',offset:.3},{transform:'translateY(.4px)',offset:.65},{transform:'none'}],{duration:560,easing:'ease-out'})}
+    const r=ic.getBoundingClientRect();for(let i=0;i<3;i++){const d=document.createElement('i');d.className='an-fly';const z=3+i;d.style.cssText+=`width:${z}px;height:${z}px;border-radius:50%;background:currentColor;color:${getComputedStyle(ic).color}`;document.body.appendChild(d);
+      const x=r.left+r.width*.74,y=r.top+r.height*.22;d.animate([{transform:`translate(${x}px,${y}px) scale(.4)`,opacity:0},{transform:`translate(${x+2}px,${y-6}px) scale(1)`,opacity:.55,offset:.35},{transform:`translate(${x+5+i*2}px,${y-16-i*3}px) scale(1.6)`,opacity:0}],{duration:900,delay:120+i*140,easing:'ease-out',fill:'both'}).onfinish=()=>d.remove()}},
+  /* Dibujo: el lápiz hace un trazo (que se queda mientras estás en Dibujo) */
+  navDib(a,ic){const pen=ic&&ic.querySelector('.an-pen');if(!pen)return;a.classList.remove('an-open');void a.offsetWidth;
+    pen.animate([{transform:'none'},{transform:'translate(-1px,1px) rotate(-8deg)',offset:.12},{transform:'translate(2px,.4px) rotate(-4deg)',offset:.35},{transform:'translate(5px,1.2px) rotate(-6deg)',offset:.58},{transform:'translate(8px,.3px) rotate(-3deg)',offset:.8},{transform:'none'}],{duration:900,easing:'ease-in-out'});
+    stateFix()},
 };
 function splash(x,y,col,delay){if(!on())return;for(let i=0;i<5;i++){const d=document.createElement('i');d.className='an-fly';
   const s=2+Math.random()*2.5;d.style.cssText+=`width:${s}px;height:${s}px;border-radius:50%;background:${col}`;document.body.appendChild(d);
   const ang=Math.PI*(1+(i+.5)/5),v=10+Math.random()*10,dx=Math.cos(ang)*v,dy=Math.sin(ang)*v;
   d.animate([{transform:`translate(${x}px,${y}px)`,opacity:0},{transform:`translate(${x}px,${y}px)`,opacity:1,offset:.01},{transform:`translate(${x+dx}px,${y+dy}px)`,opacity:1,offset:.5},{transform:`translate(${x+dx*1.4}px,${y+dy*.2+8}px)`,opacity:0}],{duration:520,delay,easing:'cubic-bezier(.2,.7,.4,1)',fill:'both'}).onfinish=()=>d.remove()}}
-document.addEventListener('pointerdown',e=>{if(!on()||e.button>0)return;const a=e.target.closest&&e.target.closest('#navTasks,#navMail,#navMtx,#navSh,#navCal,#navList,#navSet,#themeBtn,#findBtn,#navHome');if(!a)return;
-  const ic=a.querySelector('svg.nvi,svg');if(a.id!=='navHome'&&!ic)return;try{G[a.id](a,ic)}catch(err){}},true);
+document.addEventListener('pointerdown',e=>{if(!on()||e.button>0)return;const a=e.target.closest&&e.target.closest('#navTasks,#navMail,#navMtx,#navSh,#navCal,#navList,#navSet,#themeBtn,#findBtn,#navHome,#navDib');if(!a)return;
+  const ic=a.querySelector('svg.nvi,svg');if(!ic)return;try{G[a.id](a,ic)}catch(err){}},true);
 
 
 function ripple(x,y,col,delay){if(!on())return;const d=document.createElement('i');d.className='an-fly';d.style.cssText+=`width:24px;height:6px;border-radius:50%;border:1.5px solid ${col}`;document.body.appendChild(d);
@@ -175,7 +204,17 @@ function envFix(){const a=document.getElementById('navMail');if(!a)return;const 
   a.classList.toggle('an-open',location.hash==='#mail');
   // el papel de la carta tapa la solapa: mismo color que el fondo de la pestaña activa
   const h=document.querySelector('header.top');if(h){const m=getComputedStyle(h).backgroundColor.match(/\d+(\.\d+)?/g);if(m){const [r,g,b]=m.map(Number),f=c=>Math.round(c+(255-c)*.078);a.style.setProperty('--an-envbg',`rgb(${f(r)},${f(g)},${f(b)})`)}}}
-addEventListener('hashchange',envFix);
+function stateFix(){envFix();const h=location.hash;
+  // Inicio: la puerta se abre y hay luz adentro mientras estás en Inicio
+  const H=document.getElementById('navHome'),hs=H&&H.querySelector('svg');
+  if(hs&&!hs.querySelector('.an-light')){const L=document.createElementNS('http://www.w3.org/2000/svg','path');L.setAttribute('class','an-light');L.setAttribute('d','M6.8 13.6V10.2h2.4v3.4z');L.setAttribute('fill','currentColor');L.setAttribute('stroke','none');hs.insertBefore(L,hs.firstChild)}
+  if(H)H.classList.toggle('an-open',h===''||h==='#');
+  // Dibujo: el trazo debajo del lápiz
+  const Dn=document.getElementById('navDib'),ds=Dn&&Dn.querySelector('svg');
+  if(ds&&!ds.querySelector('.an-pen')){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','an-pen');[...ds.children].forEach(c=>g.appendChild(c));ds.appendChild(g);
+    const t=document.createElementNS('http://www.w3.org/2000/svg','path');t.setAttribute('class','an-trace');t.setAttribute('d','M2.6 15.2c1.3-1.4 2.4 1 3.6-.2s2.2-1.5 3.3-.2 2 .9 3.3-.4');t.setAttribute('pathLength','1');ds.insertBefore(t,g);ds.setAttribute('overflow','visible')}
+  if(Dn)Dn.classList.toggle('an-open',h==='#dibujo'||h.startsWith('#dib-'))}
+addEventListener('hashchange',stateFix);
 /* ---------- claro/oscuro: baja el sol y sale la luna ---------- */
 let thOld=null;
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('#themeBtn');if(!b||!on())return;const sv=b.querySelector('svg');thOld=sv?sv.cloneNode(true):null},true);
@@ -216,6 +255,17 @@ document.addEventListener('submit',e=>{const f=e.target;if(!on()||!f.classList||
   const b=f.querySelector('button')||f;const r=b.getBoundingClientRect();const d=document.createElement('i');d.className='an-fly';d.innerHTML='<svg viewBox="0 0 16 16" width="12" height="14"><path fill="currentColor" d="M8 1.9C6 4.8 3.8 7.5 3.8 10.1a4.2 4.2 0 0 0 8.4 0C12.2 7.5 10 4.8 8 1.9z"/></svg>';
   d.style.color=getComputedStyle(b).backgroundColor;document.body.appendChild(d);const x=r.left+r.width/2-6;
   d.animate([{transform:`translate(${x}px,${r.top}px) scale(.3)`,opacity:0},{transform:`translate(${x}px,${r.bottom-2}px) scale(1)`,opacity:1,offset:.3},{transform:`translate(${x}px,${r.bottom+46}px) scale(.8,1.2)`,opacity:0}],{duration:560,easing:'cubic-bezier(.4,0,.9,.6)'}).onfinish=()=>d.remove()},true);
+
+
+/* ---------- Dibujo: el botón que tocas da un saltito, aunque la barra se redibuje ---------- */
+function ipath(el,root){const p=[];while(el&&el!==root){const pa=el.parentElement;if(!pa)return null;p.unshift([...pa.children].indexOf(el));el=pa}return el===root?p:null}
+document.addEventListener('click',e=>{if(!on())return;const b=e.target.closest&&e.target.closest('#dbTop button,#dbSide button,#dbSTools button,#dbPop button,#dbFbar button');if(!b||b.disabled)return;
+  const root=b.closest('#dbTop,#dbSide,#dbSTools,#dbPop,#dbFbar');const rid=root.id,path=ipath(b,root);if(!path)return;
+  const und=b.id==='dbUndo'?-1:b.id==='dbRedo'?1:0;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const R=document.getElementById(rid);if(!R)return;let n=R;for(const i of path){n=n&&n.children[i]}if(!n)n=b.isConnected?b:null;if(!n)return;
+    const ic=n.querySelector('svg')||n;
+    if(und)sp(ic,p=>({transform:`rotate(${lerp(-und*70,0,p)}deg)`}),{k:240,c:13});
+    else sp(ic,p=>({transform:`scale(${lerp(.72,1,p)})`}),{k:320,c:12})}))},true);
 
 /* ---------- píldora que se desliza a la pestaña activa ---------- */
 let pill=null,pillAt=null,pillId=null;
@@ -278,8 +328,9 @@ ready(()=>{
   mo.observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden'],attributeOldValue:true});
   new MutationObserver(pillSoon).observe(document.querySelector('.top .nav')||document.body,{subtree:true,attributes:true,attributeFilter:['aria-current'],childList:true});
   addEventListener('resize',pillSoon);try{const ro=new ResizeObserver(pillSoon);document.querySelectorAll('.top .nav a').forEach(x=>ro.observe(x));ro.observe(document.querySelector('.top .nav'))}catch(e){}
+  try{new MutationObserver(()=>{const H=document.getElementById('navHome');if(H&&H.querySelector('svg')&&!H.querySelector('.an-light'))stateFix()}).observe(document.getElementById('navHome'),{childList:true})}catch(e){}
   new MutationObserver(pillSoon).observe(document.querySelector('header.top')||document.body,{attributes:true,attributeFilter:['class']});setTimeout(pillSoon,300);setTimeout(pillSoon,1500);
-  enter();envFix();new MutationObserver(envFix).observe(document.getElementById('navMail')||document.body,{childList:true});
+  enter();stateFix();new MutationObserver(envFix).observe(document.getElementById('navMail')||document.body,{childList:true});
   if(window.__crAnimTag){const t=document.createElement('div');t.id='anTag';t.textContent='Prueba · animaciones';document.body.appendChild(t)}
 });
 })();
