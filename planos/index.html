@@ -8421,7 +8421,7 @@ function crxTree(rows,src){rows=rows.filter(r=>r.n&&r.s);if(!rows.length)return 
   const lone=rows.filter(r=>r.lv===0).length===1;const out=[];let ph='';const stack=[];
   rows.forEach(r=>{while(stack.length&&stack[stack.length-1].lv>=r.lv)stack.pop();const e=r.e&&r.e>=r.s?r.e:r.s;
     if(PL!=null&&r.lv<=PL)ph='';
-    if(r.grp&&(PL!=null?r.lv<PL:(r.lv===0&&lone))){stack.push(r);return}
+    if(r.grp&&(PL!=null?r.lv<PL:(r.lv===0&&lone))){if(!out.root){out.root=String(r.n).replace(/\s+(schedule|cronograma)\b.*$/i,'').replace(/\s+\d{6}$/,'').trim();if(CRO.imp&&!CRO.imp.root)CRO.imp.root=out.root}stack.push(r);return}
     if(r.grp&&r.lv===PL){ph=r.n;stack.push(r);out.push(crxRow({...r,e},ph,'',1,1,src));return}
     const par=PL==null?'':(stack.filter(x=>x.lv>PL).map(x=>x.n).pop()||'');
     out.push(crxRow({...r,e},ph,par,r.grp?1:0,0,src));if(r.grp)stack.push(r)});
@@ -8511,10 +8511,18 @@ const CRX_NOTB=/^(masterplan|master plan|intent|permit|permits|permit set|design
 function crxBlds(rows,txt){const C=new Map();const add=(n,w,src)=>{n=String(n||'').replace(/^(the|el|la|los|las)\s+/i,'').replace(/\s+(building|buildings|edificio)$/i,'').replace(/[.,;:)]+$/,'').trim();
     if(!n||n.length>24||!/^[A-Z0-9]/.test(n)||n.split(/\s+/).length>3)return;const f=n.split(/\s+/)[0];if(CRX_NOTB.test(n)||CRX_NOTB.test(f)||/^\d+$/.test(f)||f.length<3&&!/^[A-Z]{3}$/.test(n))return;
     const k=f.toLowerCase();const x=C.get(k)||{k,v:{},w:0,src:new Set(),o:C.size};x.v[n]=(x.v[n]||0)+1;x.w+=w;x.src.add(src);C.set(k,x)};
-  const fors=t=>{String(t||'').replace(/\r/g,'').split(/\n|\.\s/).forEach(l=>{const m=l.match(/\b(?:for|para|de los edificios|buildings?:?)\s+((?:the\s+)?[A-Z][^.;:()\n]{1,120})/);if(!m)return;
+  const fors=t=>{String(t||'').replace(/\r/g,'').replace(/([^\n.:;])\n(?=[a-zA-Z(])/g,'$1 ').split(/\n|\.\s|;\s/).forEach(l=>{const m=l.match(/\b(?:for|para|de los edificios|buildings?:?)\s+((?:the\s+)?[A-Z][^.;:()\n]{1,120})/);if(!m)return;
     m[1].split(/,|\band\b|\by\b|&|\//).map(x=>x.trim()).filter(Boolean).forEach(x=>{const mm=x.match(/^((?:[A-Z][\w]*|\d+)(?:\s+(?:[A-Z][\w]*|\d+)){0,2})/);if(mm)add(mm[1],2,'for')})})};
   fors(txt);rows.forEach(r=>{fors(r.desc||r.n0||r.n);if(r.par){const m=String(r.n0||'').match(/^([A-Z][A-Za-z]*(?:\s+(?:[A-Z][A-Za-z]*|\d+))?)\s+\d{2,3}\s?%/);if(m)add(m[1],1,'pct')}});
-  return [...C.values()].filter(x=>x.w>=2).map(x=>{const vs=Object.entries(x.v).sort((a,b)=>b[1]-a[1]||a[0].length-b[0].length);return {k:x.k,name:vs[0][0],w:x.w,o:x.o,on:true}}).sort((a,b)=>a.o-b.o).slice(0,10)}
+  /* a name also counts when it shows up again anywhere (an email line merged into a PDF row still names it) */
+  const all=[txt,...rows.map(r=>(r.desc||'')+' '+(r.n0||''))].join(' \n ');const hits=k=>(all.match(new RegExp('\\b'+croEscRe(k)+'\\b','gi'))||[]).length;
+  const P=crxProj(rows,txt);const pk=P?crxNorm(P):'';
+  return [...C.values()].filter(x=>(x.w>=2||hits(x.k)>=2)&&!(pk&&(pk===x.k||pk.split(' ').includes(x.k)))&&!new RegExp('\\b'+croEscRe(x.k)+'\\b[^\\n]{0,12}\\b(schedule|project|proyecto|cronograma)\\b','i').test(all)).map(x=>{const vs=Object.entries(x.v).sort((a,b)=>b[1]-a[1]||a[0].length-b[0].length);return {k:x.k,name:vs[0][0],w:x.w,o:x.o,on:true}}).sort((a,b)=>a.o-b.o).slice(0,10)}
+/* the project name: from the subject / file name ("Shooting Stars (SS) – Schedule"), "the <X> schedule" in the text, or the root of the schedule */
+function crxProj(rows,txt){const src=String((CRO.imp&&CRO.imp.src)||'');const t=src+'\n'+String(txt||'');
+  let m=t.match(/\b((?:[A-Z][\w'&]*\s+){0,3}[A-Z][\w'&]*)\s*(?:\([A-Z0-9]{2,6}\)\s*)?(?:[–—-]\s*)?(?:schedule|cronograma|project schedule|master schedule)\b/);
+  if(m){const n=m[1].replace(/^(the|updated|new|our|el|la|nuevo)\s+/i,'').trim();if(n&&!CRX_NOTB.test(n))return n}
+  return (CRO.imp&&CRO.imp.root)||''}
 /* which buildings a row talks about (names or their first word) */
 function crxBMatch(B,text){return B.map((b,i)=>[b,i]).filter(([b])=>b.on&&croKidMatch([{name:b.name}],text).length).map(([,i])=>i)}
 function crxBOn(){const B=CRO.imp.B||[];return !croImpTargets()&&B.filter(b=>b.on).length>=1&&CRO.imp.bmk!==false}
@@ -8550,7 +8558,7 @@ function croImpModal(doc,pre,file,mail){CRO.imp={doc:doc?doc.id:null,rows:[],src
   if(mail)setTimeout(()=>crxMsgPick(mail.ms,mail.sub),50);else if(pre)setTimeout(()=>croImpRead(),50);if(file)setTimeout(()=>croImpFile(file),50)}
 function croImpDo(fd){const rows=CRO.imp.rows.filter((r,i)=>fd.get('ir'+i));if(!rows.length){mErr(tt('Read the schedule first and tick what you want to import.','Primero lee el cronograma y marca lo que quieres importar.'));return false}
   let d=CRO.imp.doc?croGet(CRO.imp.doc):null;const cd=String(fd.get('cdoc')||'');if(!d&&cd&&cd!=='__new'&&cd!=='__blank')d=croGet(cd);let fresh=false;
-  if(!d){const st0=rows.reduce((m,r)=>r.s<m?r.s:m,'9999');const st=cd==='__blank'?st0:(st0<today()?today():st0);d=croFromBuiltin('full',st);if(cd==='__blank'){d.ph=[];d.it=[]}d.id=uid();d.name=CRO.imp.src||tt('Project schedule','Cronograma del proyecto');d.by=ME;d.at=Date.now();fresh=true}
+  if(!d){const st0=rows.reduce((m,r)=>r.s<m?r.s:m,'9999');const st=cd==='__blank'?st0:(st0<today()?today():st0);d=croFromBuiltin('full',st);if(cd==='__blank'){d.ph=[];d.it=[]}const pj=crxProj(CRO.imp.rows,CRO.imp.txt||'');d.id=uid();d.name=pj||CRO.imp.src||tt('Project schedule','Cronograma del proyecto');if(pj)d.project=pj;d.by=ME;d.at=Date.now();fresh=true}
   let where0=String(fd.get('iph')||'__new');if(fresh&&cd==='__blank'&&where0==='__new'&&rows.some(r=>r.ph))where0='__grp';
   const TG=croImpTargets();const touched=new Map();const d0=d;let n=0,up=0;const src=CRO.imp.src||tt('Email','Correo');
   /* buildings found in the schedule: the target becomes the general schedule and each building gets its own */
@@ -8581,9 +8589,9 @@ function croImpShow(rows,msg,keepB){rows=crxPrep(rows);CRO.imp.rows=rows;const T
       return `<select class="inp crimb" name="ib${i}">${opts.map(([v,l])=>`<option value="${esc(v)}" ${v===def?'selected':''}>${esc(l)}</option>`).join('')}</select>`})():''}<small class="muted">${r.chg?`<b class="crxchg">↻ ${esc(tt('changed, was ','cambió, antes '))}${esc(cFmt(r.old,1))}${r.ik!=='h'&&r.oe&&r.oe!==r.old?' → '+esc(cFmt(r.oe,1)):''}</b> · `:r.same?`<b class="crxsame">✓ ${esc(tt('already in your schedule','ya está en tu cronograma'))}</b> · `:rows.some(x=>x.m)?`<b class="crxnew">${esc(tt('new','nueva'))}</b> · `:''}${r.hit?'◆ '+esc(r.ms?tt('milestone','hito'):tt('looks like a milestone','parece hito'))+' · ':''}${esc([r.party,r.ph].filter(Boolean).join(' · '))}${r.sum?' · '+esc(r.isPh?tt('end of phase','fin de fase'):tt('summary','resumen')):''}${r.our?' · <b>'+esc(tt('ours','nuestro'))+'</b>':''}</small></div>`).join('')}</div>`:`<p class="small muted">${esc(tt('No dates found. Try the PDF printed from the schedule, an Excel export, or paste lines like “Dec 16 | Who: what”.','No encontré fechas. Prueba con el PDF impreso del cronograma, un Excel exportado, o pega líneas como “16 dic | Quién: qué”.'))}</p>`;
   const sel=$('#mBody select[name=iph]');if(sel&&rows.some(r=>r.ph))sel.value='__grp';
   if(rows.length){crxFilter(CRO.imp.f||(rows.some(r=>r.m)&&rows.some(r=>r.chg)?'chg':'hit'));crxCount();crxCountUp()}crxPrev()}
-function croImpRead(){const t=($('#mBody textarea[name=txt]')||{}).value||'';CRO.imp.src='';CRO.imp.txt=t;const rows=crxFromText(t,'');croImpShow(rows,rows.length?tt(rows.length+' dates found','Encontré '+rows.length+' fechas'):'')}
+function croImpRead(){const t=($('#mBody textarea[name=txt]')||{}).value||'';CRO.imp.src='';CRO.imp.txt=t;CRO.imp.root='';const rows=crxFromText(t,'');croImpShow(rows,rows.length?tt(rows.length+' dates found','Encontré '+rows.length+' fechas'):'')}
 async function croImpFile(f){const msg=t=>{const m=$('#crImpMsg');if(m)m.textContent=t};const dz=$('#crxDrop');if(dz)dz.classList.add('busy');
-  try{CRO.imp.txt='';const rows=await crxRead(f,msg);CRO.imp.src=(f.name||'').replace(/\.[a-z0-9]+$/i,'');if(dz){dz.classList.add('got');const b=dz.querySelector('b');if(b)b.textContent=f.name}
+  try{CRO.imp.txt='';CRO.imp.root='';const rows=await crxRead(f,msg);CRO.imp.src=(f.name||'').replace(/\.[a-z0-9]+$/i,'');if(dz){dz.classList.add('got');const b=dz.querySelector('b');if(b)b.textContent=f.name}
     croImpShow(rows,rows.length?tt('Read '+rows.length+' rows. Milestones and our deliverables are ticked; past dates are not.','Leí '+rows.length+' filas. Los hitos y nuestras entregas van marcados; lo que ya pasó no.'):'')}
   catch(e){console.error(e);const s=String(e&&e.message);msg(s==='mpp'?tt('MS Project .mpp files can’t be read in the browser. In Project use File › Save as › XML (or print to PDF) and upload that.','Los archivos .mpp de MS Project no se pueden leer en el navegador. En Project usa Archivo › Guardar como › XML (o imprímelo a PDF) y sube ese.'):s==='xls'?tt('Old .xls files can’t be read. Save it as .xlsx or CSV.','Los .xls viejos no se pueden leer. Guárdalo como .xlsx o CSV.'):/off|429|quota|gemini/i.test(s)?tt('The picture could not be read right now. Copy the text and paste it here.','Ahora no se pudo leer la imagen. Copia el texto y pégalo aquí.'):tt('That file could not be read.','No se pudo leer ese archivo.'))}
   finally{if(dz)dz.classList.remove('busy')}}
@@ -8617,7 +8625,7 @@ async function crxMailSearch(q){CRO.mq=q;const L=$('#crxMl');if(!L)return;L.inne
 async function crxMailOpen(id){const msg=t=>{const m=$('#crImpMsg');if(m)m.textContent=t};msg(tt('Opening the email…','Abriendo el correo…'));
   try{const ms=await MB.thread(id);const t=(CRO.ml||[]).find(x=>x.id===id);msg('');crxMsgPick(ms,t?t.subject:(ms[0]&&ms[0].subject)||'')}
   catch(e){console.warn(e);msg(typeof mlErrText==='function'?mlErrText(e):tt('That email could not be opened.','No se pudo abrir ese correo.'))}}
-async function crxMailUse(ms,sub){ms=ms||[];const msg=t=>{const m=$('#crImpMsg');if(m)m.textContent=t};const dz=$('#crxDrop');if(dz)dz.classList.add('busy');
+async function crxMailUse(ms,sub){ms=ms||[];CRO.imp.root='';CRO.imp.src=sub||'';const msg=t=>{const m=$('#crImpMsg');if(m)m.textContent=t};const dz=$('#crxDrop');if(dz)dz.classList.add('busy');
   try{/* text of every message in the thread (newest first, quoted parts cut) */
     const txt=ms.slice().reverse().map(m=>crxCut(m.text||crxStrip(m.html)||m.snippet||'')).join('\n\n');const ta=$('#mBody textarea[name=txt]');if(ta)ta.value=txt.slice(0,20000);CRO.imp.txt=txt;
     let rows=crxFromText(txt,sub).map(r=>({...r,from:'mail'}));const got=[],bad=[];
