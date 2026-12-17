@@ -363,6 +363,7 @@ function report(){
   }).catch(function(e){ R.innerHTML='<div class="card">'+esc(e.message)+' '+'<button class="btn ghost sm" data-rep="close">'+T('Volver')+'</button></div>'; });
 }
 render();
+try{ var qRep=new URLSearchParams(location.search).get('report'); if(qRep!==null){ REP.days=[1,7,30].indexOf(+qRep)>=0?+qRep:7; report(); } }catch(er){}
 call('apiBoxMeta').then(function(m){ META=m; $('bl').innerHTML=(m.buildings||[]).map(function(x){ return '<option value="'+esc(x)+'">'; }).join(''); }).catch(function(){});
 call('apiBoxList',2,'').then(function(L){ var have={}; S.boxes.forEach(function(b){ have[b.id]=1; }); L.forEach(function(b){ if(!have[b.id]) S.boxes.push(b); }); render(); }).catch(function(e){ alertMsg(e.message); });
 </script></body></html>
