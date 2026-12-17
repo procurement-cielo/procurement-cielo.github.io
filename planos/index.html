@@ -1046,6 +1046,18 @@ html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 .crlsum.crxan~.crlwk .crlw{animation:crxUp .35s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(min(var(--i,0),16) * 35ms)}
 @media (max-width:560px){.crlw{grid-template-columns:1fr}}
 /*CROLAM-END*/
+/*CROFIN*/
+.crxsp{position:absolute;top:13px;height:8px;border-radius:4px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--c) 45%,transparent) 0 6px,color-mix(in srgb,var(--c) 22%,transparent) 6px 10px);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);cursor:pointer;transform-origin:right center}
+.crfresh .crxsp{animation:crfGrow .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes crfGrow{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
+[data-croit],[data-crgo],.crseg[data-crph]{cursor:pointer}
+.crmd[data-croit],.crkm[data-croit]{transition:transform .18s cubic-bezier(.34,1.56,.64,1)}
+.crmd[data-croit]:hover,.crkm[data-croit]:hover{transform:rotate(45deg) scale(1.45);z-index:3}
+.crseg[data-crph],.crseg[data-crgo],.crks[data-crgo]{transition:filter .15s,transform .18s}
+.crseg[data-crph]:hover,.crseg[data-crgo]:hover,.crks[data-crgo]:hover{filter:brightness(1.25);transform:scaleY(1.15)}
+.crmsl[data-croit]{border-radius:6px;transition:background .15s}.crmsl[data-croit]:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.crms.fx{cursor:grab}
+@media (prefers-reduced-motion:reduce){.crfresh .crxsp{animation:none}}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -7987,7 +7999,7 @@ const croLateAll=m=>croAll(m).reduce((n,d)=>n+d.it.filter(i=>croLate(d,i)).lengt
 const croNextAll=m=>croAll(m).map(d=>{const h=croNextMs(d);return h?{h,d}:null}).filter(Boolean).sort((a,b)=>a.h.s<b.h.s?-1:1)[0];
 const croEscRe=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function croKidMatch(kids,text){return kids.filter(k=>String(k.name||'').split(/[\s·\-–/,]+/).filter(w=>w.length>=3&&!/^(the|del|las|los|and|edificio|building)$/i.test(w)).some(w=>new RegExp('\\b'+croEscRe(w.length>=6?w.slice(0,5):w)+(w.length>=6?'':'\\b'),'i').test(text)))}
-function croOvRow(d,lab,sub,href){return {lab,sub,href,segs:(()=>{if(!d.it.length)return [];const [s,e]=croSpan(d);const t=today();const cur=d.ph.find(p=>{const I=d.it.filter(i=>i.ph===p.id&&i.st!=='ok'&&i.st!=='na');if(!I.length)return false;const [a,b]=croSpan(d,I);return a<=t&&b>=t})||d.ph.find(p=>d.it.some(i=>i.ph===p.id&&i.st!=='ok'&&i.st!=='na'));return [{s,e,c:cur?cur.c:'#1E7A46',pct:croProg(d),lab:cur?cur.n:tt('Done','Terminado')}]})(),ms:(()=>{const H=d.it.filter(i=>i.k==='h');const F=H.filter(i=>i.fx);return (F.length?F:H).map(h=>({d:h.s,lab:h.n,st:croGate(d,h)}))})()}}
+function croOvRow(d,lab,sub,href){return {lab,sub,href,segs:(()=>{if(!d.it.length)return [];const [s,e]=croSpan(d);const t=today();const cur=d.ph.find(p=>{const I=d.it.filter(i=>i.ph===p.id&&i.st!=='ok'&&i.st!=='na');if(!I.length)return false;const [a,b]=croSpan(d,I);return a<=t&&b>=t})||d.ph.find(p=>d.it.some(i=>i.ph===p.id&&i.st!=='ok'&&i.st!=='na'));return [{s,e,c:cur?cur.c:'#1E7A46',pct:croProg(d),lab:cur?cur.n:tt('Done','Terminado')}]})(),ms:(()=>{const H=d.it.filter(i=>i.k==='h');const F=H.filter(i=>i.fx);return (F.length?F:H).map(h=>({d:h.s,lab:h.n,st:croGate(d,h),ref:d.id+'|'+h.id}))})()}}
 const croTpls=()=>(D.crono||[]).filter(x=>!x.del&&x.tpl);
 
 /* ---- days ---- */
@@ -8007,7 +8019,7 @@ function croResolve(doc){const by=new Map(doc.it.map(i=>[i.id,i]));
     doc.it.forEach(i=>{if(!i.dep.length||i.fx)return;let e='';i.dep.forEach(d=>{const p=by.get(d);const pe=cEnd(doc,p);const nx=i.k==='h'?pe:cAdd(doc,pe,1);if(nx>e)e=nx});if(e&&i.s<e){i.s=e;ch=true}});
     if(!ch)break}
   return doc}
-const croSpan=(doc,L)=>{L=L||doc.it;if(!L.length)return [doc.start||today(),doc.start||today()];let a=L[0].s,b=cEnd(doc,L[0]);L.forEach(i=>{if(i.s<a)a=i.s;const e=cEnd(doc,i);if(e>b)b=e});return [a,b]};
+const croSpan=(doc,L)=>{L=L||doc.it;if(!L.length)return [doc.start||today(),doc.start||today()];let a=L[0].s,b=cEnd(doc,L[0]);L.forEach(i=>{const s0=i.xs0&&i.xs0<i.s?i.xs0:i.s;if(s0<a)a=s0;const e=cEnd(doc,i);if(e>b)b=e});return [a,b]};
 const croProg=(doc,L)=>{L=(L||doc.it).filter(i=>i.st!=='na'&&i.k!=='h');let w=0,t=0;L.forEach(i=>{const d=Math.max(1,+i.d||1);w+=d;t+=d*cPct(i)});return w?Math.round(t/w):0};
 const croLate=(doc,i)=>i.st!=='ok'&&i.st!=='na'&&cEnd(doc,i)<today();
 function croGate(doc,h){const by=new Map(doc.it.map(i=>[i.id,i]));const R=(h.req||[]).map(id=>by.get(id)).filter(Boolean);const ok=R.filter(i=>i.st==='ok'||i.st==='na').length;
@@ -8117,16 +8129,16 @@ function croGanttHTML(doc,opt){opt=opt||{};const [t0,t1]=croRange(doc,opt.print)
        <div class="crt" style="width:${W}px">${r.I.length?`<div class="crsum" style="left:${X(a)}px;width:${X(b)-X(a)+px}px"><i style="width:${pr}%"></i></div>`:''}</div></div>`;return}
     if(r.t==='kh'){const K=croKids(doc);const c=CRO.col[doc.id+'__k'];html+=`<div class="crr crph crkh" style="--c:var(--accent);--i:${ri}"><div class="crl"><button type="button" class="crtw" data-crcol="__k">${c?'▸':'▾'}</button><b class="crpn">${esc(tt('Buildings','Edificios'))} · ${K.length}</b></div><div class="crt" style="width:${W}px"></div></div>`;return}
     if(r.t==='kid'){const k=r.d;const has=k.it.length;const [a,b]=has?croSpan(k):[k.start,k.start];const pr=croProg(k);const lt=k.it.filter(x=>croLate(k,x)).length;
-      const segs=k.ph.map(p=>{const I=k.it.filter(i=>i.ph===p.id);if(!I.length)return '';const [s,e]=croSpan(k,I);return `<i class="crks" style="left:${X(s)}px;width:${X(e)-X(s)+px}px;--c:${esc(p.c)}" title="${esc(p.n+' · '+cFmt(s,1)+' → '+cFmt(e,1))}"></i>`}).join('');
-      const ms=k.it.filter(i=>i.k==='h'&&i.fx).map(h=>{const g=croGate(k,h);return `<b class="crkm${g.done?' ok':g.late?' late':g.risk?' risk':''}" style="left:${X(h.s)+px/2}px" title="${esc(h.n+' · '+cFmt(h.s,1))}"></b>`}).join('');
+      const segs=k.ph.map(p=>{const I=k.it.filter(i=>i.ph===p.id);if(!I.length)return '';const [s,e]=croSpan(k,I);return `<i class="crks" data-crgo="#cro-${esc(k.id)}" style="left:${X(s)}px;width:${X(e)-X(s)+px}px;--c:${esc(p.c)}" title="${esc(p.n+' · '+cFmt(s,1)+' → '+cFmt(e,1))}"></i>`}).join('');
+      const ms=k.it.filter(i=>i.k==='h'&&i.fx).map(h=>{const g=croGate(k,h);return `<b class="crkm${g.done?' ok':g.late?' late':g.risk?' risk':''}" data-croit="${esc(k.id+'|'+h.id)}" style="left:${X(h.s)+px/2}px" title="${esc(h.n+' · '+cFmt(h.s,1))}"></b>`}).join('');
       html+=`<div class="crr crkid${lt?' islate':''}" style="--i:${ri}"><a class="crl" href="#cro-${esc(k.id)}"><span class="crind"></span>${ic('bldg')}<span class="crnm"><b>${esc(k.name)}</b></span>${narrow?'':`<span class="crc cw"></span><span class="crc cd">${has?esc(cFmt(a)):''}</span><span class="crc cn"></span><span class="crc cd">${has?esc(cFmt(b)):''}</span><span class="crc cs">${pr}%</span>`}</a><div class="crt" style="width:${W}px">${segs}${ms}</div></div>`;return}
     if(r.t==='add'){html+=`<div class="crr cradd" style="--i:${ri}"><div class="crl"><span class="crind"></span><input class="crqa" data-crqa="${esc(r.p.id)}" placeholder="${esc(tt('+ Add to ','+ Agregar a ')+r.p.n+'…')}" enterkeyhint="done"></div><div class="crt" style="width:${W}px"></div></div>`;return}
     const i=r.i,e=cEnd(doc,i),late=croLate(doc,i);pos.set(i.id,{y:y+RH/2,x0:X(i.s),x1:X(e)+px,h:i.k==='h'});
     const g=i.k==='h'?croGate(doc,i):null;const stc=g?(g.done?'#1E7A46':g.late?'#C0392B':g.risk?'#D08A1E':'#9AA3A3'):cstC(i.st);
     const lab=`${i.k==='p'&&i.code?`<small>${esc(i.code)}</small> `:''}${esc(i.n)}`;
     const bw=X(e)+px-X(i.s);const inside=bw>Math.min(240,i.n.length*6.6+24);
-    const bar=i.k==='h'?`<div class="crms${g.done?' ok':g.late?' late':g.risk?' risk':''}${i.fx?' fx':''}" data-crb="${esc(i.id)}" style="left:${X(i.s)+px/2}px" title="${esc(i.n+' · '+cFmt(i.s,1))}"><b></b><span>${i.fx?ic('lock')+' ':''}${esc(i.n)}${g.n?` · ${g.ok}/${g.n}`:''}</span></div>`
-      :`<div class="crbr k${i.k}${late?' late':''}${i.st==='ok'?' ok':''}${i.fx?' fx':''}${inside?'':' out'}" data-crb="${esc(i.id)}" style="left:${X(i.s)}px;width:${bw}px;--c:${esc(r.p.c)}" title="${esc(i.n+' · '+cFmt(i.s,1)+' → '+cFmt(e,1))}"><i style="width:${cPct(i)}%"></i><span>${lab}</span>${opt.print?'':'<em data-crrs="1"></em>'}</div>`;
+    const bar=(i.k==='h'&&i.xs0&&i.xs0<i.s&&i.xs0>=t0?`<i class="crxsp" data-cred="${esc(i.id)}" style="left:${X(i.xs0)}px;width:${Math.max(2,X(i.s)-X(i.xs0)+px/2-8)}px;--c:${esc(r.p.c)}" title="${esc(i.n+' · '+cFmt(i.xs0,1)+' → '+cFmt(i.s,1))}"></i>`:'')+(i.k==='h'?`<div class="crms${g.done?' ok':g.late?' late':g.risk?' risk':''}${i.fx?' fx':''}" data-crb="${esc(i.id)}" style="left:${X(i.s)+px/2}px" title="${esc(i.n+' · '+cFmt(i.s,1))}"><b></b><span>${i.fx?ic('lock')+' ':''}${esc(i.n)}${g.n?` · ${g.ok}/${g.n}`:''}</span></div>`
+      :`<div class="crbr k${i.k}${late?' late':''}${i.st==='ok'?' ok':''}${i.fx?' fx':''}${inside?'':' out'}" data-crb="${esc(i.id)}" style="left:${X(i.s)}px;width:${bw}px;--c:${esc(r.p.c)}" title="${esc(i.n+' · '+cFmt(i.s,1)+' → '+cFmt(e,1))}"><i style="width:${cPct(i)}%"></i><span>${lab}</span>${opt.print?'':'<em data-crrs="1"></em>'}</div>`);
     html+=`<div class="crr${late?' islate':''}" style="--i:${ri}"><div class="crl" data-cred="${esc(i.id)}"><span class="crind"></span><span class="crdot" style="background:${stc}" title="${esc(g?(g.done?tt('Met','Cumplido'):g.late?tt('Late','Atrasado'):g.risk?tt('At risk','En riesgo'):tt('Pending','Pendiente')):cstL(i.st))}"></span><span class="crnm">${i.fx?ic('lock'):''}${i.k==='h'?'◆ ':i.k==='p'?ic('doc'):''}${lab}${(i.ln||[]).length?' '+ic('link'):''}${!opt.print&&croTkOf(doc.id,i.id).some(t=>!t.done)?ic('drop','crhasdrop'):''}${!opt.print&&croPkIt(i).length?ic('box','crhasdrop crhaspk'):''}</span>${narrow?'':`<span class="crc cw">${croChip(doc,i.who)}</span><span class="crc cd">${esc(cFmt(i.s))}</span><span class="crc cn">${i.k==='h'?'':esc(i.d||1)}</span><span class="crc cd">${i.k==='h'?'':esc(cFmt(e))}</span><span class="crc cs">${i.k==='h'?(g.n?g.ok+'/'+g.n:''):cPct(i)+'%'}</span>`}</div>
      <div class="crt" style="width:${W}px">${bar}</div></div>`});
   let deps='';doc.it.forEach(i=>{const b=pos.get(i.id);if(!b)return;(i.dep||[]).forEach(d=>{const a=pos.get(d);if(!a)return;const x1=a.h?a.x0+px/2+6:a.x1,x2=b.h?b.x0+px/2-7:b.x0;const mx=Math.max(x1+6,Math.min(x2-6,x1+6));
@@ -8147,17 +8159,17 @@ function croTL(rows,opt){opt=opt||{};let a=null,b=null;rows.forEach(r=>{r.segs.f
   const tx=today()>=a&&today()<=b?X(today()):-1;
   return `<div class="crtl2" style="--tw:${W}px"><div class="crtlh"><span></span><div class="crtlm" style="width:${W}px">${mh}</div></div>
    ${rows.map((r,ri)=>`<div class="crtlr${r.kid?' kid':''}" style="--i:${ri}"><div class="crtll">${r.href?`<a href="${esc(r.href)}">${esc(r.lab)}</a>`:`<b>${esc(r.lab)}</b>`}${r.sub?`<small>${esc(r.sub)}</small>`:''}</div><div class="crtlt" style="width:${W}px">${tx>=0?`<i class="crtoday" style="left:${tx}px"></i>`:''}
-     ${r.segs.map(s=>`<div class="crseg" style="left:${X(s.s)}px;width:${Math.max(3,X(s.e)-X(s.s)+px)}px;--c:${esc(s.c)}" title="${esc(s.lab+' · '+cFmt(s.s,1)+' → '+cFmt(s.e,1)+' · '+s.pct+'%')}"><i style="width:${s.pct}%"></i>${(X(s.e)-X(s.s))>70&&!opt.nolab?`<span>${esc(s.lab)}</span>`:''}</div>`).join('')}
-     ${(r.ms||[]).map(m=>`<b class="crmd${m.st.done?' ok':m.st.late?' late':m.st.risk?' risk':''}" style="left:${X(m.d)}px" title="${esc(m.lab+' · '+cFmt(m.d,1)+(m.st.n?' · '+m.st.ok+'/'+m.st.n:''))}"></b>`).join('')}</div></div>`).join('')}</div>`}
+     ${r.segs.map(s=>`<div class="crseg"${s.ph?` data-crph="${esc(s.ph)}"`:r.href?` data-crgo="${esc(r.href)}"`:''} style="left:${X(s.s)}px;width:${Math.max(3,X(s.e)-X(s.s)+px)}px;--c:${esc(s.c)}" title="${esc(s.lab+' · '+cFmt(s.s,1)+' → '+cFmt(s.e,1)+' · '+s.pct+'%')}"><i style="width:${s.pct}%"></i>${(X(s.e)-X(s.s))>70&&!opt.nolab?`<span>${esc(s.lab)}</span>`:''}</div>`).join('')}
+     ${(r.ms||[]).map(m=>`<b class="crmd${m.st.done?' ok':m.st.late?' late':m.st.risk?' risk':''}"${m.ref?` data-croit="${esc(m.ref)}"`:''} style="left:${X(m.d)}px" title="${esc(m.lab+' · '+cFmt(m.d,1)+(m.st.n?' · '+m.st.ok+'/'+m.st.n:''))}"></b>`).join('')}</div></div>`).join('')}</div>`}
 function croSimpleHTML(doc,opt){opt=opt||{};const kr=croIsM(doc)?croKids(doc).map(k=>({...croOvRow(k,k.name||'',cFmt((croSpan(k))[0])+' → '+cFmt((croSpan(k))[1])+' · '+croProg(k)+'%','#cro-'+k.id),kid:1})):[];const rows=[...kr,...doc.ph.map(p=>{const I=doc.it.filter(i=>i.ph===p.id);if(!I.length)return null;const [s,e]=croSpan(doc,I);
-    return {lab:p.n,sub:cFmt(s)+' → '+cFmt(e)+' · '+croProg(doc,I)+'%',segs:[{s,e,c:p.c,pct:croProg(doc,I),lab:p.n}],ms:I.filter(i=>i.k==='h').map(h=>({d:h.s,lab:h.n,st:croGate(doc,h)}))}}).filter(Boolean)];
+    return {lab:p.n,sub:cFmt(s)+' → '+cFmt(e)+' · '+croProg(doc,I)+'%',segs:[{s,e,c:p.c,pct:croProg(doc,I),lab:p.n,ph:p.id}],ms:I.filter(i=>i.k==='h').map(h=>({d:h.s,lab:h.n,st:croGate(doc,h),ref:doc.id+'|'+h.id}))}}).filter(Boolean)];
   const M=doc.it.filter(i=>i.k==='h').sort((a,b)=>a.s<b.s?-1:1);
   return `<div class="crsimple">${croTL(rows,{w:opt.w,nolab:true})}
-   <div class="crmslist">${M.map(h=>{const g=croGate(doc,h);return `<div class="crmsl${g.done?' ok':g.late?' late':g.risk?' risk':''}"><b></b><span>${esc(cFmt(h.s,1))}</span><span>${esc(h.n)}</span><span class="small muted">${g.n?g.ok+'/'+g.n:''}</span></div>`}).join('')}</div></div>`}
+   <div class="crmslist">${M.map(h=>{const g=croGate(doc,h);return `<div class="crmsl${g.done?' ok':g.late?' late':g.risk?' risk':''}" data-croit="${esc(doc.id+'|'+h.id)}"><b></b><span>${esc(cFmt(h.s,1))}</span><span>${esc(h.n)}</span><span class="small muted">${g.n?g.ok+'/'+g.n:''}</span></div>`}).join('')}</div></div>`}
 
 /* ---- milestones (gates) ---- */
 function croMsKids(doc,opt){if(!croIsM(doc))return '';return croKids(doc).map(k=>{const M=k.it.filter(i=>i.k==='h').sort((a,b)=>a.s<b.s?-1:1);if(!M.length)return '';
-  return `<section class="crsec crkms"><h2><a href="#cro-${esc(k.id)}">${ic('bldg')} ${esc(k.name)}</a></h2><div class="crmslist">${M.map((h,i)=>{const g=croGate(k,h);return `<div class="crmsl${g.done?' ok':g.late?' late':g.risk?' risk':''}" style="--i:${i}"><b></b><span>${esc(cFmt(h.s,1))}</span><span>${h.fx?ic('lock')+' ':''}${esc(h.n)}</span><span class="small muted">${g.n?g.ok+'/'+g.n:''}</span></div>`}).join('')}</div></section>`}).join('')}
+  return `<section class="crsec crkms"><h2><a href="#cro-${esc(k.id)}">${ic('bldg')} ${esc(k.name)}</a></h2><div class="crmslist">${M.map((h,i)=>{const g=croGate(k,h);return `<div class="crmsl${g.done?' ok':g.late?' late':g.risk?' risk':''}" data-croit="${esc(k.id+'|'+h.id)}" style="--i:${i}"><b></b><span>${esc(cFmt(h.s,1))}</span><span>${h.fx?ic('lock')+' ':''}${esc(h.n)}</span><span class="small muted">${g.n?g.ok+'/'+g.n:''}</span></div>`}).join('')}</div></section>`}).join('')}
 function croMsHTML(doc,opt){opt=opt||{};const by=new Map(doc.it.map(i=>[i.id,i]));const M=croFiltered(doc).filter(i=>i.k==='h').sort((a,b)=>a.s<b.s?-1:1);
   const fxN=M.filter(h=>h.fx&&h.st!=='ok'&&(h.our||(h.req||[]).length)).length;const top=opt.print||!fxN?'':`<div class="row crplanall"><button type="button" class="btn sm pri" data-crplanall="1">${esc(tt('Propose a plan for all '+fxN+' deadlines','Proponer plan para las '+fxN+' fechas límite'))}</button><span class="small muted">${esc(tt('Spreads your deliverables backwards from each deadline, leaving '+croBuf(doc)+' working days of buffer.','Reparte tus entregables hacia atrás desde cada fecha límite, dejando '+croBuf(doc)+' días hábiles de colchón.'))}</span></div>`;
   const xl=(doc.ext||[])[0];const top2=opt.print||!xl?'':`<div class="small muted crxlast">${ic('up')} ${esc(tt('Last external schedule: ','Último cronograma externo: '))}<b>${esc(xl.n)}</b> · ${esc(cFmt(dstr(new Date(xl.at)),1))}${xl.chg?' · '+esc(xl.chg===1?tt('1 date changed','1 fecha cambió'):tt(xl.chg+' dates changed',xl.chg+' fechas cambiaron')):''} <button type="button" class="lnk small" data-crimp="1">${esc(tt('Import a newer version','Importar versión nueva'))}</button></div>`;
@@ -8301,6 +8313,17 @@ function croPdf(doc,v){const fw=1560;let body;
   f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast(tt('Printing is not available here.','Aquí no se puede imprimir.'))}setTimeout(()=>f.remove(),60000)},500)};f.srcdoc=html;
   toast(tt('Choose “Save as PDF” in the print window.','En la ventana de impresión escoge “Guardar como PDF”.'))}
 
+/*CROFIN*/
+/* ---- the end of every imported bar is a milestone (deadline); the process stays drawn as a light strip before it ---- */
+function croFinMig(){if(typeof croOK!=='function'||!croOK())return;(D.crono||[]).forEach(d=>{if(!d||d.del||d.tpl||d.finMs||!Array.isArray(d.it))return;let n=0;
+  d.it.forEach(i=>{if(!(i.fx&&i.k==='t'&&(i.xk||i.xs)))return;const e=cEnd(d,i);if(e>i.s){i.xs0=i.s;const pn=tt('Process starts ','Inicio del proceso: ')+cFmt(i.s,1);if(!String(i.nt||'').includes(pn))i.nt=[i.nt||'',pn].filter(Boolean).join('\n')}
+    i.s=e;i.k='h';i.d=0;if(!Array.isArray(i.req))i.req=[];n++});d.finMs=1;if(n){croResolve(d);croSave(d,true)}})}
+{const _r=renderCro;renderCro=function(){try{croFinMig()}catch(e){console.warn(e)}return _r.apply(this,arguments)}}
+/* tap any milestone, building bar or phase bar in the overview views */
+document.addEventListener('click',e=>{if(V.view!=='cro')return;const T=e.target;if(!T.closest)return;let b;
+  if(b=T.closest('[data-croit]')){e.preventDefault();e.stopPropagation();const [di,ii]=b.dataset.croit.split('|');const d=croGet(di);const it=d&&d.it.find(x=>x.id===ii);if(it){if(croAnimOn())b.animate([{filter:'brightness(1.8)'},{filter:'none'}],{duration:450});croItemModal(d,it,false)}return}
+  if(b=T.closest('[data-crgo]')){e.preventDefault();e.stopPropagation();location.hash=b.dataset.crgo;return}},true);
+
 /* ================= events ================= */
 function croNewItem(doc,k,ph){const p=ph||(doc.ph[doc.ph.length-1]||{}).id;const I=doc.it.filter(i=>i.ph===p);const last=I.length?I.reduce((m,i)=>cEnd(doc,i)>cEnd(doc,m)?i:m):null;
   return {id:'i'+uid().slice(-7),ph:p,k,n:'',d:k==='h'?0:5,who:ME&&(doc.who||[]).some(w=>w.id===ME)?ME:'',s:last?(k==='h'?cEnd(doc,last):cAdd(doc,cEnd(doc,last),1)):(doc.start||today()),st:'pend',dep:last&&k==='h'?[last.id]:[],req:k==='h'?I.filter(i=>i.k!=='h').map(i=>i.id):undefined}}
@@ -8351,14 +8374,14 @@ document.addEventListener('keydown',e=>{const t=e.target;if(V.view!=='cro'||!t||
 
 /* drag bars: move, or stretch from the right end */
 document.addEventListener('pointerdown',e=>{if(V.view!=='cro'||e.button>0)return;const bar=e.target.closest&&e.target.closest('#crp [data-crb]');if(!bar)return;const doc=croCur();if(!doc)return;const it=doc.it.find(i=>i.id===bar.dataset.crb);if(!it)return;
-  const rs=!!e.target.closest('[data-crrs]')&&it.k!=='h';if(it.fx){croItemModal(doc,it,false);return}const px=CRO_PX[CRO.z]||13;const x0=e.clientX;const l0=parseFloat(bar.style.left),w0=parseFloat(bar.style.width)||0;let moved=false,dd=0;
+  const rs=!!e.target.closest('[data-crrs]')&&it.k!=='h';const px=CRO_PX[CRO.z]||13;const x0=e.clientX;const l0=parseFloat(bar.style.left),w0=parseFloat(bar.style.width)||0;let moved=false,dd=0;
   try{bar.setPointerCapture(e.pointerId)}catch(err){}bar.classList.add('drag');e.preventDefault();
   const mv=ev=>{const dx=ev.clientX-x0;if(Math.abs(dx)>4)moved=true;if(!moved)return;dd=Math.round(dx/px);if(rs)bar.style.width=Math.max(px,w0+dd*px)+'px';else bar.style.left=(l0+dd*px)+'px'};
   const up=()=>{bar.removeEventListener('pointermove',mv);bar.removeEventListener('pointerup',up);bar.removeEventListener('pointercancel',up);bar.classList.remove('drag');
     if(!moved){croItemModal(doc,it,false);return}if(!dd){renderCro();return}
     if(rs){const ne=addDays(cEnd(doc,it),dd);it.d=Math.max(1,cCount(doc,it.s,cSnap(doc,ne,true)))}
     else{let ns=addDays(it.s,dd);ns=cSnap(doc,ns,dd<0);if(it.dep&&it.dep.length&&dd<0){const by=new Map(doc.it.map(i=>[i.id,i]));let mn='';it.dep.forEach(d=>{const p=by.get(d);if(!p)return;const pe=cEnd(doc,p);const nx=it.k==='h'?pe:cAdd(doc,pe,1);if(nx>mn)mn=nx});if(mn&&ns<mn){ns=mn;toast(tt('It can’t start before what it depends on.','No puede empezar antes de lo que depende.'))}}it.s=ns}
-    croCommit(doc)};
+    if(it.fx)toast(tt('You moved a fixed client date. It stays fixed on the new day.','Moviste una fecha fija del cliente. Queda fija en el nuevo día.'));croCommit(doc)};
   bar.addEventListener('pointermove',mv);bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up)});
 addEventListener('resize',()=>{if(V.view==='cro'&&(CRO.v==='simple'||!V.croid)){clearTimeout(CRO.rt);CRO.rt=setTimeout(renderCro,200)}});
 
@@ -8567,7 +8590,7 @@ function croImpDo(fd){const rows=CRO.imp.rows.filter((r,i)=>fd.get('ir'+i));if(!
       if(!k){k=croFromBuiltin('full',st0);if(cd==='__blank'||!fresh){k.ph=[];k.it=[]}k.id=uid();k.name=b.name;k.project=d.project||'';k.parent=d.id;k.ord=croKids(d).length;k.by=ME;k.at=Date.now();croSave(k,true)}BK['b:'+i]=k})}
   rows.forEach(r=>{const ix=CRO.imp.rows.indexOf(r);const kind=String(fd.get('ik'+ix)||r.k);const name=String(fd.get('in'+ix)||r.n).trim()||r.n;
     if(r.m){r.m.forEach(({d:did,i:iid})=>{const D=croGet(did)||(did===d0.id?d0:null);if(!D)return;const it=D.it.find(x=>x.id===iid);if(!it)return;const old=it.s;
-        if(it.k==='h')it.s=cSnap(D,r.e||r.s,true);else{it.s=cSnap(D,r.s,true);it.d=Math.max(1,cCount(D,it.s,r.e||r.s))}
+        if(it.k==='h'){it.s=cSnap(D,r.e||r.s,true);if(r.e&&r.s<r.e)it.xs0=r.s}else{it.s=cSnap(D,r.s,true);it.d=Math.max(1,cCount(D,it.s,r.e||r.s))}
         if(it.s!==old)it.xch={from:old,at:Date.now(),src};it.xk=r.key;it.xs=src;touched.set(D.id,touched.get(D.id)||new Map());up++});return}
     const iv=String(fd.get('ib'+ix)||'');const tgs=(TG||crxBOn())&&iv?[...new Set(iv.split(',').map(v=>v==='m'?d0:BK[v]||croGet(v)).filter(Boolean))]:[d0];
     tgs.forEach(d=>{const where=(where0!=='__new'&&where0!=='__grp'&&!d.ph.some(p=>p.id===where0))?'__new':where0;const phOf=touched.get(d.id)||new Map();touched.set(d.id,phOf);
