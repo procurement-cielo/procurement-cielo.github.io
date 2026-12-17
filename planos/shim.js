@@ -27,6 +27,7 @@ async function load(){const rows=await getAll('docs');rows.forEach(([k,v])=>DOCS
 /* write: local store + outbox + listeners + other windows */
 async function write(path,data,opts={}){
   const now=Date.now(),was=DOCS.has(path);
+  const before=(!opts.remote&&self.__crHist)?clone(DOCS.get(path)):undefined; // undo.js: state before this change
   const rec=data==null?null:clone(data);
   const d=await idb();
   await new Promise((ok,no)=>{const t=d.transaction(['docs','outbox'],'readwrite');
@@ -36,6 +37,7 @@ async function write(path,data,opts={}){
   rec==null?DOCS.delete(path):DOCS.set(path,rec);
   const ch=[[path,rec]];
   notify([path]);if(bc)bc.postMessage({t:'put',ch});
+  if(!opts.remote&&self.__crHist)try{self.__crHist(path,before===undefined?null:before,rec)}catch(e){console.error(e)}
   if(!opts.remote){self.dispatchEvent(new CustomEvent('cr-dirty'));self.dispatchEvent(new CustomEvent('cr-w',{detail:{p:path,k:rec==null?'d':was?'e':'n'}}))}
 }
 
@@ -57,6 +59,7 @@ function Doc(p){return {
   onSnapshot:(cb,err)=>{let live=true;const fire=()=>{if(live)try{cb(snapDoc(p))}catch(e){console.error(e)}};const l=ps=>{if(ps.includes(p))fire()};ready.then(()=>{L.add(l);fire()},err);return ()=>{live=false;L.delete(l)}}
 }}
 const db={collection:n=>Query(n),doc:p=>Doc(p)};
+self.__crDocR=p=>clone(DOCS.get(p));self.__crDocW=(p,d)=>ready.then(()=>write(p,d)); // undo.js reads/restores docs
 
 /* ---------- assets: blobs in IndexedDB, object URLs in memory ---------- */
 const URLS=new Map();

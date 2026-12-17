@@ -1265,7 +1265,7 @@ html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 .calmeetb .mtic{width:17px;height:17px}
 @media (max-width:700px){.calmeetb .nvt{display:none}.calmeetb{padding:0 10px;min-width:40px;justify-content:center}.calctl .btn.pri{padding:0 10px}}
 @media (prefers-reduced-motion:no-preference){html:not(.noanim) .calmeetb:hover .mtlens{animation:mtLens .6s ease-out;transform-origin:10.4px 8px}}
-</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><script src="anim.js"></script><style id="icoCss">/*ICONOS-MIN*/
+</style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><script src="anim.js"></script><script src="undo.js"></script><style id="icoCss">/*ICONOS-MIN*/
 .ico{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none;display:inline-block;overflow:visible}
 .ico.c-r{color:#C0392B}.ico.c-a{color:#C9A227}
 .tb .ico.hdi,#navSet .ico,#themeBtn .ico{width:18px;height:18px;vertical-align:middle}
@@ -3011,6 +3011,10 @@ document.addEventListener('submit',async e=>{const T=e.target;
   if(T.id==='noteForm'){e.preventDefault();const t=$('#noteIn').value.trim();if(!t)return;await put('notes',uid(),{text:t,by:ME,at:Date.now()}).catch(()=>{});return}
 });
 document.addEventListener('paste',e=>{if(V.view!=='review')return;const f=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/'));if(!f)return;if(!(V.draft&&V.draft.done)&&!V.selId){toast(tt('Select a comment or start one, then paste.','Selecciona o empieza un comentario y luego pega.'));return}e.preventDefault();attachBlob(f.getAsFile())});
+/*UNDO*/addEventListener('cr-undo',()=>{try{if(!$('#modal').hidden)closeModal();if(typeof CRO!=='undefined'&&CRO)CRO.edit=null;
+  if(V.view==='review'){if(curRv()){renderHead();renderTools();renderPanel();renderMarks();renderLabels()}else render()}
+  else if(V.view==='cro'&&typeof renderCro==='function')renderCro();else if(V.view==='tasks')renderTasks();else if(V.view==='cal'&&typeof renderCal==='function')renderCal();
+  else if(V.view==='eq'&&typeof renderEq==='function')renderEq();else if(V.view==='sh')renderSheets();else if(V.view==='mtx')renderMtx();else if(V.view!=='draw')render()}catch(e){console.error(e)}});
 let lastKey={k:'',t:0};
 addEventListener('keydown',e=>{
   if(!$('#modal').hidden){if(e.key==='Escape')closeModal();return}
