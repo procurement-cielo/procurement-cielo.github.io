@@ -133,6 +133,18 @@ export default {
       return new Response(JSON.stringify(await iaRespuesta(j, env)), { headers: H });
     }
     // Android widget: the app stores a snapshot (my tasks + meetings) under a random token; the widget reads it with that token
+    // Recordatorios de reuniones (30 y 10 min antes) aunque la app esté cerrada: la app manda sus próximas reuniones y sus aparatos;
+    // un Durable Object por persona ("rm-<id>") despierta con una alarma a la hora justa y manda el aviso. Con la sesión de Google
+    // guardada también relee su Google Calendar cada 15 min, para reuniones nuevas creadas fuera de la app.
+    if (u.pathname === '/rm/put') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      const txt = await req.text(); if (txt.length > 80000) return new Response('big', { status: 413, headers: cors(o) });
+      let j; try { j = JSON.parse(txt); } catch (e) { return new Response('bad', { status: 400, headers: cors(o) }); }
+      if (!/^[A-Za-z0-9_.@-]{1,60}$/.test(j.u || '')) return new Response('bad', { status: 400, headers: cors(o) });
+      const r = await env.SALAS.get(env.SALAS.idFromName('rm-' + j.u)).fetch(new Request('https://x/rm/put', { method: 'POST', body: txt }));
+      return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json' } });
+    }
     if (u.pathname === '/wg/put') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
       if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
@@ -749,6 +761,81 @@ async function usoFetch(S, u, req) {
   return new Response('no', { status: 404 });
 }
 
+// ---------- Recordatorios de reuniones (Durable Object "rm-<persona>") ----------
+const RM_SKEW = 45000;
+function rmItem(x) { const at = +x.at || 0; if (!at) return null; return { id: clip(x.id, 140), t: clip(x.t, 140), at, loc: clip(x.loc, 120), join: /^https:\/\//.test(x.join || '') ? clip(x.join, 300) : '', src: x.src === 'g' ? 'g' : 'a' }; }
+function rmGoogleItem(e) {
+  const st = e.start || {}; if (!st.dateTime || e.status === 'cancelled') return null;
+  const me = (e.attendees || []).find(a => a.self); if (me && me.responseStatus === 'declined') return null;
+  if (/^(workingLocation|outOfOffice|focusTime|birthday)$/.test(e.eventType || '')) return null;
+  const at = Date.parse(st.dateTime); const cr = ((e.extendedProperties || {}).shared || {}).cr;
+  const v = ((e.conferenceData && e.conferenceData.entryPoints) || []).find(x => x.entryPointType === 'video');
+  const day = st.dateTime.slice(0, 10);
+  return rmItem({ id: cr ? 'ce:' + cr + ':' + day : 'g:' + e.id, t: e.summary || '(sin título)', at, loc: e.location || '', join: (v && v.uri) || e.hangoutLink || '', src: 'g' });
+}
+const rmHM = ms => new Date(ms).toLocaleTimeString('es-CR', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Costa_Rica' });
+async function rmPlan(S) {
+  const st = S.ctx.storage; const now = Date.now();
+  const items = (await st.get('items')) || []; const mins = (await st.get('mins')) || [30, 10]; const sent = (await st.get('sent')) || {};
+  let next = Infinity;
+  for (const it of items) for (const m of mins) { const f = it.at - m * 60000; if (sent[it.id + '|' + it.at + '|' + m]) continue; if (f > now) next = Math.min(next, f); }
+  if ((await st.get('gk')) && (await st.get('on')) !== false) next = Math.min(next, now + 15 * 60000);
+  if (next < Infinity) await st.setAlarm(Math.max(now + 1000, next)); else await st.deleteAlarm();
+  return next;
+}
+async function rmGoogle(S, env) {
+  const st = S.ctx.storage; const u = await st.get('u'); if (!u || !env.GOOGLE_CLIENT_SECRET) return;
+  try {
+    const tk = await (await cuentas(env).fetch(new Request('https://x/cu/tokfor', { method: 'POST', body: JSON.stringify({ u }) }))).json();
+    if (!tk.t) { await st.put('gk', false); return; }
+    const q = new URLSearchParams({ timeMin: new Date().toISOString(), timeMax: new Date(Date.now() + 2 * 864e5).toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '100' });
+    const r = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events?' + q, { headers: { Authorization: 'Bearer ' + tk.t } });
+    if (!r.ok) return; const j = await r.json();
+    const g = (j.items || []).map(rmGoogleItem).filter(Boolean);
+    const keep = ((await st.get('items')) || []).filter(x => x.src !== 'g' || x.at < Date.now() - 36e5);
+    const ids = new Set(keep.map(x => x.id)); await st.put('items', keep.concat(g.filter(x => !ids.has(x.id))).slice(0, 300));
+    await st.put('gk', true);
+  } catch (e) {}
+}
+async function rmFetch(S, u, req) {
+  const st = S.ctx.storage;
+  if (u.pathname === '/rm/put') {
+    const j = await req.json(); const now = Date.now();
+    const subs = (j.subs || []).filter(s => s && /^https:\/\//.test(s.endpoint) && s.keys && s.keys.p256dh && s.keys.auth).slice(0, 12);
+    const app = (j.items || []).map(rmItem).filter(x => x && x.at > now - 36e5 && x.at < now + 15 * 864e5).slice(0, 250);
+    const old = ((await st.get('items')) || []).filter(x => x.src === 'g' && x.at > now - 36e5);
+    const ids = new Set(app.map(x => x.id));
+    await st.put('u', clip(j.u, 60)); await st.put('subs', subs); await st.put('on', j.on !== false);
+    await st.put('mins', (Array.isArray(j.mins) ? j.mins : [30, 10]).map(Number).filter(m => m > 0 && m <= 1440).slice(0, 4));
+    await st.put('items', j.on === false ? [] : app.concat(old.filter(x => !ids.has(x.id))));
+    if (j.gk !== false && (await st.get('gk')) === undefined) await st.put('gk', true);
+    const next = await rmPlan(S);
+    return Response.json({ ok: true, n: app.length, subs: subs.length, next: next < Infinity ? next : 0 });
+  }
+  return new Response('no', { status: 404 });
+}
+async function rmAlarm(S, env) {
+  const st = S.ctx.storage; const now = Date.now();
+  if ((await st.get('on')) === false) return;
+  if (await st.get('gk')) { const last = (await st.get('gat')) || 0; if (now - last > 14 * 60000) { await st.put('gat', now); await rmGoogle(S, env); } }
+  const items = (await st.get('items')) || []; const mins = (await st.get('mins')) || [30, 10]; const subs = (await st.get('subs')) || [];
+  const sent = (await st.get('sent')) || {}; const out = [];
+  for (const it of items) {
+    // only the closest reminder that is due (if the 30-min one was missed, don't send it 5 minutes before)
+    const due = mins.filter(m => it.at - m * 60000 <= now + RM_SKEW && now < it.at && !sent[it.id + '|' + it.at + '|' + m]).sort((a, b) => a - b);
+    if (!due.length) continue; const m = due[0]; mins.forEach(x => { if (x >= m) sent[it.id + '|' + it.at + '|' + x] = now; });
+    const left = Math.max(1, Math.round((it.at - now) / 60000));
+    out.push({ title: `En ${left} min: ${it.t}`.slice(0, 120), body: [rmHM(it.at), it.loc, it.join ? 'Toca para ver la reunión y unirte' : ''].filter(Boolean).join(' · ').slice(0, 400), tag: 'cal-rm-' + it.id.slice(0, 60), url: '#calendario', k: 'calendario' });
+  }
+  for (const k of Object.keys(sent)) if (now - sent[k] > 3 * 864e5) delete sent[k];
+  await st.put('sent', sent); await st.put('items', items.filter(x => x.at > now - 36e5));
+  if (out.length && subs.length && env.VAPID_PRIVATE_JWK) {
+    const gone = new Set();
+    for (const p of out) { const res = await Promise.all(subs.map(s => sendOne(s, JSON.stringify(p)).catch(() => 0))); res.forEach((c, i) => { if (c === 404 || c === 410) gone.add(subs[i].endpoint); }); }
+    if (gone.size) await st.put('subs', subs.filter(s => !gone.has(s.endpoint)));
+  }
+  await rmPlan(S);
+}
 export class Sala extends DurableObject {
   peers() { return this.ctx.getWebSockets().map(w => w.deserializeAttachment()).filter(Boolean); }
   send(msg, except) { const s = typeof msg === 'string' ? msg : JSON.stringify(msg); for (const w of this.ctx.getWebSockets()) { if (w !== except) try { w.send(s); } catch (e) {} } }
@@ -757,6 +844,7 @@ export class Sala extends DurableObject {
     if (u.pathname.startsWith('/cu/')) return cuentasFetch(this, u, req);
     if (u.pathname.startsWith('/ext/')) return extFetch(this, u, req);
     if (u.pathname.startsWith('/uso/')) return usoFetch(this, u, req);
+    if (u.pathname.startsWith('/rm/')) return rmFetch(this, u, req);
     if (u.pathname === '/wg/put') { const t = await req.text(); await this.ctx.storage.put('d', t);
       try { const d = JSON.parse(t); if (d.u) await this.ctx.storage.put('m', { u: clip(d.u, 40), ch: clip(d.ch, 80), cal0: clip(d.cal0, 9) }); } catch (e) {}
       return new Response('ok'); }
@@ -780,7 +868,7 @@ export class Sala extends DurableObject {
     if (!j || typeof j.t !== 'string') return;
     j.f = me.s; this.send(j, ws);
   }
-  async alarm() { await this.ctx.storage.deleteAll(); }
+  async alarm() { if (await this.ctx.storage.get('mins')) { ENV = this.env; return rmAlarm(this, this.env); } await this.ctx.storage.deleteAll(); }
   async webSocketClose(ws) { this.leave(ws); try { ws.close(); } catch (e) {} }
   async webSocketError(ws) { this.leave(ws); }
   leave(ws) { this.send({ t: 'peers', list: this.ctx.getWebSockets().filter(w => w !== ws).map(w => w.deserializeAttachment()).filter(Boolean) }, ws); }

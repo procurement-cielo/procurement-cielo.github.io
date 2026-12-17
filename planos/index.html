@@ -1350,6 +1350,33 @@ h1.crname+.crarq{margin-top:2px}
 .calmeetb .mtic{width:17px;height:17px}
 @media (max-width:700px){.calmeetb .nvt{display:none}.calmeetb{padding:0 10px;min-width:40px;justify-content:center}.calctl .btn.pri{padding:0 10px}}
 @media (prefers-reduced-motion:no-preference){html:not(.noanim) .calmeetb:hover .mtlens{animation:mtLens .6s ease-out;transform-origin:10.4px 8px}}
+/*RECORDATORIOS*/
+.rmtg .rmbell{width:14px;height:14px}
+.rmtg[aria-pressed=false] .rmbell{opacity:.5}
+#rmBox{position:fixed;top:66px;right:14px;z-index:9000;display:grid;gap:10px;width:min(380px,calc(100vw - 28px));pointer-events:none}
+.rmcard{pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--jungle,#0D1F1C);color:var(--bone,#F2EFE9);border:1px solid #ffffff22;border-left:4px solid #1E7A46;border-radius:14px;padding:12px 12px 12px 14px;box-shadow:0 12px 34px #0007;font-family:var(--font)}
+.rmtx{display:grid;gap:1px;min-width:0;flex:1;cursor:pointer}
+.rmtx small{font-size:11.5px;font-weight:700;color:#7fd3a3;text-transform:uppercase;letter-spacing:.04em}
+.rmtx b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rmtx .muted{color:#ffffffa0}
+.rmacts{display:flex;gap:6px;align-items:center}
+.rmacts .ghost{color:var(--bone,#F2EFE9)}
+.rmring{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#7fd3a3;background:conic-gradient(#1E7A46 calc(var(--p)*360deg),#ffffff1a 0)}
+.rmring::before{content:"";position:absolute}
+.rmring .rmbell{width:20px;height:20px;background:var(--jungle,#0D1F1C);border-radius:50%;padding:5px;box-sizing:content-box}
+.rmcard.out{opacity:0;transform:translateX(30px);transition:.3s}
+@media (max-width:700px){#rmBox{top:auto;bottom:64px;right:10px}}
+@media (prefers-reduced-motion:no-preference){
+ html:not(.noanim) .rmcard{animation:rmIn .55s cubic-bezier(.2,1.4,.4,1) both}
+ html:not(.noanim) .rmcard .rmbell{animation:rmBell 1.2s ease-in-out .35s 3;transform-origin:8px 2px}
+ html:not(.noanim) .rmcard .rmclap{animation:rmClap 1.2s ease-in-out .35s 3}
+ html:not(.noanim) .rmcard .join{animation:mtSoon 1.8s ease-in-out infinite}
+ html:not(.noanim) .rmtg.rmring1 .rmbell{animation:rmBell .9s ease-in-out;transform-origin:8px 2px}
+}
+@keyframes rmIn{0%{transform:translateX(110%) scale(.9);opacity:0}100%{transform:none;opacity:1}}
+@keyframes rmBell{0%,100%{transform:rotate(0)}10%{transform:rotate(18deg)}20%{transform:rotate(-16deg)}30%{transform:rotate(12deg)}40%{transform:rotate(-8deg)}50%{transform:rotate(4deg)}60%{transform:rotate(0)}}
+@keyframes rmClap{0%,100%{transform:translateX(0)}15%{transform:translateX(-1.4px)}30%{transform:translateX(1.4px)}45%{transform:translateX(-.8px)}60%{transform:none}}
+@keyframes mtSoon{0%,100%{box-shadow:0 0 0 0 #1E7A4699}50%{box-shadow:0 0 0 6px #1E7A4600}}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><script src="anim.js"></script><script src="undo.js"></script><style id="icoCss">/*ICONOS-MIN*/
 .ico{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none;display:inline-block;overflow:visible}
 .ico.c-r{color:#C0392B}.ico.c-a{color:#C9A227}
@@ -3201,7 +3228,7 @@ async function init(){
   sub('notes',db.collection('notes'),soft);subMine();
   sub('handoffs',db.collection('handoffs'),()=>{hoNotify();if(V.view==='home')render()});
   sub('tasks',db.collection('tasks'),()=>{tkNotify();typeof croTkSoon==='function'&&croTkSoon();tkBadgeAll();typeof wgSoon==='function'&&wgSoon();if(V.view==='tasks')renderTasks();else if(V.view==='home')render();else tkBadge()});
-  sub('events',db.collection('events'),()=>{calNotify();typeof wgSoon==='function'&&wgSoon();if(V.view==='cal')renderCal();else if(V.view==='home')render();else if(V.view==='tasks')renderTasks()});
+  sub('events',db.collection('events'),()=>{calNotify();typeof rmSoon==='function'&&rmSoon();typeof wgSoon==='function'&&wgSoon();if(V.view==='cal')renderCal();else if(V.view==='home')render();else if(V.view==='tasks')renderTasks()});
   ['dec','ccli','cobros','crit','cierre','chk'].forEach(k=>sub(k,db.collection(k),()=>{if(V.view==='eq'&&$('#modal').hidden&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#eqp textarea,#eqp input')))renderEq();if(k==='dec'&&typeof eqTick==='function')setTimeout(eqTick,500)}));
   sub('crono',db.collection('crono'),()=>{typeof croTkSoon==='function'&&croTkSoon();if(V.view==='cro'&&!(document.querySelector('#crp .drag')||(!$('#modal').hidden&&CRO.edit)))renderCro()});
   sub('obj',db.collection('obj'),()=>{try{typeof croObjSync==='function'&&croObjSync()}catch(e){}if(V.view==='cro'&&$('#modal').hidden&&!(document.querySelector('#crp .drag')))renderCro()});
@@ -5636,7 +5663,7 @@ async function gcalLoad(base,force){if(!GC.on||!gcalOK()||MODE!=='live')return;c
     else L=await __crSync.gcal.events(a,b);
     GC.cache[k]=L.map(evNorm).filter(e=>!/birthday|working_?location/i.test(e.type));GC.err='';delete GC.fail[k]}
   catch(e){GC.err=e&&e.code==='cal_off'?tt('Google Calendar isn’t enabled in the team’s Google project yet.','Google Calendar todavía no está activado en el proyecto de Google del equipo.'):e&&e.code==='gmail_scope'?tt('In the Google window, tick the Calendar box and tap Continue.','En la ventana de Google marca la casilla del Calendario y toca Continuar.'):mcp?mcpErr(e,'Google Calendar'):tt('Couldn’t load your calendar.','No se pudo cargar tu calendario.');GC.fail[k]=Date.now()}
-  finally{delete GC.busy[k];typeof wgSoon==='function'&&wgSoon();if(V.view==='tasks')renderTasks();else if(V.view==='home')render();else if(V.view==='cal')renderCal()}}
+  finally{delete GC.busy[k];typeof rmSoon==='function'&&rmSoon();typeof wgSoon==='function'&&wgSoon();if(V.view==='tasks')renderTasks();else if(V.view==='home')render();else if(V.view==='cal')renderCal()}}
 const evsOn=ds=>{const L=typeof calForDay==='function'?calForDay(ds):[];(GC.on?Object.values(GC.cache):[]).forEach(a=>a.forEach(e=>{if(e.day===ds&&!/^cr-/.test(e.ical||'')&&!(e.cr&&typeof calGet==='function'&&calGet(e.cr))&&!L.some(x=>x.id===e.id))L.push(e)}));return L.sort((a,b)=>(a.allDay?0:1)-(b.allDay?0:1)||String(a.start).localeCompare(String(b.start)))};
 const joinBtn=(e,sm)=>e.join?`<a class="btn ${sm?'sm':''} pri join" href="${esc(e.join)}" target="_blank" rel="noopener">▶ ${esc(tt('Join','Unirse'))}${e.kind?' · '+esc(e.kind):''}</a>`:'';
 function evMeetHTML(ds,title){const gok=GC.on&&gcalOK();if(!gok&&!evsOn(ds).length)return '';if(gok&&GC.need&&!mcp&&!evsOn(ds).length)return `<div class="row small muted gcneed">📆 ${esc(tt('See your meetings here:','Mira tus reuniones aquí:'))} <button type="button" class="btn sm" data-gcconn="1">${esc(tt('Connect my calendar','Conectar mi calendario'))}</button></div>`;const L=evsOn(ds);if(!L.length)return '';const now=Date.now();
@@ -6887,7 +6914,7 @@ function renderCal(){const el=$('#calp');if(!el)return;const nv=$('#navCal');nv&
   el.innerHTML=`<div class="calwrap"><header class="calh"><div class="row calnav"><button type="button" class="btn sm" data-calnav="0">${esc(tt('Today','Hoy'))}</button><button type="button" class="btn sm ghost" data-calnav="-1" aria-label="${esc(tt('Previous','Anterior'))}">‹</button><button type="button" class="btn sm ghost" data-calnav="1" aria-label="${esc(tt('Next','Siguiente'))}">›</button><h1>${esc(calTitle())}</h1></div>
     <div class="row calctl"><div class="seg calvs" role="group">${vb('month',tt('Month','Mes'),'M')}${vb('week',tt('Week','Semana'),'S')}${vb('day',tt('Day','Día'),'D')}${vb('agenda',tt('Agenda','Agenda'),'A')}</div>${canWork()?`<button type="button" class="btn pri" data-calnew="${CAL.v==='month'&&innerWidth>700?today():CAL.d}">+ ${esc(tt('Schedule','Programar'))}</button>`:''}${canWork()&&typeof meetOK==='function'&&meetOK()?`<button type="button" class="btn calmeetb" data-calmeet="${CAL.v==='month'&&innerWidth>700?today():CAL.d}" title="${esc(tt('New Google Meet meeting','Nueva reunión de Google Meet'))}">${MEET_IC} <span class="nvt">Meet</span></button>`:''}</div></header>
    <div class="row calf">${tg('ev',tt('Team events','Eventos del equipo'),CALC[0])}${tg('tk','Gotero','#1E7A46')}${gcalOK()?tg('gc','Google Calendar','#4A90D9'):''}
-    <select class="sel calwho" id="calWho" aria-label="${esc(tt('Whose calendar','De quién'))}"><option value="">${esc(tt('Whole team','Todo el equipo'))}</option><option value="me" ${CAL.who==='me'?'selected':''}>${esc(tt('Only mine','Solo lo mío'))}</option>${P.filter(u=>u!==ME).map(u=>`<option value="${esc(u)}" ${CAL.who===u?'selected':''}>${esc(nm(u))}</option>`).join('')}</select>${gcBits}</div>
+    <select class="sel calwho" id="calWho" aria-label="${esc(tt('Whose calendar','De quién'))}"><option value="">${esc(tt('Whole team','Todo el equipo'))}</option><option value="me" ${CAL.who==='me'?'selected':''}>${esc(tt('Only mine','Solo lo mío'))}</option>${P.filter(u=>u!==ME).map(u=>`<option value="${esc(u)}" ${CAL.who===u?'selected':''}>${esc(nm(u))}</option>`).join('')}</select>${gcBits}${typeof rmBtnHTML==='function'?rmBtnHTML():''}</div>
    <div class="calbody v-${CAL.v}">${CAL.v==='month'?calMonthHTML(L):CAL.v==='agenda'?calAgendaHTML(L):calTimeHTML(L,CAL.v==='day'?[CAL.d]:Array.from({length:7},(_,i)=>addDays(a,i)))}</div></div>`;
   const s2=$('#calSc');if(s2)s2.scrollTop=CAL.scr!=null?CAL.scr:7*CAL_HH-6;typeof meetFx==='function'&&(meetFx(),meetSoon())}
 const calR=()=>{if(V.view==='cal')renderCal()};
@@ -6989,7 +7016,7 @@ function calFromMail(){const th=ML.th||[];const m=th[th.length-1];if(!m)return;c
   calModal({title:subj.replace(/^(re|fw|fwd|rv)\s*:\s*/i,''),day:p.due||today(),time:p.time||'',who:[...new Set(who)],guests:g.filter(x=>!team.has(x.toLowerCase())),notes:`${mlName(m.from)}: ${m.snippet||''}`.slice(0,400),mail})}
 /* ---- reminders while the app is open ---- */
 function calTick(){if(MODE!=='live'||!ME)return;const now=Date.now(),td=today();
-  (D.events||[]).forEach(e=>{if(e.rem===''||e.rem==null||!calHas(e,ME))return;const r=+e.rem||0;calOcc(e,td,addDays(td,r>=1440?1:0)).forEach(d=>{const st=new Date(d+'T'+((e.allDay||!e.time)?'08:00':e.time)+':00').getTime();const at=st-r*6e4;
+  (D.events||[]).forEach(e=>{if(typeof rmOn==='function'&&rmOn()&&!e.allDay&&e.time)return;if(e.rem===''||e.rem==null||!calHas(e,ME))return;const r=+e.rem||0;calOcc(e,td,addDays(td,r>=1440?1:0)).forEach(d=>{const st=new Date(d+'T'+((e.allDay||!e.time)?'08:00':e.time)+':00').getTime();const at=st-r*6e4;
     if(now<at||now>st+5*6e4)return;const k='cr-cal-rem:'+e.id+':'+d;try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(x){return}
     const w=calWhen(e,d);toast(`📅 ${e.title} · ${w}`);sysNotify(e.title,w+(e.loc?'\n'+e.loc:''),'cal-'+e.id)})})}
 setInterval(calTick,30000);setTimeout(calTick,6000);
@@ -10016,6 +10043,50 @@ document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let 
 document.addEventListener('change',e=>{const t=e.target;if(t.name==='meet'&&t.closest('[data-meettg]')){const l=t.closest('[data-meettg]');l.classList.toggle('on',t.checked);l.classList.remove('mtpop');void l.offsetWidth;l.classList.add('mtpop');
   const s=$('#mBody [name=send]');if(s){const lab=s.closest('label');if(lab)lab.style.display=t.checked?'none':''}}});
 function meetInit(){const c=$('#mBody [name=meet]');const s=$('#mBody [name=send]');if(c&&s&&c.checked){const l=s.closest('label');if(l)l.style.display='none'}}
+
+/*RECORDATORIOS*/
+/* ================= Meeting reminders 30 and 10 min before: the service sends them even with the app closed ================= */
+const RM={mins:[30,10],ok:false,last:'',at:0,tm:0,shown:{}};
+const rmOn=()=>{try{return localStorage.getItem('cr-rm')!=='0'}catch(e){return true}};
+const rmCovers=()=>rmOn()&&RM.ok;
+function rmList(){const now=Date.now(),td=today(),end=addDays(td,14),out=[],seen=new Set();if(!ME||ME==='anon')return out;
+  (D.events||[]).forEach(e=>{if(!calHas(e,ME)||e.allDay||!e.time)return;calOcc(e,td,end).forEach(d=>{const at=new Date(d+'T'+e.time+':00').getTime();if(!(at>now-36e5))return;const id='ce:'+e.id+':'+d;if(seen.has(id))return;seen.add(id);
+    const lk=(e.g&&e.g.link)||((String(e.loc||'').match(linkRe)||[])[0])||'';out.push({id,t:e.title||tt('(no title)','(sin título)'),at,loc:lk&&e.loc===lk?'':e.loc||'',join:lk})})});
+  try{if(GC.on)Object.values(GC.cache).forEach(L=>L.forEach(x=>{if(x.allDay||!x.start)return;const at=new Date(x.start).getTime();if(!(at>now-36e5)||at>now+15*864e5)return;
+    const r=x.raw||{};const me=(r.attendees||[]).find(a=>a.self);if(me&&me.responseStatus==='declined')return;if(/^(workingLocation|outOfOffice|focusTime|birthday)$/.test(x.type||''))return;
+    const id=x.cr?'ce:'+x.cr+':'+x.day:'g:'+x.id;if(seen.has(id))return;seen.add(id);out.push({id,t:x.title,at,loc:x.loc&&!linkRe.test(x.loc)?x.loc:'',join:x.join||''})}))}catch(e){}
+  return out.sort((a,b)=>a.at-b.at).slice(0,250)}
+async function rmPush(force){if(!pushOK()||!ME||ME==='anon'||!navigator.onLine)return;const subs=Object.values((D.profile&&D.profile.push)||{});
+  const body={u:ME,subs,items:rmOn()?rmList():[],mins:RM.mins,on:rmOn()};const k=JSON.stringify(body);if(!force&&k===RM.last&&Date.now()-RM.at<3*36e5)return;
+  try{const r=await fetch(__crPush.base.replace(/\/?$/,'/')+'rm/put',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},body:k});
+    if(r.ok){const j=await r.json().catch(()=>({}));RM.last=k;RM.at=Date.now();RM.ok=!!(j.ok&&j.subs);if(V.view==='cal')rmPaintBtn()}}catch(e){}}
+const rmSoon=()=>{clearTimeout(RM.tm);RM.tm=setTimeout(()=>rmPush(),2500)};
+setInterval(()=>{if(!document.hidden)rmPush()},60000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)rmPush()});
+setTimeout(function rmGo(){if(MODE!=='live'||!D.profile){setTimeout(rmGo,2000);return}try{if(GC.on&&typeof gcalLoad==='function')gcalLoad(new Date())}catch(e){}rmPush(true)},5000);
+/* in-app: a reminder card slides in (and, if the service can't cover this device, a system notice too) */
+function rmTick(){if(MODE!=='live'||!ME||!rmOn())return;const now=Date.now();
+  rmList().forEach(it=>{const due=RM.mins.filter(m=>it.at-m*6e4<=now&&now<it.at).sort((a,b)=>a-b);if(!due.length)return;const m=due[0];const k='cr-rm:'+it.id+':'+it.at+':'+m;
+    try{if(localStorage.getItem(k))return;RM.mins.forEach(x=>{if(x>=m)localStorage.setItem('cr-rm:'+it.id+':'+it.at+':'+x,'1')})}catch(e){return}
+    if(now-(it.at-m*6e4)>5*6e4&&m!==Math.min(...RM.mins))return;
+    const left=Math.max(1,Math.round((it.at-now)/6e4));rmCard(it,left);
+    if(!rmCovers())sysNotify(tt(`In ${left} min: `,`En ${left} min: `)+it.t,[new Date(it.at).toLocaleTimeString(calLc(),{hour:'numeric',minute:'2-digit'}),it.loc].filter(Boolean).join(' · '),'cal-rm-'+it.id)});
+  try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.startsWith('cr-rm:')&&+k.split(':').slice(-2,-1)[0]<now-2*864e5)localStorage.removeItem(k)}}catch(e){}}
+setInterval(rmTick,20000);setTimeout(rmTick,7000);
+function rmCard(it,left){let box=$('#rmBox');if(!box){box=document.createElement('div');box.id='rmBox';document.body.appendChild(box)}
+  const c=document.createElement('div');c.className='rmcard';c.setAttribute('role','alert');const tot=left*60;
+  c.innerHTML=`<div class="rmring" style="--p:${Math.min(1,left/30)}"><svg viewBox="0 0 16 16" class="rmbell" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2V7.4a4 4 0 0 1 8 0v3.8l1.2 1.3H2.8z"/><path class="rmclap" d="M6.6 13.6a1.5 1.5 0 0 0 2.8 0"/></svg></div>
+   <div class="rmtx"><small>${esc(tt(`In ${left} min`,`En ${left} min`))} · ${esc(new Date(it.at).toLocaleTimeString(calLc(),{hour:'numeric',minute:'2-digit'}))}</small><b>${esc(it.t)}</b>${it.loc?`<span class="small muted">${esc(it.loc)}</span>`:''}</div>
+   <div class="rmacts">${it.join?`<a class="btn sm pri join" href="${esc(it.join)}" target="_blank" rel="noopener">${typeof MEET_IC!=='undefined'?MEET_IC:'▶'} ${esc(tt('Join','Unirse'))}</a>`:''}<button type="button" class="btn sm ghost" data-rmx aria-label="${esc(tt('Close','Cerrar'))}">✕</button></div>`;
+  box.appendChild(c);const kill=()=>{c.classList.add('out');setTimeout(()=>c.remove(),350)};c.querySelector('[data-rmx]').onclick=kill;c.querySelector('.rmtx').onclick=()=>{location.hash='#calendario';kill()};setTimeout(kill,left<=10?10*6e4:5*6e4)}
+/* Calendario: on/off chip */
+function rmBtnHTML(){const on=rmOn();const st=!on?'':RM.ok?tt('also with the app closed','también con la app cerrada'):(typeof notifAsk==='function'&&notifAsk())?tt('turn on alerts to get them with the app closed','activa los avisos para recibirlos con la app cerrada'):tt('while the app is open','mientras la app esté abierta');
+  return `<button type="button" class="caltg rmtg" id="rmTg" aria-pressed="${on}" title="${esc(st)}"><svg viewBox="0 0 16 16" class="rmbell" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2V7.4a4 4 0 0 1 8 0v3.8l1.2 1.3H2.8z"/><path class="rmclap" d="M6.6 13.6a1.5 1.5 0 0 0 2.8 0"/></svg>${esc(tt('Alerts 30 and 10 min','Avisos 30 y 10 min'))}</button>${on&&!RM.ok&&typeof notifAsk==='function'&&notifAsk()?`<button type="button" class="btn sm" id="rmAsk">${esc(tt('Turn on alerts','Activar avisos'))}</button>`:''}`}
+function rmPaintBtn(){const b=$('#rmTg');if(!b)return;const w=document.createElement('span');w.innerHTML=rmBtnHTML();const a=$('#rmAsk');if(a)a.remove();b.replaceWith(...w.childNodes)}
+document.addEventListener('click',async e=>{const T=e.target;if(!T.closest)return;
+  if(T.closest('#rmTg')){const on=!rmOn();try{localStorage.setItem('cr-rm',on?'1':'0')}catch(x){}rmPaintBtn();const b=$('#rmTg');if(b&&on){b.classList.remove('rmring1');void b.offsetWidth;b.classList.add('rmring1')}
+    toast(on?tt('You’ll get an alert 30 and 10 minutes before each meeting.','Te aviso 30 y 10 minutos antes de cada reunión.'):tt('Meeting alerts off.','Avisos de reunión apagados.'));rmPush(true);return}
+  if(T.closest('#rmAsk')){try{const p=await Notification.requestPermission();if(p==='granted'){await pushMine();setTimeout(()=>rmPush(true),1500)}}catch(x){}rmPaintBtn();return}});
 
 init();
 }
