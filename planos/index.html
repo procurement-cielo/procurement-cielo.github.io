@@ -1196,6 +1196,30 @@ h1.crname+.crarq{margin-top:2px}
 .crbarq{display:inline-flex;margin-left:4px;vertical-align:middle;animation:crlamPop .45s cubic-bezier(.2,1.4,.4,1) both}
 .crbarq .crwho{width:20px;height:20px;font-size:10px}
 @media (prefers-reduced-motion:reduce){.crbarq{animation:none}}
+/*CROMOVIL*/
+.crqit>.crep{justify-self:start;margin:1px 0}
+.crlamn{white-space:nowrap}
+.crnm{min-width:0}
+@media (max-width:700px){
+ /* one swipeable row for buildings and for "Ver como" instead of several stacked rows */
+ .crbld,.cmyb{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;padding-bottom:4px;margin-right:-18px;padding-right:18px}
+ .crbld::-webkit-scrollbar,.cmyb::-webkit-scrollbar{display:none}
+ .crbld>*,.cmyb>*{flex:none;scroll-snap-align:start}
+ /* Gantt name column: the building keeps its name and architect; the sheet count lives in the chips above */
+ .crkid .crnm{display:flex;align-items:center;gap:4px;overflow:hidden}
+ .crkid .crnm>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+ .crkid .crln.row{display:none}
+ .crkarq{margin-left:2px;flex:none}
+ .crsc .crep{font-size:9px;padding:0 4px}
+ /* weekly plan: narrower week column, the plan box uses the whole screen */
+ .crqsg{grid-template-columns:76px repeat(var(--n),minmax(190px,1fr));min-width:calc(76px + var(--n)*196px)}
+ .crqsh{flex-wrap:wrap;row-gap:2px}
+ .crqsh .obsend{margin-left:auto}
+ .crqsw{font-size:12px}
+ .cmys{padding:10px}
+ .cmyk>div b{font-size:17px}
+ .crarq{font-size:12px}
+}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9093,7 +9117,7 @@ function crWkL(w){const a=new Date(w+'T12:00:00'),b=new Date(addDays(w,4)+'T12:0
   if(LANG!=='es')return a.getMonth()===b.getMonth()?M[a.getMonth()]+' '+a.getDate()+'–'+b.getDate():M[a.getMonth()]+' '+a.getDate()+' – '+M[b.getMonth()]+' '+b.getDate();
   return a.getMonth()===b.getMonth()?a.getDate()+' al '+b.getDate()+' de '+M[a.getMonth()]:a.getDate()+' de '+M[a.getMonth()]+' al '+b.getDate()+' de '+M[b.getMonth()]}
 /* the weekly plan scrolls in its own box sized to the window, so the row of names stays on top */
-function crqFitH(){const el=document.querySelector('#crp .crqsem');if(!el)return;const t=el.getBoundingClientRect().top+(window.scrollY||0)-(window.scrollY||0);el.style.maxHeight=Math.max(320,Math.round(window.innerHeight-Math.max(0,t)-10))+'px'}
+function crqFitH(){const el=document.querySelector('#crp .crqsem');if(!el)return;const t=el.getBoundingClientRect().top+(window.scrollY||0)-(window.scrollY||0);el.style.maxHeight=(innerWidth<=700?Math.round(window.innerHeight-70):Math.max(320,Math.round(window.innerHeight-Math.max(0,t)-10)))+'px'}
 {const _r=renderCro;renderCro=function(){const r=_r.apply(this,arguments);try{requestAnimationFrame(crqFitH)}catch(e){}return r}}
 window.addEventListener('resize',()=>{clearTimeout(window.__crqFH);window.__crqFH=setTimeout(crqFitH,120)});
 /*CROWEEK*/
@@ -9423,7 +9447,7 @@ function crqSemHTML(doc){const DS=crqDocs(doc).filter(d=>croIsM(doc)||d===doc);c
    ${W.map((w,wi)=>{const we=addDays(w,6);return `<div class="crqsw${w===wk0?' now':''}" style="--i:${wi}">${esc(crWkL(w))}${typeof objSend==='function'?`<button type="button" class="lnk small obsendw" data-objsend="*@${esc(w)}">${esc(tt('Send to all','Enviar a todos'))}</button>`:''}</div>${who.map(p=>{const L=I.filter(x=>(x.i.who||'')===p&&x.s<=we&&x.e>=w);let load=0;load=Math.round(((LD[p]||{})[w]||0)*10)/10;
      const goal=L.filter(x=>x.i.lam==='wk');const cap=(doc.crqCaps||(croMasterOf(doc)||{}).crqCaps||{})[p]||doc.lamCap||4;
      const nl=L.filter(x=>x.i.k==='p'&&x.e>=w&&x.e<=we).length;
-     return `<div class="crqsc${load>cap+0.5?' over':''}">${nl?`<div class="crlamw" style="--i:${wi}">${nl} ${esc(nl===1?tt('sheet to finish','lámina por terminar'):tt('sheets to finish','láminas por terminar'))}</div>`:''}${goal.map(x=>`<div class="crqgoal" data-croit="${esc(x.d.id+'|'+x.i.id)}">${ic('flag')} ${esc(x.i.n.replace(/^(Objetivo semana|Week goal): /,''))}</div>`).join('')}${L.filter(x=>x.i.k!=='h').map((x,k)=>`<div class="crqit${croLate(x.d,x.i)?' late':''}" data-croit="${esc(x.d.id+'|'+x.i.id)}" style="--i:${Math.min(k,12)}">${x.i.code?`<small>${esc(x.i.code)}</small> `:''}${esc(x.i.n)}${x.i.ep?` <em class="crep">${esc(String(x.i.ep))}%</em>`:''}<span class="small muted">${esc(cFmt(x.s<w?w:x.s))}–${esc(cFmt(x.e>we?we:x.e))}${multi?' · '+esc(x.d.name):''}</span>${x.i.fx?'':`<select class="crqwho${x.i.pin?' pin':''}" data-crqwho="${esc(x.d.id+'|'+x.i.id)}" title="${esc(tt('Who does it','Quién la hace'))}"><option value="">${esc(tt('Automatic','Automático'))}</option>${team.map(q=>`<option value="${esc(q)}" ${x.i.pin&&x.i.who===q?'selected':''}>${esc(crqNm(q))}</option>`).join('')}</select>`}</div>`).join('')}${L.length?`<div class="crqload small muted">${crqNf(load)} ${esc(tt('of','de'))} ${crqNf(cap)} ${esc(tt('days','días'))}</div>`:''}</div>`}).join('')}`}).join('')}</div></div>`}
+     return `<div class="crqsc${load>cap+0.5?' over':''}">${nl?`<div class="crlamw" style="--i:${wi}">${nl} ${esc(nl===1?tt('sheet to finish','lámina por terminar'):tt('sheets to finish','láminas por terminar'))}</div>`:''}${goal.map(x=>`<div class="crqgoal" data-croit="${esc(x.d.id+'|'+x.i.id)}">${ic('flag')} ${esc(x.i.n.replace(/^(Objetivo semana|Week goal): /,''))}</div>`).join('')}${L.filter(x=>x.i.k!=='h').map((x,k)=>`<div class="crqit${croLate(x.d,x.i)?' late':''}" data-croit="${esc(x.d.id+'|'+x.i.id)}" style="--i:${Math.min(k,12)}"><span class="crqn">${x.i.code?`<small>${esc(x.i.code)}</small> `:''}${esc(x.i.n)}${x.i.ep?` <em class="crep">${esc(String(x.i.ep))}%</em>`:''}</span><span class="small muted">${esc(cFmt(x.s<w?w:x.s))}–${esc(cFmt(x.e>we?we:x.e))}${multi?' · '+esc(x.d.name):''}</span>${x.i.fx?'':`<select class="crqwho${x.i.pin?' pin':''}" data-crqwho="${esc(x.d.id+'|'+x.i.id)}" title="${esc(tt('Who does it','Quién la hace'))}"><option value="">${esc(tt('Automatic','Automático'))}</option>${team.map(q=>`<option value="${esc(q)}" ${x.i.pin&&x.i.who===q?'selected':''}>${esc(crqNm(q))}</option>`).join('')}</select>`}</div>`).join('')}${L.length?`<div class="crqload small muted">${crqNf(load)} ${esc(tt('of','de'))} ${crqNf(cap)} ${esc(tt('days','días'))}</div>`:''}</div>`}).join('')}`}).join('')}</div></div>`}
 document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
   if(b=T.closest('[data-crqlam]')){e.preventDefault();const [di,ii]=b.dataset.crqlam.split('|');const d=croGet(di);if(d)crlModal(d,ii);return}
   if(T.closest('[data-crqrep]')){const d=croCur();if(d)crqModal(d);return}},true);
