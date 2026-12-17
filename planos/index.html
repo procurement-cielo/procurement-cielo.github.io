@@ -1192,6 +1192,10 @@ h1.crname+.crarq{margin-top:2px}
 .crln em{font-style:normal;font-size:10px;opacity:.8}.crln.done{background:color-mix(in srgb,#1E7A46 35%,transparent)}
 .crln.row{font-size:10.5px;font-weight:600;vertical-align:1px}
 @media (prefers-reduced-motion:reduce){.crln{animation:none}}
+/*CROBLDARQ*/
+.crbarq{display:inline-flex;margin-left:4px;vertical-align:middle;animation:crlamPop .45s cubic-bezier(.2,1.4,.4,1) both}
+.crbarq .crwho{width:20px;height:20px;font-size:10px}
+@media (prefers-reduced-motion:reduce){.crbarq{animation:none}}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -8229,7 +8233,7 @@ function croFiltered(doc){const f=CRO.f;return doc.it.filter(i=>(!f.who||i.who==
 const croFOn=()=>!!(CRO.f.who||CRO.f.st||CRO.f.q);
 
 function croBldBar(doc){const m=croMasterOf(doc);if(!m)return '';const K=croKids(m);
-  return `<nav class="crbld" aria-label="${esc(tt('Buildings','Edificios'))}"><a href="#cro-${esc(m.id)}" style="--i:0" aria-current="${doc===m?'page':'false'}">${ic('bldg')} ${esc(tt('Whole project','Todo el proyecto'))}</a>${K.map((k,i)=>{const p=croProg(k);const l=k.it.filter(x=>croLate(k,x)).length;return `<a href="#cro-${esc(k.id)}" style="--i:${i+1}" aria-current="${doc===k?'page':'false'}">${esc(k.name||'?')} <small>${p}%</small>${crlnHTML(k)}${l?'<b class="crlate">•</b>':''}</a>`}).join('')}<button type="button" class="lnk" data-crbadd="1">＋ ${esc(tt('Building','Edificio'))}</button></nav>`}
+  return `<nav class="crbld" aria-label="${esc(tt('Buildings','Edificios'))}"><a href="#cro-${esc(m.id)}" style="--i:0" aria-current="${doc===m?'page':'false'}">${ic('bldg')} ${esc(tt('Whole project','Todo el proyecto'))}</a>${K.map((k,i)=>{const p=croProg(k);const l=k.it.filter(x=>croLate(k,x)).length;return `<a href="#cro-${esc(k.id)}" style="--i:${i+1}" aria-current="${doc===k?'page':'false'}">${esc(k.name||'?')} <small>${p}%</small>${crwOwner(k)?`<span class="crbarq" title="${esc(tt('In charge: ','A cargo: ')+crqNm(crwOwner(k)))}">${croChip(crmDocOf(croMasterOf(k)||k,crwOwner(k)),crwOwner(k))}</span>`:''}${crlnHTML(k)}${l?'<b class="crlate">•</b>':''}</a>`}).join('')}<button type="button" class="lnk" data-crbadd="1">＋ ${esc(tt('Building','Edificio'))}</button></nav>`}
 function croDocHTML(doc){const isM=croIsM(doc);const m=croMasterOf(doc);const p=isM?croProgAll(doc):croProg(doc);const late=isM?croLateAll(doc):doc.it.filter(i=>croLate(doc,i)).length;const nx=croNextMs(doc);
   const vb=(k,l)=>`<button type="button" data-crv="${k}" aria-pressed="${CRO.v===k}">${esc(l)}</button>`;
   const zb=(k,l)=>`<button type="button" data-crz="${k}" aria-pressed="${!CRO.pxc&&CRO.z===k}">${esc(l)}</button>`;
