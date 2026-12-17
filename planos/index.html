@@ -782,6 +782,7 @@ body.dbOn #crVer,body.dbOn .sugbtn{display:none!important}
 .dbchk{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:10px 0 4px;cursor:pointer;line-height:1.35}
 .dbchk input{margin-top:2px;accent-color:#C9825F}.dbchk .dbi{width:16px;height:16px}
 .dbrng{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:8px}.dbrng input{flex:1 1 auto;accent-color:#C9825F}
+.dbgsty{margin-top:10px;padding-top:8px;border-top:1px solid #ffffff1f;animation:dbRise .25s}.dbgcl{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:13px;flex-wrap:wrap}.dbgcl span{margin-right:2px}.dbgcl button{width:24px;height:24px;border-radius:50%;background:var(--c);border:2px solid #ffffff40;cursor:pointer;padding:0;color:#F2EFE9;font:600 11px system-ui;transition:transform .15s}.dbgcl button.auto{background:conic-gradient(#2563C9 0 50%,#78C8FF 0)}.dbgcl button[aria-pressed=true]{outline:3px solid #F2EFE9;outline-offset:2px;transform:scale(1.08)}
 .dbaxo{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:13px}
 .dbnl{display:grid;gap:8px}
 .dbnote{display:grid;gap:4px}.dbnote textarea{background:#2a302e;color:#F2EFE9;border-color:#ffffff22;font-size:14px;resize:vertical;-webkit-user-select:text;user-select:text}
@@ -7177,6 +7178,10 @@ function dbPanelRef(){const el=$('#dbPop');if(!el)return;const p=DBK.panel;if(!p
      ${g.m==='axo'?`<div class="dbaxo"><label>${esc(tt('Left angle','Ángulo izquierdo'))} <select class="sel" data-dbax="0">${[15,30,45,60,75].map(a=>`<option ${g.axo[0]===a?'selected':''}>${a}</option>`).join('')}</select>°</label><label>${esc(tt('Right angle','Ángulo derecho'))} <select class="sel" data-dbax="1">${[15,30,45,60,75].map(a=>`<option ${g.axo[1]===a?'selected':''}>${a}</option>`).join('')}</select>°</label></div>`:''}
      ${g.m!=='off'?`<label class="dbchk"><input type="checkbox" id="dbAssist" ${DBK.assist?'checked':''}> ${esc(g.m==='ruler'?tt('Lock strokes to straight lines (snaps every 15°)','Bloquear trazos en líneas rectas (se ajusta cada 15°)'):tt('Drawing assist: strokes follow the guide lines','Asistencia: los trazos siguen las líneas guía'))}</label>`:''}
      ${/^p/.test(g.m)?`<label class="dbrng" title="${esc(tt('Moves the horizon (eye level) up or down','Sube o baja el horizonte (altura de ojo)'))}">${esc(tt('Eye level','Altura de ojo'))} <input type="range" id="dbEye" min="${Math.round(-DBK.doc.h*.5)}" max="${Math.round(DBK.doc.h*1.5)}" value="${Math.round(g.vp[0][1])}"></label>`:''}
+     ${g.m!=='off'&&g.m!=='ruler'?`<div class="dbgsty"><label class="dbrng" title="${esc(tt('How strong the guide lines look. 0 hides them (the guide still works).','Qué tan fuertes se ven las líneas guía. En 0 se ocultan (la guía sigue funcionando).'))}">${esc(tt('Guide opacity','Opacidad de guías'))} <input type="range" id="dbGo" min="0" max="100" value="${Math.round((g.go==null?1:g.go)*100)}"><span>${Math.round((g.go==null?1:g.go)*100)}%</span></label>
+      <div class="dbgcl"><span>${esc(tt('Colour','Color'))}</span>${DB_GC.map(c=>`<button type="button" data-dbgc="${c[0]||'auto'}" title="${esc(tt(c[1][0],c[1][1]))}" style="--c:${c[0]||'transparent'}" class="${c[0]?'':'auto'}" aria-pressed="${(g.gc||'')===c[0]}">${c[0]?'':'A'}</button>`).join('')}</div>
+      <label class="dbchk"><input type="checkbox" id="dbGd" ${g.gd!==0?'checked':''}> ${esc(tt('Fade the guides while I draw','Atenuar las guías mientras dibujo'))}</label>
+      <label class="dbchk"><input type="checkbox" id="dbGl" ${g.gl!==0?'checked':''}> ${esc(tt('Show the line the stroke is following','Mostrar la línea que sigue el trazo'))}</label></div>`:''}
      ${/^p/.test(g.m)?`<p class="small muted">${esc(tt('Drag the vanishing points (circles) to place them. You can drop them outside the sheet too: zoom out.','Arrastra los puntos de fuga (círculos) para ubicarlos. También pueden quedar fuera de la hoja: aleja el zoom.'))}</p>`:''}`}
   else if(p==='stk'){el.innerHTML=`<div class="dbph">${esc(tt('Stickers of this drawing','Stickers de este dibujo'))}</div>
      <div class="dbbl two"><button type="button" class="dbbr" data-dbstkrec="1">${dic('rec')}<span>${esc(tt('Record','Grabar'))}</span></button>
@@ -7208,6 +7213,8 @@ function dbPcurve(){const c=$('#dbPcurve');if(!c)return;const x=c.getContext('2d
 const dbPenOnly=()=>DBK.penOnly===null?DBK.pen:!!DBK.penOnly;
 
 /* ---------- overlay: guides, selection, cursors ---------- */
+function dbRGBA(h,a){const n=parseInt(String(h).slice(1),16)||0;return `rgba(${n>>16&255},${n>>8&255},${n&255},${Math.max(0,Math.min(1,a))})`}
+const DB_GC=[['',['Auto','Auto']],['#2563C9',['Blue','Azul']],['#D0342C',['Red','Rojo']],['#1E7A46',['Green','Verde']],['#C9825F',['Terracotta','Terracota']],['#8a8f8c',['Grey','Gris']],['#ffffff',['White','Blanco']],['#1D1F1E',['Black','Negro']]];
 let dbOvQ=0;function dbOvSoon(){if(dbOvQ)return;dbOvQ=requestAnimationFrame(()=>{dbOvQ=0;dbOvDraw()})}
 function dbOvSize(){const c=$('#dbOv'),b=$('#dbCan');if(!c||!b)return;const dpr=devicePixelRatio||1;c.width=b.clientWidth*dpr;c.height=b.clientHeight*dpr;dbOvSoon()}
 function dbGuideDirs(g,x,y){/* candidate line directions (unit vectors or VP points) for a stroke starting at x,y */
@@ -7218,14 +7225,14 @@ function dbGuideDirs(g,x,y){/* candidate line directions (unit vectors or VP poi
   if(g.m==='p1'){out.push({d:[1,0]},{d:[0,1]})}else if(g.m==='p2')out.push({d:[0,1]});return out}
 function dbOvDraw(){const c=$('#dbOv');if(!c||!DBK.doc)return;const x=c.getContext('2d'),dpr=devicePixelRatio||1;x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(dpr,0,0,dpr,0,0);
   const g=DBK.doc.guide,v=DBK.view,W=c.width/dpr,H=c.height/dpr,dark=dbLum(DBK.doc.bg)<.5;
-  const gc=dark?'rgba(120,200,255,.35)':'rgba(37,99,201,.35)';x.lineWidth=1;
+  const go=(g.go==null?1:g.go)*(DBK.st&&g.gd!==0?.35:1),gk=g.gc||(dark?'#78C8FF':'#2563C9');const gc=dbRGBA(gk,.35*go);x.lineWidth=1;
   if(/^p/.test(g.m)){const n=g.m==='p1'?1:g.m==='p2'?2:3;const S=g.vp.slice(0,n).map(p=>dbToScr(p[0],p[1]));
     x.strokeStyle=gc;x.beginPath();S.forEach(s=>{for(let a=0;a<360;a+=10){const r=a*Math.PI/180;x.moveTo(s[0],s[1]);x.lineTo(s[0]+Math.cos(r)*4000,s[1]+Math.sin(r)*4000)}});x.stroke();
-    x.strokeStyle=dark?'rgba(255,170,120,.7)':'rgba(143,79,59,.75)';x.lineWidth=1.5;x.beginPath();if(n===1){x.moveTo(0,S[0][1]);x.lineTo(W,S[0][1])}else{const a=S[0],b=S[1];const dx=b[0]-a[0],dy=b[1]-a[1];x.moveTo(a[0]-dx*20,a[1]-dy*20);x.lineTo(b[0]+dx*20,b[1]+dy*20)}x.stroke();
-    S.forEach((s,i)=>{x.fillStyle='#fff';x.strokeStyle='#8F4F3B';x.lineWidth=2;x.beginPath();x.arc(s[0],s[1],11,0,7);x.fill();x.stroke();x.fillStyle='#8F4F3B';x.font='600 11px Montserrat,system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(String(i+1),s[0],s[1]+.5)})}
+    x.strokeStyle=g.gc?dbRGBA(g.gc,.8*go):dark?`rgba(255,170,120,${.7*go})`:`rgba(143,79,59,${.75*go})`;x.lineWidth=1.5;x.beginPath();if(n===1){x.moveTo(0,S[0][1]);x.lineTo(W,S[0][1])}else{const a=S[0],b=S[1];const dx=b[0]-a[0],dy=b[1]-a[1];x.moveTo(a[0]-dx*20,a[1]-dy*20);x.lineTo(b[0]+dx*20,b[1]+dy*20)}x.stroke();
+    x.globalAlpha=Math.max(.35,go);S.forEach((s,i)=>{x.fillStyle='#fff';x.strokeStyle='#8F4F3B';x.lineWidth=2;x.beginPath();x.arc(s[0],s[1],11,0,7);x.fill();x.stroke();x.fillStyle='#8F4F3B';x.font='600 11px Montserrat,system-ui';x.textAlign='center';x.textBaseline='middle';x.fillText(String(i+1),s[0],s[1]+.5)});x.globalAlpha=1}
   else if(g.m==='iso'||g.m==='axo'){const dirs=dbGuideDirs(g,0,0).map(o=>o.d);const sp=Math.max(DBK.doc.g||48,24)*v.k*2;x.strokeStyle=gc;x.beginPath();
     dirs.forEach(d=>{const nx=-d[1],ny=d[0];const R=Math.hypot(W,H);const c0=dbToScr(0,0);const off=((c0[0]*nx+c0[1]*ny)%sp+sp)%sp;for(let t=-R+off;t<=R*2;t+=sp){const px=nx*t,py=ny*t;x.moveTo(px-d[0]*R*2,py-d[1]*R*2);x.lineTo(px+d[0]*R*2,py+d[1]*R*2)}});x.globalAlpha=.6;x.stroke();x.globalAlpha=1}
-  const s=DBK.st;if(s&&s.dir&&DBK.assist&&g.m!=='off'&&g.m!=='ruler'){const a=dbToScr(s.o[0],s.o[1]);x.strokeStyle=dark?'rgba(255,200,120,.8)':'rgba(208,52,44,.6)';x.setLineDash([6,5]);x.beginPath();x.moveTo(a[0]-s.dir[0]*3000,a[1]-s.dir[1]*3000);x.lineTo(a[0]+s.dir[0]*3000,a[1]+s.dir[1]*3000);x.stroke();x.setLineDash([])}
+  const s=DBK.st;if(s&&s.dir&&DBK.assist&&g.m!=='off'&&g.m!=='ruler'&&g.gl!==0&&(g.go==null||g.go>0)){const a=dbToScr(s.o[0],s.o[1]),ga=g.go==null?1:Math.max(.3,g.go);x.strokeStyle=g.gc?dbRGBA(g.gc,.75*ga):dark?`rgba(255,200,120,${.8*ga})`:`rgba(208,52,44,${.6*ga})`;x.setLineDash([6,5]);x.beginPath();x.moveTo(a[0]-s.dir[0]*3000,a[1]-s.dir[1]*3000);x.lineTo(a[0]+s.dir[0]*3000,a[1]+s.dir[1]*3000);x.stroke();x.setLineDash([])}
   if(DBK.lasso&&DBK.lasso.length>2){x.strokeStyle='#2563C9';x.setLineDash([5,4]);x.lineWidth=1.5;x.beginPath();DBK.lasso.forEach((p,i)=>{const q=dbToScr(p[0],p[1]);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});x.closePath();x.stroke();x.setLineDash([]);x.fillStyle='rgba(37,99,201,.08)';x.fill()}
   if(DBK.tsel&&DBK.tsel.b){const [a,b]=DBK.tsel.b;const p=dbToScr(Math.min(a[0],b[0]),Math.min(a[1],b[1])),q=dbToScr(Math.max(a[0],b[0]),Math.max(a[1],b[1]));x.strokeStyle='#8F4F3B';x.setLineDash([6,4]);x.lineWidth=2;x.strokeRect(p[0],p[1],q[0]-p[0],q[1]-p[1]);x.setLineDash([]);x.fillStyle='rgba(143,79,59,.08)';x.fillRect(p[0],p[1],q[0]-p[0],q[1]-p[1])}
   Object.values(DBK.busy).forEach(b=>{const p=dbToScr(b[0],b[1]);const t=(performance.now()/600)%1;x.strokeStyle='#8F4F3B';x.lineWidth=2.5;x.beginPath();x.arc(p[0],p[1],9,t*6.28,t*6.28+4.2);x.stroke()});if(Object.keys(DBK.busy).length)setTimeout(dbOvSoon,40);
@@ -7294,7 +7301,7 @@ function dbBegin(e,x,y,l){const t=DBK.tool;const v=dbBS(t);const er=!!DBR[t].era
   const seed=(Math.random()*1e9)|0;const k=uid();
   const st=dbStroke({tool:t,ek:DBK.ek,sz:v.sz,op:v.op,col:DBK.col,ctx,seed,wet:!er});
   Object.assign(st,{id:e.pointerId,pt:e.pointerType,ly:l.id,k,o:[x,y],raw:[[x,y,dbPress(e),Date.now()]],sm:[x,y],out:[],t0:performance.now(),mvAt:performance.now(),hold:null,line:false});
-  st.tilt=dbTilt(e);DBK.st=st;const g=DBK.doc.guide;st.mode=DBK.assist&&g.m!=='off'?(g.m==='ruler'?'ruler':'guide'):'free';if(DBK.rul){const q=dbRulSnap(x,y);if(q){st.mode='rul';st.o=q;x=q[0];y=q[1];dbFeed(st,x,y,dbPress(e))}}
+  st.tilt=dbTilt(e);DBK.st=st;const g=DBK.doc.guide;if(g.m!=='off'&&g.gd!==0)dbOvSoon();st.mode=DBK.assist&&g.m!=='off'?(g.m==='ruler'?'ruler':'guide'):'free';if(DBK.rul){const q=dbRulSnap(x,y);if(q){st.mode='rul';st.o=q;x=q[0];y=q[1];dbFeed(st,x,y,dbPress(e))}}
   dbLiveSend({t:'ds0',k,ly:l.id,tool:t,ek:DBK.ek,sz:v.sz,op:v.op,col:DBK.col,seed});
   if(st.mode==='free')dbFeed(st,x,y,dbPress(e));dbHoldArm(st)}
 function dbFeed(st,x,y,p){dbAdd(st,x,y,p);st.out.push(x,y,p);st.q=(st.q||[]);st.q.push(+x.toFixed(1),+y.toFixed(1),+p.toFixed(3));dbLiveFlush()}
@@ -7512,7 +7519,8 @@ document.addEventListener('change',e=>{const t=e.target;if(!DBK.doc)return;
   else if(t.id==='dbPalCp'&&t.value){const s=(D.sketches||[]).find(q=>q.id===t.value);if(s&&s.pal){DBK.pal={n:s.pal.n||s.name,c:[...s.pal.c]};dbDirty();dbPanelRef()}}
   else if(t.id==='dbMsKeep'){DBK.msKeep=t.checked}});
 document.addEventListener('input',e=>{const t=e.target;if(!DBK.doc)return;
-  if(t.id==='dbEye'){const g=DBK.doc.guide,y=+t.value;const n=g.m==='p1'?1:2;for(let i=0;i<n;i++)g.vp[i][1]=y;dbOvSoon();clearTimeout(DBK.eyeT);DBK.eyeT=setTimeout(()=>{dbDirty();dbLiveDoc()},400)}
+  if(t.id==='dbGo'){DBK.doc.guide.go=+t.value/100;const s=t.nextElementSibling;if(s)s.textContent=t.value+'%';dbOvSoon()}
+  else if(t.id==='dbEye'){const g=DBK.doc.guide,y=+t.value;const n=g.m==='p1'?1:2;for(let i=0;i<n;i++)g.vp[i][1]=y;dbOvSoon();clearTimeout(DBK.eyeT);DBK.eyeT=setTimeout(()=>{dbDirty();dbLiveDoc()},400)}
   else if(t.id==='dbHs'){DBK.hs=+t.value;const s=t.nextElementSibling;if(s)s.textContent=t.value}});
 
 /* ---------- editable shapes (line, ellipse, triangle, rectangle) ---------- */
@@ -7830,6 +7838,7 @@ document.addEventListener('click',e=>{if(V.view!=='draw')return;const t=e.target
   if(ds.dbtool==='eraser'&&(DBK.tool==='eraser'||DBK.panel==='eraser')&&t.closest('#dbTop')){dbPanel('eraser');return}
   if(ds.dbtool){dbSetTool(ds.dbtool);if(DBK.panel==='brush')dbPanelRef();if(innerWidth<=700&&DBK.panel==='brush'){DBK.panel='';dbTop();dbPanelRef()}return}
   if(ds.dbc){dbSetCol(ds.dbc);dbPanelRef();return}
+  if(ds.dbgc){const g=DBK.doc.guide;if(ds.dbgc==='auto')delete g.gc;else g.gc=ds.dbgc;dbDirty();dbLiveDoc();dbOvSoon();$$('#dbPop [data-dbgc]').forEach(b=>b.setAttribute('aria-pressed',String(b===t||b.contains(t)||b.dataset.dbgc===ds.dbgc)));return}
   if(ds.dbgm){const g=DBK.doc.guide;const a={guide:JSON.parse(JSON.stringify(g))};g.m=ds.dbgm;if(g.m!=='off')DBK.assist=true;dbPref();dbDirty();dbLiveDoc();dbOvSoon();dbTop();dbPanelRef();
     if(/^p/.test(g.m)){const box=$('#dbCan');const [x0,y0]=dbToDoc(0,0),[x1,y1]=dbToDoc(box.clientWidth,box.clientHeight);const n=g.m==='p1'?1:g.m==='p2'?2:3;const vis=g.vp.slice(0,n).every(p=>p[0]>x0&&p[0]<x1&&p[1]>y0&&p[1]<y1);
       if(!vis){const cy=(y0+y1)/2,w=x1-x0;g.vp[0]=n===1?[(x0+x1)/2,cy-(y1-y0)*.08]:[x0+w*.12,cy-(y1-y0)*.08];g.vp[1]=[x1-w*.12,g.vp[0][1]];g.vp[2]=[(x0+x1)/2,y1-(y1-y0)*.06];dbOvSoon()}}return}
@@ -7866,6 +7875,8 @@ document.addEventListener('change',e=>{if(V.view!=='draw'||!DBK.doc)return;const
   if(t.id==='dbLbl'){const l=dbAL();const a=dbLys();l.blend=t.value;dbPush({t:'lys',a,b:dbLys()});dbStageBuild();dbLiveLys();dbPanelRef();return}
   if(t.id==='dbPenOnly'){DBK.penOnly=t.checked;dbPref();dbTop();return}
   if(t.id==='dbAssist'){DBK.assist=t.checked;dbPref();return}
+  if(t.id==='dbGd'||t.id==='dbGl'){DBK.doc.guide[t.id==='dbGd'?'gd':'gl']=t.checked?1:0;dbDirty();dbLiveDoc();dbOvSoon();return}
+  if(t.id==='dbGo'){dbDirty();dbLiveDoc();return}
   if(t.id==='dbMath'){DBK.math=t.checked;dbPref();return}
   if(t.id==='dbAuto'){DBK.auto=t.checked;dbPref();return}
   if(t.id==='dbTeam'){DBK.team=t.checked;dbSave().then(()=>{dbLiveWant();dbTop();dbPanelRef()});toast(t.checked?tt('Live: teammates who open this drawing draw with you.','En vivo: quien abra este dibujo dibuja contigo.'):tt('Only you can see this drawing now.','Ahora solo tú ves este dibujo.'));return}
