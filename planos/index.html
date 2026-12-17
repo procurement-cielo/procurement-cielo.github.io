@@ -1017,6 +1017,12 @@ html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 .crlsum.crxan~.crlbar i{animation:crlGrow .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 18ms)}
 @keyframes crlGrow{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
 @media (max-width:560px){.crlr{grid-template-columns:22px 1fr!important}.crlr input.inp,.crlr small{grid-column:2!important}}
+.crlwg{align-self:end}
+.crlwk{display:grid;gap:4px;max-height:220px;overflow:auto}
+.crlw{display:grid;grid-template-columns:150px 1fr auto;gap:8px;align-items:baseline;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--line) 35%,transparent)}
+.crlw.over{box-shadow:inset 3px 0 0 #D08A1E}.crlwd{font-size:12.5px;color:var(--muted)}
+.crlsum.crxan~.crlwk .crlw{animation:crxUp .35s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(min(var(--i,0),16) * 35ms)}
+@media (max-width:560px){.crlw{grid-template-columns:1fr}}
 /*CROLAM-END*/
 
 /*EQ*/
@@ -8561,11 +8567,28 @@ async function crlPdfSheets(file,msg){const lib=await pdfjs();const pdf=await li
   out.forEach(s=>{s.n=sc(s.n.replace(/^[-–\s]+/,''))});
   return out}
 function crlParseList(t){return String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>{const m=l.match(/^([A-Z]{1,4}[-_.]?\d{1,4}(?:\.\d{1,2})?[A-Z]?)[\s:–—-]+(.+)$/i);return m?{code:m[1].toUpperCase(),n:m[2].trim()}:{code:'',n:l}})}
-/* spread N sheets over the working days, after an optional setup block; per sheet can be fractional (1.5 days → overlapping halves) */
-function crlCalc(doc,o){const W=Math.max(0,cCount(doc,o.from,o.to));const S=o.setup?Math.min(o.sd,Math.max(0,W-1)):0;const N=o.sheets.length;const A=Math.max(1,W-S);const per=N?A/N:0;
-  const L=[];if(o.setup)L.push({k:'t',n:tt('Create sheets and views','Crear láminas y vistas'),s:cSnap(doc,o.from),d:Math.max(1,S||o.sd),setup:1});
-  o.sheets.forEach((sh,i)=>{const a=S+Math.floor(i*per+1e-9),b=Math.max(a,S+Math.ceil((i+1)*per-1e-9)-1);L.push({...sh,k:'p',s:cAdd(doc,cSnap(doc,o.from),a),d:b-a+1})});
-  return {W,S,N,per,fit:W>=S+N*(o.min||0.5)&&W>0,L}}
+/* spread N sheets over the work days. Each week has `cap` work days (default 4); the other working days stay free for reviews,
+   corrections, meetings and outside things. A sheet may take a fraction of a day (1.5 → halves overlap). The weekly goal is the run of
+   sheets that finish inside that week's work days; up to half a day of spill (4.5 of 4) still counts for that week. */
+const crlWk=ds=>{const d=new Date(ds+'T12:00:00');const k=(d.getDay()+6)%7;return addDays(ds,-k)};
+function crlDays(doc,from,to,cap,need){const out=[];let d=cSnap(doc,from),g=0;const per={};
+  while(g++<1500){if(!cWk(d)){const w=crlWk(d);per[w]=(per[w]||0)+1;if(per[w]<=cap)out.push({d,w})}d=addDays(d,1);if(d>to&&out.length>=need)break}
+  return out}
+function crlCalc(doc,o){const cap=Math.max(1,Math.min(7,o.cap||4));const N=o.sheets.length;
+  const D0=crlDays(doc,o.from,o.to,cap,0).filter(x=>x.d<=o.to);const E=D0.length;const W=cCount(doc,o.from,o.to);
+  const S=o.setup?Math.min(o.sd,Math.max(0,E-1)):0;const per=o.pd>0?o.pd:(N?Math.max(0.25,(E-S)/N):0);const need=Math.ceil(S+per*N)+1;
+  const D=crlDays(doc,o.from,o.to,cap,need);const at=u=>D[Math.min(D.length-1,Math.max(0,Math.floor(u+1e-9)))];
+  const L=[];if(o.setup)L.push({k:'t',n:tt('Create sheets and views','Crear láminas y vistas'),s:D[0].d,d:Math.max(1,cCount(doc,D[0].d,at(Math.max(0,S-1)).d)),setup:1,u0:0,u1:S});
+  o.sheets.forEach((sh,i)=>{const u0=S+i*per,u1=S+(i+1)*per;const a=at(u0),b=at(Math.max(u0,u1-1e-6));L.push({...sh,k:'p',s:a.d,d:Math.max(1,cCount(doc,a.d,b.d)),u0,u1})});
+  /* weekly goals */
+  const wkU={};D.forEach((x,i)=>{const w=wkU[x.w]||(wkU[x.w]={w:x.w,a:i,b:i});w.b=i});const WK=Object.values(wkU).sort((a,b)=>a.w<b.w?-1:1);
+  const G=[];L.filter(x=>!x.setup).forEach(x=>{let k=WK.findIndex(w=>x.u1<=w.b+1+0.5+1e-9);if(k<0)k=WK.length-1;let g=G.find(g=>g.k===k);if(!g){g={k,w:WK[k].w,L:[]};G.push(g)}g.L.push(x)});
+  G.forEach(g=>{const w=WK[g.k];const prev=g.k>0?WK[g.k-1]:null;g.load=g.L.reduce((m,x)=>m+(x.u1-x.u0),0);g.cap=w.b-w.a+1;
+    /* the goal is due on the last working day of its week (the free day); a sheet that spills up to half a day finishes on that day too */
+    const fri=cSnap(doc,addDays(g.w,4),true);g.end=fri<D[w.a].d?D[w.b].d:fri;g.L.forEach(x=>{if(cAdd(doc,x.s,x.d-1)>g.end)x.d=Math.max(1,cCount(doc,x.s,g.end))})});
+  const last=L.length?cAdd(doc,L[L.length-1].s,L[L.length-1].d-1):o.from;
+  return {W,E,S,N,per,cap,late:last>o.to,last,fit:last<=o.to,L,G}}
+const crlCode=x=>x.code||x.n;
 function crlModal(doc,hid){const H=(doc.it||[]).filter(i=>i.k==='h'&&i.st!=='ok').sort((a,b)=>a.s<b.s?-1:1);const h0=hid?doc.it.find(i=>i.id===hid):null;
   CRO.lam={doc:doc.id,sheets:[]};CRO.edit={doc:doc.id,lam:1};const t0=today();
   modal(tt('Plan by sheet','Planificar por lámina'),`<p class="small muted">${esc(tt('Upload the sheet set (PDF): the app reads the number and name of every sheet from the title block and spreads them over the working days you have. If the project has no sheets yet, it first leaves days to create the sheets and views.','Sube el set de láminas (PDF): la app lee el número y nombre de cada lámina del cajetín y las reparte en los días hábiles que tienes. Si el proyecto todavía no tiene láminas, primero deja días para crear las láminas y las vistas.'))}</p>
@@ -8578,20 +8601,24 @@ function crlModal(doc,hid){const H=(doc.it||[]).filter(i=>i.k==='h'&&i.st!=='ok'
    <label class="fld">${esc(tt('Start','Empieza'))}<input class="inp" type="date" name="from" value="${esc(cSnap(doc,t0))}"></label>
    <label class="fld">${esc(tt('Buffer (working days)','Colchón (días hábiles)'))}<input class="inp" type="number" min="0" max="20" name="buf" value="${croBuf(doc)}"></label>
    <label class="fld">${esc(tt('Who draws','Quién dibuja'))}<select class="inp" name="who"><option value="">—</option>${(doc.who||[]).map(w=>`<option value="${esc(w.id)}">${esc(w.n)}</option>`).join('')}</select></label></div>
+   <div class="crlg"><label class="fld">${esc(tt('Work days per week','Días de trabajo por semana'))}<input class="inp" type="number" min="1" max="7" step="0.5" name="cap" value="${esc(String(doc.lamCap||4))}"><small class="muted">${esc(tt('The rest is for reviews, corrections and meetings','El resto queda para revisiones, correcciones y reuniones'))}</small></label>
+   <label class="fld">${esc(tt('Days per sheet (optional)','Días por lámina (opcional)'))}<input class="inp" type="number" min="0.25" max="20" step="0.25" name="pd" placeholder="${esc(tt('auto','automático'))}"></label>
+   <label class="crrad crlwg"><input type="checkbox" name="wkg" ${doc.lamWk===false?'':'checked'}> ${esc(tt('Create weekly goals (one milestone per week with its sheets)','Crear objetivos semanales (un hito por semana con sus láminas)'))}</label></div>
    <label class="crrad"><input type="checkbox" name="setup"> ${esc(tt('The sheets don’t exist yet: first create sheets and views','Las láminas todavía no existen: primero crear láminas y vistas'))} <input class="inp crlsd" type="number" min="1" max="10" name="sd" value="3"> ${esc(tt('days','días'))}</label>
    <div id="crlCalc" class="crlc"></div>`,async fd=>crlDo(fd),tt('Create plan','Crear plan'));
   crlSync()}
 function crlOpts(fd){const d=croGet(CRO.lam.doc);const hid=String(fd.get('hto')||'');const h=hid?d.it.find(i=>i.id===hid):null;const buf=Math.max(0,+fd.get('buf')||0);
   let to=h?h.s:String(fd.get('to')||'');if(to)to=cAdd(d,cSnap(d,to,true),-buf);const from=String(fd.get('from')||today());
-  return {d,h,from,to,setup:!!fd.get('setup'),sd:Math.max(1,+fd.get('sd')||3),who:String(fd.get('who')||''),pk:String(fd.get('pk')||'').trim(),sheets:CRO.lam.sheets.filter((s,i)=>fd.get('sl'+i)!==null||!$('#crlRows input[name=sl'+i+']')).map((s,i)=>s)}}
+  return {d,h,from,to,cap:+fd.get('cap')||4,pd:+fd.get('pd')||0,wkg:!!fd.get('wkg'),setup:!!fd.get('setup'),sd:Math.max(1,+fd.get('sd')||3),who:String(fd.get('who')||''),pk:String(fd.get('pk')||'').trim(),sheets:CRO.lam.sheets.filter((s,i)=>fd.get('sl'+i)!==null||!$('#crlRows input[name=sl'+i+']')).map((s,i)=>s)}}
 function crlSync(){const f=$('#mForm');if(!f||!CRO.lam)return;const fd=new FormData(f);const tf=$('#crlToF');if(tf)tf.hidden=!!fd.get('hto');
   const S=CRO.lam.sheets;fd.set('_',1);const o=crlOpts(fd);o.sheets=S.filter((s,i)=>{const c=$(`#crlRows input[name=sl${i}]`);return !c||c.checked});const el=$('#crlCalc');if(!el)return;
   if(!o.sheets.length){el.innerHTML=`<p class="small muted">${esc(tt('Add the sheets to see the plan.','Agrega las láminas para ver el plan.'))}</p>`;return}
   if(!o.to||o.to<o.from){el.innerHTML=`<p class="small crlate">${esc(tt('The due date (minus the buffer) is before the start.','La fecha límite (menos el colchón) queda antes del inicio.'))}</p>`;return}
-  const P=crlCalc(o.d,o);CRO.lam.P=P;const per=Math.round(P.per*10)/10;const days=n=>String(n).replace('.',LANG==='en'?'.':',');
-  el.innerHTML=`<div class="crlsum${croAnimOn()?' crxan':''}"><b>${P.N}</b> ${esc(tt('sheets','láminas'))} · <b>${P.W}</b> ${esc(tt('working days','días hábiles'))}${P.S?` · ${P.S} ${esc(tt('to create sheets and views','para crear láminas y vistas'))}`:''} → <b class="crlper">${days(per)}</b> ${esc(per===1?tt('day per sheet','día por lámina'):tt('days per sheet','días por lámina'))}${per<1?` <span class="crlate">${esc(tt('(tight: more than one sheet a day)','(apretado: más de una lámina por día)'))}</span>`:''}</div>
-   <div class="crlbar">${P.L.map((x,i)=>`<i class="${x.setup?'su':''}" style="flex:${x.setup?x.d:Math.max(.3,P.per)};--i:${Math.min(i,40)}" title="${esc((x.code?x.code+' ':'')+x.n+' · '+cFmt(x.s,1))}"></i>`).join('')}</div>
-   <div class="small muted">${esc(cFmt(o.from,1))} → ${esc(cFmt(o.to,1))}${o.h?' · ◆ '+esc(o.h.n)+' '+esc(cFmt(o.h.s,1)):''}</div>`}
+  const P=crlCalc(o.d,o);CRO.lam.P=P;const nf=v=>String(Math.round(v*10)/10).replace('.',LANG==='en'?'.':',');const per=Math.round(P.per*10)/10;
+  el.innerHTML=`<div class="crlsum${croAnimOn()?' crxan':''}"><b>${P.N}</b> ${esc(tt('sheets','láminas'))} · <b>${P.E}</b> ${esc(tt('work days','días de trabajo'))} <small class="muted">(${P.cap} ${esc(tt('a week','por semana'))})</small>${P.S?` · ${P.S} ${esc(tt('to create sheets and views','para crear láminas y vistas'))}`:''} → <b class="crlper">${nf(per)}</b> ${esc(per===1?tt('day per sheet','día por lámina'):tt('days per sheet','días por lámina'))}${per<1?` <span class="crlate">${esc(tt('(tight: more than one sheet a day)','(apretado: más de una lámina por día)'))}</span>`:''}</div>
+   <div class="crlbar">${P.L.map((x,i)=>`<i class="${x.setup?'su':''}" style="flex:${x.setup?x.u1:Math.max(.3,P.per)};--i:${Math.min(i,40)}" title="${esc((x.code?x.code+' ':'')+x.n+' · '+cFmt(x.s,1))}"></i>`).join('')}</div>
+   <div class="small muted">${esc(cFmt(o.from,1))} → ${esc(cFmt(P.last,1))}${o.h?' · ◆ '+esc(o.h.n)+' '+esc(cFmt(o.h.s,1)):''}${P.late?` <b class="crlate">· ${esc(tt('ends after the due date ('+cFmt(o.to,1)+'). Lower the days per sheet or move sheets.','termina después de la fecha límite ('+cFmt(o.to,1)+'). Baja los días por lámina o quita láminas.'))}</b>`:''}</div>
+   ${P.G.length?`<div class="crlwk">${P.G.map((g,i)=>{const a=g.L[0],b=g.L[g.L.length-1];const over=g.load>g.cap+0.5;return `<div class="crlw${over?' over':''}" style="--i:${i}"><span class="crlwd">${esc(tt('Week of ','Semana del '))}${esc(cFmt(g.w,1))}</span><b>${esc(crlCode(a))}${g.L.length>1?' → '+esc(crlCode(b)):''}</b><span class="small muted">${g.L.length} ${esc(g.L.length===1?tt('sheet','lámina'):tt('sheets','láminas'))} · ${nf(g.load)} ${esc(tt('of','de'))} ${g.cap} ${esc(tt('days','días'))}</span></div>`}).join('')}</div>`:''}`}
 function crlShow(sheets,msg){CRO.lam.sheets=sheets;const m=$('#crlMsg');if(m)m.textContent=msg||'';const el=$('#crlRows');if(!el)return;const d=croGet(CRO.lam.doc);
   const have=new Map(croAll(d).flatMap(D=>D.it.filter(i=>i.k==='p'&&i.code).map(i=>[i.code.toUpperCase(),i])));
   el.innerHTML=sheets.length?`<div class="crimp">${sheets.map((s,i)=>`<div class="crimr crlr" style="--i:${i}"><input type="checkbox" name="sl${i}" checked><input class="inp" name="sc${i}" value="${esc(s.code)}" placeholder="${esc(tt('No.','N.º'))}"><input class="inp" name="sn${i}" value="${esc(s.n)}"><small class="muted">${s.pg?esc(tt('page ','página ')+s.pg):''}${s.code&&have.has(s.code.toUpperCase())?' · <b class="crxsame">'+esc(tt('already in the schedule: its dates will be updated','ya está en el cronograma: se actualizan sus fechas'))+'</b>':''}</small></div>`).join('')}</div>`:'';crlSync()}
@@ -8614,8 +8641,13 @@ function crlDo(fd){const S=CRO.lam.sheets.map((s,i)=>({...s,code:String(fd.get('
     it.s=x.s;it.d=x.d;if(o.who)it.who=o.who;if(x.pg&&x.src)it.nt=(it.nt&&!/^(Página|Page) \d+/.test(it.nt)?it.nt+'\n':'')+tt('Page ','Página ')+x.pg+' · '+x.src;ids.push(it.id);if(x.setup)prev=it});
   if(prev)ids.forEach(id=>{if(id===prev.id)return;const it=d.it.find(i=>i.id===id);if(it&&!it.dep.includes(prev.id))it.dep=[...(it.dep||[]),prev.id]});
   if(o.h){o.h.req=[...new Set([...(o.h.req||[]),...ids])]}
+  /* weekly goals: one milestone per week whose required deliverables are that week's sheets; rebuilt on every run */
+  const old=new Set(d.it.filter(i=>i.lam==='wk'&&i.ph===ph.id).map(i=>i.id));d.it=d.it.filter(i=>!old.has(i.id));d.it.forEach(i=>{if(i.req)i.req=i.req.filter(x=>!old.has(x))});
+  if(o.wkg){const byKey=new Map();P.L.forEach((x,k)=>{if(!x.setup)byKey.set(x,ids[k])});
+    P.G.forEach((g,gi)=>{const a=g.L[0],b=g.L[g.L.length-1];d.it.push({id:'i'+uid().slice(-7),ph:ph.id,k:'h',n:tt('Week goal: ','Objetivo semana: ')+crlCode(a)+(g.L.length>1?' → '+crlCode(b):''),s:g.end,d:0,dep:[],st:'pend',req:g.L.map(x=>byKey.get(x)).filter(Boolean),lam:'wk',who:o.who||'',nt:g.L.map(x=>(x.code?x.code+' ':'')+x.n).join('\n')})})}
+  d.lamCap=o.cap;d.lamWk=o.wkg;
   croResolve(d);croSave(d,true);const per=Math.round(P.per*10)/10;
-  toast(tt(P.N+' sheets planned, '+per+' days each'+(up?' ('+up+' updated)':'')+'.',P.N+' láminas planificadas, '+String(per).replace('.',',')+' días cada una'+(up?' ('+up+' actualizadas)':'')+'.'));
+  toast(tt(P.N+' sheets planned, '+per+' days each'+(o.wkg?', '+P.G.length+' weekly goals':'')+(up?' ('+up+' updated)':'')+'.',P.N+' láminas planificadas, '+String(per).replace('.',',')+' días cada una'+(o.wkg?', '+P.G.length+' objetivos semanales':'')+(up?' ('+up+' actualizadas)':'')+'.'));
   CRO.v='gantt';croKeep();CRO.edit=null;CRO.lam=null;renderCro()}
 document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
   if(b=T.closest('[data-crlam]')){const d=croCur();if(d)crlModal(d,b.dataset.crlam||'');return}
@@ -8624,7 +8656,7 @@ document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let 
     if(n>0&&n<500&&/^\d+$/.test(t.trim())){crlShow(Array.from({length:n},(x,i)=>({code:'',n:tt('Sheet ','Lámina ')+(i+1)})),tt(n+' sheets to make.',n+' láminas por hacer.'));if(st)st.checked=true;crlSync();return}
     const L=crlParseList(t);crlShow(L,tt(L.length+' sheets.',L.length+' láminas.'));return}});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.closest||!CRO.edit||!CRO.edit.lam)return;if(t.dataset&&t.dataset.crlfile&&t.files&&t.files.length){crlFiles([...t.files]);t.value='';return}if(t.closest('#mBody'))crlSync()});
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&CRO.edit&&CRO.edit.lam&&t.closest('#mBody')&&/^(buf|sd|to|from)$/.test(t.name))crlSync()});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&CRO.edit&&CRO.edit.lam&&t.closest('#mBody')&&/^(buf|sd|to|from|cap|pd)$/.test(t.name))crlSync()});
 document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('#crlDrop');if(!z)return;e.preventDefault();z.classList.add('over')});
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('#crlDrop');if(z)z.classList.remove('over')});
 document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('#crlDrop');if(!z)return;e.preventDefault();z.classList.remove('over');const f=e.dataTransfer&&e.dataTransfer.files;if(f&&f.length)crlFiles([...f])});
