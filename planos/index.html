@@ -1177,6 +1177,11 @@ h1.crname+.crarq{margin-top:2px}
 .cmyb button{animation:crmIn .35s ease both;animation-delay:calc(var(--i,0)*35ms)}
 @keyframes crmIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.crxan .cmyk>div,.crxan .cmyd,.crxan .cmyg,.cmyb button,.crxan .cmysh .obring{animation:none}}
+/*CROCARTA*/
+.crcopt{animation:crmIn .4s ease both;animation-delay:.12s}
+.crcwho{display:flex;gap:8px;align-items:center;margin:4px 0 2px 26px;animation:crmIn .3s ease both}
+.crcwho[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.crcopt,.crcwho{animation:none}}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9244,6 +9249,70 @@ function crmBar(doc){const L=crmWho(doc);if(!L.length)return '';const f=CRO.f.wh
 {const _r=renderCro;renderCro=function(){try{const d=typeof croCur==='function'&&croCur();if(d&&CRO.mioDone!==(croMasterOf(d)||d).id){CRO.mioDone=(croMasterOf(d)||d).id;
     if(!CRO.f.who&&ME&&ME!==(CRO_WHO_DEF||[])[0]&&crqDocs(croMasterOf(d)||d).some(x=>x.it.some(i=>i.who===ME)))CRO.f.who=ME}}catch(e){}return _r.apply(this,arguments)}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-crmw]');if(!b||V.view!=='cro')return;e.preventDefault();CRO.f.who=b.dataset.crmw;renderCro()},true);
+/*CROCARTA*/
+/* ---- "Plan para el equipo": a friendly printable letter (whole team or one person) with the dates that matter, week by week goals and a checklist to tick on paper ---- */
+function crcData(doc,who){const m=croMasterOf(doc)||doc;const DS=croIsM(doc)?crqDocs(m):[doc];const t=today(),w0=crlWk(t);
+  const I=[];DS.forEach(d=>d.it.forEach(i=>{if(i.k==='h'||i.st==='na'||i.lam==='wk'||i.fx)return;if(who&&i.who!==who)return;I.push({d,i,e:cEnd(d,i)})}));I.sort((a,b)=>a.e<b.e?-1:a.e>b.e?1:String(a.i.code||a.i.n).localeCompare(String(b.i.code||b.i.n),undefined,{numeric:true}));
+  const mine=new Set(I.map(x=>x.i.id));const D=[];DS.forEach(d=>d.it.forEach(h=>{if(h.k!=='h'||h.lam==='wk'||h.st==='ok'||h.s<t)return;const n=(h.req||[]).filter(r=>mine.has(r)).length;if(who&&!n)return;if(!who&&!h.fx&&!n)return;D.push({d,h,n})}));D.sort((a,b)=>a.h.s<b.h.s?-1:1);{const u=new Set();const F=D.filter(x=>{const k=x.h.n.toLowerCase().slice(0,40)+'|'+x.h.s;return u.has(k)?false:(u.add(k),true)});D.length=0;D.push(...F)}
+  const W=new Map();I.forEach(x=>{if(x.i.st==='ok')return;const w=x.e<w0?w0:crlWk(x.e);if(!W.has(w))W.set(w,[]);W.get(w).push(x)});
+  const ppl=[...new Set(I.map(x=>x.i.who).filter(Boolean))];const sh=I.filter(x=>x.i.k==='p');
+  const K=croIsM(doc)?croKids(m).map(k=>({k,a:crwOwner(k),n:k.it.filter(i=>i.k==='p'&&i.st!=='na'&&(!who||i.who===who)).length})).filter(x=>!who||x.a===who||x.n):[];
+  return {m,DS,I,D,W:[...W].sort((a,b)=>a[0]<b[0]?-1:1),ppl,sh,K,last:D.length?D[D.length-1].h.s:(I.length?I[I.length-1].e:t)}}
+function crcHTML(doc,who){const R=crcData(doc,who);const t=today();const proj=(R.m.project||R.m.name||'');const name=croIsM(doc)?proj:(doc.name||'');const es=LANG==='es';
+  const nm=who?crqNm(who).split(' ')[0]:'';const pend=R.I.filter(x=>x.i.st!=='ok');const shp=R.sh.filter(x=>x.i.st!=='ok').length;const nW=R.W.length;
+  const first=R.W.length?R.W[0][0]:crlWk(t);const nx=R.D[0];
+  const vibe=(k,n)=>{const L=es?['Arrancamos con todo','Agarrando ritmo','Paso a paso se llega lejos','Ya se ve el avance','A mitad de camino, ¡bien!','Seguimos firmes','Ya casi','Última recta: ¡a cerrar con estilo!']:['Kick-off week','Finding the rhythm','Step by step','Progress shows','Halfway there!','Steady on','Almost there','Final stretch: finish in style!'];
+    if(k===0)return L[0];if(k===n-1)return L[7];const r=k/(n-1);return L[Math.min(6,1+Math.floor(r*6))]};
+  const daysTo=s=>{const n=cDiff(t,s);return n<=0?tt('today','hoy'):es?`en ${n} día${n===1?'':'s'}`:`in ${n} day${n===1?'':'s'}`};
+  const who1=x=>x.i.who?crqNm(x.i.who):tt('to assign','por asignar');const bn=x=>x.d.parent?x.d.name:((x.d.ph.find(p=>p.id===x.i.ph)||{}).n||'');
+  const hello=who?tt(`Hi ${nm}!`,`¡Hola, ${nm}!`):tt('Hi, Cieloroto team!','¡Hola, equipo de Cieloroto!');
+  const intro=who?tt(`This is your plan for ${name}. You have ${shp} sheet${shp===1?'':'s'} ahead over ${nW} week${nW===1?'':'s'}, starting the week of ${crWkL(first)}. Every week has a clear, doable goal: finish it and the whole project moves forward with you.`,
+      `Este es tu plan para ${name}. Tienes ${shp} lámina${shp===1?'':'s'} por delante en ${nW} semana${nW===1?'':'s'}, empezando la semana del ${crWkL(first)}. Cada semana tiene una meta clara y alcanzable: al cumplirla, todo el proyecto avanza contigo.`)
+    :tt(`This is the plan and the schedule we'll follow for ${name}. ${R.sh.length} sheets, ${R.ppl.length} people, ${nW} weeks of work, and one goal: deliver something we're proud of, on time and without rushing at the end.`,
+      `Este es el plan y el cronograma que vamos a manejar para ${name}. Son ${R.sh.length} láminas, ${R.ppl.length} personas y ${nW} semanas de trabajo, con una sola meta: entregar algo de lo que estemos orgullosos, a tiempo y sin carreras al final.`);
+  const how=tt('How it works: each week has its goal. Tick the checklist at the back as you finish each item. If you finish early, pull the next one forward; if something gets stuck, say it the same day and we fix the plan together.',
+    'Cómo funciona: cada semana tiene su objetivo. Marca el checklist del final conforme terminas cada cosa. Si terminas antes, adelanta lo que sigue; si algo se traba, avísalo el mismo día y ajustamos el plan juntos.');
+  const stats=[[shp,tt('sheets to go','láminas por hacer')],[nW,tt('weeks','semanas')],[R.D.length,tt('deliveries','entregas')],[who?(R.K.length||1):R.ppl.length,who?tt('projects','proyectos'):tt('people','personas')]];
+  const wkCards=R.W.map(([w,L],k)=>{const by=new Map();L.forEach(x=>{const p=x.i.who||'';if(!by.has(p))by.set(p,[]);by.get(p).push(x)});
+    return `<section class="wk"><div class="wkh"><span class="n">${tt('Week','Semana')} ${k+1}</span><b>${esc(crWkL(w))}</b><i>${esc(vibe(k,R.W.length))}</i></div>${[...by].map(([p,X])=>{const S=X.filter(x=>x.i.k==='p');const a=S[0],b=S[S.length-1];
+      return `<div class="wp">${who?'':`<div class="wpn">${esc(p?crqNm(p):tt('To assign','Por asignar'))} · <b>${S.length?`${S.length} ${S.length===1?tt('sheet','lámina'):tt('sheets','láminas')}`:`${X.length} ${X.length===1?tt('task','tarea'):tt('tasks','tareas')}`}</b></div>`}
+      ${S.length?`<div class="goal">🎯 ${esc(tt('Goal: ','Meta: '))}${esc(S.length>1?(crlCode(a.i)+' → '+crlCode(b.i)):crlCode(a.i))} <span>· ${esc(bn(S[0]))}</span></div>`:''}
+      <ul>${X.map(x=>`<li>${x.i.code?`<small>${esc(x.i.code)}</small> `:''}${esc(x.i.n)} <span>${esc(tt('by ','para el '))}${esc(cFmt(x.e))}${R.DS.length>1&&!S.includes(x)?' · '+esc(bn(x)):''}</span></li>`).join('')}</ul></div>`}).join('')}</section>`}).join('');
+  const chk=R.I.map((x,k)=>`<tr class="${x.i.st==='ok'?'ok':''}"><td class="bx">${x.i.st==='ok'?'☑':'☐'}</td><td>${esc(crWkL(crlWk(x.e<crlWk(t)?t:x.e)))}</td><td>${x.i.code?`<b>${esc(x.i.code)}</b> `:''}${esc(x.i.n)}</td><td>${esc(bn(x))}</td>${who?'':`<td>${esc(who1(x))}</td>`}<td>${esc(cFmt(x.e,1))}</td><td class="sig"></td></tr>`).join('');
+  const css=`@page{size:A4 portrait;margin:14mm 13mm}*{box-sizing:border-box}body{margin:0;font:13px/1.5 Montserrat,"Segoe UI",system-ui,sans-serif;color:#13262F;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .brand{font-weight:800;letter-spacing:.3em;color:#8F4F3B;font-size:12px}.cover{border-radius:18px;padding:26px 28px;background:linear-gradient(135deg,#0F2A33,#1D4A52 60%,#8F4F3B);color:#fff;margin-bottom:18px}
+  .cover .brand{color:#F4C9A8}.cover h1{font-size:34px;margin:10px 0 4px;line-height:1.1}.cover h2{font-size:16px;font-weight:500;margin:0 0 14px;opacity:.9}.cover p{font-size:14px;margin:0;max-width:640px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 0}.stats>div{background:rgba(255,255,255,.12);border-radius:12px;padding:10px 12px}.stats b{display:block;font-size:26px;line-height:1.1}.stats span{font-size:11px;opacity:.85}
+  .how{border-left:4px solid #C9A227;background:#FBF6E6;padding:10px 14px;border-radius:8px;margin:0 0 18px}h3{font-size:17px;margin:22px 0 10px;color:#0F2A33}h3 em{font-style:normal}
+  .tl{display:grid;gap:6px}.tl>div{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;background:#F1F5F5}.tl>div>b{color:#8F4F3B}.tl>div>span{font-size:11px;color:#56707A}
+  .own{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}.own>div{border:1px solid #D7E0E0;border-radius:10px;padding:8px 10px}.own b{display:block}.own span{font-size:11px;color:#56707A}
+  .wk{break-inside:avoid;border:1px solid #D7E0E0;border-radius:14px;padding:12px 14px;margin:0 0 10px}.wkh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}.wkh .n{background:#0F2A33;color:#fff;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700}.wkh b{font-size:15px}.wkh i{color:#8F4F3B;font-weight:600;font-style:normal;font-size:12px;margin-left:auto}
+  .wp{margin-top:6px}.wpn{font-size:12px;color:#56707A}.goal{font-weight:700;margin:2px 0}.goal span{font-weight:500;color:#56707A}.wp ul{margin:2px 0 0;padding-left:18px}.wp li span{color:#56707A;font-size:11px}
+  table{width:100%;border-collapse:collapse;font-size:11.5px}th{background:#0F2A33;color:#fff;text-align:left;padding:6px 8px;font-weight:600}td{border-bottom:1px solid #D7E0E0;padding:6px 8px;vertical-align:top}tr{break-inside:avoid}td.bx{font-size:16px;width:26px;text-align:center}td.sig{width:90px}tr.ok td{color:#7A8D93}
+  .pb{break-before:page}.end{margin-top:22px;padding:16px 18px;border-radius:14px;background:#EEF6F2;font-size:14px}.end b{color:#1E7A46}.foot{margin-top:8px;font-size:11px;color:#56707A}`;
+  return `<!DOCTYPE html><html lang="${LANG}"><head><meta charset="utf-8"><title>${esc((who?tt('Plan for ','Plan de ')+crqNm(who):tt('Team plan','Plan del equipo'))+' - '+name)}</title><style>${css}</style></head><body>
+   <div class="cover"><div class="brand">CIELOROTO</div><h1>${esc(hello)}</h1><h2>${esc(name)}${!croIsM(doc)&&proj&&proj!==name?' · '+esc(proj):''}</h2><p>${esc(intro)}</p>
+    <div class="stats">${stats.map(([n,l])=>`<div><b>${n}</b><span>${esc(l)}</span></div>`).join('')}</div></div>
+   <div class="how">${esc(how)}</div>
+   ${R.D.length?`<h3>📅 ${esc(tt('The dates that matter','Las fechas que importan'))}</h3><div class="tl">${R.D.slice(0,10).map(x=>`<div><b>${esc(cFmt(x.h.s,1))}</b><div>${esc(x.h.n)}${x.d.parent?` <span>· ${esc(x.d.name)}</span>`:''}</div><span>${esc(daysTo(x.h.s))}</span></div>`).join('')}</div>`:''}
+   ${!who&&R.K.length?`<h3>🏠 ${esc(tt('Who leads each building','Quién lleva cada edificio'))}</h3><div class="own">${R.K.map(x=>`<div><b>${esc(x.k.name)}</b>${esc(x.a?crqNm(x.a):tt('To assign','Por asignar'))}<br><span>${x.n} ${esc(x.n===1?tt('sheet','lámina'):tt('sheets','láminas'))}</span></div>`).join('')}</div>`:''}
+   ${nx?`<p class="foot">${esc(tt('Next delivery: ','Próxima entrega: '))}<b>${esc(nx.h.n)}</b> · ${esc(cFmt(nx.h.s,1))} (${esc(daysTo(nx.h.s))})</p>`:''}
+   ${R.W.length?`<h3>🚀 ${esc(tt('Week by week','Semana a semana'))}</h3>${wkCards}`:`<p>${esc(tt('Nothing pending. Great work!','No hay nada pendiente. ¡Gran trabajo!'))}</p>`}
+   <div class="end">${esc(who?tt(`${nm}, thanks for your work. Every sheet counts and this plan is designed so you can do it well, calmly and on time. Let's go!`,`${nm}, gracias por tu trabajo. Cada lámina cuenta y este plan está pensado para que lo hagas bien, con calma y a tiempo. ¡Vamos con todo!`):tt("Thanks, team. With a clear plan and one week at a time we're going to get there. Let's go!",'Gracias, equipo. Con un plan claro y una semana a la vez, vamos a llegar. ¡Vamos con todo!'))}<br><b>— ${esc(crqNm(ME)||'Cieloroto')}</b></div>
+   <div class="pb"></div><div class="brand">CIELOROTO</div><h3>✅ ${esc(tt('Checklist','Checklist'))} · ${esc(who?crqNm(who):tt('Whole team','Todo el equipo'))} · ${esc(name)}</h3>
+   <p class="foot">${esc(tt('Print it, stick it near your desk and tick each item as you finish it.','Imprímelo, ponlo cerca de tu escritorio y marca cada cosa al terminarla.'))}</p>
+   <table><thead><tr><th></th><th>${esc(tt('Week','Semana'))}</th><th>${esc(tt('Sheet / task','Lámina / tarea'))}</th><th>${esc(tt('Building','Edificio'))}</th>${who?'':`<th>${esc(tt('Who','Responsable'))}</th>`}<th>${esc(tt('Due','Fecha límite'))}</th><th>${esc(tt('Done on','Terminada el'))}</th></tr></thead><tbody>${chk}</tbody></table>
+   <p class="foot">${esc(tt('Generated ','Generado el '))}${esc(cFmt(t,1))}</p></body></html>`}
+function crcPrint(doc,who){const html=crcHTML(doc,who);const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:900px;height:900px;border:0;opacity:0;pointer-events:none;z-index:-1';document.body.append(f);
+  f.onload=()=>{setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast(tt('Printing is not available here.','Aquí no se puede imprimir.'))}setTimeout(()=>f.remove(),60000)},400)};f.srcdoc=html;
+  toast(tt('Choose “Save as PDF” in the print window.','En la ventana de impresión escoge “Guardar como PDF”.'))}
+/* the export window gets a "Team plan" option with who it is for */
+{const _e=croExpModal;croExpModal=function(doc){const r=_e.apply(this,arguments);try{const fs=$('#mBody fieldset');if(!fs)return r;const L=crmWho(doc);
+  fs.insertAdjacentHTML('beforeend',`<label class="crrad crcopt"><input type="radio" name="v" value="carta"> ${esc(tt('Team plan: a friendly letter with weekly goals and a printable checklist','Plan para el equipo: carta con los objetivos de cada semana y checklist para imprimir'))} ✨</label>
+   <div class="crcwho" hidden><span class="small muted">${esc(tt('For','Para'))}</span><select class="inp" name="cw"><option value="">${esc(tt('The whole team','Todo el equipo'))}</option>${L.map(w=>`<option value="${esc(w.id)}" ${CRO.f.who===w.id?'selected':''}>${esc(w.n)}</option>`).join('')}</select></div>`);
+  CRO.crcW=CRO.f.who||'';const sync=()=>{const sw=$('#mBody select[name=cw]');if(sw)CRO.crcW=sw.value;const on=!!$('#mBody input[name=v][value=carta]:checked');const w=$('#mBody .crcwho');if(w)w.hidden=!on;$$('#mBody input[name=f]').forEach(i=>{i.disabled=on&&i.value!=='pdf';if(on&&i.value==='pdf')i.checked=true})};
+  $('#mBody').addEventListener('change',sync);if(CRO.v==='sem'){const c=$('#mBody input[name=v][value=carta]');if(c){c.checked=true;sync()}}}catch(e){console.warn(e)}return r}}
+{const _p=croPdf;croPdf=function(doc,v){if(v==='carta'){return crcPrint(doc,CRO.crcW!=null?CRO.crcW:(CRO.f.who||''))}return _p.apply(this,arguments)}}
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
