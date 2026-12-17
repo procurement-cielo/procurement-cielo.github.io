@@ -6936,12 +6936,17 @@ function dbSprite(kind,col,n,sz){const k=kind+'|'+col+'|'+(n||0)+'|'+(sz||0);let
 const dbEB=k=>k&&k!=='eraser'&&DBR[k]&&!DBR[k].erase?{...DBR[k],erase:1,n:DBR.eraser.n}:DBR.eraser;
 function dbStroke(o){return {...o,b:o.tool==='eraser'?dbEB(o.ek):DBR[o.tool],last:null,rem:0,rng:dbRng(o.seed||1),bb:[1e9,1e9,-1e9,-1e9],pts:[]}}
 const dbRad=(st,p)=>{const b=st.b;return Math.max(.35,st.sz/2*(1-b.pz+b.pz*p))};
+/* pencil grain: one paper texture fixed to the sheet (like graphite on real paper), filled inside each round dab */
+const DBGP=new Map();function dbGrainPat(col){let p=DBGP.get(col);if(p)return p;const S=96,c=dbCv(S,S),x=c.getContext('2d'),id=x.createImageData(S,S),r=dbRng(9173);
+  for(let i=0;i<id.data.length;i+=4){const v=r();id.data[i+3]=v<.66?Math.min(255,(.3+v)*255):0}x.putImageData(id,0,0);x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,S,S);
+  p=x.createPattern(c,'repeat');if(DBGP.size>40)DBGP.clear();DBGP.set(col,p);return p}
 function dbDab(st,x,y,p){const b=st.b,ctx=st.ctx,r=dbRad(st,p);let a=b.flow*(1-b.pa+b.pa*p);
   const col=b.erase?'#000':st.col;let spr;const bk=v=>{const px=v*2*(DBK.view.k||1)*(devicePixelRatio||1);return Math.max(8,Math.min(64,Math.pow(2,Math.ceil(Math.log2(px*1.5)))))};
-  if(b.grain){spr=dbSprite('grain',col,Math.floor(st.rng()*6),Math.min(48,bk(r*1.1)));a=Math.min(1,a*1.4);const tl=st.tilt||0;if(tl>.05){/* pencil laid on its side: wider, softer shading */a*=1-tl*.6;const rr=r*(1+tl*2.6);ctx.globalAlpha=Math.max(0,Math.min(1,a));ctx.drawImage(spr,x-rr,y-rr,rr*2,rr*2);const q=st.bb;if(x-rr<q[0])q[0]=x-rr;if(y-rr<q[1])q[1]=y-rr;if(x+rr>q[2])q[2]=x+rr;if(y+rr>q[3])q[3]=y+rr;return}}
+  if(b.grain){a=Math.min(1,a*1.4);const tl0=st.tilt||0;const tl=tl0>.2?Math.min(1,(tl0-.2)/.8):0;{/* pencil laid on its side: wider, softer shading, growing smoothly with the tilt */a*=1-tl*.6;const rr=r*1.1*(1+tl*2.6);ctx.globalAlpha=Math.max(0,Math.min(1,a*.72));ctx.fillStyle=dbGrainPat(col);ctx.beginPath();ctx.arc(x,y,rr,0,7);ctx.fill();const q=st.bb;if(x-rr<q[0])q[0]=x-rr;if(y-rr<q[1])q[1]=y-rr;if(x+rr>q[2])q[2]=x+rr;if(y+rr>q[3])q[3]=y+rr;return}}
   else if(b.wc){spr=dbSprite('wc',col,Math.floor(st.rng()*4));a*=.85+st.rng()*.3}
   else if(b.soft)spr=dbSprite('soft'+b.soft,col);
-  else spr=r>30?dbSprite('big',col):dbSprite('hard',col,0,bk(r));
+  else if(r<=30){/* hard round tip as a real circle: Safari snaps small images to whole pixels, which made thin lines look dotted */ctx.globalAlpha=Math.max(0,Math.min(1,a));ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();const q=st.bb;if(x-r<q[0])q[0]=x-r;if(y-r<q[1])q[1]=y-r;if(x+r>q[2])q[2]=x+r;if(y+r>q[3])q[3]=y+r;return}
+  else spr=dbSprite('big',col);
   ctx.globalAlpha=Math.max(0,Math.min(1,a));
   if(b.grain){const rr=r*1.1;ctx.drawImage(spr,x-rr+(st.rng()-.5)*.6,y-rr+(st.rng()-.5)*.6,rr*2,rr*2)}else ctx.drawImage(spr,x-r,y-r,r*2,r*2);
   const q=st.bb;if(x-r<q[0])q[0]=x-r;if(y-r<q[1])q[1]=y-r;if(x+r>q[2])q[2]=x+r;if(y+r>q[3])q[3]=y+r}
@@ -7182,7 +7187,7 @@ function dbPanelRef(){const el=$('#dbPop');if(!el)return;const p=DBK.panel;if(!p
      <div class="dbph">${esc(tt('Image','Imagen'))}</div><div class="dbla"><label class="btn sm">${dic('img')} ${esc(tt('Insert image','Insertar imagen'))}<input type="file" accept="image/*" id="dbImgIn" hidden></label><button type="button" class="btn sm" data-dbmn="paste">${dic('paste')} ${esc(tt('Paste','Pegar'))}</button><label class="btn sm">${dic('pdf')} ${esc(tt('Plan page (PDF)','Página de plano (PDF)'))}<input type="file" accept="application/pdf,.pdf" id="dbPdfIn" hidden></label></div>
      <div class="dbph">${esc(tt('Send','Enviar'))}</div><div class="dbla"><button type="button" class="btn sm" data-dbmn="share">${dic('share')} ${esc(tt('Send image','Enviar imagen'))}</button><button type="button" class="btn sm" data-dbmn="png">PNG</button><button type="button" class="btn sm" data-dbmn="pdf">PDF</button>${MODE==='live'||typeof tkNew==='function'?`<button type="button" class="btn sm" data-dbmn="tk">${dic('task')} ${esc(tt('Gotero task','Tarea de Gotero'))}</button>`:''}${typeof dropModal==='function'?`<button type="button" class="btn sm" data-dbmn="rv">${dic('rev')} ${esc(tt('Send to review','Mandar a revisión'))}</button>`:''}${MODE==='live'?`<button type="button" class="btn sm" data-dbmn="mate">${dic('send')} ${esc(tt('To a teammate','A un compañero'))}</button>`:''}</div>
      ${MODE==='live'?`<div class="dbph">${esc(tt('Live','En vivo'))}</div><label class="dbchk"><input type="checkbox" id="dbTeam" ${DBK.team?'checked':''}> ${dic('live')} ${esc(tt('Live with the team: anyone who opens this drawing draws on the same sheet','En vivo con el equipo: quien abra este dibujo dibuja en la misma hoja'))}</label>${DBK.team?`<button type="button" class="btn sm" data-dbmn="invite">${dic('users')} ${esc(tt('Invite to draw now','Invitar a dibujar ahora'))}</button>`:''}`:''}
-     <div class="dbph">${esc(tt('Drawing','Dibujo'))}</div><div class="dbla"><button type="button" class="btn sm" data-dbmn="ren">${dic('text')} ${esc(tt('Rename','Nombre'))}</button><button type="button" class="btn sm" data-dbmn="fit">${dic('full')} ${esc(tt('Fit to screen','Ajustar a pantalla'))}</button>${document.fullscreenEnabled?`<button type="button" class="btn sm" data-dbmn="fs">${dic('full')} ${esc(tt('Full screen','Pantalla completa'))}</button>`:''}</div>
+     <div class="dbph">${esc(tt('Drawing','Dibujo'))}</div><div class="dbla"><button type="button" class="btn sm" data-dbmn="ren">${dic('text')} ${esc(tt('Rename','Nombre'))}</button><button type="button" class="btn sm" data-dbmn="pdbg" title="${esc(tt('Copies what the pen reported in the last stroke, to send it for support','Copia lo que reportó el lápiz en el último trazo, para mandarlo a soporte'))}">${dic('copy')} ${esc(tt('Pen data','Datos del lápiz'))}</button><button type="button" class="btn sm" data-dbmn="fit">${dic('full')} ${esc(tt('Fit to screen','Ajustar a pantalla'))}</button>${document.fullscreenEnabled?`<button type="button" class="btn sm" data-dbmn="fs">${dic('full')} ${esc(tt('Full screen','Pantalla completa'))}</button>`:''}</div>
      <p class="small muted">${esc(tt('Two-finger tap: undo · three-finger tap: redo · pinch: zoom · Ctrl+V pastes an image.','Toque con dos dedos: deshacer · con tres: rehacer · pellizcar: zoom · Ctrl+V pega una imagen.'))}</p>`}
   if(btn&&innerWidth>700){const r=btn.getBoundingClientRect(),E=$('#dbEd').getBoundingClientRect();el.style.top=(r.bottom-E.top+6)+'px';el.style.left=Math.max(8,Math.min(E.width-el.offsetWidth-8,r.left-E.left+r.width/2-el.offsetWidth/2))+'px'}else{el.style.top='';el.style.left=''}}
 function dbPrev(c){const k=c.dataset.dbprev;const cv=dbCv(120*2,26*2);cv.style.width='120px';cv.style.height='26px';c.innerHTML='';c.append(cv);const x=cv.getContext('2d');const v=dbBS(k);
@@ -7260,11 +7265,17 @@ function dbDown(e){if(!DBK.doc)return;const can=$('#dbCan');try{can.setPointerCa
   if(DBK.fl)dbFlCommit();
   const l=dbAL();if(!l)return;if(!l.vis){toast(tt('This layer is hidden. Show it to draw on it.','Esta capa está oculta. Muéstrala para dibujar.'));return}
   dbBegin(e,x,y,l)}
-function dbTilt(e){if(e.pointerType!=='pen')return 0;const t=dbTilt0(e);if(t==null)return DBK.ltl||0;const v=e.type==='pointerdown'||DBK.ltl==null?t:DBK.ltl*.6+t*.4;DBK.ltl=v;return v}
+function dbTilt(e){if(e.pointerType!=='pen')return 0;const t=dbTilt0(e);if(t==null)return DBK.ltl||0;const ts=e.timeStamp||performance.now();const v=e.type==='pointerdown'||DBK.ltl==null?t:DBK.ltl+(t-DBK.ltl)*(1-Math.exp(-Math.max(1,Math.min(80,ts-(DBK.ltt||ts)))/80));DBK.ltt=ts;DBK.ltl=v;return v}
+const DB_APPLE=/Apple/.test(navigator.vendor||'')||/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>0;
 function dbTilt0(e){let alt=e.altitudeAngle;if(alt!=null&&!(alt>0))return null;if(alt==null){const tx=(e.tiltX||0)*Math.PI/180,ty=(e.tiltY||0)*Math.PI/180;if(!tx&&!ty)return 0;alt=Math.PI/2-Math.atan(Math.hypot(Math.tan(tx),Math.tan(ty)))}/* 0 = upright, 1 = flat; only counts past ~35° from upright */return Math.max(0,Math.min(1,(1.0-alt)/0.75))}
 function dbPress(e){if(e.pointerType!=='pen')return e.pointerType==='mouse'?.65:.7;
   /* iPad/Safari sometimes reports 0 (or nothing) for in-between pen events: reuse the last real value and smooth a little, so the line does not turn dashed */
-  let raw=+e.pressure;const down=e.type==='pointerdown';if(!(raw>0)){raw=DBK.lp!=null&&!down?DBK.lp:.5}else{raw=Math.min(1,raw);if(DBK.lp!=null&&!down)raw=DBK.lp*.45+raw*.55}DBK.lp=raw;
+  let raw=+e.pressure;const down=e.type==='pointerdown';const ts=e.timeStamp||performance.now();
+  if(DBK.pdbg&&!down){DBK.pdbg.push([Math.round((ts-DBK.pdbg.t0)*10)/10,+(+e.pressure).toFixed(3),e.altitudeAngle!=null?+e.altitudeAngle.toFixed(3):null,Math.round(e.clientX),Math.round(e.clientY)]);if(DBK.pdbg.length>400)DBK.pdbg.shift()}
+  if(down){DBK.pdbg=[];DBK.pdbg.t0=ts}
+  /* time-based low-pass: the same smoothing whether the pencil reports 240 or 60 times a second, so fast strokes don't turn into dashes */
+  if(!(raw>0))raw=DBK.lp!=null&&!down?DBK.lp:.5;else raw=Math.min(1,raw);
+  if(DBK.lp!=null&&!down){const dt=Math.max(1,Math.min(80,ts-(DBK.lpt||ts)));let k=1-Math.exp(-dt/45);if(Math.abs(raw-DBK.lp)>.3)k*=.35;raw=DBK.lp+(raw-DBK.lp)*k}DBK.lp=raw;DBK.lpt=ts;
   return DBK.pmin+(1-DBK.pmin)*Math.pow(raw,DBK.pgam)}
 function dbBegin(e,x,y,l){const t=DBK.tool;const v=dbBS(t);const er=!!DBR[t].erase;
   const ctx=er?l.ctx:DBK.wet.getContext('2d');
@@ -7308,7 +7319,7 @@ function dbMove(e){const [sx,sy]=dbLocal(e);const P=DBK.ptr.get(e.pointerId);if(
   if(DBK.tsel&&DBK.tsel.id===e.pointerId){DBK.tsel.b[1]=dbToDoc(sx,sy);dbOvSoon();return}
   if(DBK.lasso&&DBK.lid===e.pointerId){DBK.lasso.push(dbToDoc(sx,sy));dbOvSoon();return}
   const st=DBK.st;if(!st||st.id!==e.pointerId)return;
-  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  const evs=e.getCoalescedEvents&&!(e.pointerType==='pen'&&DB_APPLE)?e.getCoalescedEvents():[e];
   for(const ev of (evs.length?evs:[e])){const [qx,qy]=dbLocal(ev);const [x,y]=dbToDoc(qx,qy);const p=dbPress(ev);const last=st.raw[st.raw.length-1];
     if(Math.hypot(x-last[0],y-last[1])*DBK.view.k>2.5){st.mvAt=performance.now();dbHoldArm(st)}
     st.raw.push([x,y,p,Date.now()]);st.tilt=dbTilt(ev);
@@ -7825,7 +7836,7 @@ document.addEventListener('click',e=>{if(V.view!=='draw')return;const t=e.target
   if(ds.dbns){const n=DBK.notes.find(x=>x.id===ds.dbns);if(!n)return;if(navigator.share)navigator.share({text:n.t,title:DBK.name||''}).catch(()=>{});else navigator.clipboard&&navigator.clipboard.writeText(n.t).then(()=>toast(tt('Copied','Copiado')));return}
   if(ds.dbnp){const n=DBK.notes.find(x=>x.id===ds.dbnp);if(n){DBK.panel='';dbTop();dbPanelRef();dbTextFloat(n.t,'sans')}return}
   if(ds.dbnd){DBK.notes=DBK.notes.filter(x=>x.id!==ds.dbnd);dbDirty();dbPanelRef();return}
-  if(ds.dbmn){const k=ds.dbmn;if(k==='paste')dbPasteBtn();else if(k==='tk')dbToTask();else if(k==='rv')dbToReview();else if(k==='share'||k==='png'||k==='pdf')dbExport(k).catch(()=>toast(tt('Could not export.','No se pudo exportar.')));else if(k==='mate'||k==='invite')dbMatePick(k);
+  if(ds.dbmn){const k=ds.dbmn;if(k==='pdbg'){const t=JSON.stringify({ua:navigator.userAgent,dpr:devicePixelRatio,k:DBK.view.k,tool:DBK.tool,s:DBK.pdbg||[]});(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast(tt('Copied: paste it in the chat','Copiado: pégalo en el chat'))).catch(()=>{modal(tt('Pen data','Datos del lápiz'),`<textarea class="inp" rows="8" readonly>${esc(t)}</textarea>`)})}else if(k==='paste')dbPasteBtn();else if(k==='tk')dbToTask();else if(k==='rv')dbToReview();else if(k==='share'||k==='png'||k==='pdf')dbExport(k).catch(()=>toast(tt('Could not export.','No se pudo exportar.')));else if(k==='mate'||k==='invite')dbMatePick(k);
     else if(k==='fit')dbFit();else if(k==='fs'){const ed=$('#dbEd');document.fullscreenElement?document.exitFullscreen():ed.requestFullscreen&&ed.requestFullscreen().catch(()=>{})}
     else if(k==='ren'){const n=prompt(tt('Name','Nombre'),DBK.name||'');if(n&&n.trim()){DBK.name=n.trim();dbDirty();dbTop()}}return}
   if(t.id==='dbUndo'){dbUndo();return}if(t.id==='dbRedo'){dbRedo();return}});
