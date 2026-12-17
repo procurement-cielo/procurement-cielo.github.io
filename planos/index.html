@@ -1156,6 +1156,27 @@ h1.crname+.crarq{margin-top:2px}
 .crlamw{font-weight:700;font-size:13px;margin-bottom:4px;animation:crlamPop .45s cubic-bezier(.2,1.4,.4,1) both;animation-delay:calc(var(--i,0)*40ms)}
 @keyframes crlamPop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.crlamn,.crlamw{animation:none}}
+/*CROMIO*/
+.crkarq{margin-left:6px;display:inline-flex;vertical-align:middle;animation:crlamPop .45s cubic-bezier(.2,1.4,.4,1) both}
+.cmyb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}
+.cmyb button{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid var(--line,#2a3a3a);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;transition:background .2s,transform .15s}
+.cmyb button:hover{transform:translateY(-1px)}
+.cmyb button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.cmys{border:1px solid var(--line,#2a3a3a);border-radius:14px;padding:12px 14px;margin:0 0 12px;display:grid;gap:12px}
+.cmysh{display:flex;gap:12px;align-items:center}
+.cmyk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.cmyk>div{border-radius:10px;padding:8px 10px;background:color-mix(in srgb,var(--accent) 8%,transparent);display:flex;flex-direction:column}
+.cmyk>div b{font-size:20px}.cmyk>div span{font-size:12px;opacity:.75}.cmyk>div.bad b{color:#E0604E}
+.cmyc{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.cmyc h4{margin:0 0 6px;font-size:13px;display:flex;gap:6px;align-items:center}
+.cmyd{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;border:0;border-radius:8px;padding:6px 8px;margin-bottom:4px;background:color-mix(in srgb,var(--fg,#fff) 5%,transparent);color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.cmyd:hover{background:color-mix(in srgb,var(--accent) 16%,transparent)}.cmyd.late b{color:#E0604E}
+.cmyg{border-radius:8px;padding:6px 8px;margin-bottom:4px;background:color-mix(in srgb,#C9A227 22%,transparent);font-size:13px;font-weight:600;cursor:pointer}
+.crxan .cmyk>div,.crxan .cmyd,.crxan .cmyg{animation:crmIn .4s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i,0)*45ms)}
+.crxan .cmysh .obring{animation:crlamPop .5s cubic-bezier(.2,1.4,.4,1) both}
+.cmyb button{animation:crmIn .35s ease both;animation-delay:calc(var(--i,0)*35ms)}
+@keyframes crmIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.crxan .cmyk>div,.crxan .cmyd,.crxan .cmyg,.cmyb button,.crxan .cmysh .obring{animation:none}}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -8197,7 +8218,7 @@ function croBldBar(doc){const m=croMasterOf(doc);if(!m)return '';const K=croKids
 function croDocHTML(doc){const isM=croIsM(doc);const m=croMasterOf(doc);const p=isM?croProgAll(doc):croProg(doc);const late=isM?croLateAll(doc):doc.it.filter(i=>croLate(doc,i)).length;const nx=croNextMs(doc);
   const vb=(k,l)=>`<button type="button" data-crv="${k}" aria-pressed="${CRO.v===k}">${esc(l)}</button>`;
   const zb=(k,l)=>`<button type="button" data-crz="${k}" aria-pressed="${!CRO.pxc&&CRO.z===k}">${esc(l)}</button>`;
-  const whoOpts=`<option value="">${esc(tt('Everyone','Todos'))}</option>${(doc.who||[]).map(w=>`<option value="${esc(w.id)}" ${CRO.f.who===w.id?'selected':''}>${esc(w.n)}</option>`).join('')}`;
+  const whoOpts=`<option value="">${esc(tt('Everyone','Todos'))}</option>${crmWho(doc).map(w=>`<option value="${esc(w.id)}" ${CRO.f.who===w.id?'selected':''}>${esc(w.n)}</option>`).join('')}`;
   const stOpts=`<option value="">${esc(tt('Any status','Cualquier estado'))}</option><option value="late" ${CRO.f.st==='late'?'selected':''}>${esc(tt('Late','Atrasados'))}</option>${CST.map(s=>`<option value="${s[0]}" ${CRO.f.st===s[0]?'selected':''}>${esc(tt(s[1],s[2]))}</option>`).join('')}`;
   const body=CRO.v==='simple'?croSimpleHTML(doc):CRO.v==='hitos'?croMsHTML(doc):CRO.v==='planos'?croRegHTML(doc):CRO.v==='sem'?crqSemHTML(doc):CRO.v==='proy'?crpHTML(doc):croGanttHTML(doc);
   return `<div class="crwrap crdoc"><header class="crh"><div class="row crtl"><a class="btn sm ghost" href="${m&&m!==doc?'#cro-'+esc(m.id):'#cronogramas'}" aria-label="${esc(tt('Back','Volver'))}">‹</a><div>${m&&m!==doc?`<a class="crcrumb" href="#cro-${esc(m.id)}">${esc(m.name)} ›</a>`:''}<h1 class="crname">${esc(doc.name||tt('Untitled','Sin nombre'))}${croArqHTML(doc)}</h1><div class="small muted">${doc.project?esc(doc.project)+' · ':''}${p}% ${esc(tt('done','avance'))}${late?` · <span class="crlate">${late} ${esc(tt('late','atrasado'+(late>1?'s':'')))}</span>`:''}${nx?` · ${ic('flag')} ${esc(nx.n)} ${esc(cFmt(nx.s))}`:''}</div></div></div>
@@ -8207,7 +8228,7 @@ function croDocHTML(doc){const isM=croIsM(doc);const m=croMasterOf(doc);const p=
    <div class="row crbar2">${CRO.v==='gantt'?`<div class="seg crzs">${zb('d',tt('Days','Días'))}${zb('w',tt('Weeks','Semanas'))}${zb('m',tt('Months','Meses'))}</div><button type="button" class="btn sm" data-crtoday="1">${esc(tt('Today','Hoy'))}</button><button type="button" class="btn sm" data-crfit="1" title="${esc(tt('Fit the whole plan. Tip: drag the dates left or right to zoom.','Ajusta todo el plan. Tip: arrastra las fechas a la derecha o izquierda para acercar o alejar.'))}">${esc(tt('See all','Ver todo'))}</button>`:''}
     ${CRO.v!=='simple'?`<select class="inp crsel" data-crf="who">${whoOpts}</select><select class="inp crsel" data-crf="st">${stOpts}</select><input class="inp crq" data-crf="q" placeholder="${esc(tt('Search…','Buscar…'))}" value="${esc(CRO.f.q)}">${croFOn()?`<button type="button" class="lnk" data-crfclr="1">${esc(tt('Clear','Limpiar'))}</button>`:''}`:''}
     <span class="sp"></span>${croLamBtn(doc)}<button type="button" class="btn sm pri" data-crqrep="1">${ic('users')} ${esc(tt('Redistribute work','Redistribuir tareas'))}</button><button type="button" class="btn sm" data-cradd="t">＋ ${esc(tt('Task','Tarea'))}</button><button type="button" class="btn sm" data-cradd="p">＋ ${esc(tt('Drawing','Plano'))}</button><button type="button" class="btn sm" data-cradd="h">◆ ${esc(tt('Milestone','Hito'))}</button><button type="button" class="btn sm ghost" data-craddph="1">＋ ${esc(tt('Phase','Fase'))}</button></div>
-   ${body}</div>`}
+   ${['gantt','simple','hitos','planos','sem'].includes(CRO.v)?crmBar(doc):''}${body}</div>`}
 
 /* ---- Gantt ---- */
 const CRO_PX={d:30,w:13,m:4};
@@ -8234,7 +8255,7 @@ function croGanttHTML(doc,opt){opt=opt||{};const [t0,t1]=croRange(doc,opt.print)
     if(r.t==='kid'){const k=r.d;const has=k.it.length;const [a,b]=has?croSpan(k):[k.start,k.start];const pr=croProg(k);const lt=k.it.filter(x=>croLate(k,x)).length;
       const segs=k.ph.map(p=>{const I=k.it.filter(i=>i.ph===p.id);if(!I.length)return '';const [s,e]=croSpan(k,I);return `<i class="crks" data-crgo="#cro-${esc(k.id)}" style="left:${X(s)}px;width:${X(e)-X(s)+px}px;--c:${esc(p.c)}" title="${esc(p.n+' · '+cFmt(s,1)+' → '+cFmt(e,1))}"></i>`}).join('');
       const ms=k.it.filter(i=>i.k==='h'&&i.fx).map(h=>{const g=croGate(k,h);return `<b class="crkm${g.done?' ok':g.late?' late':g.risk?' risk':''}" data-croit="${esc(k.id+'|'+h.id)}" style="left:${X(h.s)+px/2}px" title="${esc(h.n+' · '+cFmt(h.s,1))}"></b>`}).join('');
-      html+=`<div class="crr crkid${lt?' islate':''}" style="--i:${ri}"><a class="crl" href="#cro-${esc(k.id)}">${opt.print?'<span class="crind"></span>':`<button type="button" class="crko${CRO.kopen&&CRO.kopen[k.id]?' on':''}" data-crko="${esc(k.id)}" title="${esc(tt('Open here','Abrir aquí'))}" aria-label="${esc(tt('Open here','Abrir aquí'))}">▸</button>`}${ic('bldg')}<span class="crnm"><b>${esc(k.name)}</b></span>${narrow?'':`<span class="crc cw"></span><span class="crc cd">${has?esc(cFmt(a)):''}</span><span class="crc cn"></span><span class="crc cd">${has?esc(cFmt(b)):''}</span><span class="crc cs">${pr}%</span>`}</a><div class="crt" style="width:${W}px">${segs}${ms}</div></div>`;return}
+      html+=`<div class="crr crkid${lt?' islate':''}" style="--i:${ri}"><a class="crl" href="#cro-${esc(k.id)}">${opt.print?'<span class="crind"></span>':`<button type="button" class="crko${CRO.kopen&&CRO.kopen[k.id]?' on':''}" data-crko="${esc(k.id)}" title="${esc(tt('Open here','Abrir aquí'))}" aria-label="${esc(tt('Open here','Abrir aquí'))}">▸</button>`}${ic('bldg')}<span class="crnm"><b>${esc(k.name)}</b>${crwOwner(k)?` <span class="crkarq" title="${esc(tt('In charge: ','A cargo: ')+crqNm(crwOwner(k)))}">${croChip(crmDocOf(croMasterOf(k)||k,crwOwner(k)),crwOwner(k))}</span>`:''}</span>${narrow?'':`<span class="crc cw"></span><span class="crc cd">${has?esc(cFmt(a)):''}</span><span class="crc cn"></span><span class="crc cd">${has?esc(cFmt(b)):''}</span><span class="crc cs">${pr}%</span>`}</a><div class="crt" style="width:${W}px">${segs}${ms}</div></div>`;return}
     if(r.t==='add'){html+=`<div class="crr cradd${kd}" style="--i:${ri}"><div class="crl"><span class="crind"></span><input class="crqa" data-crqa="${esc(r.p.id)}"${r.dd?` data-crqad="${esc(D.id)}"`:''} placeholder="${esc(tt('+ Add to ','+ Agregar a ')+r.p.n+'…')}" enterkeyhint="done"></div><div class="crt" style="width:${W}px"></div></div>`;return}
     const i=r.i,e=cEnd(D,i),late=croLate(D,i);pos.set(i.id,{y:y+RH/2,x0:X(i.s),x1:X(e)+px,h:i.k==='h'});
     const g=i.k==='h'?croGate(D,i):null;const stc=g?(g.done?'#1E7A46':g.late?'#C0392B':g.risk?'#D08A1E':'#9AA3A3'):cstC(i.st);
@@ -9191,9 +9212,60 @@ function crqPick(key,who){const [di,ii]=key.split('|');const d=croGet(di);const 
   const o={d,ppl,caps:m.crqCaps||{},cap:4,from:cSnap(d,today()),buf:m.crqBuf!=null?m.crqBuf:croBuf(d),fit:m.crqFit!==false};const R=crqApplyO(o,true);
   toast(who?tt(crqNm(who)+' does '+it.n+'. The rest was redistributed'+(R.late.length?' ('+R.late.length+' late)':'')+'.',crqNm(who)+' hace '+it.n+'. Lo demás se reacomodó'+(R.late.length?' ('+R.late.length+' no llegan)':'')+'.'):tt('Back to automatic.','Vuelve a automático.'));renderCro()}
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.crqwho)return;crqPick(t.dataset.crqwho,t.value)});
+/*CROMIO*/
+/* ---- "my Gantt": pick a person and every view shows only what that person has to do and deliver, with a summary on top ---- */
+function crmDocOf(m,id){return crqDocs(m).find(d=>(d.who||[]).some(w=>w.id===id))||m}
+function crmWho(doc){const m=croMasterOf(doc)||doc;const DS=crqDocs(m);const seen=new Map();
+  crqTeam().forEach(id=>seen.set(id,crqNm(id)));DS.forEach(d=>(d.who||[]).forEach(w=>{if(!seen.has(w.id))seen.set(w.id,w.n||crqNm(w.id))}));
+  const T=crqTeam();return [...seen].map(([id,n])=>({id,n})).filter(w=>T.includes(w.id)||(/^[a-z]+$/.test(w.id)&&DS.some(d=>d.it.some(i=>i.who===w.id&&(i.k==='p'||i.lam)))))}
+function crmStat(doc,who){const m=croMasterOf(doc)||doc;const DS=croIsM(doc)?crqDocs(m):[doc];const t=today(),wk=crlWk(t),we=addDays(wk,6);
+  const I=[],S=[],D=[],G=[],P=new Set();DS.forEach(d=>{const mine=new Set();d.it.forEach(i=>{if(i.who!==who||i.st==='na')return;
+    if(i.k==='h'){if(i.lam==='wk'){if(i.st!=='ok'&&i.s>=wk&&i.s<=addDays(we,7))G.push({d,i})}return}
+    I.push({d,i});mine.add(i.id);if(i.k==='p')S.push({d,i});P.add(d.parent?d.name:(d.ph.find(p=>p.id===i.ph)||{}).n||d.name)});
+    /* deliveries: real deadlines that need something of theirs */
+    d.it.forEach(h=>{if(h.k!=='h'||h.lam==='wk'||h.st==='ok')return;const n=(h.req||[]).filter(r=>mine.has(r));if(!n.length)return;const done=n.filter(r=>(d.it.find(x=>x.id===r)||{}).st==='ok').length;D.push({d,h,n:n.length,done})})});
+  if(croIsM(doc))croKids(m).forEach(k=>{if(crwOwner(k)===who)P.add(k.name)});
+  D.sort((a,b)=>a.h.s<b.h.s?-1:1);G.sort((a,b)=>a.i.s<b.i.s?-1:1);
+  const pend=I.filter(x=>x.i.st!=='ok');const now=pend.filter(x=>x.i.s<=we&&cEnd(x.d,x.i)>=wk);
+  return {I,S,sd:S.filter(x=>x.i.st==='ok').length,pend,now,late:pend.filter(x=>croLate(x.d,x.i)),D,G,P:[...P],
+    pct:I.length?Math.round(I.filter(x=>x.i.st==='ok').length*100/I.length):0,nowS:now.filter(x=>x.i.k==='p').length}}
+function crmBar(doc){const L=crmWho(doc);if(!L.length)return '';const f=CRO.f.who||'';
+  const chips=`<div class="cmyb" role="group" aria-label="${esc(tt('See as','Ver como'))}"><span class="small muted">${esc(tt('See as','Ver como'))}</span><button type="button" data-crmw="" aria-pressed="${!f}">${ic('users')} ${esc(tt('Whole team','Todo el equipo'))}</button>${L.map((w,i)=>`<button type="button" data-crmw="${esc(w.id)}" aria-pressed="${f===w.id}" style="--i:${i+1}">${croChip(crmDocOf(croMasterOf(doc)||doc,w.id),w.id)||''} ${esc(w.n)}${w.id===ME?` <small>(${esc(tt('me','yo'))})</small>`:''}</button>`).join('')}</div>`;
+  if(!f)return chips;const S=crmStat(doc,f);const t=today();const nx=S.D.find(x=>x.done<x.n);
+  const dl=n=>n<0?tt(-n+' d late',-n+' d tarde'):n===0?tt('today','hoy'):tt('in '+n+' d','en '+n+' d');
+  return chips+`<section class="cmys${croAnimOn()?' crxan':''}"><div class="cmysh"><span class="obring" style="--p:${S.pct}"><b>${S.pct}%</b></span><div><b>${esc(tt('Summary for ','Resumen de '))}${esc(crqNm(f))}</b><div class="small muted">${S.P.length?esc(S.P.join(' · ')):esc(tt('No projects yet','Todavía sin proyectos'))}</div></div></div>
+   <div class="cmyk"><div style="--i:0"><b>${S.sd}/${S.S.length}</b><span>${esc(tt('sheets done','láminas hechas'))}</span></div><div style="--i:1"><b>${S.nowS||S.now.length}</b><span>${esc(S.nowS?tt('sheets this week','láminas esta semana'):tt('tasks this week','tareas esta semana'))}</span></div><div style="--i:2"${S.late.length?' class="bad"':''}><b>${S.late.length}</b><span>${esc(tt('late','atrasadas'))}</span></div><div style="--i:3"><b>${nx?esc(cFmt(nx.h.s)):'—'}</b><span>${nx?esc(tt('next delivery · ','próxima entrega · ')+dl(cDiff(t,nx.h.s))):esc(tt('no deliveries','sin entregas'))}</span></div></div>
+   <div class="cmyc"><div><h4>${ic('flag')} ${esc(tt('Deliveries','Entregas'))}</h4>${S.D.filter(x=>x.done<x.n).slice(0,6).map((x,k)=>`<button type="button" class="cmyd${cDiff(t,x.h.s)<0?' late':''}" data-croit="${esc(x.d.id+'|'+x.h.id)}" style="--i:${k}"><b>${esc(cFmt(x.h.s))}</b> ${esc(x.h.n)}<span class="small muted">${x.d.parent?esc(x.d.name)+' · ':''}${x.done}/${x.n} ${esc(tt('ready','listas'))} · ${esc(dl(cDiff(t,x.h.s)))}</span></button>`).join('')||`<p class="small muted">${esc(tt('Nothing to deliver.','Nada por entregar.'))}</p>`}</div>
+    <div><h4>${ic('check')} ${esc(tt('This week','Esta semana'))}</h4>${S.G.slice(0,2).map((x,k)=>`<div class="cmyg" data-croit="${esc(x.d.id+'|'+x.i.id)}" style="--i:${k}">${ic('flag')} ${esc(x.i.n.replace(/^(Objetivo semana|Week goal): /,''))} <span class="small muted">${esc(tt('by ','para el '))}${esc(cFmt(x.i.s))}</span></div>`).join('')}${S.now.slice(0,6).map((x,k)=>`<button type="button" class="cmyd" data-croit="${esc(x.d.id+'|'+x.i.id)}" style="--i:${k+2}">${x.i.code?`<small>${esc(x.i.code)}</small> `:''}${esc(x.i.n)}<span class="small muted">${esc(cFmt(x.i.s))}–${esc(cFmt(cEnd(x.d,x.i)))}${x.d.parent?' · '+esc(x.d.name):''}</span></button>`).join('')||`<p class="small muted">${esc(tt('Nothing this week.','Nada esta semana.'))}</p>`}</div></div></section>`}
+/* in the whole-project Gantt, a person filter also shows that person's rows inside every building */
+{const _r=croRows;croRows=function(doc,prt){const R=_r.apply(this,arguments);if(!croIsM(doc)||!CRO.f.who)return R;const add=[];
+  croKids(doc).forEach(k=>{const S=_r(k,prt).filter(x=>x.t!=='add');if(S.some(x=>x.t==='it')){add.push({t:'kid',d:k});S.forEach(x=>add.push({...x,dd:k}))}});return [...add,...R]}}
+/* people other than the schedule's main owner open it already showing their own work */
+{const _r=renderCro;renderCro=function(){try{const d=typeof croCur==='function'&&croCur();if(d&&CRO.mioDone!==(croMasterOf(d)||d).id){CRO.mioDone=(croMasterOf(d)||d).id;
+    if(!CRO.f.who&&ME&&ME!==(CRO_WHO_DEF||[])[0]&&crqDocs(croMasterOf(d)||d).some(x=>x.it.some(i=>i.who===ME)))CRO.f.who=ME}}catch(e){}return _r.apply(this,arguments)}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-crmw]');if(!b||V.view!=='cro')return;e.preventDefault();CRO.f.who=b.dataset.crmw;renderCro()},true);
+/*CROMOVE*/
+/* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
+   The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
+crqPick=function(key,who){const [di,ii]=key.split('|');const d=croGet(di);const it=d&&d.it.find(x=>x.id===ii);if(!it)return;const m=croMasterOf(d)||d;
+  if(!who){delete it.pin;croSave(d,true);toast(tt('Back to automatic: it will move the next time you redistribute.','Vuelve a automático: se acomoda la próxima vez que redistribuyas.'));renderCro();return}
+  const old=it.who||'';it.who=who;it.pin=1;crqWhoAdd(d,who);
+  const DS=crqDocs(m);const lane=[];DS.forEach(x=>x.it.forEach(i=>{if((i.k==='t'||i.k==='p')&&!i.fx&&i.st!=='ok'&&i.st!=='na'&&i.lam!=='wk'&&(i.who||'')===who)lane.push({d:x,i})}));
+  lane.sort((a,b)=>a.i.s<b.i.s?-1:a.i.s>b.i.s?1:(a.i===it)-(b.i===it));
+  /* push forward only what overlaps, keeping each one's length; sheets may share their boundary day like the planner does */
+  let end=null;const moved=new Set();lane.forEach(x=>{if(end&&x.i.s<end){const n=x.i.d;x.i.s=cSnap(x.d,end);x.i.d=n;moved.add(x.d)}const e=cEnd(x.d,x.i);if(!end||e>end)end=e});
+  /* rebuild the weekly goals of the phases involved from the sheets as they now stand */
+  const T=new Set([d,...moved]);const out=[];T.forEach(x=>{const phs=new Set(x.it.filter(i=>i.lam===1&&(i===it||(i.who||'')===who||(i.who||'')===old)).map(i=>i.ph));
+    x.it.forEach(i=>{if(i.lam===1&&phs.has(i.ph)&&i.st!=='ok'&&i.st!=='na'&&!i.fx){const e=i.lwx||i.lw||i.d||1;out.push({t:{d:x,i,sh:i.k==='p',e},who:i.who||who,s:i.s,f:cEnd(x,i),late:false})}})});
+  const R={out,late:[]};const ppl=[...new Set([...(m.crqPpl||crqTeam()),who])];const f0=crqFit;
+  try{crqFit=()=>R;crqApplyO({d,ppl,caps:m.crqCaps||{},cap:4,from:it.s,buf:m.crqBuf!=null?m.crqBuf:croBuf(d),fit:m.crqFit!==false},true)}finally{crqFit=f0}
+  toast(tt(crqNm(who)+' does '+it.n+(old&&old!==who?' (was '+crqNm(old)+')':'')+'. Nothing else was moved'+(moved.size?' except '+crqNm(who)+"'s overlapping work":'')+'.',
+    crqNm(who)+' hace '+it.n+(old&&old!==who?' (antes '+crqNm(old)+')':'')+'. No se movió nada más'+(moved.size?' salvo lo de '+crqNm(who)+' que chocaba':'')+'.'));
+  renderCro()};
+
 /* ---- weekly plan per person ---- */
 function crqSemHTML(doc){const DS=crqDocs(doc).filter(d=>croIsM(doc)||d===doc);const multi=DS.length>1;const t=today();const wk0=crlWk(t);const team=crqTeam();
-  const I=[];DS.forEach(d=>d.it.forEach(i=>{if(i.k==='h'&&i.lam!=='wk')return;if(i.st==='ok'||i.st==='na')return;const e=i.k==='h'?i.s:cEnd(d,i);if(e<wk0)return;I.push({d,i,s:i.s,e})}));
+  const I=[];DS.forEach(d=>d.it.forEach(i=>{if(i.k==='h'&&i.lam!=='wk')return;if(i.st==='ok'||i.st==='na')return;if(CRO.f.who&&(i.who||'')!==CRO.f.who)return;const e=i.k==='h'?i.s:cEnd(d,i);if(e<wk0)return;I.push({d,i,s:i.s,e})}));
   const who=[...new Set(I.map(x=>x.i.who||''))].sort((a,b)=>(team.includes(b)-team.includes(a))||(a?0:1)-(b?0:1));
   const W=[];for(let k=0;k<8;k++)W.push(addDays(wk0,k*7));
   /* load per person and week: replay each person's work over their working days (days a week they give to this), like the planner does */
