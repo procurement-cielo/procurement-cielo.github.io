@@ -1029,6 +1029,30 @@ html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 .crlsum.crxan~.crlwk .crlw{animation:crxUp .35s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(min(var(--i,0),16) * 35ms)}
 @media (max-width:560px){.crlw{grid-template-columns:1fr}}
 /*CROLAM-END*/
+/*CROGUIA*/
+#crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
+#crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
+#crGuide.crgan{animation:crgIn .4s cubic-bezier(.2,.8,.2,1) both}#crGuide.crgan .crgbody{animation:crxUp .35s .08s cubic-bezier(.2,.8,.2,1) both}
+#crGuide header,#crGuide footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#crGuide footer .crgoff{opacity:.7}
+.crgbar{height:4px;border-radius:4px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}.crgbar i{display:block;height:100%;background:var(--accent);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.crgdots{display:flex;gap:5px;list-style:none;margin:0;padding:0}
+.crgdots button{width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--muted);font:600 11px/1 inherit;cursor:pointer;padding:0}
+.crgdots button.ok{background:#1E7A46;border-color:#1E7A46;color:#fff}.crgdots button.sk{opacity:.5}.crgdots button.on{outline:2px solid var(--accent);outline-offset:1px;color:var(--fg,inherit)}
+.crgbody h3{margin:2px 0 4px;font-size:15.5px}.crgbody p{margin:0 0 6px;line-height:1.45}
+.crgok{color:#1E7A46}
+.crga{gap:8px;flex-wrap:wrap}
+.crgl{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:5px}
+.crgl li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px}
+.crgl li span:last-child{display:flex;gap:8px;align-items:center}.crgl li.ok{border-color:#1E7A4677}.crgl li.sk{opacity:.6}
+.crgpill{display:flex;align-items:center;gap:6px;border:1px solid var(--accent);background:var(--bg);color:inherit;border-radius:999px;padding:8px 14px;font:600 13px/1 inherit;cursor:pointer;box-shadow:0 8px 24px #0006}
+.crg-hl{position:relative;box-shadow:0 0 0 2px var(--accent)!important;border-radius:10px;animation:crgPulse 1.6s ease-in-out infinite}
+@keyframes crgPulse{0%,100%{box-shadow:0 0 0 2px var(--accent)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 35%,transparent)}}
+@keyframes crgIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.crg-hl{animation:none}#crGuide.crgan,#crGuide.crgan .crgbody{animation:none}}
+@media (max-width:560px){#crGuide{right:8px;left:8px;bottom:16px}#crGuide.open{width:auto}#crGuide.min{left:auto}}
+/*CROGUIA-END*/
+
 
 /*EQ*/
 .eqpage{padding:0;max-width:none}
@@ -8027,7 +8051,7 @@ function croListHTML(){const L=croTop().sort((a,b)=>(b.up||0)-(a.up||0));
      <div class="small">${nx?`${ic('flag')} ${nxa&&nxa.d!==d?esc(nxa.d.name)+': ':''}${esc(nx.n)} · ${esc(cFmt(nx.s))}`:esc(tt('All milestones done','Todos los hitos cumplidos'))}${late?` <span class="crlate">${late} ${esc(tt('late','atrasado'+(late>1?'s':'')))}</span>`:''}</div></a>`}).join('');
   let over='';if(L.length){const rows=L.flatMap(d=>croIsM(d)?[croOvRow(d,d.name||'',d.project||tt('General','General'),'#cro-'+d.id),...croKids(d).map(k=>({...croOvRow(k,'· '+(k.name||''),'','#cro-'+k.id),kid:1}))]:[croOvRow(d,d.name||'',d.project||'','#cro-'+d.id)]);
     over=`<section class="crsec"><h2>${esc(tt('All projects','Todos los proyectos'))}</h2>${croTL(rows,{fit:true})}</section>`}
-  return `<div class="crwrap"><header class="crh"><h1>${croIco()} ${esc(tt('Schedules','Cronogramas'))}</h1><button class="btn pri" type="button" data-crnew="1">${ic('cal')} ${esc(tt('New schedule','Nuevo cronograma'))}</button><button class="btn" type="button" data-crimpx="1">${ic('up')} ${esc(tt('Import external schedule','Importar cronograma externo'))}</button></header>
+  return `<div class="crwrap"><header class="crh"><h1>${croIco()} ${esc(tt('Schedules','Cronogramas'))}</h1><button class="btn pri" type="button" data-crnew="1">${ic('cal')} ${esc(tt('New schedule','Nuevo cronograma'))}</button><button class="btn ghost" type="button" data-crguide="1">${ic('flag')} ${esc(tt('Guide','Guía'))}</button><button class="btn" type="button" data-crimpx="1">${ic('up')} ${esc(tt('Import external schedule','Importar cronograma externo'))}</button></header>
    ${L.length?`<div class="crcards">${cards}</div>${over}`:`<div class="crempty"><p>${esc(tt('Create the first schedule. It starts from a template with every phase (architecture, structural core, engineering, construction drawings, permits, interiors, furniture and shop drawings) and you can change all of it.','Crea el primer cronograma. Arranca con una plantilla con todas las fases (arquitectura, core estructural, ingenierías, constructivos, permisos, interiorismo, mobiliario y planos de taller) y puedes cambiar todo.'))}</p><button class="btn pri" type="button" data-crnew="1">${esc(tt('Create schedule','Crear cronograma'))}</button></div>`}
    ${croTpls().length?`<section class="crsec"><h2>${esc(tt('My templates','Mis plantillas'))}</h2><div class="crtpls">${croTpls().map(t=>`<span class="chip">${esc(t.name)} <button type="button" class="lnk" data-crtpldel="${esc(t.id)}" title="${esc(tt('Delete template','Borrar plantilla'))}">✕</button></span>`).join('')}</div></section>`:''}
    <p class="small muted crpriv">${ic('lock')} ${esc(tt('Only '+croWho().map(croNm).join(' and ')+' see this tab.','Solo '+croWho().map(croNm).join(' y ')+' ven esta pestaña.'))}</p></div>`}
@@ -8046,7 +8070,7 @@ function croDocHTML(doc){const isM=croIsM(doc);const m=croMasterOf(doc);const p=
   const body=CRO.v==='simple'?croSimpleHTML(doc):CRO.v==='hitos'?croMsHTML(doc):CRO.v==='planos'?croRegHTML(doc):croGanttHTML(doc);
   return `<div class="crwrap crdoc"><header class="crh"><div class="row crtl"><a class="btn sm ghost" href="${m&&m!==doc?'#cro-'+esc(m.id):'#cronogramas'}" aria-label="${esc(tt('Back','Volver'))}">‹</a><div>${m&&m!==doc?`<a class="crcrumb" href="#cro-${esc(m.id)}">${esc(m.name)} ›</a>`:''}<h1 class="crname">${esc(doc.name||tt('Untitled','Sin nombre'))}</h1><div class="small muted">${doc.project?esc(doc.project)+' · ':''}${p}% ${esc(tt('done','avance'))}${late?` · <span class="crlate">${late} ${esc(tt('late','atrasado'+(late>1?'s':'')))}</span>`:''}${nx?` · ${ic('flag')} ${esc(nx.n)} ${esc(cFmt(nx.s))}`:''}</div></div></div>
     <div class="row crctl"><div class="seg crvs" role="group">${vb('gantt','Gantt')}${vb('simple',tt('Simple','Simple'))}${vb('hitos',tt('Milestones','Hitos'))}${vb('planos',tt('Drawings','Planos'))}</div>
-     <button type="button" class="btn sm" data-crimp="1">${esc(tt('Import schedule','Importar cronograma'))}</button><button type="button" class="btn sm" data-crexp="1">${esc(tt('Export','Exportar'))}</button><button type="button" class="btn sm ghost" data-crset="1" title="${esc(tt('Schedule settings','Ajustes del cronograma'))}">${ic('gear')}</button></div></header>
+     <button type="button" class="btn sm ghost" data-crguide="1" title="${esc(tt('Step-by-step guide','Guía paso a paso'))}">${ic('flag')} ${esc(tt('Guide','Guía'))}</button><button type="button" class="btn sm" data-crimp="1">${esc(tt('Import schedule','Importar cronograma'))}</button><button type="button" class="btn sm" data-crexp="1">${esc(tt('Export','Exportar'))}</button><button type="button" class="btn sm ghost" data-crset="1" title="${esc(tt('Schedule settings','Ajustes del cronograma'))}">${ic('gear')}</button></div></header>
    ${croBldBar(doc)}
    <div class="row crbar2">${CRO.v==='gantt'?`<div class="seg crzs">${zb('d',tt('Days','Días'))}${zb('w',tt('Weeks','Semanas'))}${zb('m',tt('Months','Meses'))}</div><button type="button" class="btn sm" data-crtoday="1">${esc(tt('Today','Hoy'))}</button>`:''}
     ${CRO.v!=='simple'?`<select class="inp crsel" data-crf="who">${whoOpts}</select><select class="inp crsel" data-crf="st">${stOpts}</select><input class="inp crq" data-crf="q" placeholder="${esc(tt('Search…','Buscar…'))}" value="${esc(CRO.f.q)}">${croFOn()?`<button type="button" class="lnk" data-crfclr="1">${esc(tt('Clear','Limpiar'))}</button>`:''}`:''}
@@ -8687,6 +8711,78 @@ document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.clos
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('#crlDrop');if(z)z.classList.remove('over')});
 document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('#crlDrop');if(!z)return;e.preventDefault();z.classList.remove('over');const f=e.dataTransfer&&e.dataTransfer.files;if(f&&f.length)crlFiles([...f])});
 /*CROLAM-END*/
+
+/*CROGUIA*/
+/* ---- step-by-step guide inside Cronogramas: every step says what to upload or do, has a button that does it, and ticks itself when done ---- */
+const CRG={open:null,shown:{}};
+const crgM=()=>{const c=V.croid?croCur():null;return c?(croMasterOf(c)||c):null};
+const crgKey=m=>'cr-crg-'+(m?m.id:'new');
+function crgSt(m){try{return JSON.parse(localStorage.getItem(crgKey(m))||'{}')}catch(e){return {}}}
+function crgPut(m,st){try{localStorage.setItem(crgKey(m),JSON.stringify(st))}catch(e){}}
+const crgFam=m=>m?[m,...croKids(m)]:[];
+const crgTargets=m=>{const K=croKids(m);return K.length?K:[m]};
+const crgHasLam=d=>d.it.some(i=>i.lam);
+function crgGo(doc,v){CRO.v=v;try{croKeep()}catch(e){}if(V.croid!==doc.id)location.hash='#cro-'+doc.id;else renderCro()}
+function crgSteps(m){const F=crgFam(m),st=crgSt(m),T=m?crgTargets(m):[];return [
+ {k:'doc',t:tt('Create the project schedule','Crea el cronograma del proyecto'),
+  b:tt('One schedule per project. If it has several buildings, choose “Project with several buildings”: a general schedule keeps the project-wide dates and each building gets its own.','Un cronograma por proyecto. Si tiene varios edificios, escoge “Proyecto con varios edificios”: el general guarda las fechas de todo el proyecto y cada edificio tiene el suyo.'),
+  done:!!m,acts:[[tt('Create schedule','Crear cronograma'),()=>{croNewModal()}]],hl:'[data-crnew]'},
+ {k:'bld',t:tt('Buildings','Edificios'),
+  b:tt('Add one building for each part that is delivered on its own (Residence, Yoga, Casita 0, Caretakers, BOH…). If it is a single building, tap “Single building”.','Agrega un edificio por cada parte que se entrega por separado (Residence, Yoga, Casita 0, Caretakers, BOH…). Si es un solo edificio, toca “Es un solo edificio”.'),
+  done:!!m&&(croKids(m).length>0||!!st.one),info:m&&croKids(m).length?croKids(m).map(k=>k.name).join(' · '):'',
+  acts:[[tt('＋ Add building','＋ Agregar edificio'),()=>croKidModal(m)],[tt('Single building','Es un solo edificio'),()=>{const s=crgSt(m);s.one=1;crgPut(m,s);crgDraw()},1]],hl:'[data-crbadd]'},
+ {k:'ext',t:tt('Upload the client’s schedule','Sube el cronograma del cliente'),
+  b:tt('Use “Choose an email” and pick the exact email with the latest schedule (the app suggests it), or upload the PDF / Excel / MS Project file. The app finds every milestone and ticks those that matter to us; check the building of each date and tap Import.','Usa “Elegir un correo” y escoge el correo exacto con el cronograma más reciente (la app te lo sugiere), o sube el PDF / Excel / archivo de MS Project. La app encuentra todos los hitos y deja marcados los que nos tocan; revisa a qué edificio va cada fecha y toca Importar.'),
+  done:F.some(d=>(d.ext||[]).length||d.it.some(i=>i.fx)),acts:[[tt('Import schedule','Importar cronograma'),()=>{crgGo(m,'hitos');setTimeout(()=>croImpModal(croGet(m.id),''),80)}]],hl:'[data-crimp]'},
+ {k:'hit',t:tt('Check the milestones','Revisa los hitos'),
+  b:tt('In Milestones, the dates with a padlock are the client’s and never move by themselves. Open “Required deliverables…” on each one to say what it needs (plans, sets, packages).','En Hitos, las fechas con candado son del cliente y nunca se mueven solas. Abre “Entregables requeridos…” en cada una para decir qué necesita (planos, juegos, paquetes).'),
+  done:!!st.hit,acts:[[tt('Open Milestones','Abrir Hitos'),()=>{const s=crgSt(m);s.hit=1;crgPut(m,s);crgGo(V.croid?croCur():m,'hitos')}]],hl:'[data-crv="hitos"]'},
+ {k:'lam',t:tt('Sheets for each building','Láminas de cada edificio'),
+  b:tt('For each building, upload the sheet set PDF: the app reads number and name of every sheet and spreads them up to the milestone you choose, 4 work days a week with weekly goals. If a building has no sheets yet, type how many and tick “don’t exist yet” (3 days to create sheets and views first).','Para cada edificio sube el PDF del set de láminas: la app lee número y nombre de cada lámina y las reparte hasta el hito que escojas, 4 días de trabajo por semana con objetivos semanales. Si un edificio todavía no tiene láminas, escribe cuántas y marca “todavía no existen” (primero 3 días para crear láminas y vistas).'),
+  done:!!m&&T.every(d=>crgHasLam(d)||(st.skipB||{})[d.id]),list:T.map(d=>({d,ok:crgHasLam(d),sk:!!(st.skipB||{})[d.id],n:d.it.filter(i=>i.lam&&i.k==='p').length})),hl:'[data-crlam]'},
+ {k:'plan',t:tt('Plan the rest backwards','Planea lo demás hacia atrás'),
+  b:tt('“Propose a plan for all” spreads your other deliverables backwards from each deadline, leaving the buffer (2 working days by default).','“Proponer plan para todas” reparte tus demás entregables hacia atrás desde cada fecha límite, dejando el colchón (2 días hábiles por defecto).'),
+  done:!!st.plan,acts:[[tt('Propose a plan for all','Proponer plan para todas'),()=>{const d=V.croid?croCur():m;crgGo(d,'hitos');setTimeout(()=>{croPlanAll(croGet(d.id));const s=crgSt(m);s.plan=1;crgPut(m,s);crgDraw()},120)}]],hl:'[data-crplanall]'},
+ {k:'tk',t:tt('Send the work to Gotero','Manda el trabajo a Gotero'),
+  b:tt('On each weekly goal or milestone tap “Send to Gotero”, choose who and whether the plan must be uploaded to complete it. When the task is done, the milestone ticks itself.','En cada objetivo semanal o hito toca “Mandar a Gotero”, escoge a quién y si hay que subir el plano para completarla. Cuando terminan la tarea, el hito se marca solo.'),
+  done:F.some(d=>d.it.some(i=>(i.ln||[]).some(l=>l.k==='tk'))),acts:[[tt('Open Milestones','Abrir Hitos'),()=>crgGo(V.croid?croCur():m,'hitos')]],hl:'[data-crsend]'},
+ {k:'upd',t:tt('When a new version arrives','Cuando llegue una versión nueva'),
+  b:tt('Tap “Import a newer version” (above Milestones) and choose the new email: only the dates that changed are updated, they show “moved, was …”, and then propose the plan again.','Toca “Importar versión nueva” (arriba de Hitos) y escoge el correo nuevo: solo se actualizan las fechas que cambiaron, salen con “se movió, antes …” y luego vuelves a proponer el plan.'),
+  done:!!st.upd||F.some(d=>(d.ext||[]).length>1),acts:[[tt('Got it','Entendido'),()=>{const s=crgSt(m);s.upd=1;crgPut(m,s);crgDraw()}]]}]}
+function crgCur(S,st){const i=S.findIndex((s,k)=>!s.done&&!(st.skip||{})[s.k]);return i<0?S.length-1:i}
+function crgDraw(){let el=document.getElementById('crGuide');if(V.view!=='cro'||!croOK()){if(el)el.hidden=true;return}
+  const m=crgM();const st=crgSt(m);if(!el){el=document.createElement('aside');el.id='crGuide';el.setAttribute('aria-label',tt('Guide','Guía'));document.body.appendChild(el)}
+  const S=crgSteps(m);const nd=S.filter(s=>s.done).length;const open=CRG.open!=null?CRG.open:!st.off&&nd<S.length;
+  if(st.off&&CRG.open==null){el.hidden=false;el.className='min';el.innerHTML=`<button type="button" class="crgpill" data-crg="open">${ic('flag')} ${esc(tt('Guide','Guía'))} ${nd}/${S.length}</button>`;crgHl(null);return}
+  el.hidden=false;if(!open){el.className='min';el.innerHTML=`<button type="button" class="crgpill" data-crg="open">${ic('flag')} ${esc(tt('Guide','Guía'))} ${nd}/${S.length}</button>`;crgHl(null);return}
+  let i=st.i!=null&&st.i<S.length?st.i:crgCur(S,st);if(st.i!=null&&S[st.i]&&S[st.i].done&&st.auto!==false){i=crgCur(S,st)}const s=S[i];
+  const anim=croAnimOn()&&CRG.last!==s.k;CRG.last=s.k;
+  el.className='open'+(anim?' crgan':'');
+  el.innerHTML=`<header><span class="small muted">${esc(tt('Guide','Guía'))} · ${esc(tt('step','paso'))} ${i+1} ${esc(tt('of','de'))} ${S.length}</span><button type="button" class="lnk small" data-crg="min" aria-label="${esc(tt('Minimise','Minimizar'))}">—</button></header>
+   <div class="crgbar"><i style="width:${Math.round(nd/S.length*100)}%"></i></div>
+   <ol class="crgdots">${S.map((x,k)=>`<li><button type="button" data-crgi="${k}" class="${x.done?'ok':(st.skip||{})[x.k]?'sk':''}${k===i?' on':''}" title="${esc(x.t)}">${x.done?'✓':k+1}</button></li>`).join('')}</ol>
+   <div class="crgbody"><h3>${s.done?'<span class="crgok">✓</span> ':''}${esc(s.t)}</h3><p>${esc(s.b)}</p>${s.info?`<p class="small muted">${esc(s.info)}</p>`:''}
+   ${s.list?`<ul class="crgl">${s.list.map(x=>`<li class="${x.ok?'ok':x.sk?'sk':''}"><span>${x.ok?'✓':x.sk?'–':'○'} ${esc(x.d.name||tt('Schedule','Cronograma'))}${x.ok?` <small class="muted">${x.n} ${esc(tt('sheets','láminas'))}</small>`:''}</span>${x.ok||x.sk?'':`<span><button type="button" class="btn sm pri" data-crgl="${esc(x.d.id)}">${esc(tt('Upload set','Subir set'))}</button><button type="button" class="lnk small" data-crgls="${esc(x.d.id)}">${esc(tt('Skip','Saltar'))}</button></span>`}</li>`).join('')}</ul>`:''}
+   ${s.acts&&!s.done?`<div class="row crga">${s.acts.map((a,k)=>`<button type="button" class="btn sm ${a[2]?'':'pri'}" data-crga="${k}">${esc(a[0])}</button>`).join('')}</div>`:''}</div>
+   <footer><button type="button" class="lnk small" data-crg="prev" ${i?'':'disabled'}>‹ ${esc(tt('Back','Anterior'))}</button><button type="button" class="lnk small" data-crg="skip">${esc(s.done?tt('Next','Siguiente'):tt('Skip step','Saltar paso'))} ›</button><button type="button" class="lnk small crgoff" data-crg="off">${esc(tt('Don’t show again','No mostrar más'))}</button></footer>`;
+  CRG.S=S;CRG.i=i;CRG.m=m;crgHl(s.hl)}
+function crgHl(sel){document.querySelectorAll('.crg-hl').forEach(e=>e.classList.remove('crg-hl'));if(!sel)return;const e=document.querySelector('#crp '+sel);if(e)e.classList.add('crg-hl')}
+function crgSet(f){const m=CRG.m;const st=crgSt(m);f(st);crgPut(m,st);crgDraw()}
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
+  if(T.closest('[data-crguide]')){const m=crgM();CRG.open=true;const st=crgSt(m);st.off=0;delete st.i;crgPut(m,st);crgDraw();return}
+  if(!T.closest('#crGuide'))return;
+  if(b=T.closest('[data-crg]')){const k=b.dataset.crg;if(k==='open'){CRG.open=true;crgSet(st=>{st.off=0})}else if(k==='min'){CRG.open=false;crgDraw()}
+    else if(k==='off'){CRG.open=false;crgSet(st=>{st.off=1})}
+    else if(k==='prev')crgSet(st=>{st.i=Math.max(0,CRG.i-1);st.auto=false})
+    else if(k==='skip')crgSet(st=>{const s=CRG.S[CRG.i];if(!s.done){st.skip=st.skip||{};st.skip[s.k]=1}st.i=Math.min(CRG.S.length-1,CRG.i+1);st.auto=false});return}
+  if(b=T.closest('[data-crgi]')){crgSet(st=>{st.i=+b.dataset.crgi;st.auto=false});return}
+  if(b=T.closest('[data-crga]')){const s=CRG.S[CRG.i];const a=s&&s.acts&&s.acts[+b.dataset.crga];crgSet(st=>{delete st.i;st.auto=true});if(a)a[1]();return}
+  if(b=T.closest('[data-crgl]')){const d=croGet(b.dataset.crgl);if(!d)return;crgGo(d,'planos');setTimeout(()=>crlModal(croGet(d.id),''),120);return}
+  if(b=T.closest('[data-crgls]')){crgSet(st=>{st.skipB=st.skipB||{};st.skipB[b.dataset.crgls]=1});return}});
+/* redraw with the schedule; a new schedule starts the guide open */
+{const _r=renderCro;renderCro=function(){_r.apply(this,arguments);if(V.view==='cro'){const m=crgM();if(m&&!CRG.shown[m.id]){CRG.shown[m.id]=1;CRG.open=null}clearTimeout(CRG.t);CRG.t=setTimeout(crgDraw,60)}}}
+addEventListener('hashchange',()=>setTimeout(()=>{if(V.view!=='cro'){const el=document.getElementById('crGuide');if(el)el.hidden=true}},80));
+/*CROGUIA-END*/
 
 /* ---- propose a plan backwards from a deadline ---- */
 function croPlanCalc(doc,h,buf,from,req){const by=new Map(doc.it.map(i=>[i.id,{...i}]));const done=i=>i.st==='ok'||i.st==='na';
