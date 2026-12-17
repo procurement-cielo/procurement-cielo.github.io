@@ -762,7 +762,7 @@ async function usoFetch(S, u, req) {
 }
 
 // ---------- Recordatorios de reuniones (Durable Object "rm-<persona>") ----------
-const RM_SKEW = 45000;
+const RM_SKEW = 45000, RM_LIVE = 20 * 60000;
 function rmItem(x) { const at = +x.at || 0; if (!at) return null; return { id: clip(x.id, 140), t: clip(x.t, 140), at, loc: clip(x.loc, 120), join: /^https:\/\//.test(x.join || '') ? clip(x.join, 300) : '', src: x.src === 'g' ? 'g' : 'a' }; }
 function rmGoogleItem(e) {
   const st = e.start || {}; if (!st.dateTime || e.status === 'cancelled') return null;
@@ -778,7 +778,8 @@ async function rmPlan(S) {
   const st = S.ctx.storage; const now = Date.now();
   const items = (await st.get('items')) || []; const mins = (await st.get('mins')) || [30, 10]; const sent = (await st.get('sent')) || {};
   let next = Infinity;
-  for (const it of items) for (const m of mins) { const f = it.at - m * 60000; if (sent[it.id + '|' + it.at + '|' + m]) continue; if (f > now) next = Math.min(next, f); }
+  for (const it of items) { for (const m of mins) { const f = it.at - m * 60000; if (sent[it.id + '|' + it.at + '|' + m]) continue; if (f > now) next = Math.min(next, f); }
+    if (!sent[it.id + '|' + it.at + '|start'] && it.at + RM_LIVE > now) next = Math.min(next, Math.max(it.at, now + 1000)); }
   if ((await st.get('gk')) && (await st.get('on')) !== false) next = Math.min(next, now + 15 * 60000);
   if (next < Infinity) await st.setAlarm(Math.max(now + 1000, next)); else await st.deleteAlarm();
   return next;
@@ -823,6 +824,12 @@ async function rmAlarm(S, env) {
   for (const it of items) {
     // only the closest reminder that is due (if the 30-min one was missed, don't send it 5 minutes before)
     const due = mins.filter(m => it.at - m * 60000 <= now + RM_SKEW && now < it.at && !sent[it.id + '|' + it.at + '|' + m]).sort((a, b) => a - b);
+    // meeting in progress: during its first 20 minutes one notice that stays, with a "Unirse" button
+    const sk = it.id + '|' + it.at + '|start';
+    if (!sent[sk] && now + RM_SKEW >= it.at && now < it.at + RM_LIVE) { sent[sk] = now; mins.forEach(x => { sent[it.id + '|' + it.at + '|' + x] = now; });
+      const ago = Math.round((now - it.at) / 60000);
+      out.push({ title: ('Reunión en curso: ' + it.t).slice(0, 120), body: [ago > 0 ? 'Empezó hace ' + ago + ' min (' + rmHM(it.at) + ')' : 'Empieza ahora · ' + rmHM(it.at), it.loc, it.join ? 'Toca para unirte' : ''].filter(Boolean).join(' · ').slice(0, 400), tag: 'cal-rm-' + it.id.slice(0, 60), url: '#calendario', k: 'calendario', join: it.join, ri: 1, until: it.at + RM_LIVE });
+      continue; }
     if (!due.length) continue; const m = due[0]; mins.forEach(x => { if (x >= m) sent[it.id + '|' + it.at + '|' + x] = now; });
     const left = Math.max(1, Math.round((it.at - now) / 60000));
     out.push({ title: `En ${left} min: ${it.t}`.slice(0, 120), body: [rmHM(it.at), it.loc, it.join ? 'Toca para ver la reunión y unirte' : ''].filter(Boolean).join(' · ').slice(0, 400), tag: 'cal-rm-' + it.id.slice(0, 60), url: '#calendario', k: 'calendario' });

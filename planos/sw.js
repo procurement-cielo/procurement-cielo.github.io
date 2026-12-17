@@ -29,8 +29,8 @@ const NK=(k,t)=>{if(k)return k;t=String(t||'');const m=t.match(/^cr-test-([a-z]+
 const NKS=['gotero','hecha','comentario','revision','envivo','calendario','correo','dibujo','aviso'];
 self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(err){d={title:'Cieloroto',body:e.data?e.data.text():''}}
   const ne=x=>String(x||'').replace(/[\p{Extended_Pictographic}️‍]/gu,'').replace(/\s{2,}/g,' ').trim();let k=NK(d.k,d.tag);if(!NKS.includes(k))k='aviso';
-  e.waitUntil(Promise.all([self.registration.showNotification(ne(d.title)||'Cieloroto',{body:ne(d.body),tag:d.tag||undefined,icon:'icons/notif/n-'+k+'.png',badge:'icons/badge-96.png',data:{url:d.url||'#tareas',k}}),
+  e.waitUntil(Promise.all([self.registration.showNotification(ne(d.title)||'Cieloroto',{body:ne(d.body),tag:d.tag||undefined,icon:'icons/notif/n-'+k+'.png',badge:'icons/badge-96.png',data:{url:d.url||'#tareas',k,join:/^https:\/\//.test(d.join||'')?d.join:''},...(d.ri?{requireInteraction:true,renotify:!!d.tag,vibrate:[200,100,200,100,400]}:{}),...(/^https:\/\//.test(d.join||'')?{actions:[{action:'join',title:'Unirse'},{action:'cal',title:'Ver calendario'}]}:{})}),
     // if the app is open, its tab icon does a little "you have something" animation
     self.clients.matchAll({type:'window'}).then(cs=>cs.forEach(c=>c.postMessage({crNotif:k}))).catch(()=>{})]))});
-self.addEventListener('notificationclick',e=>{e.notification.close();const url=new URL('./'+((e.notification.data&&e.notification.data.url)||'#tareas'),self.registration.scope).href;
+self.addEventListener('notificationclick',e=>{e.notification.close();const jn=e.notification.data&&e.notification.data.join;if(jn&&e.action!=='cal'){e.waitUntil(self.clients.openWindow(jn));return}const url=new URL('./'+((e.notification.data&&e.notification.data.url)||'#tareas'),self.registration.scope).href;
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus' in c){c.navigate&&c.navigate(url).catch(()=>{});return c.focus()}}return self.clients.openWindow(url)}))});

@@ -1377,6 +1377,10 @@ h1.crname+.crarq{margin-top:2px}
 @keyframes rmBell{0%,100%{transform:rotate(0)}10%{transform:rotate(18deg)}20%{transform:rotate(-16deg)}30%{transform:rotate(12deg)}40%{transform:rotate(-8deg)}50%{transform:rotate(4deg)}60%{transform:rotate(0)}}
 @keyframes rmClap{0%,100%{transform:translateX(0)}15%{transform:translateX(-1.4px)}30%{transform:translateX(1.4px)}45%{transform:translateX(-.8px)}60%{transform:none}}
 @keyframes mtSoon{0%,100%{box-shadow:0 0 0 0 #1E7A4699}50%{box-shadow:0 0 0 6px #1E7A4600}}
+.rmcard.live{border-left-color:#C0392B}
+.rmcard.live .rmtx small{color:#ff8a7a}
+@media (prefers-reduced-motion:no-preference){html:not(.noanim) .rmcard.live .rmring{animation:rmLive 1.6s ease-in-out infinite}}
+@keyframes rmLive{0%,100%{box-shadow:0 0 0 0 #C0392B88}50%{box-shadow:0 0 0 8px #C0392B00}}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><script src="anim.js"></script><script src="undo.js"></script><style id="icoCss">/*ICONOS-MIN*/
 .ico{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none;display:inline-block;overflow:visible}
 .ico.c-r{color:#C0392B}.ico.c-a{color:#C9A227}
@@ -10066,7 +10070,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)rmPush()});
 setTimeout(function rmGo(){if(MODE!=='live'||!D.profile){setTimeout(rmGo,2000);return}try{if(GC.on&&typeof gcalLoad==='function')gcalLoad(new Date())}catch(e){}rmPush(true)},5000);
 /* in-app: a reminder card slides in (and, if the service can't cover this device, a system notice too) */
 function rmTick(){if(MODE!=='live'||!ME||!rmOn())return;const now=Date.now();
-  rmList().forEach(it=>{const due=RM.mins.filter(m=>it.at-m*6e4<=now&&now<it.at).sort((a,b)=>a-b);if(!due.length)return;const m=due[0];const k='cr-rm:'+it.id+':'+it.at+':'+m;
+  rmList().forEach(it=>{if(now>=it.at&&now<it.at+20*6e4){const k='cr-rm:'+it.id+':'+it.at+':start';try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){return}
+      rmCard(it,0);if(!rmCovers())sysNotify(tt('Meeting in progress: ','Reunión en curso: ')+it.t,tt('Tap to join','Toca para unirte'),'cal-rm-'+it.id);return}
+    const due=RM.mins.filter(m=>it.at-m*6e4<=now&&now<it.at).sort((a,b)=>a-b);if(!due.length)return;const m=due[0];const k='cr-rm:'+it.id+':'+it.at+':'+m;
     try{if(localStorage.getItem(k))return;RM.mins.forEach(x=>{if(x>=m)localStorage.setItem('cr-rm:'+it.id+':'+it.at+':'+x,'1')})}catch(e){return}
     if(now-(it.at-m*6e4)>5*6e4&&m!==Math.min(...RM.mins))return;
     const left=Math.max(1,Math.round((it.at-now)/6e4));rmCard(it,left);
@@ -10076,9 +10082,9 @@ setInterval(rmTick,20000);setTimeout(rmTick,7000);
 function rmCard(it,left){let box=$('#rmBox');if(!box){box=document.createElement('div');box.id='rmBox';document.body.appendChild(box)}
   const c=document.createElement('div');c.className='rmcard';c.setAttribute('role','alert');const tot=left*60;
   c.innerHTML=`<div class="rmring" style="--p:${Math.min(1,left/30)}"><svg viewBox="0 0 16 16" class="rmbell" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2V7.4a4 4 0 0 1 8 0v3.8l1.2 1.3H2.8z"/><path class="rmclap" d="M6.6 13.6a1.5 1.5 0 0 0 2.8 0"/></svg></div>
-   <div class="rmtx"><small>${esc(tt(`In ${left} min`,`En ${left} min`))} · ${esc(new Date(it.at).toLocaleTimeString(calLc(),{hour:'numeric',minute:'2-digit'}))}</small><b>${esc(it.t)}</b>${it.loc?`<span class="small muted">${esc(it.loc)}</span>`:''}</div>
+   <div class="rmtx"><small>${esc(left?tt(`In ${left} min`,`En ${left} min`):tt('In progress','En curso'))} · ${esc(new Date(it.at).toLocaleTimeString(calLc(),{hour:'numeric',minute:'2-digit'}))}</small><b>${esc(it.t)}</b>${it.loc?`<span class="small muted">${esc(it.loc)}</span>`:''}</div>
    <div class="rmacts">${it.join?`<a class="btn sm pri join" href="${esc(it.join)}" target="_blank" rel="noopener">${typeof MEET_IC!=='undefined'?MEET_IC:'▶'} ${esc(tt('Join','Unirse'))}</a>`:''}<button type="button" class="btn sm ghost" data-rmx aria-label="${esc(tt('Close','Cerrar'))}">✕</button></div>`;
-  box.appendChild(c);const kill=()=>{c.classList.add('out');setTimeout(()=>c.remove(),350)};c.querySelector('[data-rmx]').onclick=kill;c.querySelector('.rmtx').onclick=()=>{location.hash='#calendario';kill()};setTimeout(kill,left<=10?10*6e4:5*6e4)}
+  box.appendChild(c);const kill=()=>{c.classList.add('out');setTimeout(()=>c.remove(),350)};c.querySelector('[data-rmx]').onclick=kill;c.querySelector('.rmtx').onclick=()=>{location.hash='#calendario';kill()};if(!left)c.classList.add('live');setTimeout(kill,!left?Math.max(6e4,it.at+20*6e4-Date.now()):left<=10?10*6e4:5*6e4)}
 /* Calendario: on/off chip */
 function rmBtnHTML(){const on=rmOn();const st=!on?'':RM.ok?tt('also with the app closed','también con la app cerrada'):(typeof notifAsk==='function'&&notifAsk())?tt('turn on alerts to get them with the app closed','activa los avisos para recibirlos con la app cerrada'):tt('while the app is open','mientras la app esté abierta');
   return `<button type="button" class="caltg rmtg" id="rmTg" aria-pressed="${on}" title="${esc(st)}"><svg viewBox="0 0 16 16" class="rmbell" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2V7.4a4 4 0 0 1 8 0v3.8l1.2 1.3H2.8z"/><path class="rmclap" d="M6.6 13.6a1.5 1.5 0 0 0 2.8 0"/></svg>${esc(tt('Alerts 30 and 10 min','Avisos 30 y 10 min'))}</button>${on&&!RM.ok&&typeof notifAsk==='function'&&notifAsk()?`<button type="button" class="btn sm" id="rmAsk">${esc(tt('Turn on alerts','Activar avisos'))}</button>`:''}`}
