@@ -327,7 +327,7 @@ function $(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function img(t){ if(!t) return ''; return /^(data:|https?:)/.test(t)?t:'data:image/jpeg;base64,'+t; }
 function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k)||''; if(v) localStorage.setItem(k,v); else localStorage.removeItem(k); }catch(e){ return ''; } }
-var KEY=(function(){ var m=location.hash.match(/^#(?:k=)?([\w]{6,})$/); if(m){ ls('rcClientKey',m[1]); try{ history.replaceState(null,'',location.pathname); }catch(e){} return m[1]; } return ls('rcClientKey'); })();
+var KEY=(function(){ var m=decodeURIComponent(location.hash||'').match(/^#\s*(?:k=)?(\w{6,})/); if(m){ ls('rcClientKey',m[1]); try{ history.replaceState(null,'',location.pathname); }catch(e){} return m[1]; } return ls('rcClientKey'); })();
 function ss(k,v){ try{ if(v===undefined) return sessionStorage.getItem(k)||''; if(v) sessionStorage.setItem(k,v); else sessionStorage.removeItem(k); }catch(e){ return ''; } }
 var TOK=ss('rcTok');
 function call(fn){ var a=[].slice.call(arguments,1);
