@@ -818,6 +818,14 @@ body.dbOn #dbp{transform:none!important;animation:none!important;filter:none!imp
 @media (max-width:700px){.dbfbar{flex-direction:column;gap:4px}.dbfrow+.dbfrow{padding-left:0;border-left:0;padding-top:4px;border-top:1px solid #ffffff22}}
 .dbshpb .dbchip{border:1px solid #ffffff26;background:#ffffff10;color:#F2EFE9;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}.dbshpb .dbchip.on{background:#2563C9;border-color:#2563C9}
 html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
+.dbside{overflow-y:auto;scrollbar-width:none}.dbside::-webkit-scrollbar{display:none}
+.dbsq{transition:transform .18s cubic-bezier(.3,1.6,.5,1),background .2s}.dbsq:active{transform:scale(.88)}.dbsq.cur{animation:dbPopIn .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes dbPopIn{0%{transform:scale(.7)}100%{transform:scale(1)}}
+.dbpop[data-p="scale"],.dbpop[data-p="hatch"]{animation:dbRise .22s ease-out}@keyframes dbRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.dbpal{margin:4px 0 8px}.dbpal .inp{width:100%}
+.dbsw .dbpc{position:relative}.dbsw .dbpc i{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:#2a2f2d;color:#F2EFE9;font:600 11px/16px system-ui;font-style:normal;text-align:center;display:none}.dbsw .dbpc:hover i,.dbsw .dbpc[aria-pressed="true"] i{display:block}
+.dbsw .dbpadd{display:grid;place-items:center;background:transparent!important;border:1.5px dashed #ffffff55!important;color:#F2EFE9;animation:dbPopIn .3s}
+
 /*CRO*/
 .crpage{padding:0;max-width:none}
 .crwrap{display:grid;gap:12px;padding:14px 18px 28px;max-width:1700px;margin:0 auto}
@@ -4815,6 +4823,7 @@ function ctxItems(el){const w=canWork();let x;
       c&&['👤',tt('Assign to…','Asignar a…'),()=>tkAssignModal(t)],c&&['📅',tt('Due date…','Fecha…'),()=>tkDueModal(t)],c&&['📁',tt('Move to project…','Mover a proyecto…'),()=>tkProjModal(t)],
       w&&['⎘',tt('Duplicate','Duplicar'),async()=>{const o=strip(t);delete o.done;delete o.doneAt;delete o.doneBy;delete o.tt;await tkNew({...o,title:o.title+' '+tt('(copy)','(copia)'),cm:[],at:Date.now(),by:ME});tkR();render();toast(tt('Task duplicated','Tarea duplicada'))}],
       t.rv&&D.reviews.some(r=>r.id===t.rv)&&['📐',tt('Open its review','Abrir su revisión'),()=>{location.hash='#r-'+t.rv}],
+      t.sk&&['✏️',tt('Open its drawing','Abrir su dibujo'),()=>{location.hash='#dib-'+t.sk}],
       c&&['🗄',t.archived?tt('Restore','Restaurar'):tt('Archive','Archivar'),async()=>{const v=!t.archived;await tkPut(t,{archived:v,archBy:v?ME:'',archAt:v?Date.now():0});tkR();render()}],
       canViewAs()&&null,canViewAs()&&['✕',tt('Delete','Borrar'),()=>modal(tt('Delete task?','¿Borrar la tarea?'),`<p>${esc(t.title)}</p>`,async()=>{await del('tasks',t.id).catch(()=>{});if(MODE==='live')D.tasks=D.tasks.filter(z=>z.id!==t.id);if(TK.sel===t.id)TK.sel=null;tkR();render()},tt('Delete','Borrar')),{danger:1}]]}}
   if(x=el.closest('a.shcard[href^="#h-"]')){const s=D.sheets.find(z=>z.id===x.getAttribute('href').slice(3));if(!s)return null;const h='#h-'+s.id;
@@ -6751,6 +6760,14 @@ const DIP={
  paper:'<path d="M3 2h10v12H3z"/><path d="M5.6 4.6h.1M8 4.6h.1M10.4 4.6h.1M5.6 7h.1M8 7h.1M10.4 7h.1M5.6 9.4h.1M8 9.4h.1M10.4 9.4h.1M5.6 11.8h.1M8 11.8h.1M10.4 11.8h.1"/>',
  math:'<path d="M2.6 4.4h4M4.6 2.4v4M9.4 4.4h4M2.8 10.2l3.6 3.6M6.4 10.2l-3.6 3.6M9.4 11h4M9.4 13.2h4"/>',
  hand:'<path d="M2 12.6c1.6-3 2.6-6.4 3.4-6.4s-.4 5 .6 5 1.6-6.4 2.8-6.4-.2 5.6 1 5.6 1.4-2.6 2.4-2.6.4 2 1.8 2"/>',
+ meas:'<path d="M1.8 11.4 11.4 1.8l2.8 2.8-9.6 9.6z"/><path d="M4.4 9.8l1.2 1.2M6.4 7.8l1.6 1.6M8.4 5.8l1.2 1.2M10.4 3.8l1.6 1.6"/>',
+ hatch:'<path d="M2.4 2.4h11.2v11.2H2.4z"/><path d="M2.4 7.2 7.2 2.4M2.4 12 12 2.4M5.6 13.6l8-8M10.4 13.6l3.2-3.2"/>',
+ prot:'<path d="M1.8 12.6a6.2 6.2 0 0 1 12.4 0z"/><path d="M8 12.6 11.6 8M4 9.6l.8.8M8 6.4v1.2M12 9.6l-.8.8"/>',
+ pdf:'<path d="M3.4 1.8h6.4l2.8 2.8v9.6H3.4z"/><path d="M9.6 1.8v3h3M5.4 9.4h5.2M5.4 11.6h3.4"/>',
+ task:'<path d="M8 1.8c2 2.4 4.2 4.8 4.2 7.2a4.2 4.2 0 0 1-8.4 0C3.8 6.6 6 4.2 8 1.8z"/><path d="M6.2 9.4l1.3 1.3 2.4-2.6"/>',
+ rev:'<circle cx="7" cy="7" r="4.4"/><path d="M10.2 10.2 14 14M5 7h4"/>',
+ coal:'<path d="M11.8 1.8l2.4 2.4-7.4 7.4-3.6 1.2 1.2-3.6z"/><path d="M2 14.2c1.4-.6 2.6-.4 4-.9" stroke-dasharray="1 1.4"/>',
+ water:'<path d="M8 1.8C9.8 4.6 12 6.8 12 9.4a4 4 0 0 1-8 0C4 6.8 6.2 4.6 8 1.8z"/><path d="M6.2 10a1.9 1.9 0 0 0 1.8 1.6"/>',
  copy:'<path d="M5.4 5.4h8v8h-8zM10.6 5.4V2.6h-8v8h2.8"/>',
  dupl:'<path d="M2 9.6 8 12.8l6-3.2M2 6.4 8 3.2l6 3.2L8 9.6z"/><path d="M12.4 1.4v3.6M10.6 3.2h3.6"/>',
  dupp:'<path d="M5.4 5.4h8v8h-8zM10.6 5.4V2.6h-8v8h2.8M9.4 7.6v3.6M7.6 9.4h3.6"/>',
@@ -6776,16 +6793,18 @@ const DBR={
  brush:{n:['Brush','Pincel'],sz:18,op:1,min:2,max:140,sp:.07,flow:.85,pz:.9,pa:.35,soft:.55,sm:.35},
  marker:{n:['Marker','Marcador'],sz:22,op:.45,min:4,max:140,sp:.05,flow:1,pz:.15,pa:0,sm:.35},
  air:{n:['Airbrush','Aerógrafo'],sz:70,op:.8,min:6,max:400,sp:.1,flow:.06,pz:.3,pa:1,soft:1,sm:.2},
+ coal:{n:['Charcoal','Carboncillo'],sz:16,op:.9,min:3,max:90,sp:.07,flow:.42,pz:.6,pa:1,grain:1,sm:.25},
+ water:{n:['Watercolour','Acuarela'],sz:46,op:.5,min:8,max:220,sp:.05,flow:.09,pz:.45,pa:.7,soft:.25,sm:.45,wc:1},
  eraser:{n:['Eraser','Borrador'],sz:26,op:1,min:2,max:300,sp:.06,flow:1,pz:.5,pa:0,sm:.25,erase:1}
 };
-const DB_BRUSHES=['pencil','pen','fine','brush','marker','air'];
+const DB_BRUSHES=['pencil','pen','fine','brush','marker','air','coal','water'];
 const DB_BG=[['#FFFFFF',['White','Blanco']],['#F4EFE4',['Paper','Papel']],['#DADBD7',['Light grey','Gris claro']],['#8E918F',['Grey','Gris']],['#2A2F2D',['Dark','Oscuro']],['#0D1F1C',['Jungle','Jungla']],['#0A0B0B',['Black','Negro']]];
-const DB_PAPER=[['plain',['Plain','Liso']],['dots',['Dots','Puntos']],['grid',['Grid','Cuadrícula']],['lines',['Lines','Renglones']],['iso',['Isometric','Isométrico']],['isodots',['Iso dots','Puntos iso']]];
+const DB_PAPER=[['plain',['Plain','Liso']],['dots',['Dots','Puntos']],['grid',['Grid','Cuadrícula']],['lines',['Lines','Renglones']],['iso',['Isometric','Isométrico']],['isodots',['Iso dots','Puntos iso']],['tex',['Paper texture','Textura de papel']],['texdots',['Texture + dots','Textura + puntos']]];
 const DB_SW=['#1D1F1E','#4A4F4D','#8E918F','#FFFFFF','#0D1F1C','#8F4F3B','#F2EFE9','#C0392B','#E07B1A','#E8C547','#1E7A46','#2E86C1','#2563C9','#7A4FA0','#D46A9F','#6B4A2F'];
 const DB_SIZES=[['screen',['This screen','Esta pantalla']],['letterL',['Letter landscape','Carta horizontal'],2200,1700],['letterP',['Letter portrait','Carta vertical'],1700,2200],['square',['Square','Cuadrado'],2048,2048],['wide',['Wide 16:9','Panorámico 16:9'],2560,1440],['a3',['Large sheet','Pliego grande'],3000,2120]];
 const DBK={sk:null,doc:null,L:[],ai:0,tool:'pencil',col:'#1D1F1E',recent:[],bs:{},view:{k:1,x:0,y:0},hist:[],fut:[],hb:0,ink:[],inkDone:0,dirty:false,saveT:0,saving:null,pen:false,penOnly:null,pmin:.18,pgam:.65,assist:true,panel:'',math:true,auto:false,autoT:0,live:null,fl:null,ptr:new Map(),st:null,ges:null,tsel:null,list:'mine',loading:null,wet:null,bak:null,peers:[],rs:{},cur:{},stage:null,font:null,gEdit:false,busy:{}};
 try{const s=JSON.parse(localStorage.getItem('cr-dib')||'{}');['tool','col','recent','bs','math','auto','penOnly','assist','list','pmin','pgam','lastBrush'].forEach(k=>{if(s[k]!==undefined)DBK[k]=s[k]})}catch(e){}
-if(!DBR[DBK.tool]&&!['fill','lasso','move','text','pick'].includes(DBK.tool))DBK.tool='pencil';
+if(!DBR[DBK.tool]&&!['fill','lasso','move','text','pick','meas','hatch'].includes(DBK.tool))DBK.tool='pencil';
 const dbPref=()=>{try{localStorage.setItem('cr-dib',JSON.stringify({tool:DBK.tool,col:DBK.col,recent:DBK.recent,bs:DBK.bs,math:DBK.math,auto:DBK.auto,penOnly:DBK.penOnly,assist:DBK.assist,list:DBK.list,pmin:DBK.pmin,pgam:DBK.pgam,lastBrush:DBK.lastBrush}))}catch(e){}};
 const dbBS=t=>{const b=DBR[t];const s=DBK.bs[t]||{};return {sz:s.sz||b.sz,op:s.op!=null?s.op:b.op}};
 const dbBrush=()=>DBR[DBK.tool]&&DBK.tool!=='eraser'?DBK.tool:(DBR[DBK.lastBrush]&&DBK.lastBrush!=='eraser'?DBK.lastBrush:'pencil');
@@ -6802,6 +6821,7 @@ const DBSP=new Map();
 function dbSprite(kind,col,n,sz){const k=kind+'|'+col+'|'+(n||0)+'|'+(sz||0);let c=DBSP.get(k);if(c)return c;
   const S=sz||(kind==='big'?256:kind==='grain'?48:64);c=dbCv(S,S);const x=dbCtx(c),r=S/2;
   if(kind==='grain'){const id=x.createImageData(S,S);const rnd=dbRng(n*7919+13+S);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const d=Math.hypot(i+.5-r,j+.5-r)/r;if(d>1)continue;const v=rnd();const a=v<.62?(1-d*d)*(0.35+v):0;id.data[(j*S+i)*4+3]=Math.min(255,a*255)}x.putImageData(id,0,0)}
+  else if(kind==='wc'){/* watercolour: transparent middle, darker rim, ragged */const rnd=dbRng(n*131+7);const id=x.createImageData(S,S);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const d=Math.hypot(i+.5-r,j+.5-r)/r;const rr=.86+(rnd()-.5)*.12;if(d>rr)continue;const a=(.35+.65*Math.pow(d/rr,6))*(.85+rnd()*.15);id.data[(j*S+i)*4+3]=Math.min(255,a*170)}x.putImageData(id,0,0)}
   else if(kind.startsWith('soft')){const h=+kind.slice(4)||0;const g=x.createRadialGradient(r,r,0,r,r,r);g.addColorStop(0,'#000');g.addColorStop(Math.min(.99,h),'rgba(0,0,0,'+(h>=1?0.5:1)+')');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,S,S)}
   else{x.fillStyle='#000';x.beginPath();x.arc(r,r,r-.5,0,7);x.fill()}
   x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,S,S);
@@ -6814,6 +6834,7 @@ const dbRad=(st,p)=>{const b=st.b;return Math.max(.35,st.sz/2*(1-b.pz+b.pz*p))};
 function dbDab(st,x,y,p){const b=st.b,ctx=st.ctx,r=dbRad(st,p);let a=b.flow*(1-b.pa+b.pa*p);
   const col=b.erase?'#000':st.col;let spr;const bk=v=>{const px=v*2*(DBK.view.k||1)*(devicePixelRatio||1);return Math.max(8,Math.min(64,Math.pow(2,Math.ceil(Math.log2(px*1.5)))))};
   if(b.grain){spr=dbSprite('grain',col,Math.floor(st.rng()*6),Math.min(48,bk(r*1.1)));a=Math.min(1,a*1.4);const tl=st.tilt||0;if(tl>.05){/* pencil laid on its side: wider, softer shading */a*=1-tl*.6;const rr=r*(1+tl*2.6);ctx.globalAlpha=Math.max(0,Math.min(1,a));ctx.drawImage(spr,x-rr,y-rr,rr*2,rr*2);const q=st.bb;if(x-rr<q[0])q[0]=x-rr;if(y-rr<q[1])q[1]=y-rr;if(x+rr>q[2])q[2]=x+rr;if(y+rr>q[3])q[3]=y+rr;return}}
+  else if(b.wc){spr=dbSprite('wc',col,Math.floor(st.rng()*4));a*=.85+st.rng()*.3}
   else if(b.soft)spr=dbSprite('soft'+b.soft,col);
   else spr=r>30?dbSprite('big',col):dbSprite('hard',col,0,bk(r));
   ctx.globalAlpha=Math.max(0,Math.min(1,a));
@@ -6840,7 +6861,7 @@ function dbStageBuild(){const st=DBK.stage;if(!st)return;const d=DBK.doc;
 function dbPaper(){const d=DBK.doc,c=DBK.paper;if(c.width!==d.w||c.height!==d.h){c.width=d.w;c.height=d.h}const x=c.getContext('2d');
   x.fillStyle=d.bg;x.fillRect(0,0,d.w,d.h);const dark=dbLum(d.bg)<.5;const g=Math.max(12,d.g||48);
   const ln=dark?'rgba(255,255,255,.13)':'rgba(30,60,80,.16)',dt=dark?'rgba(255,255,255,.32)':'rgba(20,40,50,.34)';
-  const t=d.paper;x.lineWidth=Math.max(1,d.w/1800);
+  let t=d.paper;x.lineWidth=Math.max(1,d.w/1800);if(t==='tex'||t==='texdots'){dbTexture(x,d,dark);t=t==='texdots'?'dots':'plain'}
   if(t==='grid'||t==='lines'){x.strokeStyle=ln;x.beginPath();for(let y=g;y<d.h;y+=g){x.moveTo(0,y+.5);x.lineTo(d.w,y+.5)}if(t==='grid')for(let X=g;X<d.w;X+=g){x.moveTo(X+.5,0);x.lineTo(X+.5,d.h)}x.stroke();
     if(t==='grid'){x.strokeStyle=dark?'rgba(255,255,255,.2)':'rgba(30,60,80,.24)';x.beginPath();for(let y=g*5;y<d.h;y+=g*5){x.moveTo(0,y+.5);x.lineTo(d.w,y+.5)}for(let X=g*5;X<d.w;X+=g*5){x.moveTo(X+.5,0);x.lineTo(X+.5,d.h)}x.stroke()}}
   else if(t==='dots'){x.fillStyle=dt;const r=Math.max(1.3,g/22);for(let y=g;y<d.h;y+=g)for(let X=g;X<d.w;X+=g){x.beginPath();x.arc(X,y,r,0,7);x.fill()}}
@@ -6878,6 +6899,7 @@ function dbNewModal(){const opts=DB_SIZES.map((s,i)=>{const [w,h]=s[0]==='screen
   modal(tt('New drawing','Nuevo dibujo'),`<div class="dbsrc"><div class="small muted">${esc(tt('Draw over a picture','Dibujar sobre una imagen'))}</div><div class="dbsrcb">
     <label class="btn">${dic('cam')} ${esc(tt('Camera','Cámara'))}<input type="file" accept="image/*" capture="environment" data-dbsrc="cam" hidden></label>
     <label class="btn">${dic('img')} ${esc(tt('Gallery','Galería'))}<input type="file" accept="image/*" data-dbsrc="gal" hidden></label>
+    <label class="btn">${dic('pdf')} ${esc(tt('Plan PDF','PDF de plano'))}<input type="file" accept="application/pdf,.pdf" data-dbsrc="pdf" hidden></label>
     <button type="button" class="btn" data-dbsrcclip="1">${dic('paste')} ${esc(tt('Last copied image','Última imagen copiada'))}</button></div>
     <div class="small muted" style="margin-top:12px">${esc(tt('Or a blank sheet','O una hoja en blanco'))}</div></div><label class="fld">${esc(tt('Name','Nombre'))}<input class="inp" name="n" value="${esc(tt('Sketch','Boceto')+' '+new Date().toLocaleDateString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short'}))}"></label>
    <div class="dbszs">${opts}</div>
@@ -6886,9 +6908,9 @@ function dbNewModal(){const opts=DB_SIZES.map((s,i)=>{const [w,h]=s[0]==='screen
     const k=fd.get('sz');const s=DB_SIZES.find(x=>x[0]===k)||DB_SIZES[0];const [w,h]=k==='screen'?dbScreenSize():[s[2],s[3]];
     const id='sk'+uid();const rec={id,name:String(fd.get('n')||'').trim()||tt('Sketch','Boceto'),w,h,bg:fd.get('bg')||'#FFFFFF',paper:fd.get('p')||'dots',g:Math.round(Math.max(w,h)/48),guide:{m:'off',vp:[[w*.2,h*.42],[w*.8,h*.42],[w*.5,h*1.6]],axo:[30,30]},layers:[],notes:[],by:ME,at:Date.now(),up:Date.now(),team:false,_new:true};
     DBK.fresh=rec;location.hash='dib-'+id;return true},tt('Create','Crear'))}
-async function dbNewFromImage(file){if(!file)return;let bmp;try{bmp=await createImageBitmap(file)}catch(e){toast(tt('That image could not be read.','No se pudo leer esa imagen.'));return}
+async function dbNewFromImage(file,dpi){if(!file)return;let bmp;try{bmp=await createImageBitmap(file)}catch(e){toast(tt('That image could not be read.','No se pudo leer esa imagen.'));return}
   const M=3000;let w=bmp.width,h=bmp.height;const f=Math.min(1,M/Math.max(w,h));w=Math.round(w*f);h=Math.round(h*f);if(Math.max(w,h)<1200){const g=1200/Math.max(w,h);w=Math.round(w*g);h=Math.round(h*g)}
-  const id='sk'+uid();DBK.freshImg=bmp;DBK.fresh={id,name:tt('Photo','Foto')+' '+new Date().toLocaleDateString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short'}),w,h,bg:'#FFFFFF',paper:'plain',g:Math.round(Math.max(w,h)/48),guide:{m:'off',vp:[[w*.2,h*.42],[w*.8,h*.42],[w*.5,h*1.6]],axo:[30,30]},layers:[],notes:[],by:ME,at:Date.now(),up:Date.now(),team:false,_new:true,_img:true};
+  const id='sk'+uid();DBK.freshImg=bmp;DBK.fresh={id,name:tt('Photo','Foto')+' '+new Date().toLocaleDateString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short'}),w,h,bg:'#FFFFFF',paper:'plain',g:Math.round(Math.max(w,h)/48),guide:{m:'off',vp:[[w*.2,h*.42],[w*.8,h*.42],[w*.5,h*1.6]],axo:[30,30]},layers:[],notes:[],by:ME,at:Date.now(),up:Date.now(),team:false,_new:true,_img:true,...(dpi?{dpi:dpi*w/bmp.width,paper:'plain'}:{})};if(dpi)DBK.fresh.name=tt('Plan','Plano')+' '+new Date().toLocaleDateString(LANG==='es'?'es-CR':'en-US',{day:'numeric',month:'short'});
   closeModal();location.hash='dib-'+id}
 async function dbClipImage(){try{if(!navigator.clipboard||!navigator.clipboard.read)throw 0;const items=await navigator.clipboard.read();for(const it of items){const t=it.types.find(x=>x.startsWith('image/'));if(t)return await it.getType(t)}dbClipFallback(false)}catch(e){console.warn('dib clip',e);dbClipFallback(true)}return null}
 function dbClipFallback(blocked){const g=document.querySelector('#modal [data-dbsrc="gal"]');toast(blocked?tt('The phone did not let the app read what you copied, so here is your gallery: your latest screenshot is first.','El teléfono no dejó leer lo copiado, así que te abro la galería: tu último screenshot sale de primero.'):tt('There is no copied image (screenshots are not copied automatically), so here is your gallery: your latest screenshot is first.','No hay imagen copiada (los screenshots no se copian solos), así que te abro la galería: tu último screenshot sale de primero.'));if(g)try{g.click()}catch(e){}}
@@ -6898,7 +6920,7 @@ async function dbOpen(id){if(DBK.sk===id&&DBK.doc)return;await dbClose();
   if(!rec){DBK.loading=id;return}DBK.loading=null;
   DBK.sk=id;DBK.doc={w:rec.w,h:rec.h,bg:rec.bg||'#FFFFFF',paper:rec.paper||'plain',g:rec.g||48,guide:JSON.parse(JSON.stringify(rec.guide||{m:'off',vp:[],axo:[30,30]}))};
   if(!DBK.doc.guide.vp||DBK.doc.guide.vp.length<3)DBK.doc.guide.vp=[[rec.w*.2,rec.h*.42],[rec.w*.8,rec.h*.42],[rec.w*.5,rec.h*1.6]];if(!DBK.doc.guide.axo)DBK.doc.guide.axo=[30,30];
-  DBK.ek=rec.ek||'eraser';DBK.name=rec.name;DBK.notes=(rec.notes||[]).map(n=>({...n}));DBK.team=!!rec.team;DBK.owner=rec.by||ME;
+  DBK.ek=rec.ek||'eraser';DBK.doc.sc=rec.sc||null;DBK.doc.dpi=rec.dpi||150;DBK.pal=rec.pal?{n:rec.pal.n||'',c:[...(rec.pal.c||[])]}:null;DBK.rul=null;DBK.name=rec.name;DBK.notes=(rec.notes||[]).map(n=>({...n}));DBK.team=!!rec.team;DBK.owner=rec.by||ME;
   DBK.hist=[];DBK.fut=[];DBK.hb=0;DBK.ink=[];DBK.inkDone=0;DBK.rs={};DBK.cur={};
   DBK.paper=dbCv(rec.w,rec.h);DBK.paper.className='dbpaper';DBK.wet=dbCv(rec.w,rec.h);DBK.wet.className='dbly dbwet';DBK.bak=dbCv(rec.w,rec.h);
   DBK.L=[];const fi=rec._img&&DBK.freshImg;DBK.freshImg=null;
@@ -6923,7 +6945,7 @@ async function dbSave(){if(!DBK.sk||!DBK.doc)return;if(DBK.saving)return DBK.sav
     for(const k of (DBK.stk||[])){if(k.img)continue;const b=await dbBlob(k.cv);if(b)k.img=await putAsset(b)}
     const tb=await dbBlob(dbFlat(true,420),'image/jpeg',.82);const thumb=tb?await putAsset(tb):null;
     const prev=(D.sketches||[]).find(s=>s.id===id)||{};const d=DBK.doc;
-    const rec={...strip(prev),id,name:DBK.name,w:d.w,h:d.h,bg:d.bg,paper:d.paper,g:d.g,guide:d.guide,layers:DBK.L.map(l=>({id:l.id,n:l.n,vis:l.vis,op:l.op,blend:l.blend,img:l.img})),notes:DBK.notes,ek:DBK.ek||'eraser',stickers:(DBK.stk||[]).filter(k=>k.img).map(k=>({id:k.id,img:k.img,w:k.cv.width,h:k.cv.height})),thumb,by:prev.by||DBK.owner||ME,at:prev.at||Date.now(),up:Date.now(),upBy:ME,team:!!DBK.team};
+    const rec={...strip(prev),id,name:DBK.name,w:d.w,h:d.h,bg:d.bg,paper:d.paper,g:d.g,guide:d.guide,layers:DBK.L.map(l=>({id:l.id,n:l.n,vis:l.vis,op:l.op,blend:l.blend,img:l.img})),notes:DBK.notes,ek:DBK.ek||'eraser',sc:d.sc||null,dpi:d.dpi||150,pal:DBK.pal||null,stickers:(DBK.stk||[]).filter(k=>k.img).map(k=>({id:k.id,img:k.img,w:k.cv.width,h:k.cv.height})),thumb,by:prev.by||DBK.owner||ME,at:prev.at||Date.now(),up:Date.now(),upBy:ME,team:!!DBK.team};
     delete rec._new;
     if(MODE==='local'){const i=D.sketches.findIndex(s=>s.id===id);if(i>=0)D.sketches[i]=rec;else D.sketches.push(rec)}
     else await put('sketches',id,rec)}
@@ -6993,7 +7015,7 @@ function dbTop(){const t=$('#dbTop');if(!t)return;const b=dbBrush();const isB=!!
    <button type="button" class="dbtb${isB?' cur':''}" data-dbp="brush" title="${esc(tt(DBR[b].n[0],DBR[b].n[1]))}" aria-pressed="${DBK.panel==='brush'}">${dic(b)}</button>
    <button type="button" class="dbtb${DBK.tool==='eraser'?' cur':''}" data-dbtool="eraser" aria-pressed="${DBK.panel==='eraser'}" title="${esc(tt('Eraser (tap again for eraser types)','Borrador (tócalo otra vez para elegir el tipo)'))}">${dic('eraser')}</button>
    <button type="button" class="dbcol" data-dbp="color" title="${esc(tt('Colour','Color'))}" style="--c:${esc(DBK.col)}"></button>`}
-function dbSide(){const s=$('#dbSz'),o=$('#dbOp');if(!s)return;const st=$('#dbSTools');if(st)st.innerHTML=[['fill',tt('Fill','Rellenar')],['pick',tt('Eyedropper','Gotero de color')],['text',tt('Text','Texto')]].map(([k,n])=>`<button type="button" class="dbsq${DBK.tool===k?' cur':''}" data-dbtool="${k}" aria-pressed="${DBK.tool===k}" title="${esc(n)}" data-tip="${esc(n)}">${dic(k)}</button>`).join('')+`<button type="button" class="dbsq${DBK.panel==='stk'||DBK.rec?' cur':''}" data-dbp="stk" title="${esc(tt('Saved stickers of this drawing','Stickers guardados de este dibujo'))}" data-tip="${esc(tt('Stickers','Stickers'))}">${dic('stk')}</button>`;const t=DBR[DBK.tool]?DBK.tool:dbBrush();const b=DBR[t],v=dbBS(t);
+function dbSide(){const s=$('#dbSz'),o=$('#dbOp');if(!s)return;const st=$('#dbSTools');if(st)st.innerHTML=[['fill',tt('Fill','Rellenar')],['pick',tt('Eyedropper','Gotero de color')],['text',tt('Text','Texto')],['meas',tt('Measure (tap again: scale)','Medir (toca otra vez: escala)')],['hatch',tt('Hatch an area (tap again: options)','Hachurar un área (toca otra vez: opciones)')]].map(([k,n])=>`<button type="button" class="dbsq${DBK.tool===k?' cur':''}" data-dbtool="${k}" aria-pressed="${DBK.tool===k}" title="${esc(n)}" data-tip="${esc(n)}">${dic(k)}</button>`).join('')+`<button type="button" class="dbsq${DBK.rul?' cur':''}" data-dbrul="1" title="${esc(tt('Ruler and protractor on screen','Regla y transportador en pantalla'))}" data-tip="${esc(tt('Ruler','Regla'))}">${dic('prot')}</button>`+`<button type="button" class="dbsq${DBK.panel==='stk'||DBK.rec?' cur':''}" data-dbp="stk" title="${esc(tt('Saved stickers of this drawing','Stickers guardados de este dibujo'))}" data-tip="${esc(tt('Stickers','Stickers'))}">${dic('stk')}</button>`;const t=DBR[DBK.tool]?DBK.tool:dbBrush();const b=DBR[t],v=dbBS(t);
   s.value=Math.round(1000*Math.log(v.sz/b.min)/Math.log(b.max/b.min));o.value=Math.round(v.op*100);$('#dbSzV').textContent=Math.round(v.sz);$('#dbOpV').textContent=Math.round(v.op*100)+'%'}
 function dbSetTool(t){if(DBK.fl&&t!==DBK.tool)dbFlCommit();if(DBK.shp)dbShpDone();if(DBR[t]&&t!=='eraser')DBK.lastBrush=t;DBK.tool=t;dbPref();dbTop();dbSide();dbOvSoon()}
 function dbSetCol(c){DBK.col=c;DBK.recent=[c,...DBK.recent.filter(x=>x!==c)].slice(0,8);if(!DBR[DBK.tool]||DBK.tool==='eraser')dbSetTool(DBK.lastBrush||'pencil');dbPref();const b=$('.dbcol');b&&b.style.setProperty('--c',c)}
@@ -7002,7 +7024,16 @@ function dbSetCol(c){DBK.col=c;DBK.recent=[c,...DBK.recent.filter(x=>x!==c)].sli
 function dbPanel(p){DBK.panel=DBK.panel===p?'':p;dbTop();dbSide();dbPanelRef()}
 function dbPanelRef(){const el=$('#dbPop');if(!el)return;const p=DBK.panel;if(!p||!DBK.doc){el.hidden=true;el.innerHTML='';return}el.hidden=false;el.dataset.p=p;
   const btn=$(`#dbTop [data-dbp="${p}"]`);
-  if(p==='eraser'){el.innerHTML=`<div class="dbph">${esc(tt('Eraser type (remembered in this drawing)','Tipo de borrador (se recuerda en este dibujo)'))}</div><div class="dbbl">${['eraser',...DB_BRUSHES].map(k=>`<button type="button" class="dbbr" data-dbek="${k}" aria-pressed="${(DBK.ek||'eraser')===k}">${dic(k==='eraser'?'eraser':k)}<span>${esc(k==='eraser'?tt('Normal eraser','Borrador normal'):tt(DBR[k].n[0]+' eraser','Borrar con '+DBR[k].n[1].toLowerCase()))}</span></button>`).join('')}</div><p class="small muted">${esc(tt('Size and opacity of the eraser are on the left bars.','El grosor del borrador se ajusta en la barra de la izquierda.'))}</p>`}
+  if(p==='scale'){const d=DBK.doc;const sc=d.sc;el.innerHTML=`<div class="dbph">${esc(tt('Drawing scale','Escala del dibujo'))}</div>
+     <p class="small muted">${sc?esc(tt('Now: ','Ahora: ')+sc.lab):esc(tt('No scale yet: measurements show in pixels.','Sin escala: las medidas salen en pixeles.'))}</p>
+     <div class="dbgm">${[20,25,50,75,100,200,500].map(n=>`<button type="button" class="dbchip" data-dbsc="${n}" aria-pressed="${!!sc&&sc.lab==='1:'+n}">1:${n}</button>`).join('')}</div>
+     <p class="small muted">${esc(tt('Presets assume the sheet prints at its real size','Las escalas asumen la hoja impresa a su tamaño real')+' ('+Math.round(d.dpi||150)+' ppp).')}</p>
+     <div class="dbla"><button type="button" class="btn sm" data-dbsc="cal">${dic('meas')} ${esc(tt('Calibrate with a known line','Calibrar con una línea conocida'))}</button>${sc?`<button type="button" class="btn sm" data-dbsc="off">${esc(tt('Remove scale','Quitar escala'))}</button>`:''}</div>
+     <label class="dbchk"><input type="checkbox" id="dbMsKeep" ${DBK.msKeep!==false?'checked':''}> ${esc(tt('Leave the dimension drawn on the sheet','Dejar la cota dibujada en la hoja'))}</label>`}
+  else if(p==='hatch'){el.innerHTML=`<div class="dbph">${esc(tt('Hatching','Hachurado'))}</div><div class="dbgm">${[[45,'45°'],[135,'135°'],[0,tt('Horizontal','Horizontal')],[90,tt('Vertical','Vertical')],['x',tt('Cross','Cruzado')]].map(([v,n])=>`<button type="button" class="dbchip" data-dbha="${v}" aria-pressed="${String(DBK.ha??45)===String(v)}">${esc(n)}</button>`).join('')}</div>
+     <label class="dbrng">${esc(tt('Spacing','Separación'))} <input type="range" id="dbHs" min="4" max="80" value="${DBK.hs||12}"><span>${DBK.hs||12}</span></label>
+     <p class="small muted">${esc(tt('Draw around the area: it fills with lines in the current colour, on the active layer.','Rodea el área con el lápiz: se llena de líneas con el color actual, en la capa activa.'))}</p>`}
+  else if(p==='eraser'){el.innerHTML=`<div class="dbph">${esc(tt('Eraser type (remembered in this drawing)','Tipo de borrador (se recuerda en este dibujo)'))}</div><div class="dbbl">${['eraser',...DB_BRUSHES].map(k=>`<button type="button" class="dbbr" data-dbek="${k}" aria-pressed="${(DBK.ek||'eraser')===k}">${dic(k==='eraser'?'eraser':k)}<span>${esc(k==='eraser'?tt('Normal eraser','Borrador normal'):tt(DBR[k].n[0]+' eraser','Borrar con '+DBR[k].n[1].toLowerCase()))}</span></button>`).join('')}</div><p class="small muted">${esc(tt('Size and opacity of the eraser are on the left bars.','El grosor del borrador se ajusta en la barra de la izquierda.'))}</p>`}
   else if(p==='brush'){el.innerHTML=`<div class="dbph">${esc(tt('Brushes','Pinceles'))}</div><div class="dbbl">${DB_BRUSHES.map(k=>`<button type="button" class="dbbr" data-dbtool="${k}" aria-pressed="${DBK.tool===k}">${dic(k)}<span>${esc(tt(DBR[k].n[0],DBR[k].n[1]))}</span><i class="dbprev" data-dbprev="${k}"></i></button>`).join('')}</div>
      <label class="dbchk"><input type="checkbox" id="dbPenOnly" ${dbPenOnly()?'checked':''}> ${esc(tt('Draw with the pen only (fingers move and zoom)','Dibujar solo con el lápiz (los dedos mueven y hacen zoom)'))}</label>
      <div class="dbph">${esc(tt('Pen pressure','Presión del lápiz'))}</div>
@@ -7013,7 +7044,8 @@ function dbPanelRef(){const el=$('#dbPop');if(!el)return;const p=DBK.panel;if(!p
     requestAnimationFrame(()=>{$$('#dbPop [data-dbprev]').forEach(dbPrev);dbPcurve()})}
   else if(p==='color'){el.innerHTML=`<div class="dbph">${esc(tt('Colour','Color'))}</div><div class="dbsw">${DB_SW.map(c=>`<button type="button" data-dbc="${c}" style="--c:${c}" aria-pressed="${c.toLowerCase()===DBK.col.toLowerCase()}"></button>`).join('')}</div>
      ${DBK.recent.length?`<div class="dbph">${esc(tt('Recent','Recientes'))}</div><div class="dbsw">${DBK.recent.map(c=>`<button type="button" data-dbc="${esc(c)}" style="--c:${esc(c)}"></button>`).join('')}</div>`:''}
-     <label class="dbcpick">${esc(tt('Any colour','Otro color'))}<input type="color" id="dbColIn" value="${esc(DBK.col)}"></label>`}
+     <label class="dbcpick">${esc(tt('Any colour','Otro color'))}<input type="color" id="dbColIn" value="${esc(DBK.col)}"></label>
+     ${dbPalHTML()}`}
   else if(p==='layers'){const n=DBK.L.length;el.innerHTML=`<div class="dbph">${esc(tt('Layers','Capas'))}<span class="dbphb"><button type="button" class="dbtb sm" data-dbla="add" title="${esc(tt('New layer','Nueva capa'))}">${dic('plus')}</button></span></div>
      <div class="dbll">${DBK.L.map((l,i)=>({l,i})).reverse().map(({l,i})=>`<div class="dblr${i===DBK.ai?' on':''}" data-dblsel="${i}"><canvas class="dblt" data-dblt="${i}" width="64" height="44"></canvas><span class="dbln" data-dblren="${i}">${esc(l.n)}</span>${l.blend!=='source-over'?`<small class="muted">${esc(tt(...(DB_BLEND.find(b=>b[0]===l.blend)||DB_BLEND[0])[1]))}</small>`:''}<button type="button" class="dbtb sm" data-dblvis="${i}" title="${esc(tt('Show / hide','Mostrar / ocultar'))}">${dic(l.vis?'eye':'eyeoff')}</button></div>`).join('')}</div>
      ${(()=>{const l=dbAL();return l?`<div class="dblo"><label>${esc(tt('Opacity','Opacidad'))} <input type="range" min="0" max="100" value="${Math.round(l.op*100)}" id="dbLop"></label>
@@ -7024,6 +7056,7 @@ function dbPanelRef(){const el=$('#dbPop');if(!el)return;const p=DBK.panel;if(!p
     el.innerHTML=`<div class="dbph">${esc(tt('Drawing guides','Guías de dibujo'))}</div><div class="dbgm">${M.map(m=>`<button type="button" class="dbchip" data-dbgm="${m[0]}" aria-pressed="${g.m===m[0]}">${esc(tt(m[1][0],m[1][1]))}</button>`).join('')}</div>
      ${g.m==='axo'?`<div class="dbaxo"><label>${esc(tt('Left angle','Ángulo izquierdo'))} <select class="sel" data-dbax="0">${[15,30,45,60,75].map(a=>`<option ${g.axo[0]===a?'selected':''}>${a}</option>`).join('')}</select>°</label><label>${esc(tt('Right angle','Ángulo derecho'))} <select class="sel" data-dbax="1">${[15,30,45,60,75].map(a=>`<option ${g.axo[1]===a?'selected':''}>${a}</option>`).join('')}</select>°</label></div>`:''}
      ${g.m!=='off'?`<label class="dbchk"><input type="checkbox" id="dbAssist" ${DBK.assist?'checked':''}> ${esc(g.m==='ruler'?tt('Lock strokes to straight lines (snaps every 15°)','Bloquear trazos en líneas rectas (se ajusta cada 15°)'):tt('Drawing assist: strokes follow the guide lines','Asistencia: los trazos siguen las líneas guía'))}</label>`:''}
+     ${/^p/.test(g.m)?`<label class="dbrng" title="${esc(tt('Moves the horizon (eye level) up or down','Sube o baja el horizonte (altura de ojo)'))}">${esc(tt('Eye level','Altura de ojo'))} <input type="range" id="dbEye" min="${Math.round(-DBK.doc.h*.5)}" max="${Math.round(DBK.doc.h*1.5)}" value="${Math.round(g.vp[0][1])}"></label>`:''}
      ${/^p/.test(g.m)?`<p class="small muted">${esc(tt('Drag the vanishing points (circles) to place them. You can drop them outside the sheet too: zoom out.','Arrastra los puntos de fuga (círculos) para ubicarlos. También pueden quedar fuera de la hoja: aleja el zoom.'))}</p>`:''}`}
   else if(p==='stk'){el.innerHTML=`<div class="dbph">${esc(tt('Stickers of this drawing','Stickers de este dibujo'))}</div>
      <div class="dbbl two"><button type="button" class="dbbr" data-dbstkrec="1">${dic('rec')}<span>${esc(tt('Record','Grabar'))}</span></button>
@@ -7041,8 +7074,8 @@ function dbPanelRef(){const el=$('#dbPop');if(!el)return;const p=DBK.panel;if(!p
   else if(p==='menu'){const d=DBK.doc;el.innerHTML=`<div class="dbph">${esc(tt('Background','Fondo'))}</div><div class="dbbgs">${DB_BG.map(b=>`<button type="button" data-dbbg="${b[0]}" style="background:${b[0]}" aria-pressed="${d.bg.toLowerCase()===b[0].toLowerCase()}" title="${esc(tt(b[1][0],b[1][1]))}"></button>`).join('')}<label class="dbbgc" title="${esc(tt('Other','Otro'))}"><input type="color" id="dbBgIn" value="${esc(d.bg)}"></label></div>
      <div class="dbph">${esc(tt('Paper','Papel'))}</div><div class="dbgm">${DB_PAPER.map(p=>`<button type="button" class="dbchip" data-dbpp="${p[0]}" aria-pressed="${d.paper===p[0]}">${esc(tt(p[1][0],p[1][1]))}</button>`).join('')}</div>
      ${d.paper!=='plain'?`<label class="dbrng">${esc(tt('Spacing','Separación'))} <input type="range" id="dbGs" min="12" max="${Math.round(Math.max(d.w,d.h)/10)}" value="${d.g}"></label>`:''}
-     <div class="dbph">${esc(tt('Image','Imagen'))}</div><div class="dbla"><label class="btn sm">${dic('img')} ${esc(tt('Insert image','Insertar imagen'))}<input type="file" accept="image/*" id="dbImgIn" hidden></label><button type="button" class="btn sm" data-dbmn="paste">${dic('paste')} ${esc(tt('Paste','Pegar'))}</button></div>
-     <div class="dbph">${esc(tt('Send','Enviar'))}</div><div class="dbla"><button type="button" class="btn sm" data-dbmn="share">${dic('share')} ${esc(tt('Send image','Enviar imagen'))}</button><button type="button" class="btn sm" data-dbmn="png">PNG</button><button type="button" class="btn sm" data-dbmn="pdf">PDF</button>${MODE==='live'?`<button type="button" class="btn sm" data-dbmn="mate">${dic('send')} ${esc(tt('To a teammate','A un compañero'))}</button>`:''}</div>
+     <div class="dbph">${esc(tt('Image','Imagen'))}</div><div class="dbla"><label class="btn sm">${dic('img')} ${esc(tt('Insert image','Insertar imagen'))}<input type="file" accept="image/*" id="dbImgIn" hidden></label><button type="button" class="btn sm" data-dbmn="paste">${dic('paste')} ${esc(tt('Paste','Pegar'))}</button><label class="btn sm">${dic('pdf')} ${esc(tt('Plan page (PDF)','Página de plano (PDF)'))}<input type="file" accept="application/pdf,.pdf" id="dbPdfIn" hidden></label></div>
+     <div class="dbph">${esc(tt('Send','Enviar'))}</div><div class="dbla"><button type="button" class="btn sm" data-dbmn="share">${dic('share')} ${esc(tt('Send image','Enviar imagen'))}</button><button type="button" class="btn sm" data-dbmn="png">PNG</button><button type="button" class="btn sm" data-dbmn="pdf">PDF</button>${MODE==='live'||typeof tkNew==='function'?`<button type="button" class="btn sm" data-dbmn="tk">${dic('task')} ${esc(tt('Gotero task','Tarea de Gotero'))}</button>`:''}${typeof dropModal==='function'?`<button type="button" class="btn sm" data-dbmn="rv">${dic('rev')} ${esc(tt('Send to review','Mandar a revisión'))}</button>`:''}${MODE==='live'?`<button type="button" class="btn sm" data-dbmn="mate">${dic('send')} ${esc(tt('To a teammate','A un compañero'))}</button>`:''}</div>
      ${MODE==='live'?`<div class="dbph">${esc(tt('Live','En vivo'))}</div><label class="dbchk"><input type="checkbox" id="dbTeam" ${DBK.team?'checked':''}> ${dic('live')} ${esc(tt('Live with the team: anyone who opens this drawing draws on the same sheet','En vivo con el equipo: quien abra este dibujo dibuja en la misma hoja'))}</label>${DBK.team?`<button type="button" class="btn sm" data-dbmn="invite">${dic('users')} ${esc(tt('Invite to draw now','Invitar a dibujar ahora'))}</button>`:''}`:''}
      <div class="dbph">${esc(tt('Drawing','Dibujo'))}</div><div class="dbla"><button type="button" class="btn sm" data-dbmn="ren">${dic('text')} ${esc(tt('Rename','Nombre'))}</button><button type="button" class="btn sm" data-dbmn="fit">${dic('full')} ${esc(tt('Fit to screen','Ajustar a pantalla'))}</button>${document.fullscreenEnabled?`<button type="button" class="btn sm" data-dbmn="fs">${dic('full')} ${esc(tt('Full screen','Pantalla completa'))}</button>`:''}</div>
      <p class="small muted">${esc(tt('Two-finger tap: undo · three-finger tap: redo · pinch: zoom · Ctrl+V pastes an image.','Toque con dos dedos: deshacer · con tres: rehacer · pellizcar: zoom · Ctrl+V pega una imagen.'))}</p>`}
@@ -7082,6 +7115,7 @@ function dbOvDraw(){const c=$('#dbOv');if(!c||!DBK.doc)return;const x=c.getConte
     x.strokeStyle=dark?'rgba(255,255,255,.55)':'rgba(0,0,0,.35)';x.lineWidth=1;x.beginPath();x.arc(cx,cy,r+.5,0,7);x.stroke();
     x.fillStyle=dark?'#F2EFE9':'#1D1F1E';x.font='600 12px Montserrat,system-ui';x.textAlign='center';x.textBaseline='top';x.fillText(Math.round(bv.sz)+' px · '+Math.round(bv.op*100)+'%',cx,cy+Math.max(r+26,44)+6)}
   if(DBK.shp)dbShpOv(x);
+  if(DBK.rul)dbRulOv(x,dark);if(DBK.ms)dbMeasOv(x,DBK.ms);
   const now=Date.now();Object.entries(DBK.cur).forEach(([k,o])=>{if(now-o.at>6000)return;const p=dbToScr(o.x,o.y);x.fillStyle=o.c||'#2563C9';x.beginPath();x.arc(p[0],p[1],5,0,7);x.fill();x.font='600 11px Montserrat,system-ui';x.textAlign='left';x.textBaseline='middle';const w=x.measureText(o.n||'').width;x.globalAlpha=.9;x.fillRect(p[0]+8,p[1]-8,w+10,16);x.globalAlpha=1;x.fillStyle='#fff';x.fillText(o.n||'',p[0]+13,p[1])})}
 
 /* ---------- pointer input ---------- */
@@ -7100,6 +7134,7 @@ function dbDown(e){if(!DBK.doc)return;const can=$('#dbCan');try{can.setPointerCa
   const touches=[...DBK.ptr.values()].filter(p=>p.t==='touch');
   if(e.pointerType==='touch'&&touches.length>=2){/* second finger: cancel a fresh stroke, start pinch */
     if(DBK.st&&DBK.st.pt==='touch'){dbAbort()}clearTimeout(DBK.holdT);dbGesStart();return}
+  if(DBK.rul&&dbRulDown(e,sx,sy))return;
   if(DBK.shp){if(dbShpDown(e,sx,sy))return;if(!(e.pointerType==='touch'&&dbPenOnly()))dbShpDone()}
   if(DBK.ges&&e.pointerType==='touch'){return}
   const pan=e.button===1||e.button===2||DB_SPACE||(e.pointerType==='touch'&&dbPenOnly());
@@ -7113,6 +7148,8 @@ function dbDown(e){if(!DBK.doc)return;const can=$('#dbCan');try{can.setPointerCa
   if(T==='pick'){dbPickAt(sx,sy);return}
   if(T==='fill'){dbFill(x,y);return}
   if(T==='text'){dbTextAt(x,y);return}
+  if(T==='meas'){DBK.ms={a:[x,y],b:[x,y],id:e.pointerId};dbOvSoon();return}
+  if(T==='hatch'){if(DBK.fl)dbFlCommit();DBK.lasso=[[x,y]];DBK.lid=e.pointerId;DBK.hatchOn=1;return}
   if(T==='lasso'){if(DBK.fl){dbFlCommit()}DBK.lasso=[[x,y]];DBK.lid=e.pointerId;return}
   if(T==='move'){if(!DBK.fl)dbFlLayer();return}
   if(DBK.fl)dbFlCommit();
@@ -7131,7 +7168,7 @@ function dbBegin(e,x,y,l){const t=DBK.tool;const v=dbBS(t);const er=!!DBR[t].era
   const seed=(Math.random()*1e9)|0;const k=uid();
   const st=dbStroke({tool:t,ek:DBK.ek,sz:v.sz,op:v.op,col:DBK.col,ctx,seed,wet:!er});
   Object.assign(st,{id:e.pointerId,pt:e.pointerType,ly:l.id,k,o:[x,y],raw:[[x,y,dbPress(e),Date.now()]],sm:[x,y],out:[],t0:performance.now(),mvAt:performance.now(),hold:null,line:false});
-  st.tilt=dbTilt(e);DBK.st=st;const g=DBK.doc.guide;st.mode=DBK.assist&&g.m!=='off'?(g.m==='ruler'?'ruler':'guide'):'free';
+  st.tilt=dbTilt(e);DBK.st=st;const g=DBK.doc.guide;st.mode=DBK.assist&&g.m!=='off'?(g.m==='ruler'?'ruler':'guide'):'free';if(DBK.rul){const q=dbRulSnap(x,y);if(q){st.mode='rul';st.o=q;x=q[0];y=q[1];dbFeed(st,x,y,dbPress(e))}}
   dbLiveSend({t:'ds0',k,ly:l.id,tool:t,ek:DBK.ek,sz:v.sz,op:v.op,col:DBK.col,seed});
   if(st.mode==='free')dbFeed(st,x,y,dbPress(e));dbHoldArm(st)}
 function dbFeed(st,x,y,p){dbAdd(st,x,y,p);st.out.push(x,y,p);st.q=(st.q||[]);st.q.push(+x.toFixed(1),+y.toFixed(1),+p.toFixed(3));dbLiveFlush()}
@@ -7157,6 +7194,8 @@ function dbHoldArm(st){clearTimeout(DBK.holdT);if(st.mode!=='free')return;DBK.ho
 function dbSnapAng(dx,dy,step,tol){const a=Math.atan2(dy,dx),s=step*Math.PI/180;const r=Math.round(a/s)*s;if(Math.abs(r-a)<tol*Math.PI/180){const L=Math.hypot(dx,dy);return [Math.cos(r)*L,Math.sin(r)*L]}return [dx,dy]}
 function dbMove(e){const [sx,sy]=dbLocal(e);const P=DBK.ptr.get(e.pointerId);if(P){P.x=sx;P.y=sy}
   if(DBK.shp&&DBK.shp.drag&&DBK.shp.drag.id===e.pointerId){dbShpMove(sx,sy);return}
+  if(DBK.rulD&&DBK.rulD.id===e.pointerId){dbRulMove(sx,sy);return}
+  if(DBK.ms&&DBK.ms.id===e.pointerId){const [x,y]=dbToDoc(sx,sy);const a=DBK.ms.a;const d=dbSnapAng(x-a[0],y-a[1],15,3);DBK.ms.b=[a[0]+d[0],a[1]+d[1]];dbOvSoon();return}
   if(DBK.ges){dbGesMove();return}
   if(DBK.live&&DBK.doc&&(e.pointerType!=='touch'||!dbPenOnly())){const now=performance.now();if(now-(DBK.curAt||0)>90){DBK.curAt=now;const [x,y]=dbToDoc(sx,sy);dbLiveSend({t:'dcur',x:Math.round(x),y:Math.round(y)})}}
   if(DBK.pan&&DBK.pan.id===e.pointerId){DBK.view.x=DBK.pan.x+sx-DBK.pan.sx;DBK.view.y=DBK.pan.y+sy-DBK.pan.sy;dbView();return}
@@ -7171,6 +7210,7 @@ function dbMove(e){const [sx,sy]=dbLocal(e);const P=DBK.ptr.get(e.pointerId);if(
     if(st.line==='ln'){let [dx,dy]=[x-st.o[0],y-st.o[1]];[dx,dy]=dbSnapAng(dx,dy,15,4);dbRedraw(st,[st.o[0],st.o[1],st.pm,st.o[0]+dx,st.o[1]+dy,st.pm]);continue}
     if(st.line==='poly')continue;
     if(st.line==='ell'){const [cx,cy]=st.ell;const rx=Math.max(2,Math.abs(x-cx)),ry=Math.max(2,Math.abs(y-cy));const pts=[];const N=Math.max(48,Math.round((rx+ry)/3));for(let i=0;i<=N;i++){const t=i/N*Math.PI*2;pts.push(cx+Math.cos(t)*rx,cy+Math.sin(t)*ry,st.ell[4])}dbRedraw(st,pts);continue}
+    if(st.mode==='rul'){const R=DBK.rul,ux=Math.cos(R.a),uy=Math.sin(R.a);const t=(x-st.o[0])*ux+(y-st.o[1])*uy;dbFeed(st,st.o[0]+ux*t,st.o[1]+uy*t,p);continue}
     if(st.mode==='ruler'){let [dx,dy]=[x-st.o[0],y-st.o[1]];[dx,dy]=dbSnapAng(dx,dy,15,5);const pm=st.raw.reduce((s,q)=>s+q[2],0)/st.raw.length;dbRedraw(st,[st.o[0],st.o[1],pm,st.o[0]+dx,st.o[1]+dy,pm]);continue}
     if(st.mode==='guide'){if(!st.dir){if(Math.hypot(x-st.o[0],y-st.o[1])*DBK.view.k<12)continue;
         const dx=x-st.o[0],dy=y-st.o[1],L=Math.hypot(dx,dy);let best=null,bd=9;dbGuideDirs(DBK.doc.guide,st.o[0],st.o[1]).forEach(c=>{const dot=Math.abs((dx*c.d[0]+dy*c.d[1])/L);const ang=Math.acos(Math.min(1,dot));if(ang<bd){bd=ang;best=c}});
@@ -7180,11 +7220,13 @@ function dbMove(e){const [sx,sy]=dbLocal(e);const P=DBK.ptr.get(e.pointerId);if(
     const f=1-st.b.sm*.85;st.sm=[st.sm[0]+(x-st.sm[0])*f,st.sm[1]+(y-st.sm[1])*f];dbFeed(st,st.sm[0],st.sm[1],p)}}
 function dbUp(e){const P=DBK.ptr.get(e.pointerId);DBK.ptr.delete(e.pointerId);clearTimeout(DBK.holdT);
   if(DBK.shp&&DBK.shp.drag&&DBK.shp.drag.id===e.pointerId){DBK.shp.drag=null;dbShpBar();return}
+  if(DBK.rulD&&DBK.rulD.id===e.pointerId){DBK.rulD=null;dbOvSoon();return}
+  if(DBK.ms&&DBK.ms.id===e.pointerId){const m=DBK.ms;DBK.ms=null;dbMeasDone(m);return}
   if(DBK.ges){if(!DBK.ptr.size){const g=DBK.ges;DBK.ges=null;const dt=performance.now()-g.t0;if(dt<300&&g.mv<14&&Math.abs(Math.log(DBK.view.k/g.k0))<.04){if(g.max===2)dbUndo();else if(g.max>=3)dbRedo()}}return}
   if(DBK.pan&&DBK.pan.id===e.pointerId){DBK.pan=null;return}
   if(DBK.vpd&&DBK.vpd.id===e.pointerId){const a=DBK.vpd.a,i=DBK.vpd.i;DBK.vpd=null;dbDirty();dbLiveDoc();return}
   if(DBK.tsel&&DBK.tsel.id===e.pointerId){dbTselDone();return}
-  if(DBK.lasso&&DBK.lid===e.pointerId){const L=DBK.lasso;DBK.lasso=null;dbOvSoon();if(L.length>4)dbFlLasso(L);return}
+  if(DBK.lasso&&DBK.lid===e.pointerId){const L=DBK.lasso;DBK.lasso=null;dbOvSoon();if(DBK.hatchOn){DBK.hatchOn=0;if(L.length>4)dbHatch(L);return}if(L.length>4)dbFlLasso(L);return}
   const st=DBK.st;if(!st||st.id!==e.pointerId)return;
   if(st.mode==='free'&&!st.line){const r=st.raw[st.raw.length-1];for(let i=1;i<=3;i++){const f=i/3;dbFeed(st,st.sm[0]+(r[0]-st.sm[0])*f,st.sm[1]+(r[1]-st.sm[1])*f,r[2])}}
   if(st.mode==='guide'&&!st.dir&&st.raw.length){const q=st.raw[0];dbFeed(st,q[0],q[1],q[2])}
@@ -7266,6 +7308,86 @@ function dbFlCommit(){const f=DBK.fl;if(!f)return;DBK.fl=null;dbFlRender();dbFba
   if(r){hl.push(dbPx(l,r,before));dbLiveRect(l,r)}if(hl.length)dbPush(hl.length===1?hl[0]:{t:'multi',list:hl});if(DBK.tool==='move'||DBK.tool==='lasso'){}
   dbPanelRef()}
 function dbFlCancel(quiet){const f=DBK.fl;if(!f)return;DBK.fl=null;const l=dbLy(f.ly);if(f.copy&&l){l.ctx.save();l.ctx.globalCompositeOperation='copy';l.ctx.drawImage(f.copy,0,0);l.ctx.restore()}dbFlRender();dbFbar()}
+
+/* ---------- paper texture ---------- */
+function dbTexture(x,d,dark){const T=dbCv(256,256),c=T.getContext('2d'),id=c.createImageData(256,256),r=dbRng(4242);
+  for(let i=0;i<id.data.length;i+=4){const v=r();const fib=(Math.sin(i*.0007)+1)*.5;const a=Math.max(0,(v-.45))*40+fib*6;const g=dark?255:60;id.data[i]=g;id.data[i+1]=g;id.data[i+2]=g-8;id.data[i+3]=a}
+  c.putImageData(id,0,0);x.save();x.fillStyle=x.createPattern(T,'repeat');x.globalAlpha=dark?.5:.9;x.fillRect(0,0,d.w,d.h);x.restore()}
+
+/* ---------- scale and measuring ---------- */
+function dbScaleSet(v){const d=DBK.doc;if(v==='off'){d.sc=null}else if(v==='cal'){DBK.cal=1;dbSetTool('meas');DBK.panel='';dbTop();dbSide();dbPanelRef();toast(tt('Draw a line over something whose length you know.','Traza una línea sobre algo cuyo largo conozcas.'));return}
+  else{const n=+v;d.sc={mpp:n*.0254/(d.dpi||150),lab:'1:'+n}}dbDirty();dbLiveDoc();dbPanelRef();dbOvSoon()}
+function dbLenTxt(px){const sc=DBK.doc.sc;if(!sc)return Math.round(px)+' px';const m=px*sc.mpp;return m>=10?m.toFixed(1)+' m':m>=1?m.toFixed(2)+' m':Math.round(m*100)+' cm'}
+function dbMeasOv(x,m){const a=dbToScr(m.a[0],m.a[1]),b=dbToScr(m.b[0],m.b[1]);x.save();x.strokeStyle='#2563C9';x.lineWidth=2;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke();
+  [a,b].forEach(p=>{x.beginPath();x.arc(p[0],p[1],4,0,7);x.fillStyle='#2563C9';x.fill()});const L=Math.hypot(m.b[0]-m.a[0],m.b[1]-m.a[1]);const t=dbLenTxt(L)+'  '+Math.round(((Math.atan2(-(m.b[1]-m.a[1]),m.b[0]-m.a[0])*180/Math.PI)+360)%360)+'°';
+  x.font='600 13px Montserrat,system-ui';const w=x.measureText(t).width;const cx=(a[0]+b[0])/2,cy=(a[1]+b[1])/2-18;x.fillStyle='#2563C9';x.beginPath();x.roundRect?x.roundRect(cx-w/2-8,cy-11,w+16,22,11):x.rect(cx-w/2-8,cy-11,w+16,22);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(t,cx,cy+.5);x.restore()}
+function dbMeasDone(m){dbOvSoon();const L=Math.hypot(m.b[0]-m.a[0],m.b[1]-m.a[1]);if(L*DBK.view.k<8)return;
+  if(DBK.cal||!DBK.doc.sc&&!DBK.calAsked){DBK.calAsked=1;const cal=DBK.cal;DBK.cal=0;
+    modal(tt('How long is that line?','¿Cuánto mide esa línea?'),`<p class="small muted">${esc(tt('Type its real length and every measurement uses that scale.','Escribe su largo real y todas las medidas usan esa escala.'))}</p><div class="row"><label class="fld" style="flex:1">${esc(tt('Length','Largo'))}<input class="inp" name="v" inputmode="decimal" required autofocus></label><label class="fld">${esc(tt('Unit','Unidad'))}<select class="sel" name="u"><option value="1">m</option><option value="0.01">cm</option><option value="0.001">mm</option></select></label></div>`,
+      fd=>{const v=parseFloat(String(fd.get('v')).replace(',','.'));if(!(v>0))return false;DBK.doc.sc={mpp:v*(+fd.get('u'))/L,lab:tt('Calibrated','Calibrada')};dbDirty();dbLiveDoc();dbMeasDraw(m);toast(tt('Scale set: ','Escala lista: ')+dbLenTxt(L))},tt('Save','Guardar'));if(!cal)setTimeout(()=>{const p=document.querySelector('#modal .small.muted');if(p)p.textContent+=' '+tt('(Cancel to keep measuring in pixels.)','(Cancela para medir en pixeles.)')},0);return}
+  dbMeasDraw(m)}
+function dbMeasDraw(m){if(DBK.msKeep===false){toast(dbLenTxt(Math.hypot(m.b[0]-m.a[0],m.b[1]-m.a[1])));return}const l=dbAL();if(!l||!l.vis)return;const d=DBK.doc;
+  const bk=dbCv(d.w,d.h);bk.getContext('2d').drawImage(l.cv,0,0);const x=l.ctx,[ax,ay]=m.a,[bx,by]=m.b;const L=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/L,uy=(by-ay)/L,nx=-uy,ny=ux;
+  const lw=Math.max(1.2,dbBS(dbBrush()).sz*.35),tk=lw*5,fs=Math.max(12,lw*9);x.save();x.strokeStyle=DBK.col;x.fillStyle=DBK.col;x.lineWidth=lw;x.lineCap='round';x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);
+  [[ax,ay],[bx,by]].forEach(([px,py])=>{x.moveTo(px+(nx+ux)*tk*.7,py+(ny+uy)*tk*.7);x.lineTo(px-(nx+ux)*tk*.7,py-(ny+uy)*tk*.7);x.moveTo(px+nx*tk,py+ny*tk);x.lineTo(px-nx*tk,py-ny*tk)});x.stroke();
+  let an=Math.atan2(uy,ux);if(an>Math.PI/2||an<-Math.PI/2)an+=Math.PI;x.translate((ax+bx)/2+nx*(fs*.7)*(Math.cos(an)*ux>=0?-1:1)*-1,(ay+by)/2-Math.abs(ny)*fs*.7);x.rotate(an);x.font=`600 ${fs}px Montserrat,system-ui`;x.textAlign='center';x.textBaseline='bottom';x.fillText(dbLenTxt(L),0,-lw*2);x.restore();
+  const r=dbRect(Math.min(ax,bx)-fs*3,Math.min(ay,by)-fs*3,Math.abs(bx-ax)+fs*6,Math.abs(by-ay)+fs*6,d.w,d.h);if(r){l.dirty=true;dbPush(dbPx(l,r,bk));dbLiveRect(l,r)}}
+
+/* ---------- on-screen ruler and protractor ---------- */
+function dbRulNew(){const box=$('#dbCan');const [cx,cy]=dbToDoc(box.clientWidth/2,box.clientHeight/2);return {x:cx,y:cy,a:0,L:Math.min(box.clientWidth,box.clientHeight)*.8/DBK.view.k}}
+function dbRulPts(){const R=DBK.rul,ux=Math.cos(R.a),uy=Math.sin(R.a);return {ux,uy,A:[R.x-ux*R.L/2,R.y-uy*R.L/2],B:[R.x+ux*R.L/2,R.y+uy*R.L/2]}}
+function dbRulSnap(x,y){const R=DBK.rul;if(!R)return null;const {ux,uy}=dbRulPts();const dx=x-R.x,dy=y-R.y;const t=dx*ux+dy*uy,n=-dx*uy+dy*ux;if(Math.abs(t)>R.L/2+20/DBK.view.k)return null;if(Math.abs(n)*DBK.view.k>26)return null;return [R.x+ux*t,R.y+uy*t]}
+function dbRulDown(e,sx,sy){const P=dbRulPts();const hit=(p,r)=>{const q=dbToScr(p[0],p[1]);return Math.hypot(q[0]-sx,q[1]-sy)<r};const R=DBK.rul;
+  let k=null;if(hit([R.x,R.y],22))k='c';else if(hit(P.A,22))k='a';else if(hit(P.B,22))k='b';if(!k)return false;DBK.rulD={id:e.pointerId,k,o:{...R},p:dbToDoc(sx,sy)};return true}
+function dbRulMove(sx,sy){const D=DBK.rulD,R=DBK.rul,[x,y]=dbToDoc(sx,sy);if(D.k==='c'){R.x=D.o.x+x-D.p[0];R.y=D.o.y+y-D.p[1]}else{const o=D.k==='a'?Math.PI:0;let a=Math.atan2(y-R.y,x-R.x)-o;const s=Math.PI/12,sn=Math.round(a/s)*s;if(Math.abs(sn-a)<.035)a=sn;R.a=a;R.L=Math.max(80/DBK.view.k,Math.hypot(x-R.x,y-R.y)*2)}dbOvSoon()}
+function dbRulOv(x,dark){const R=DBK.rul,P=dbRulPts();const A=dbToScr(...P.A),B=dbToScr(...P.B),C=dbToScr(R.x,R.y);const f=Math.min(1,(performance.now()-(DBK.rulT||0))/220);x.save();x.globalAlpha=f;
+  const nx=-P.uy,ny=P.ux,W=34;x.fillStyle=dark?'rgba(255,255,255,.12)':'rgba(37,99,201,.10)';x.beginPath();x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1]);x.lineTo(B[0]+nx*W,B[1]+ny*W);x.lineTo(A[0]+nx*W,A[1]+ny*W);x.closePath();x.fill();
+  x.strokeStyle='#2563C9';x.lineWidth=1.5;x.beginPath();x.moveTo(A[0],A[1]);x.lineTo(B[0],B[1]);x.stroke();
+  const len=Math.hypot(B[0]-A[0],B[1]-A[1]);x.lineWidth=1;x.beginPath();for(let s=0;s<=len;s+=10){const t=s%50===0?12:6;x.moveTo(A[0]+P.ux*s,A[1]+P.uy*s);x.lineTo(A[0]+P.ux*s+nx*t,A[1]+P.uy*s+ny*t)}x.stroke();
+  /* protractor around the centre */const r=Math.min(110,len*.3);x.strokeStyle='rgba(37,99,201,.6)';x.beginPath();x.arc(C[0],C[1],r,R.a+Math.PI,R.a+2*Math.PI);x.stroke();x.beginPath();for(let d=0;d<=180;d+=5){const an=R.a+Math.PI+d*Math.PI/180,t=d%45===0?14:d%15===0?9:5;x.moveTo(C[0]+Math.cos(an)*r,C[1]+Math.sin(an)*r);x.lineTo(C[0]+Math.cos(an)*(r-t),C[1]+Math.sin(an)*(r-t))}x.stroke();
+  [A,B].forEach(p=>{x.fillStyle='#fff';x.strokeStyle='#2563C9';x.lineWidth=2;x.beginPath();x.arc(p[0],p[1],9,0,7);x.fill();x.stroke()});x.fillStyle='#2563C9';x.beginPath();x.arc(C[0],C[1],7,0,7);x.fill();
+  const deg=Math.round(((-R.a*180/Math.PI)%180+180)%180);x.font='600 12px Montserrat,system-ui';x.textAlign='center';x.textBaseline='middle';const t=deg+'°';const w=x.measureText(t).width;x.fillStyle='#2563C9';x.fillRect(C[0]-w/2-6,C[1]-r-22,w+12,18);x.fillStyle='#fff';x.fillText(t,C[0],C[1]-r-13);x.restore()}
+
+/* ---------- hatching ---------- */
+function dbHatch(L){const l=dbAL();if(!l||!l.vis)return;const d=DBK.doc;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;L.forEach(p=>{x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])});
+  const bk=dbCv(d.w,d.h);bk.getContext('2d').drawImage(l.cv,0,0);const x=l.ctx,P=new Path2D();L.forEach((p,i)=>i?P.lineTo(p[0],p[1]):P.moveTo(p[0],p[1]));P.closePath();
+  const v=dbBS(dbBrush()),sp=(DBK.hs||12)*Math.max(1,v.sz/5),R=Math.hypot(x1-x0,y1-y0),cx=(x0+x1)/2,cy=(y0+y1)/2;const angs=DBK.ha==='x'?[45,135]:[DBK.ha??45];
+  x.save();x.clip(P);x.strokeStyle=DBK.col;x.globalAlpha=v.op;x.lineWidth=Math.max(1,v.sz*.45);x.lineCap='round';x.beginPath();
+  angs.forEach(a=>{const r=-a*Math.PI/180,ux=Math.cos(r),uy=Math.sin(r),nx=-uy,ny=ux;for(let t=-R;t<=R;t+=sp){const px=cx+nx*t,py=cy+ny*t;x.moveTo(px-ux*R,py-uy*R);x.lineTo(px+ux*R,py+uy*R)}});x.stroke();x.restore();
+  const r=dbRect(x0-4,y0-4,x1-x0+8,y1-y0+8,d.w,d.h);if(r){l.dirty=true;dbPush(dbPx(l,r,bk));dbLiveRect(l,r)}}
+
+/* ---------- plan PDF page → image ---------- */
+async function dbPdfPage(file){try{const lib=await pdfjs();const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;let n=1;
+    if(pdf.numPages>1){n=await new Promise(ok=>{modal(tt('Which page?','¿Qué página?'),`<label class="fld">${esc(tt('Page','Página'))}<select class="sel" name="p">${Array.from({length:pdf.numPages},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('')}</select></label>`,fd=>{ok(+fd.get('p'))},tt('Use this page','Usar esta página'));const c=$('#mCancel');c&&c.addEventListener('click',()=>ok(0),{once:true})});if(!n)return null}
+    const pg=await pdf.getPage(n);const v0=pg.getViewport({scale:1});const f=Math.min(4,3000/Math.max(v0.width,v0.height));const vp=pg.getViewport({scale:f});const c=dbCv(vp.width,vp.height),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    toast(tt('Opening the plan…','Abriendo el plano…'));await pg.render({canvasContext:x,viewport:vp}).promise;const blob=await dbBlob(c);return {blob,dpi:72*f}}
+  catch(e){console.warn('dib pdf',e);toast(tt('That PDF could not be opened.','No se pudo abrir ese PDF.'));return null}}
+document.addEventListener('change',async e=>{if(e.target.id!=='dbPdfIn'||!e.target.files[0])return;const f=e.target.files[0];e.target.value='';DBK.panel='';dbTop();dbPanelRef();const r=await dbPdfPage(f);if(r){if(!DBK.doc.sc)DBK.doc.dpi=r.dpi;dbImgFile(r.blob)}},true);
+
+/* ---------- send to Gotero / review ---------- */
+async function dbFlatFile(){if(DBK.dirty)try{await dbSave()}catch(e){}const b=await dbBlob(dbFlat(false));return new File([b],(DBK.name||'boceto').replace(/[\\/:*?"<>|]+/g,' ')+'.png',{type:'image/png'})}
+async function dbToReview(){if(typeof dropModal!=='function')return;const f=await dbFlatFile();DBK.panel='';dbTop();dbPanelRef();dropModal([f])}
+function dbToTask(){if(typeof tkNew!=='function'){toast(tt('Gotero is not available here.','Gotero no está disponible aquí.'));return}const P=typeof tkPeople==='function'?tkPeople():[ME];DBK.panel='';dbTop();dbPanelRef();
+  modal(tt('Gotero task with this drawing','Tarea de Gotero con este dibujo'),`<label class="fld">${esc(tt('Task','Tarea'))}<input class="inp" name="title" required value="${esc(tt('Review sketch: ','Revisar boceto: ')+(DBK.name||''))}"></label>
+   <div class="row" style="gap:10px;flex-wrap:wrap"><label class="fld" style="flex:1">${esc(tt('For','Para'))}<select class="sel" name="to">${P.map(i=>`<option value="${esc(i)}" ${i===ME?'selected':''}>${esc(nm(i))}</option>`).join('')}</select></label><label class="fld">${esc(tt('Date','Fecha'))}<input class="inp" type="date" name="due"></label></div>
+   <label class="fld">${esc(tt('Notes','Notas'))}<textarea class="inp" name="notes" rows="2"></textarea></label>`,
+   async fd=>{if(DBK.dirty)try{await dbSave()}catch(e){}const n=String(fd.get('notes')||'').trim();await tkNew({title:String(fd.get('title')).trim(),to:fd.get('to'),due:fd.get('due')||'',notes:(n?n+'\n\n':'')+tt('Drawing: ','Dibujo: ')+(DBK.name||'')+' — '+location.origin+location.pathname+'#dib-'+DBK.sk,sk:DBK.sk});toast(tt('Task created in Gotero with the drawing linked','Tarea creada en Gotero con el dibujo vinculado'))},tt('Create task','Crear tarea'))}
+
+/* ---------- project palette (saved in this drawing, copy it to others) ---------- */
+function dbPalHTML(){const P=DBK.pal;const others=(D.sketches||[]).filter(s=>s.id!==DBK.sk&&s.pal&&(s.pal.c||[]).length);const names=[...new Map(others.map(s=>[(s.pal.n||s.name),s])).values()];
+  return `<div class="dbph">${esc(tt('Project palette','Paleta del proyecto'))}</div>
+   <div class="dbpal"><input class="inp sm" id="dbPalN" placeholder="${esc(tt('Name (e.g. Shooting Stars finishes)','Nombre (ej. acabados Shooting Stars)'))}" value="${esc(P&&P.n||'')}"></div>
+   <div class="dbsw">${(P&&P.c||[]).map((c,i)=>`<button type="button" data-dbc="${esc(c)}" style="--c:${esc(c)}" class="dbpc" title="${esc(c)}"><i data-dbpal="del:${i}" title="${esc(tt('Remove','Quitar'))}">×</i></button>`).join('')}<button type="button" class="dbpadd" data-dbpal="add" title="${esc(tt('Add the current colour','Agregar el color actual'))}">${dic('plus')}</button></div>
+   ${names.length?`<label class="fld small">${esc(tt('Use a palette from another drawing','Usar la paleta de otro dibujo'))}<select class="sel" id="dbPalCp"><option value="">—</option>${names.map(s=>`<option value="${esc(s.id)}">${esc(s.pal.n||s.name)} (${(s.pal.c||[]).length})</option>`).join('')}</select></label>`:''}`}
+function dbPalAct(k,el){if(!DBK.pal)DBK.pal={n:'',c:[]};if(k==='add'){if(!DBK.pal.c.includes(DBK.col))DBK.pal.c.push(DBK.col)}else if(k.startsWith('del:')){DBK.pal.c.splice(+k.slice(4),1)}dbDirty();dbPanelRef()}
+document.addEventListener('pointerdown',e=>{const i=e.target.closest&&e.target.closest('[data-dbpal^="del:"]');if(!i)return;e.preventDefault();e.stopPropagation();dbPalAct(i.dataset.dbpal)},true);
+document.addEventListener('change',e=>{const t=e.target;if(!DBK.doc)return;
+  if(t.id==='dbPalN'){if(!DBK.pal)DBK.pal={n:'',c:[]};DBK.pal.n=t.value.trim();dbDirty()}
+  else if(t.id==='dbPalCp'&&t.value){const s=(D.sketches||[]).find(q=>q.id===t.value);if(s&&s.pal){DBK.pal={n:s.pal.n||s.name,c:[...s.pal.c]};dbDirty();dbPanelRef()}}
+  else if(t.id==='dbMsKeep'){DBK.msKeep=t.checked}});
+document.addEventListener('input',e=>{const t=e.target;if(!DBK.doc)return;
+  if(t.id==='dbEye'){const g=DBK.doc.guide,y=+t.value;const n=g.m==='p1'?1:2;for(let i=0;i<n;i++)g.vp[i][1]=y;dbOvSoon();clearTimeout(DBK.eyeT);DBK.eyeT=setTimeout(()=>{dbDirty();dbLiveDoc()},400)}
+  else if(t.id==='dbHs'){DBK.hs=+t.value;const s=t.nextElementSibling;if(s)s.textContent=t.value}});
 
 /* ---------- editable shapes (line, ellipse, triangle, rectangle) ---------- */
 function dbRdp(P,a,b,eps,out){let m=-1,md=0;const [ax,ay]=P[a],[bx,by]=P[b];const L=Math.hypot(bx-ax,by-ay)||1;
@@ -7573,6 +7695,11 @@ document.addEventListener('click',e=>{if(V.view!=='draw')return;const t=e.target
   if(ds.dbp){dbPanel(ds.dbp);return}
   if(ds.dbshp){dbShpOpt(ds.dbshp);return}
   if(ds.dbstkrec){dbRecStart();return}if(ds.dbpaste){dbPasteClip(ds.dbpaste==='new');return}if(ds.dbstkdel){dbStkDel(ds.dbstkdel);return}if(ds.dbrec){ds.dbrec==='ok'?dbRecDone():dbRecStop();return}
+  if(ds.dbrul){DBK.rul=DBK.rul?null:dbRulNew();DBK.rulT=performance.now();dbSide();dbOvSoon();(function a(){dbOvDraw();if(performance.now()-DBK.rulT<260)requestAnimationFrame(a)})();if(DBK.rul)toast(tt('Pencil strokes near the edge follow the ruler. Drag the middle to move it and the ends to turn it.','Los trazos cerca del borde siguen la regla. Arrástrala del centro para moverla y de las puntas para girarla.'));return}
+  if(ds.dbsc){dbScaleSet(ds.dbsc);return}
+  if(ds.dbha!=null){DBK.ha=ds.dbha==='x'?'x':+ds.dbha;dbPanelRef();return}
+  if(ds.dbpal){dbPalAct(ds.dbpal,t);return}
+  if((ds.dbtool==='meas'||ds.dbtool==='hatch')&&DBK.tool===ds.dbtool&&t.closest('#dbSide')){dbPanel(ds.dbtool==='meas'?'scale':'hatch');return}
   if(ds.dbek){DBK.ek=ds.dbek;dbDirty();if(DBK.tool!=='eraser')dbSetTool('eraser');if(innerWidth<=700){DBK.panel='';dbTop();dbSide()}dbPanelRef();return}
   if(ds.dbtool==='eraser'&&(DBK.tool==='eraser'||DBK.panel==='eraser')&&t.closest('#dbTop')){dbPanel('eraser');return}
   if(ds.dbtool){dbSetTool(ds.dbtool);if(DBK.panel==='brush')dbPanelRef();if(innerWidth<=700&&DBK.panel==='brush'){DBK.panel='';dbTop();dbPanelRef()}return}
@@ -7593,7 +7720,7 @@ document.addEventListener('click',e=>{if(V.view!=='draw')return;const t=e.target
   if(ds.dbns){const n=DBK.notes.find(x=>x.id===ds.dbns);if(!n)return;if(navigator.share)navigator.share({text:n.t,title:DBK.name||''}).catch(()=>{});else navigator.clipboard&&navigator.clipboard.writeText(n.t).then(()=>toast(tt('Copied','Copiado')));return}
   if(ds.dbnp){const n=DBK.notes.find(x=>x.id===ds.dbnp);if(n){DBK.panel='';dbTop();dbPanelRef();dbTextFloat(n.t,'sans')}return}
   if(ds.dbnd){DBK.notes=DBK.notes.filter(x=>x.id!==ds.dbnd);dbDirty();dbPanelRef();return}
-  if(ds.dbmn){const k=ds.dbmn;if(k==='paste')dbPasteBtn();else if(k==='share'||k==='png'||k==='pdf')dbExport(k).catch(()=>toast(tt('Could not export.','No se pudo exportar.')));else if(k==='mate'||k==='invite')dbMatePick(k);
+  if(ds.dbmn){const k=ds.dbmn;if(k==='paste')dbPasteBtn();else if(k==='tk')dbToTask();else if(k==='rv')dbToReview();else if(k==='share'||k==='png'||k==='pdf')dbExport(k).catch(()=>toast(tt('Could not export.','No se pudo exportar.')));else if(k==='mate'||k==='invite')dbMatePick(k);
     else if(k==='fit')dbFit();else if(k==='fs'){const ed=$('#dbEd');document.fullscreenElement?document.exitFullscreen():ed.requestFullscreen&&ed.requestFullscreen().catch(()=>{})}
     else if(k==='ren'){const n=prompt(tt('Name','Nombre'),DBK.name||'');if(n&&n.trim()){DBK.name=n.trim();dbDirty();dbTop()}}return}
   if(t.id==='dbUndo'){dbUndo();return}if(t.id==='dbRedo'){dbRedo();return}});
@@ -7607,7 +7734,7 @@ document.addEventListener('input',e=>{if(V.view!=='draw'||!DBK.doc)return;const 
   if(t.id==='dbPmin'||t.id==='dbPgam'){if(t.id==='dbPmin')DBK.pmin=t.value/100;else DBK.pgam=+(1.6-t.value/100*1.35).toFixed(3);t.nextElementSibling&&(t.nextElementSibling.textContent=t.value+'%');dbPcurve();clearTimeout(DBK.prefT);DBK.prefT=setTimeout(dbPref,400);return}
   if(t.dataset.dbflop){if(DBK.fl){DBK.fl.op=t.value/100;dbFlRender()}return}
   if(t.dataset.dbnt){const n=DBK.notes.find(x=>x.id===t.dataset.dbnt);if(n){n.t=t.value;dbDirty()}return}});
-document.addEventListener('change',e=>{const s=e.target.dataset&&e.target.dataset.dbsrc;if(s&&e.target.files&&e.target.files[0]){dbNewFromImage(e.target.files[0])}},true);
+document.addEventListener('change',async e=>{const s=e.target.dataset&&e.target.dataset.dbsrc;if(s&&e.target.files&&e.target.files[0]){const f=e.target.files[0];if(s==='pdf'||/\.pdf$/i.test(f.name)){const r=await dbPdfPage(f);if(r)dbNewFromImage(r.blob,r.dpi)}else dbNewFromImage(f)}},true);
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-dbsrcclip]');if(!b)return;const f=await dbClipImage();if(f)dbNewFromImage(f)});
 document.addEventListener('change',e=>{if(V.view!=='draw'||!DBK.doc)return;const t=e.target;
   if(t.id==='dbLbl'){const l=dbAL();const a=dbLys();l.blend=t.value;dbPush({t:'lys',a,b:dbLys()});dbStageBuild();dbLiveLys();dbPanelRef();return}
