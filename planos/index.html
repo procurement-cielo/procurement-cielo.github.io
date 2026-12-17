@@ -1005,6 +1005,20 @@ html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 .crxmr:hover{border-color:var(--accent)}.crxmr b{font-size:13.5px}.crxsn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){.crxmr{animation:none}}
 /*CROEXT-END*/
+/*CROLAM*/
+.mbox:has(#crlRows){width:min(860px,calc(100vw - 24px))!important;max-width:none!important}
+.crlg{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 12px}
+.crlsd{width:64px!important;display:inline-block;min-height:28px;padding:2px 6px;margin:0 4px}
+.crlr{grid-template-columns:22px 110px 1fr!important}.crlr small{grid-column:2/4!important}
+.crlc{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.crlsum b{font-variant-numeric:tabular-nums}.crlper{font-size:18px;color:var(--accent-ink)}
+.crlbar{display:flex;gap:2px;height:14px}.crlbar i{display:block;border-radius:3px;background:#3F7FBF;min-width:2px}.crlbar i.su{background:#D08A1E}
+.crxan~.crlbar i,.crlc .crlbar i{transform-origin:left}
+.crlsum.crxan~.crlbar i{animation:crlGrow .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0) * 18ms)}
+@keyframes crlGrow{from{transform:scaleX(0);opacity:0}to{transform:none;opacity:1}}
+@media (max-width:560px){.crlr{grid-template-columns:22px 1fr!important}.crlr input.inp,.crlr small{grid-column:2!important}}
+/*CROLAM-END*/
+
 /*EQ*/
 .eqpage{padding:0;max-width:none}
 .eqwrap{display:grid;gap:12px;padding:10px 18px 28px;max-width:1500px;margin:0 auto}
@@ -8081,14 +8095,14 @@ function croMsHTML(doc,opt){opt=opt||{};const by=new Map(doc.it.map(i=>[i.id,i])
       <div class="crring" style="--p:${g.n?Math.round(g.ok/g.n*100):0}"><b>${g.ok}/${g.n}</b><small>${esc(stt)}</small></div></header>
       <ul>${g.R.map(i=>{const e=cEnd(doc,i);const ok=i.st==='ok'||i.st==='na';const rk=!ok&&e>h.s;return `<li class="${ok?'ok':rk?'risk':''}">${opt.print?`<span class="crck">${ok?'✓':''}</span>`:`<button type="button" class="crck" data-crtick="${esc(i.id)}" aria-pressed="${ok}" aria-label="${esc(tt('Mark done','Marcar listo'))}">${ok?'✓':''}</button>`}<span class="crli" data-cred="${esc(i.id)}">${i.code?`<small>${esc(i.code)}</small> `:''}${esc(i.n)}</span><span class="small muted">${opt.print?'':`<button type="button" class="crsnd" data-crsend="${esc(doc.id)}:${esc(i.id)}" title="${esc(tt('Send to Gotero','Mandar a Gotero'))}" aria-label="${esc(tt('Send to Gotero','Mandar a Gotero'))}">${ic('drop')}</button>`}${croChip(doc,i.who)} ${esc(cFmt(e))}${rk?' · '+esc(tt('ends after the milestone','termina después del hito')):''}</span></li>`}).join('')||`<li class="muted small">${esc(tt('No required deliverables. Edit the milestone to choose them.','Sin entregables requeridos. Edita el hito para escogerlos.'))}</li>`}</ul>
       ${croGateTk(doc,h,opt)}
-      ${opt.print?'':`<div class="row crgb"><button type="button" class="btn sm pri" data-crsend="${esc(doc.id)}:${esc(h.id)}">${ic('drop')} ${esc(tt('Send to Gotero','Mandar a Gotero'))}</button><button type="button" class="btn sm" data-crplan="${esc(h.id)}">${esc(tt('Propose plan to make it','Proponer plan para llegar'))}</button><button type="button" class="lnk small" data-crreq="${esc(h.id)}">${esc(tt('Required deliverables…','Entregables requeridos…'))}</button></div>`}</article>`}).join('')}</div>${croMsKids(doc,opt)}`}
+      ${opt.print?'':`<div class="row crgb"><button type="button" class="btn sm pri" data-crsend="${esc(doc.id)}:${esc(h.id)}">${ic('drop')} ${esc(tt('Send to Gotero','Mandar a Gotero'))}</button><button type="button" class="btn sm" data-crplan="${esc(h.id)}">${esc(tt('Propose plan to make it','Proponer plan para llegar'))}</button><button type="button" class="btn sm" data-crlam="${esc(h.id)}">${esc(tt('Plan by sheet','Planificar por lámina'))}</button><button type="button" class="lnk small" data-crreq="${esc(h.id)}">${esc(tt('Required deliverables…','Entregables requeridos…'))}</button></div>`}</article>`}).join('')}</div>${croMsKids(doc,opt)}`}
 
 /* ---- drawing register ---- */
 function croRegHTML(doc,opt){opt=opt||{};const all=CRO.kinds==='all';const DS=croAll(doc);const multi=DS.length>1;const L=[];
   DS.forEach((d,di)=>{const ord=new Map(d.ph.map((p,i)=>[p.id,i]));croFiltered(d).filter(i=>all?i.k!=='h':i.k==='p').sort((a,b)=>(ord.get(a.ph)-ord.get(b.ph))||(a.s<b.s?-1:1)).forEach(i=>L.push([d,i]))});
   const phOf=(d,i)=>d.ph.find(p=>p.id===i.ph)||{};
   const lnk=i=>(i.ln||[]).map(l=>croLinkHTML(l)).join(' ');
-  return `${opt.print?'':`<div class="row crregt"><div class="seg"><button type="button" data-crkinds="p" aria-pressed="${!all}">${esc(tt('Drawings only','Solo planos'))}</button><button type="button" data-crkinds="all" aria-pressed="${all}">${esc(tt('Drawings and tasks','Planos y tareas'))}</button></div><span class="small muted">${L.length} · ${L.filter(([,i])=>i.st==='ok').length} ${esc(tt('done','listos'))}</span></div>`}
+  return `${opt.print?'':`<div class="row crregt"><div class="seg"><button type="button" data-crkinds="p" aria-pressed="${!all}">${esc(tt('Drawings only','Solo planos'))}</button><button type="button" data-crkinds="all" aria-pressed="${all}">${esc(tt('Drawings and tasks','Planos y tareas'))}</button></div><span class="small muted">${L.length} · ${L.filter(([,i])=>i.st==='ok').length} ${esc(tt('done','listos'))}</span>${croIsM(doc)?'':`<button type="button" class="btn sm pri" data-crlam="">${esc(tt('Plan by sheet','Planificar por lámina'))}</button>`}</div>`}
    <div class="crregw"><table class="crreg"><thead><tr>${multi?`<th>${esc(tt('Building','Edificio'))}</th>`:''}<th>${esc(tt('Code','Código'))}</th><th>${esc(tt('Drawing / deliverable','Plano / entregable'))}</th><th>${esc(tt('Phase','Fase'))}</th><th>${esc(tt('Who','Responsable'))}</th><th>${esc(tt('Start','Inicio'))}</th><th>${esc(tt('Due','Entrega'))}</th><th>${esc(tt('Status','Estado'))}</th><th>${esc(tt('Links','Vínculos'))}</th></tr></thead><tbody>
    ${L.map(([d,i],ti)=>{const p=phOf(d,i);const late=croLate(d,i);return `<tr class="${late?'late':''}" style="--i:${ti}">${multi?`<td>${d===doc?esc(tt('General','General')):`<a href="#cro-${esc(d.id)}">${esc(d.name)}</a>`}</td>`:''}<td><b>${esc(i.code||'')}</b></td><td>${d===doc?`<a href="javascript:void 0" data-cred="${esc(i.id)}">${esc(i.n)}</a>`:`<a href="#cro-${esc(d.id)}">${esc(i.n)}</a>`}${i.nt?`<div class="small muted">${esc(i.nt)}</div>`:''}</td><td><span class="crphd" style="--c:${esc(p.c||'#888')}"></span>${esc(p.n||'')}</td><td>${croChip(d,i.who)} ${esc(croWhoL(d,i.who))}</td><td>${esc(cFmt(i.s,1))}</td><td>${esc(cFmt(cEnd(d,i),1))}${late?` <span class="crlate">${esc(tt('late','atrasado'))}</span>`:''}</td>
      <td>${opt.print?`<span class="crst" style="--sc:${cstC(i.st)}">${esc(cstL(i.st))}</span>`:`<select class="inp crsts" data-crst="${esc(d.id+'|'+i.id)}" style="--sc:${cstC(i.st)}">${CST.map(s=>`<option value="${s[0]}" ${i.st===s[0]?'selected':''}>${esc(tt(s[1],s[2]))}</option>`).join('')}</select>`}</td><td>${lnk(i)}</td></tr>`}).join('')||`<tr><td colspan="9" class="muted">${esc(tt('Nothing here.','Nada aquí.'))}</td></tr>`}</tbody></table></div>`}
@@ -8514,6 +8528,96 @@ document.addEventListener('click',e=>{const T=e.target;if(!T.closest||!CRO.edit|
   if(T.closest('[data-crxms]')){const q=$('#crxMail input[name=crxq]');crxMailSearch(q?q.value:'');return}
   if(b=T.closest('[data-crxmt]')){crxMailOpen(b.dataset.crxmt);return}});
 /*CROEXT-END*/
+
+/*CROLAM*/
+/* ---- plan by sheet: read a sheet set (PDF title blocks or a pasted list) and spread the sheets over the working days left before a deadline ---- */
+const CRL_CODE=/^[A-Z]{1,4}[-_.]?\d{1,4}(?:\.\d{1,2})?[A-Z]?$/;
+async function crlPdfSheets(file,msg){const lib=await pdfjs();const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const out=[];
+  for(let p=1;p<=pdf.numPages;p++){msg&&msg(tt('Reading sheet '+p+' of '+pdf.numPages+'…','Leyendo lámina '+p+' de '+pdf.numPages+'…'));const pg=await pdf.getPage(p);const vp=pg.getViewport({scale:1});const W=vp.width,H=vp.height;const tc=await pg.getTextContent();
+    const T=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:H-i.transform[5],h:Math.abs(i.transform[3])||Math.hypot(i.transform[2],i.transform[3]),w:i.width||0}));
+    /* the sheet number: the biggest code-looking text inside the title block (right strip or bottom band) */
+    const inTB=t=>t.x>W*.8||t.y>H*.82;const C=T.filter(t=>inTB(t)&&CRL_CODE.test(t.s.replace(/\s+/g,''))&&!/^(N|R|NR|NPT|EQ)\d*$/.test(t.s)).sort((a,b)=>b.h-a.h);const c=C[0];
+    let code=c?c.s.replace(/\s+/g,''):'',name='';
+    if(c){/* the title: medium text just under (or beside) the number, inside the same strip */
+      const cand=T.filter(t=>t!==c&&t.h>=c.h*.45&&t.h<=c.h*1.05&&t.y>c.y-4&&t.y<c.y+c.h*5&&Math.abs((t.x+t.w/2)-(c.x+c.w/2))<Math.max(W*.09,c.w*6)&&!/^\d+([\/.:-]\d+)*$/.test(t.s));
+      const rows=[];cand.sort((a,b)=>a.y-b.y||a.x-b.x).forEach(t=>{const r=rows.find(r=>Math.abs(r.y-t.y)<t.h*.6);if(r)r.t.push(t);else rows.push({y:t.y,t:[t]})});
+      name=rows.slice(0,3).map(r=>r.t.sort((a,b)=>a.x-b.x).map(t=>t.s).join(' ')).join(' ').replace(/\s+/g,' ').trim()}
+    out.push({code,n:name||tt('Sheet ','Lámina ')+p,pg:p})}
+  /* a word repeated on most sheets (project name like “Rancho-INTERIORISMO”) is noise */
+  const cnt={};out.forEach(s=>{const f=(s.n.split(' ')[0]||'').toLowerCase();if(f)cnt[f]=(cnt[f]||0)+1});const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+  if(top&&out.length>2&&top[1]>=out.length*.6){const re=new RegExp('(^|\\s)'+top[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=\\s|$)','i');out.forEach(s=>{const n=s.n.replace(re,' ').replace(/\s+/g,' ').trim();if(n)s.n=n})}
+  const sc=t=>{const up=(t.match(/[A-ZÁÉÍÓÚÑ]/g)||[]).length,lo=(t.match(/[a-záéíóúñ]/g)||[]).length;if(up<=lo)return t;const w=t.split(' ').map(x=>x.length<=3&&/\d|^[A-ZÁÉÍÓÚÑ]{2,3}$/.test(x)&&!/^(de|del|la|las|el|los|y|en|con|por|sin|al|bar|sur|of|the|and|for|to)$/i.test(x)?x:x.toLowerCase()).join(' ');return w.charAt(0).toUpperCase()+w.slice(1)};
+  out.forEach(s=>{s.n=sc(s.n.replace(/^[-–\s]+/,''))});
+  return out}
+function crlParseList(t){return String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>{const m=l.match(/^([A-Z]{1,4}[-_.]?\d{1,4}(?:\.\d{1,2})?[A-Z]?)[\s:–—-]+(.+)$/i);return m?{code:m[1].toUpperCase(),n:m[2].trim()}:{code:'',n:l}})}
+/* spread N sheets over the working days, after an optional setup block; per sheet can be fractional (1.5 days → overlapping halves) */
+function crlCalc(doc,o){const W=Math.max(0,cCount(doc,o.from,o.to));const S=o.setup?Math.min(o.sd,Math.max(0,W-1)):0;const N=o.sheets.length;const A=Math.max(1,W-S);const per=N?A/N:0;
+  const L=[];if(o.setup)L.push({k:'t',n:tt('Create sheets and views','Crear láminas y vistas'),s:cSnap(doc,o.from),d:Math.max(1,S||o.sd),setup:1});
+  o.sheets.forEach((sh,i)=>{const a=S+Math.floor(i*per+1e-9),b=Math.max(a,S+Math.ceil((i+1)*per-1e-9)-1);L.push({...sh,k:'p',s:cAdd(doc,cSnap(doc,o.from),a),d:b-a+1})});
+  return {W,S,N,per,fit:W>=S+N*(o.min||0.5)&&W>0,L}}
+function crlModal(doc,hid){const H=(doc.it||[]).filter(i=>i.k==='h'&&i.st!=='ok').sort((a,b)=>a.s<b.s?-1:1);const h0=hid?doc.it.find(i=>i.id===hid):null;
+  CRO.lam={doc:doc.id,sheets:[]};CRO.edit={doc:doc.id,lam:1};const t0=today();
+  modal(tt('Plan by sheet','Planificar por lámina'),`<p class="small muted">${esc(tt('Upload the sheet set (PDF): the app reads the number and name of every sheet from the title block and spreads them over the working days you have. If the project has no sheets yet, it first leaves days to create the sheets and views.','Sube el set de láminas (PDF): la app lee el número y nombre de cada lámina del cajetín y las reparte en los días hábiles que tienes. Si el proyecto todavía no tiene láminas, primero deja días para crear las láminas y las vistas.'))}</p>
+   <label class="crxdrop" id="crlDrop">${ic('up')}<span><b>${esc(tt('Upload or drop the sheet set (PDF)','Sube o suelta el set de láminas (PDF)'))}</b><small>${esc(tt('You can add several PDFs','Puedes agregar varios PDF'))}</small></span><input type="file" accept="application/pdf" multiple data-crlfile="1" hidden></label>
+   <details class="crxpaste"><summary class="small">${esc(tt('…or type the list of sheets (one per line, “A-101 Floor plan”), or how many','…o escribe la lista de láminas (una por línea, “A-101 Planta”), o cuántas son'))}</summary><textarea class="inp" name="lst" rows="4" placeholder="ID101 Sala&#10;ID102 Cocina&#10;… ${esc(tt('or just: 12','o solo: 12'))}"></textarea><button type="button" class="btn sm pri" data-crllst="1">${esc(tt('Use this list','Usar esta lista'))}</button></details>
+   <p class="small muted" id="crlMsg" aria-live="polite"></p><div id="crlRows"></div>
+   <div class="crlg"><label class="fld">${esc(tt('Package name','Nombre del paquete'))}<input class="inp" name="pk" value="" placeholder="${esc(tt('Rancho interiors','Rancho interiorismo'))}"></label>
+   <label class="fld">${esc(tt('Due by','Hasta'))}<select class="inp" name="hto"><option value="">${esc(tt('A date…','Una fecha…'))}</option>${H.map(h=>`<option value="${esc(h.id)}" ${h0&&h0.id===h.id?'selected':''}>◆ ${esc(cFmt(h.s,1))} · ${esc(h.n)}</option>`).join('')}</select></label>
+   <label class="fld" id="crlToF">${esc(tt('Date','Fecha'))}<input class="inp" type="date" name="to" value="${esc(h0?h0.s:addDays(t0,30))}"></label>
+   <label class="fld">${esc(tt('Start','Empieza'))}<input class="inp" type="date" name="from" value="${esc(cSnap(doc,t0))}"></label>
+   <label class="fld">${esc(tt('Buffer (working days)','Colchón (días hábiles)'))}<input class="inp" type="number" min="0" max="20" name="buf" value="${croBuf(doc)}"></label>
+   <label class="fld">${esc(tt('Who draws','Quién dibuja'))}<select class="inp" name="who"><option value="">—</option>${(doc.who||[]).map(w=>`<option value="${esc(w.id)}">${esc(w.n)}</option>`).join('')}</select></label></div>
+   <label class="crrad"><input type="checkbox" name="setup"> ${esc(tt('The sheets don’t exist yet: first create sheets and views','Las láminas todavía no existen: primero crear láminas y vistas'))} <input class="inp crlsd" type="number" min="1" max="10" name="sd" value="3"> ${esc(tt('days','días'))}</label>
+   <div id="crlCalc" class="crlc"></div>`,async fd=>crlDo(fd),tt('Create plan','Crear plan'));
+  crlSync()}
+function crlOpts(fd){const d=croGet(CRO.lam.doc);const hid=String(fd.get('hto')||'');const h=hid?d.it.find(i=>i.id===hid):null;const buf=Math.max(0,+fd.get('buf')||0);
+  let to=h?h.s:String(fd.get('to')||'');if(to)to=cAdd(d,cSnap(d,to,true),-buf);const from=String(fd.get('from')||today());
+  return {d,h,from,to,setup:!!fd.get('setup'),sd:Math.max(1,+fd.get('sd')||3),who:String(fd.get('who')||''),pk:String(fd.get('pk')||'').trim(),sheets:CRO.lam.sheets.filter((s,i)=>fd.get('sl'+i)!==null||!$('#crlRows input[name=sl'+i+']')).map((s,i)=>s)}}
+function crlSync(){const f=$('#mForm');if(!f||!CRO.lam)return;const fd=new FormData(f);const tf=$('#crlToF');if(tf)tf.hidden=!!fd.get('hto');
+  const S=CRO.lam.sheets;fd.set('_',1);const o=crlOpts(fd);o.sheets=S.filter((s,i)=>{const c=$(`#crlRows input[name=sl${i}]`);return !c||c.checked});const el=$('#crlCalc');if(!el)return;
+  if(!o.sheets.length){el.innerHTML=`<p class="small muted">${esc(tt('Add the sheets to see the plan.','Agrega las láminas para ver el plan.'))}</p>`;return}
+  if(!o.to||o.to<o.from){el.innerHTML=`<p class="small crlate">${esc(tt('The due date (minus the buffer) is before the start.','La fecha límite (menos el colchón) queda antes del inicio.'))}</p>`;return}
+  const P=crlCalc(o.d,o);CRO.lam.P=P;const per=Math.round(P.per*10)/10;const days=n=>String(n).replace('.',LANG==='en'?'.':',');
+  el.innerHTML=`<div class="crlsum${croAnimOn()?' crxan':''}"><b>${P.N}</b> ${esc(tt('sheets','láminas'))} · <b>${P.W}</b> ${esc(tt('working days','días hábiles'))}${P.S?` · ${P.S} ${esc(tt('to create sheets and views','para crear láminas y vistas'))}`:''} → <b class="crlper">${days(per)}</b> ${esc(per===1?tt('day per sheet','día por lámina'):tt('days per sheet','días por lámina'))}${per<1?` <span class="crlate">${esc(tt('(tight: more than one sheet a day)','(apretado: más de una lámina por día)'))}</span>`:''}</div>
+   <div class="crlbar">${P.L.map((x,i)=>`<i class="${x.setup?'su':''}" style="flex:${x.setup?x.d:Math.max(.3,P.per)};--i:${Math.min(i,40)}" title="${esc((x.code?x.code+' ':'')+x.n+' · '+cFmt(x.s,1))}"></i>`).join('')}</div>
+   <div class="small muted">${esc(cFmt(o.from,1))} → ${esc(cFmt(o.to,1))}${o.h?' · ◆ '+esc(o.h.n)+' '+esc(cFmt(o.h.s,1)):''}</div>`}
+function crlShow(sheets,msg){CRO.lam.sheets=sheets;const m=$('#crlMsg');if(m)m.textContent=msg||'';const el=$('#crlRows');if(!el)return;const d=croGet(CRO.lam.doc);
+  const have=new Map(croAll(d).flatMap(D=>D.it.filter(i=>i.k==='p'&&i.code).map(i=>[i.code.toUpperCase(),i])));
+  el.innerHTML=sheets.length?`<div class="crimp">${sheets.map((s,i)=>`<div class="crimr crlr" style="--i:${i}"><input type="checkbox" name="sl${i}" checked><input class="inp" name="sc${i}" value="${esc(s.code)}" placeholder="${esc(tt('No.','N.º'))}"><input class="inp" name="sn${i}" value="${esc(s.n)}"><small class="muted">${s.pg?esc(tt('page ','página ')+s.pg):''}${s.code&&have.has(s.code.toUpperCase())?' · <b class="crxsame">'+esc(tt('already in the schedule: its dates will be updated','ya está en el cronograma: se actualizan sus fechas'))+'</b>':''}</small></div>`).join('')}</div>`:'';crlSync()}
+async function crlFiles(files){const msg=t=>{const m=$('#crlMsg');if(m)m.textContent=t};const dz=$('#crlDrop');if(dz)dz.classList.add('busy');let all=CRO.lam.sheets.slice();
+  try{for(const f of files){if(!/pdf/i.test(f.type)&&!/\.pdf$/i.test(f.name))continue;const S=await crlPdfSheets(f,msg);all=all.concat(S.map(s=>({...s,src:f.name})))}
+    if(dz){dz.classList.add('got');const b=dz.querySelector('b');if(b)b.textContent=[...files].map(f=>f.name).join(', ')}
+    const pk=$('#mBody input[name=pk]');if(pk&&!pk.value&&files[0])pk.value=files[0].name.replace(/\.pdf$/i,'').replace(/^\d{6,8}_/,'').replace(/[_-]+/g,' ');
+    const st=$('#mBody input[name=setup]');if(st)st.checked=false;
+    crlShow(all,tt('Found '+all.length+' sheets ('+all.filter(s=>s.code).length+' with number).','Encontré '+all.length+' láminas ('+all.filter(s=>s.code).length+' con número).'))}
+  catch(e){console.error(e);msg(tt('That PDF could not be read.','No se pudo leer ese PDF.'))}finally{if(dz)dz.classList.remove('busy')}}
+function crlDo(fd){const S=CRO.lam.sheets.map((s,i)=>({...s,code:String(fd.get('sc'+i)||'').trim(),n:String(fd.get('sn'+i)||s.n).trim()})).filter((s,i)=>fd.get('sl'+i));
+  if(!S.length){mErr(tt('Add the sheets first.','Primero agrega las láminas.'));return false}
+  const o=crlOpts(fd);o.sheets=S;if(!o.to||o.to<o.from){mErr(tt('Choose a due date after the start.','Escoge una fecha límite después del inicio.'));return false}
+  const d=o.d;const P=crlCalc(d,o);const pkn=o.pk||(o.h?tt('Sheets · ','Láminas · ')+o.h.n:tt('Sheets','Láminas'));
+  let ph=d.ph.find(p=>p.n===pkn);if(!ph){ph={id:'l'+uid().slice(-5),n:pkn,c:CROC[d.ph.length%CROC.length]};const hp=o.h?d.ph.findIndex(p=>p.id===o.h.ph):-1;if(hp>=0)d.ph.splice(hp,0,ph);else d.ph.push(ph)}
+  const have=new Map(d.it.filter(i=>i.k==='p'&&i.code).map(i=>[i.code.toUpperCase(),i]));let nw=0,up=0;const ids=[];let prev=null;
+  P.L.forEach(x=>{let it=x.code?have.get(x.code.toUpperCase()):null;
+    if(x.setup){it=d.it.find(i=>i.ph===ph.id&&i.lam==='setup');if(!it){it={id:'i'+uid().slice(-7),ph:ph.id,k:'t',n:x.n,dep:[],st:'pend',lam:'setup'};d.it.push(it);nw++}else up++}
+    else if(it){up++}else{it={id:'i'+uid().slice(-7),ph:ph.id,k:'p',code:x.code||undefined,n:x.n,dep:[],st:'pend',lam:1};if(!it.code)delete it.code;d.it.push(it);nw++}
+    it.s=x.s;it.d=x.d;if(o.who)it.who=o.who;if(x.pg&&x.src)it.nt=(it.nt&&!/^(Página|Page) \d+/.test(it.nt)?it.nt+'\n':'')+tt('Page ','Página ')+x.pg+' · '+x.src;ids.push(it.id);if(x.setup)prev=it});
+  if(prev)ids.forEach(id=>{if(id===prev.id)return;const it=d.it.find(i=>i.id===id);if(it&&!it.dep.includes(prev.id))it.dep=[...(it.dep||[]),prev.id]});
+  if(o.h){o.h.req=[...new Set([...(o.h.req||[]),...ids])]}
+  croResolve(d);croSave(d,true);const per=Math.round(P.per*10)/10;
+  toast(tt(P.N+' sheets planned, '+per+' days each'+(up?' ('+up+' updated)':'')+'.',P.N+' láminas planificadas, '+String(per).replace('.',',')+' días cada una'+(up?' ('+up+' actualizadas)':'')+'.'));
+  CRO.v='gantt';croKeep();CRO.edit=null;CRO.lam=null;renderCro()}
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
+  if(b=T.closest('[data-crlam]')){const d=croCur();if(d)crlModal(d,b.dataset.crlam||'');return}
+  if(!CRO.edit||!CRO.edit.lam)return;
+  if(T.closest('[data-crllst]')){const t=($('#mBody textarea[name=lst]')||{}).value||'';const n=+t.trim();const st=$('#mBody input[name=setup]');
+    if(n>0&&n<500&&/^\d+$/.test(t.trim())){crlShow(Array.from({length:n},(x,i)=>({code:'',n:tt('Sheet ','Lámina ')+(i+1)})),tt(n+' sheets to make.',n+' láminas por hacer.'));if(st)st.checked=true;crlSync();return}
+    const L=crlParseList(t);crlShow(L,tt(L.length+' sheets.',L.length+' láminas.'));return}});
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.closest||!CRO.edit||!CRO.edit.lam)return;if(t.dataset&&t.dataset.crlfile&&t.files&&t.files.length){crlFiles([...t.files]);t.value='';return}if(t.closest('#mBody'))crlSync()});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&CRO.edit&&CRO.edit.lam&&t.closest('#mBody')&&/^(buf|sd|to|from)$/.test(t.name))crlSync()});
+document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.closest('#crlDrop');if(!z)return;e.preventDefault();z.classList.add('over')});
+document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('#crlDrop');if(z)z.classList.remove('over')});
+document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('#crlDrop');if(!z)return;e.preventDefault();z.classList.remove('over');const f=e.dataTransfer&&e.dataTransfer.files;if(f&&f.length)crlFiles([...f])});
+/*CROLAM-END*/
 
 /* ---- propose a plan backwards from a deadline ---- */
 function croPlanCalc(doc,h,buf,from,req){const by=new Map(doc.it.map(i=>[i.id,{...i}]));const done=i=>i.st==='ok'||i.st==='na';
