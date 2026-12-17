@@ -1128,6 +1128,12 @@ body.crzing #crp .crth{background:color-mix(in srgb,var(--accent) 14%,var(--card
 .crlbb.has{border-color:var(--accent);color:var(--accent)}.crlbb svg{width:14px;height:14px;vertical-align:-2px}
 .crlbl{display:grid;gap:8px}.crlbi{display:grid;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;cursor:pointer;animation:crqPop .3s calc(var(--i,0)*50ms) both;transition:border-color .15s,transform .15s}
 .crlbi:hover{border-color:var(--accent);transform:translateX(3px)}.crlbi.new{border-style:dashed}
+/*CROWEEK*/
+.crwown{display:grid;gap:6px}.crwo{display:grid;grid-template-columns:1fr 170px;gap:8px;align-items:center;animation:crqPop .3s calc(var(--i)*40ms) both}.crwo svg{width:14px;height:14px;vertical-align:-2px}
+.crwh{margin:4px 0 6px;font-size:13px}
+.crwwk{overflow:auto;margin:0 0 12px}.crwg{display:grid;grid-template-columns:90px repeat(var(--n),minmax(120px,1fr));gap:4px;font-size:12.5px}
+.crwg>b{padding:4px 6px}.crwg>span{padding:5px 4px}.crwg>i{font-style:normal;padding:5px 8px;border-radius:7px;background:color-mix(in srgb,var(--accent) 9%,var(--card));animation:crxUp .3s calc(var(--i)*35ms) both}
+.crwg>i.two{background:color-mix(in srgb,#D08A1E 16%,var(--card))}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -8959,6 +8965,58 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.da
 document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
   if(b=T.closest('[data-objadv]')){objAdv(b.dataset.objadv);return}
   if(b=T.closest('[data-objsend]')){const d=croCur();if(!d)return;const [p,w]=b.dataset.objsend.split('@');const m=croMasterOf(d)||d;const ppl=p==='*'?[...new Set(crqDocs(m).flatMap(x=>x.it.map(i=>i.who)).filter(x=>x&&crqTeam().includes(x)))]:[p];objSend(d,ppl,w||objWk0());return}});
+/*CROWEEK*/
+/* ---- redistribution by project: every building has its architect; each person works ONE project per week;
+   help only comes in whole weeks, on a project nobody else is touching that week (files are not shared) ---- */
+function crwProjKey(t,m){return t.d===m?t.d.id+'|'+t.i.ph:t.d.id}
+function crwProjName(t,m){if(t.d!==m)return t.d.name||'';const p=t.d.ph.find(x=>x.id===t.i.ph);return p?p.n:(t.d.name||'')}
+function crwOwner(d){if(d.arq)return d.arq;const L=d.lamPpl||[];return L.length===1?L[0]:''}
+crqPlan=function(doc,o){const DS=crqDocs(doc);const m=croMasterOf(doc)||doc;const T=[];const dl=new Map();
+  DS.forEach(d=>{d.it.forEach(h=>{if(h.k!=='h'||h.st==='ok'||h.lam==='wk')return;(h.req||[]).forEach(r=>{const x=cAdd(d,cSnap(d,h.s,true),-o.buf);const k=d.id+'|'+r;if(!dl.has(k)||x<dl.get(k).d)dl.set(k,{d:x,h})})})});
+  DS.forEach(d=>d.it.forEach(i=>{if((i.k==='t'||i.k==='p')&&!i.fx&&i.st!=='ok'&&i.st!=='na'&&i.lam!=='wk')T.push({d,i,key:d.id+'|'+i.id,dl:(dl.get(d.id+'|'+i.id)||{}).d||'9999-12-31',h:(dl.get(d.id+'|'+i.id)||{}).h,n:Math.max(1,i.d||1)})}));
+  T.forEach(t=>{t.w=t.i.lw>0?t.i.lw:t.n;t.sh=t.i.k==='p'});const sc=o.sc||1;T.forEach(t=>{t.e=t.sh?Math.max(0.25,t.w*sc):t.w});
+  /* projects */
+  const PR=new Map();T.forEach(t=>{const k=crwProjKey(t,m);if(!PR.has(k))PR.set(k,{k,name:crwProjName(t,m),d:t.d,q:[],dl:'9999-12-31'});const p=PR.get(k);p.q.push(t);if(t.dl<p.dl)p.dl=t.dl});
+  PR.forEach(p=>{const ow=(o.own||{})[p.k]!=null?(o.own||{})[p.k]:(p.d!==m?crwOwner(p.d):'');p.own=o.ppl.includes(ow)?ow:'';
+    p.q.sort((a,b)=>(b.i.lam==='setup')-(a.i.lam==='setup')||(a.dl<b.dl?-1:a.dl>b.dl?1:0)||String((a.i.code||'')+' '+a.i.n).localeCompare((b.i.code||'')+' '+b.i.n,undefined,{numeric:true}))});
+  const PL=[...PR.values()].sort((a,b)=>a.dl<b.dl?-1:a.dl>b.dl?1:0);
+  const P=o.ppl.map(p=>{const cap=o.caps[p]||o.cap;const Z=crlDays(DS[0],o.from,addDays(o.from,900),cap,0);return {p,cap,Z,at:0,L:[],cur:null,carry:null}});
+  const out=[];const WK=new Map();const left=()=>PL.some(p=>p.q.length)||P.some(x=>x.carry);
+  const avail=(pr,who)=>pr.q.some(t=>!(t.i.pin&&o.ppl.includes(t.i.who)&&t.i.who!==who));
+  const take=(pr,who)=>{const k=pr.q.findIndex(t=>!(t.i.pin&&o.ppl.includes(t.i.who)&&t.i.who!==who));return k<0?null:pr.q.splice(k,1)[0]};
+  let guard=0;const weeks=[...new Set(P.flatMap(x=>x.Z.map(z=>z.w)))].sort();
+  for(const w of weeks){if(!left()||guard++>200)break;const busy=new Set();const pick=new Map();
+    const choose=(x,mid)=>{if(x.carry)return x.carry.pr;
+      if(x.cur&&avail(x.cur,x.p)&&!(busy.has(x.cur.k)&&pick.get(x.p)!==x.cur))return x.cur;
+      const mine=PL.find(p=>!busy.has(p.k)&&avail(p,x.p)&&(p.own===x.p||p.q.some(t=>t.i.pin&&t.i.who===x.p)));if(mine)return mine;
+      const free=PL.find(p=>!busy.has(p.k)&&!p.own&&avail(p,x.p));if(free){free.own=x.p;return free}
+      return PL.find(p=>!busy.has(p.k)&&avail(p,x.p))||null};
+    /* owners pick first, then those who are free */
+    const order=P.slice().sort((a,b)=>((a.carry||a.cur&&a.cur.own===a.p)?0:1)-((b.carry||b.cur&&b.cur.own===b.p)?0:1));
+    order.forEach(x=>{const pr=choose(x);if(pr){busy.add(pr.k);pick.set(x.p,pr)}});
+    P.forEach(x=>{let pr=pick.get(x.p);if(!pr)return;const ia=x.Z.findIndex(z=>z.w===w);if(ia<0)return;let ib=ia;while(ib<x.Z.length&&x.Z[ib].w===w)ib++;
+      if(x.at<ia)x.at=ia;let g=0;
+      while(x.at<ib-1e-9&&g++<200){let t,rem,s0;if(x.carry){({t,rem,s0}=x.carry);x.carry=null}else{t=pr?take(pr,x.p):null;if(!t){busy.delete(pr&&pr.k);pr=null;const nx=choose(x,true);if(!nx)break;pr=nx;busy.add(pr.k);continue}rem=t.e;s0=x.Z[Math.floor(x.at+1e-9)].d}
+        const room=ib-x.at;const pk=crwProjKey(t,m);const pn=PR.get(pk);
+        const wk=WK.get(w)||new Map();WK.set(w,wk);const lst=wk.get(x.p)||[];if(!lst.includes(pn.name))lst.push(pn.name);wk.set(x.p,lst);
+        if(rem<=room+1e-9){x.at+=rem;const f=x.Z[Math.min(x.Z.length-1,Math.ceil(x.at-1e-9)-1)].d;const r={t,who:x.p,s:s0,f,late:t.dl!=='9999-12-31'&&f>t.dl,pj:pn.name};x.L.push(r);out.push(r)}
+        else{x.carry={t,rem:rem-room,s0,pr:pn};x.at=ib}
+        x.cur=pn}})}
+  /* anything never reached (no people / no days) */
+  PL.forEach(p=>p.q.forEach(t=>{const r={t,who:p.own||o.ppl[0],s:t.i.s,f:cEnd(t.d,t.i),late:true,pj:p.name};out.push(r)}));
+  const shT=T.filter(t=>t.sh);
+  return {P,out,late:out.filter(r=>r.late),sc,sh:shT.length,pace:shT.length?shT.reduce((s2,t)=>s2+t.e,0)/shT.length:0,WK,PR:PL}};
+/* the dialog: architect per building */
+function crwOwnHTML(doc){const m=croMasterOf(doc)||doc;if(!croIsM(m))return '';const team=crqTeam();const K=croKids(m).filter(k=>k.it.some(i=>(i.k==='t'||i.k==='p')&&!i.fx&&i.st!=='ok'));if(!K.length)return '';
+  return `<fieldset class="fld crwown"><legend>${esc(tt('Architect of each building (works it start to finish)','Arquitecto de cada edificio (lo trabaja de principio a fin)'))}</legend>${K.map((k,i)=>`<label class="crwo" style="--i:${i}"><span>${ic('bldg')} ${esc(k.name)}</span><select class="inp" name="own_${esc(k.id)}"><option value="">${esc(tt('Automatic','Automático'))}</option>${team.map(p=>`<option value="${esc(p)}" ${crwOwner(k)===p?'selected':''}>${esc(crqNm(p))}</option>`).join('')}</select></label>`).join('')}<small class="muted">${esc(tt('Each person works one building per week. If someone is free, they take a whole week of another building nobody is working on that week.','Cada persona trabaja un edificio por semana. Si alguien queda libre, toma una semana completa de otro edificio que nadie esté trabajando esa semana.'))}</small></fieldset>`}
+{const _m=crqModal;crqModal=function(doc){const r=_m.apply(this,arguments);try{const h=crwOwnHTML(doc);if(h){const fs=$('#mBody fieldset');if(fs)fs.insertAdjacentHTML('afterend',h)}crqSync()}catch(e){console.warn(e)}return r}}
+{const _o=crqOpts;crqOpts=function(fd){const o=_o.apply(this,arguments);o.own={};const m=croMasterOf(o.d)||o.d;if(croIsM(m))croKids(m).forEach(k=>{const v=fd.get('own_'+k.id);if(v!=null)o.own[k.id]=String(v)});return o}}
+{const _a=crqApplyO;crqApplyO=function(o,quiet){const m=croMasterOf(o.d)||o.d;if(o.own&&croIsM(m))croKids(m).forEach(k=>{if(o.own[k.id]==null)return;const v=o.own[k.id];if((k.arq||'')!==v){if(v)k.arq=v;else delete k.arq;croSave(k,true)}});return _a.apply(this,arguments)}}
+/* show the week-by-week plan: who is on which building */
+{const _s=crqSync;crqSync=function(){_s.apply(this,arguments);try{const R=CRO.rep&&CRO.rep.R;const el=$('#crqOut');if(!R||!R.WK||!el||!R.out.length)return;const ppl=CRO.rep.o.ppl;const W=[...R.WK.keys()].sort().slice(0,16);
+  const h=`<div class="crwwk"><div class="crwg" style="--n:${ppl.length}"><span></span>${ppl.map(p=>`<b>${esc(crqNm(p))}</b>`).join('')}${W.map((w,i)=>`<span class="small muted" style="--i:${i}">${esc(cFmt(w,1))}</span>${ppl.map(p=>{const L=R.WK.get(w).get(p)||[];return `<i class="${L.length>1?'two':''}" style="--i:${i}">${L.length?esc(L.join(' → ')):'—'}</i>`}).join('')}`).join('')}</div></div>`;
+  const pr=el.querySelector('.crqproj');if(pr)pr.insertAdjacentHTML('beforebegin',`<h4 class="crwh">${esc(tt('Week by week','Semana por semana'))}</h4>`+h);else el.insertAdjacentHTML('afterbegin',h)}catch(e){console.warn(e)}}}
+
 /*CROLAMED*/
 /* ---- reopen a sheet plan already made: the same window comes back with its sheets and settings, and saving updates those same sheets ---- */
 function crlPkOf(d,hid){const h=hid?d.it.find(i=>i.id===hid):null;let S=h?d.it.filter(i=>i.lam===1&&(h.req||[]).includes(i.id)):[];
