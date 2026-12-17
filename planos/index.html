@@ -8477,6 +8477,11 @@ document.addEventListener('pointerdown',e=>{if(V.view!=='cro'||e.button>0)return
   const mv=ev=>{const dx=ev.clientX-x0;last=px0*Math.exp(dx/160);if(!raf)raf=requestAnimationFrame(()=>{raf=0;crzSet(last,ax)})};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);document.body.classList.remove('crzing');croKeep&&croKeep()};
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)},true);
+/*CROWHEEL*/
+/* over the timeline the mouse wheel moves the Gantt sideways (over the names column it still scrolls up and down; Ctrl+wheel zooms) */
+document.addEventListener('wheel',e=>{if(V.view!=='cro'||e.ctrlKey||e.metaKey||e.shiftKey)return;const t=e.target;if(!t.closest)return;const sc=t.closest('#crp .crsc');if(!sc||sc.classList.contains('prt'))return;
+  if(t.closest('.crl')||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;const dy=e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?sc.clientWidth:1);
+  const max=sc.scrollWidth-sc.clientWidth;if(max<=0)return;const nx=Math.max(0,Math.min(max,sc.scrollLeft+dy));if(nx===sc.scrollLeft)return;e.preventDefault();sc.scrollLeft=nx},{passive:false});
 document.addEventListener('wheel',e=>{if(V.view!=='cro'||!(e.ctrlKey||e.metaKey))return;const sc=e.target.closest&&e.target.closest('#crp .crsc');if(!sc)return;e.preventDefault();const r=sc.getBoundingClientRect();crzSet(crzPx()*Math.exp(-e.deltaY/300),e.clientX-r.left)},{passive:false});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-crfit]');if(!b)return;crzTo(crzFitPx(),380);const s=$('#crp .crsc');if(s)setTimeout(()=>s.scrollTo({left:0,behavior:croAnimOn()?'smooth':'auto'}),400)});
 
