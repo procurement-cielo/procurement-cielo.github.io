@@ -1058,6 +1058,34 @@ html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 .crmsl[data-croit]{border-radius:6px;transition:background .15s}.crmsl[data-croit]:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
 .crms.fx{cursor:grab}
 @media (prefers-reduced-motion:reduce){.crfresh .crxsp{animation:none}}
+/*CROREP*/
+.crqv{border-radius:10px;padding:9px 12px;margin:0 0 10px;font-size:13.5px;line-height:1.45;border:1px solid}
+.crqv.ok{background:color-mix(in srgb,#1E7A46 14%,transparent);border-color:color-mix(in srgb,#1E7A46 45%,transparent)}
+.crqv.late{background:color-mix(in srgb,#C0392B 13%,transparent);border-color:color-mix(in srgb,#C0392B 45%,transparent)}
+.crqv svg{width:15px;height:15px;vertical-align:-3px}
+.crxan .crqv,.crqout .crqv{animation:crqPop .35s cubic-bezier(.34,1.56,.64,1) both}
+@keyframes crqPop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+.crqlam{gap:10px;align-items:center;margin:0 0 12px;padding:10px;border:1px dashed var(--line);border-radius:10px;animation:crqPop .35s both}
+.crqpp{display:flex;flex-wrap:wrap;gap:8px}
+.crqp{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 10px}
+.crqp .inp{width:64px;padding:4px 6px}.crqp:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.crqlanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.crqlane{border:1px solid var(--line);border-left:4px solid var(--wc);border-radius:10px;padding:8px 10px;animation:crqPop .35s calc(var(--i)*70ms) both}
+.crqlane h3{margin:0 0 6px;font-size:14px}.crqlane ol{margin:0;padding-left:18px;font-size:12.5px;display:grid;gap:3px}
+.crqlane li{animation:crxUp .3s calc(var(--i)*25ms) both}.crqlane li.late{color:#E07A6E}.crqd{font-variant-numeric:tabular-nums;opacity:.75}
+.crqsem{overflow:auto;padding-bottom:8px}
+.crqsg{display:grid;grid-template-columns:128px repeat(var(--n),minmax(210px,1fr));gap:6px;min-width:calc(128px + var(--n)*216px)}
+.crqsh{position:sticky;top:0;z-index:2;background:var(--bg);padding:6px 4px;border-bottom:3px solid var(--wc,transparent);display:flex;gap:6px;align-items:center}
+.crqsw{font-size:12px;font-weight:700;padding:8px 4px;opacity:.75}.crqsw.now{opacity:1;color:var(--accent)}
+.crqsc{border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;gap:4px;align-content:start;min-height:42px}
+.crqsc.over{border-color:#C0392B}.crqsc.over .crqload{color:#E07A6E}
+.crqit{display:grid;font-size:12.5px;padding:5px 7px;border-radius:7px;background:color-mix(in srgb,var(--accent) 7%,var(--card));cursor:pointer;transition:transform .15s,background .15s}
+.crqit:hover{transform:translateX(3px);background:color-mix(in srgb,var(--accent) 16%,var(--card))}.crqit.late{box-shadow:inset 3px 0 #C0392B}
+.crqgoal{font-size:12px;font-weight:700;padding:3px 6px;border-radius:6px;background:color-mix(in srgb,#D08A1E 18%,transparent);cursor:pointer}
+.crqgoal svg{width:12px;height:12px;vertical-align:-2px}
+.crxan .crqit{animation:crxUp .3s calc(var(--i)*35ms) both}.crxan .crqsw{animation:crxUp .3s calc(var(--i)*50ms) both}
+@media (prefers-reduced-motion:reduce){.crqv,.crqlane,.crqlane li,.crqlam,.crxan .crqit,.crxan .crqsw{animation:none}}
+.crqproj{margin:0 0 10px;padding-left:20px;font-size:13px;display:grid;gap:4px}.crqproj li{animation:crxUp .3s calc(var(--i)*60ms) both}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -8096,14 +8124,14 @@ function croDocHTML(doc){const isM=croIsM(doc);const m=croMasterOf(doc);const p=
   const zb=(k,l)=>`<button type="button" data-crz="${k}" aria-pressed="${CRO.z===k}">${esc(l)}</button>`;
   const whoOpts=`<option value="">${esc(tt('Everyone','Todos'))}</option>${(doc.who||[]).map(w=>`<option value="${esc(w.id)}" ${CRO.f.who===w.id?'selected':''}>${esc(w.n)}</option>`).join('')}`;
   const stOpts=`<option value="">${esc(tt('Any status','Cualquier estado'))}</option><option value="late" ${CRO.f.st==='late'?'selected':''}>${esc(tt('Late','Atrasados'))}</option>${CST.map(s=>`<option value="${s[0]}" ${CRO.f.st===s[0]?'selected':''}>${esc(tt(s[1],s[2]))}</option>`).join('')}`;
-  const body=CRO.v==='simple'?croSimpleHTML(doc):CRO.v==='hitos'?croMsHTML(doc):CRO.v==='planos'?croRegHTML(doc):croGanttHTML(doc);
+  const body=CRO.v==='simple'?croSimpleHTML(doc):CRO.v==='hitos'?croMsHTML(doc):CRO.v==='planos'?croRegHTML(doc):CRO.v==='sem'?crqSemHTML(doc):croGanttHTML(doc);
   return `<div class="crwrap crdoc"><header class="crh"><div class="row crtl"><a class="btn sm ghost" href="${m&&m!==doc?'#cro-'+esc(m.id):'#cronogramas'}" aria-label="${esc(tt('Back','Volver'))}">‹</a><div>${m&&m!==doc?`<a class="crcrumb" href="#cro-${esc(m.id)}">${esc(m.name)} ›</a>`:''}<h1 class="crname">${esc(doc.name||tt('Untitled','Sin nombre'))}</h1><div class="small muted">${doc.project?esc(doc.project)+' · ':''}${p}% ${esc(tt('done','avance'))}${late?` · <span class="crlate">${late} ${esc(tt('late','atrasado'+(late>1?'s':'')))}</span>`:''}${nx?` · ${ic('flag')} ${esc(nx.n)} ${esc(cFmt(nx.s))}`:''}</div></div></div>
-    <div class="row crctl"><div class="seg crvs" role="group">${vb('gantt','Gantt')}${vb('simple',tt('Simple','Simple'))}${vb('hitos',tt('Milestones','Hitos'))}${vb('planos',tt('Drawings','Planos'))}</div>
+    <div class="row crctl"><div class="seg crvs" role="group">${vb('gantt','Gantt')}${vb('simple',tt('Simple','Simple'))}${vb('hitos',tt('Milestones','Hitos'))}${vb('planos',tt('Drawings','Planos'))}${vb('sem',tt('Weekly plan','Plan semanal'))}</div>
      <button type="button" class="btn sm ghost" data-crguide="1" title="${esc(tt('Step-by-step guide','Guía paso a paso'))}">${ic('flag')} ${esc(tt('Guide','Guía'))}</button><button type="button" class="btn sm" data-crimp="1">${esc(tt('Import schedule','Importar cronograma'))}</button><button type="button" class="btn sm" data-crexp="1">${esc(tt('Export','Exportar'))}</button><button type="button" class="btn sm ghost" data-crset="1" title="${esc(tt('Schedule settings','Ajustes del cronograma'))}">${ic('gear')}</button></div></header>
    ${croBldBar(doc)}
    <div class="row crbar2">${CRO.v==='gantt'?`<div class="seg crzs">${zb('d',tt('Days','Días'))}${zb('w',tt('Weeks','Semanas'))}${zb('m',tt('Months','Meses'))}</div><button type="button" class="btn sm" data-crtoday="1">${esc(tt('Today','Hoy'))}</button>`:''}
     ${CRO.v!=='simple'?`<select class="inp crsel" data-crf="who">${whoOpts}</select><select class="inp crsel" data-crf="st">${stOpts}</select><input class="inp crq" data-crf="q" placeholder="${esc(tt('Search…','Buscar…'))}" value="${esc(CRO.f.q)}">${croFOn()?`<button type="button" class="lnk" data-crfclr="1">${esc(tt('Clear','Limpiar'))}</button>`:''}`:''}
-    <span class="sp"></span><button type="button" class="btn sm" data-cradd="t">＋ ${esc(tt('Task','Tarea'))}</button><button type="button" class="btn sm" data-cradd="p">＋ ${esc(tt('Drawing','Plano'))}</button><button type="button" class="btn sm" data-cradd="h">◆ ${esc(tt('Milestone','Hito'))}</button><button type="button" class="btn sm ghost" data-craddph="1">＋ ${esc(tt('Phase','Fase'))}</button></div>
+    <span class="sp"></span><button type="button" class="btn sm pri" data-crqrep="1">${ic('users')} ${esc(tt('Redistribute work','Redistribuir tareas'))}</button><button type="button" class="btn sm" data-cradd="t">＋ ${esc(tt('Task','Tarea'))}</button><button type="button" class="btn sm" data-cradd="p">＋ ${esc(tt('Drawing','Plano'))}</button><button type="button" class="btn sm" data-cradd="h">◆ ${esc(tt('Milestone','Hito'))}</button><button type="button" class="btn sm ghost" data-craddph="1">＋ ${esc(tt('Phase','Fase'))}</button></div>
    ${body}</div>`}
 
 /* ---- Gantt ---- */
@@ -8710,7 +8738,7 @@ function crlParseList(t){return String(t||'').split('\n').map(l=>l.trim()).filte
    sheets that finish inside that week's work days; up to half a day of spill (4.5 of 4) still counts for that week. */
 const crlWk=ds=>{const d=new Date(ds+'T12:00:00');const k=(d.getDay()+6)%7;return addDays(ds,-k)};
 function crlDays(doc,from,to,cap,need){const out=[];let d=cSnap(doc,from),g=0;const per={};
-  while(g++<1500){if(!cWk(d)){const w=crlWk(d);per[w]=(per[w]||0)+1;if(per[w]<=cap)out.push({d,w})}d=addDays(d,1);if(d>to&&out.length>=need)break}
+  while(g++<1500){if(!cWk(d)){const w=crlWk(d);per[w]=(per[w]||0)+1;if(per[w]<=cap&&!(CRO.busyD&&CRO.busyD.has(d)))out.push({d,w})}d=addDays(d,1);if(d>to&&out.length>=need)break}
   return out}
 function crlCalc(doc,o){const cap=Math.max(1,Math.min(7,o.cap||4));const N=o.sheets.length;
   const D0=crlDays(doc,o.from,o.to,cap,0).filter(x=>x.d<=o.to);const E=D0.length;const W=cCount(doc,o.from,o.to);
@@ -8733,12 +8761,12 @@ function crlModal(doc,hid){const H=(doc.it||[]).filter(i=>i.k==='h'&&i.st!=='ok'
    <label class="crxdrop" id="crlDrop">${ic('up')}<span><b>${esc(tt('Upload or drop the sheet set (PDF)','Sube o suelta el set de láminas (PDF)'))}</b><small>${esc(tt('You can add several PDFs','Puedes agregar varios PDF'))}</small></span><input type="file" accept="application/pdf" multiple data-crlfile="1" hidden></label>
    <details class="crxpaste"><summary class="small">${esc(tt('…or type the list of sheets (one per line, “A-101 Floor plan”), or how many','…o escribe la lista de láminas (una por línea, “A-101 Planta”), o cuántas son'))}</summary><textarea class="inp" name="lst" rows="4" placeholder="ID101 Sala&#10;ID102 Cocina&#10;… ${esc(tt('or just: 12','o solo: 12'))}"></textarea><button type="button" class="btn sm pri" data-crllst="1">${esc(tt('Use this list','Usar esta lista'))}</button></details>
    <p class="small muted" id="crlMsg" aria-live="polite"></p><div id="crlRows"></div>
-   <div class="crlg"><label class="fld">${esc(tt('Package name','Nombre del paquete'))}<input class="inp" name="pk" value="" placeholder="${esc(tt('Rancho interiors','Rancho interiorismo'))}"></label>
+   <div class="crlg"><label class="fld">${esc(tt('Number of sheets','Cantidad de láminas'))}<input class="inp" type="number" min="1" max="300" name="nsh" placeholder="${esc(tt('e.g. 10','ej. 10'))}"></label><label class="fld">${esc(tt('Package name','Nombre del paquete'))}<input class="inp" name="pk" value="" placeholder="${esc(tt('Rancho interiors','Rancho interiorismo'))}"></label>
    <label class="fld">${esc(tt('Due by','Hasta'))}<select class="inp" name="hto"><option value="">${esc(tt('A date…','Una fecha…'))}</option>${H.map(h=>`<option value="${esc(h.id)}" ${h0&&h0.id===h.id?'selected':''}>◆ ${esc(cFmt(h.s,1))} · ${esc(h.n)}</option>`).join('')}</select></label>
    <label class="fld" id="crlToF">${esc(tt('Date','Fecha'))}<input class="inp" type="date" name="to" value="${esc(h0?h0.s:addDays(t0,30))}"></label>
    <label class="fld">${esc(tt('Start','Empieza'))}<input class="inp" type="date" name="from" value="${esc(cSnap(doc,t0))}"></label>
    <label class="fld">${esc(tt('Buffer (working days)','Colchón (días hábiles)'))}<input class="inp" type="number" min="0" max="20" name="buf" value="${croBuf(doc)}"></label>
-   <label class="fld">${esc(tt('Who draws','Quién dibuja'))}<select class="inp" name="who"><option value="">—</option>${(doc.who||[]).map(w=>`<option value="${esc(w.id)}">${esc(w.n)}</option>`).join('')}</select></label></div>
+   </div><fieldset class="fld"><legend>${esc(tt('Who draws (several work in parallel)','Quién dibuja (varios trabajan en paralelo)'))}</legend><div class="crqpp">${crqTeam().map(p=>`<label class="crqp"><input type="checkbox" name="ppl" value="${esc(p)}" ${(doc.lamPpl||[ME]).includes(p)?'checked':''}> <span>${esc(crqNm(p))}</span></label>`).join('')}</div></fieldset>
    <div class="crlg"><label class="fld">${esc(tt('Work days per week','Días de trabajo por semana'))}<input class="inp" type="number" min="1" max="7" step="0.5" name="cap" value="${esc(String(doc.lamCap||4))}"><small class="muted">${esc(tt('The rest is for reviews, corrections and meetings','El resto queda para revisiones, correcciones y reuniones'))}</small></label>
    <label class="fld">${esc(tt('Days per sheet (optional)','Días por lámina (opcional)'))}<input class="inp" type="number" min="0.25" max="20" step="0.25" name="pd" placeholder="${esc(tt('auto','automático'))}"></label>
    <label class="crrad crlwg"><input type="checkbox" name="wkg" ${doc.lamWk===false?'':'checked'}> ${esc(tt('Create weekly goals (one milestone per week with its sheets)','Crear objetivos semanales (un hito por semana con sus láminas)'))}</label></div>
@@ -8747,16 +8775,16 @@ function crlModal(doc,hid){const H=(doc.it||[]).filter(i=>i.k==='h'&&i.st!=='ok'
   crlSync()}
 function crlOpts(fd){const d=croGet(CRO.lam.doc);const hid=String(fd.get('hto')||'');const h=hid?d.it.find(i=>i.id===hid):null;const buf=Math.max(0,+fd.get('buf')||0);
   let to=h?h.s:String(fd.get('to')||'');if(to)to=cAdd(d,cSnap(d,to,true),-buf);const from=String(fd.get('from')||today());
-  return {d,h,from,to,cap:+fd.get('cap')||4,pd:+fd.get('pd')||0,wkg:!!fd.get('wkg'),setup:!!fd.get('setup'),sd:Math.max(1,+fd.get('sd')||3),who:String(fd.get('who')||''),pk:String(fd.get('pk')||'').trim(),sheets:CRO.lam.sheets.filter((s,i)=>fd.get('sl'+i)!==null||!$('#crlRows input[name=sl'+i+']')).map((s,i)=>s)}}
+  return {d,h,from,to,cap:+fd.get('cap')||4,pd:+fd.get('pd')||0,wkg:!!fd.get('wkg'),setup:!!fd.get('setup'),sd:Math.max(1,+fd.get('sd')||3),who:String(fd.getAll('ppl')[0]||''),ppl:fd.getAll('ppl').map(String),buf,pk:String(fd.get('pk')||'').trim(),sheets:CRO.lam.sheets.filter((s,i)=>fd.get('sl'+i)!==null||!$('#crlRows input[name=sl'+i+']')).map((s,i)=>s)}}
 function crlSync(){const f=$('#mForm');if(!f||!CRO.lam)return;const fd=new FormData(f);const tf=$('#crlToF');if(tf)tf.hidden=!!fd.get('hto');
   const S=CRO.lam.sheets;fd.set('_',1);const o=crlOpts(fd);o.sheets=S.filter((s,i)=>{const c=$(`#crlRows input[name=sl${i}]`);return !c||c.checked});const el=$('#crlCalc');if(!el)return;
   if(!o.sheets.length){el.innerHTML=`<p class="small muted">${esc(tt('Add the sheets to see the plan.','Agrega las láminas para ver el plan.'))}</p>`;return}
   if(!o.to||o.to<o.from){el.innerHTML=`<p class="small crlate">${esc(tt('The due date (minus the buffer) is before the start.','La fecha límite (menos el colchón) queda antes del inicio.'))}</p>`;return}
-  const P=crlCalc(o.d,o);CRO.lam.P=P;const nf=v=>String(Math.round(v*10)/10).replace('.',LANG==='en'?'.':',');const per=Math.round(P.per*10)/10;
-  el.innerHTML=`<div class="crlsum${croAnimOn()?' crxan':''}"><b>${P.N}</b> ${esc(tt('sheets','láminas'))} · <b>${P.E}</b> ${esc(tt('work days','días de trabajo'))} <small class="muted">(${P.cap} ${esc(tt('a week','por semana'))})</small>${P.S?` · ${P.S} ${esc(tt('to create sheets and views','para crear láminas y vistas'))}`:''} → <b class="crlper">${nf(per)}</b> ${esc(per===1?tt('day per sheet','día por lámina'):tt('days per sheet','días por lámina'))}${per<1?` <span class="crlate">${esc(tt('(tight: more than one sheet a day)','(apretado: más de una lámina por día)'))}</span>`:''}</div>
+  const P=crlCalcM(o.d,o);CRO.lam.P=P;const nf=v=>String(Math.round(v*10)/10).replace('.',LANG==='en'?'.':',');const per=Math.round(P.per*10)/10;
+  el.innerHTML=crqVerdict(o.d,o,P)+`<div class="crlsum${croAnimOn()?' crxan':''}"><b>${P.N}</b> ${esc(tt('sheets','láminas'))} · <b>${P.E}</b> ${esc(tt('work days','días de trabajo'))} <small class="muted">(${P.cap} ${esc(tt('a week','por semana'))}${P.pp>1?' · '+P.pp+' '+esc(tt('people in parallel','personas en paralelo')):''})</small>${P.S?` · ${P.S} ${esc(tt('to create sheets and views','para crear láminas y vistas'))}`:''} → <b class="crlper">${nf(per)}</b> ${esc(per===1?tt('day per sheet','día por lámina'):tt('days per sheet','días por lámina'))}${per<1?` <span class="crlate">${esc(tt('(tight: more than one sheet a day)','(apretado: más de una lámina por día)'))}</span>`:''}</div>
    <div class="crlbar">${P.L.map((x,i)=>`<i class="${x.setup?'su':''}" style="flex:${x.setup?x.u1:Math.max(.3,P.per)};--i:${Math.min(i,40)}" title="${esc((x.code?x.code+' ':'')+x.n+' · '+cFmt(x.s,1))}"></i>`).join('')}</div>
    <div class="small muted">${esc(cFmt(o.from,1))} → ${esc(cFmt(P.last,1))}${o.h?' · ◆ '+esc(o.h.n)+' '+esc(cFmt(o.h.s,1)):''}${P.late?` <b class="crlate">· ${esc(tt('ends after the due date ('+cFmt(o.to,1)+'). Lower the days per sheet or move sheets.','termina después de la fecha límite ('+cFmt(o.to,1)+'). Baja los días por lámina o quita láminas.'))}</b>`:''}</div>
-   ${P.G.length?`<div class="crlwk">${P.G.map((g,i)=>{const a=g.L[0],b=g.L[g.L.length-1];const over=g.load>g.cap+0.5;return `<div class="crlw${over?' over':''}" style="--i:${i}"><span class="crlwd">${esc(tt('Week of ','Semana del '))}${esc(cFmt(g.w,1))}</span><b>${esc(crlCode(a))}${g.L.length>1?' → '+esc(crlCode(b)):''}</b><span class="small muted">${g.L.length} ${esc(g.L.length===1?tt('sheet','lámina'):tt('sheets','láminas'))} · ${nf(g.load)} ${esc(tt('of','de'))} ${g.cap} ${esc(tt('days','días'))}</span></div>`}).join('')}</div>`:''}`}
+   ${P.G.length?`<div class="crlwk">${P.G.map((g,i)=>{const a=g.L[0],b=g.L[g.L.length-1];const over=g.load>g.cap+0.5;return `<div class="crlw${over?' over':''}" style="--i:${i}"><span class="crlwd">${esc(tt('Week of ','Semana del '))}${esc(cFmt(g.w,1))}${g.who&&P.pp>1?' · '+esc(crqNm(g.who)):''}</span><b>${esc(crlCode(a))}${g.L.length>1?' → '+esc(crlCode(b)):''}</b><span class="small muted">${g.L.length} ${esc(g.L.length===1?tt('sheet','lámina'):tt('sheets','láminas'))} · ${nf(g.load)} ${esc(tt('of','de'))} ${g.cap} ${esc(tt('days','días'))}</span></div>`}).join('')}</div>`:''}`}
 function crlShow(sheets,msg){CRO.lam.sheets=sheets;const m=$('#crlMsg');if(m)m.textContent=msg||'';const el=$('#crlRows');if(!el)return;const d=croGet(CRO.lam.doc);
   const have=new Map(croAll(d).flatMap(D=>D.it.filter(i=>i.k==='p'&&i.code).map(i=>[i.code.toUpperCase(),i])));
   el.innerHTML=sheets.length?`<div class="crimp">${sheets.map((s,i)=>`<div class="crimr crlr" style="--i:${i}"><input type="checkbox" name="sl${i}" checked><input class="inp" name="sc${i}" value="${esc(s.code)}" placeholder="${esc(tt('No.','N.º'))}"><input class="inp" name="sn${i}" value="${esc(s.n)}"><small class="muted">${s.pg?esc(tt('page ','página ')+s.pg):''}${s.code&&have.has(s.code.toUpperCase())?' · <b class="crxsame">'+esc(tt('already in the schedule: its dates will be updated','ya está en el cronograma: se actualizan sus fechas'))+'</b>':''}</small></div>`).join('')}</div>`:'';crlSync()}
@@ -8770,20 +8798,20 @@ async function crlFiles(files){const msg=t=>{const m=$('#crlMsg');if(m)m.textCon
 function crlDo(fd){const S=CRO.lam.sheets.map((s,i)=>({...s,code:String(fd.get('sc'+i)||'').trim(),n:String(fd.get('sn'+i)||s.n).trim()})).filter((s,i)=>fd.get('sl'+i));
   if(!S.length){mErr(tt('Add the sheets first.','Primero agrega las láminas.'));return false}
   const o=crlOpts(fd);o.sheets=S;if(!o.to||o.to<o.from){mErr(tt('Choose a due date after the start.','Escoge una fecha límite después del inicio.'));return false}
-  const d=o.d;const P=crlCalc(d,o);const pkn=o.pk||(o.h?tt('Sheets · ','Láminas · ')+o.h.n:tt('Sheets','Láminas'));
+  const d=o.d;const P=crlCalcM(d,o);const pkn=o.pk||(o.h?tt('Sheets · ','Láminas · ')+o.h.n:tt('Sheets','Láminas'));
   let ph=d.ph.find(p=>p.n===pkn);if(!ph){ph={id:'l'+uid().slice(-5),n:pkn,c:CROC[d.ph.length%CROC.length]};const hp=o.h?d.ph.findIndex(p=>p.id===o.h.ph):-1;if(hp>=0)d.ph.splice(hp,0,ph);else d.ph.push(ph)}
   const have=new Map(d.it.filter(i=>i.k==='p'&&i.code).map(i=>[i.code.toUpperCase(),i]));let nw=0,up=0;const ids=[];let prev=null;
   P.L.forEach(x=>{let it=x.code?have.get(x.code.toUpperCase()):null;
-    if(x.setup){it=d.it.find(i=>i.ph===ph.id&&i.lam==='setup');if(!it){it={id:'i'+uid().slice(-7),ph:ph.id,k:'t',n:x.n,dep:[],st:'pend',lam:'setup'};d.it.push(it);nw++}else up++}
+    if(x.setup){it=d.it.find(i=>i.ph===ph.id&&i.lam==='setup'&&(P.pp<2||(i.who||'')===(x.who||'')));if(!it){it={id:'i'+uid().slice(-7),ph:ph.id,k:'t',n:x.n,dep:[],st:'pend',lam:'setup'};d.it.push(it);nw++}else up++}
     else if(it){up++}else{it={id:'i'+uid().slice(-7),ph:ph.id,k:'p',code:x.code||undefined,n:x.n,dep:[],st:'pend',lam:1};if(!it.code)delete it.code;d.it.push(it);nw++}
-    it.s=x.s;it.d=x.d;if(o.who)it.who=o.who;if(x.pg&&x.src)it.nt=(it.nt&&!/^(Página|Page) \d+/.test(it.nt)?it.nt+'\n':'')+tt('Page ','Página ')+x.pg+' · '+x.src;ids.push(it.id);if(x.setup)prev=it});
-  if(prev)ids.forEach(id=>{if(id===prev.id)return;const it=d.it.find(i=>i.id===id);if(it&&!it.dep.includes(prev.id))it.dep=[...(it.dep||[]),prev.id]});
+    it.s=x.s;it.d=x.d;if(!x.setup){it.lw=x.lw||Math.round((x.u1-x.u0)*100)/100;delete it.lwx}if(x.who||o.who){it.who=x.who||o.who;crqWhoAdd(d,it.who)}if(x.pg&&x.src)it.nt=(it.nt&&!/^(Página|Page) \d+/.test(it.nt)?it.nt+'\n':'')+tt('Page ','Página ')+x.pg+' · '+x.src;ids.push(it.id);if(x.setup)prev=it});
+  if(prev){const su={};P.L.forEach((x,k)=>{if(x.setup)su[x.who||'']=ids[k]});P.L.forEach((x,k)=>{if(x.setup)return;const sid=su[x.who||'']||prev.id;const it=d.it.find(i=>i.id===ids[k]);if(it&&!it.dep.includes(sid))it.dep=[...(it.dep||[]),sid]})}
   if(o.h){o.h.req=[...new Set([...(o.h.req||[]),...ids])]}
   /* weekly goals: one milestone per week whose required deliverables are that week's sheets; rebuilt on every run */
   const old=new Set(d.it.filter(i=>i.lam==='wk'&&i.ph===ph.id).map(i=>i.id));d.it=d.it.filter(i=>!old.has(i.id));d.it.forEach(i=>{if(i.req)i.req=i.req.filter(x=>!old.has(x))});
   if(o.wkg){const byKey=new Map();P.L.forEach((x,k)=>{if(!x.setup)byKey.set(x,ids[k])});
-    P.G.forEach((g,gi)=>{const a=g.L[0],b=g.L[g.L.length-1];d.it.push({id:'i'+uid().slice(-7),ph:ph.id,k:'h',n:tt('Week goal: ','Objetivo semana: ')+crlCode(a)+(g.L.length>1?' → '+crlCode(b):''),s:g.end,d:0,dep:[],st:'pend',req:g.L.map(x=>byKey.get(x)).filter(Boolean),lam:'wk',who:o.who||'',nt:g.L.map(x=>(x.code?x.code+' ':'')+x.n).join('\n')})})}
-  d.lamCap=o.cap;d.lamWk=o.wkg;
+    P.G.forEach((g,gi)=>{const a=g.L[0],b=g.L[g.L.length-1];d.it.push({id:'i'+uid().slice(-7),ph:ph.id,k:'h',n:tt('Week goal: ','Objetivo semana: ')+crlCode(a)+(g.L.length>1?' → '+crlCode(b):'')+(g.who&&P.pp>1?' · '+crqNm(g.who):''),s:g.end,d:0,dep:[],st:'pend',req:g.L.map(x=>byKey.get(x)).filter(Boolean),lam:'wk',who:g.who||o.who||'',nt:g.L.map(x=>(x.code?x.code+' ':'')+x.n).join('\n')})})}
+  d.lamCap=o.cap;d.lamWk=o.wkg;d.lamPpl=o.ppl;
   croResolve(d);croSave(d,true);const per=Math.round(P.per*10)/10;
   toast(tt(P.N+' sheets planned, '+per+' days each'+(o.wkg?', '+P.G.length+' weekly goals':'')+(up?' ('+up+' updated)':'')+'.',P.N+' láminas planificadas, '+String(per).replace('.',',')+' días cada una'+(o.wkg?', '+P.G.length+' objetivos semanales':'')+(up?' ('+up+' actualizadas)':'')+'.'));
   CRO.v='gantt';croKeep();CRO.edit=null;CRO.lam=null;renderCro()}
@@ -8799,6 +8827,108 @@ document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.clos
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('#crlDrop');if(z)z.classList.remove('over')});
 document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('#crlDrop');if(!z)return;e.preventDefault();z.classList.remove('over');const f=e.dataTransfer&&e.dataTransfer.files;if(f&&f.length)crlFiles([...f])});
 /*CROLAM-END*/
+/*CROREP*/
+/* ---- team planning: sheets split between people, redistribute pending work by deadline, weekly plan per person. Always works on the open schedule. ---- */
+const crqTeam=()=>{const L=(typeof tkPeople==='function'?tkPeople():[]).filter(i=>i&&i!=='local');return L.length?L:[ME].filter(Boolean)};
+const crqNm=id=>typeof croNm==='function'?croNm(id):id;
+function crqWhoAdd(d,id){if(!id)return;d.who=d.who||[];if(!d.who.some(w=>w.id===id))d.who.push({id,n:crqNm(id),c:CROC[d.who.length%CROC.length]})}
+const crqNf=v=>String(Math.round(v*10)/10).replace('.',LANG==='en'?'.':',');
+/* days a person already has taken by other pending work (not this package's own items) */
+function crqBusy(doc,who,skip){const B=new Set();if(!who)return B;crqDocs(doc).forEach(d=>d.it.forEach(i=>{if(i.who!==who||i.fx||i.k==='h'||i.st==='ok'||i.st==='na'||skip.has(i.id))return;let x=i.s;const e=cEnd(d,i);let g=0;while(x<=e&&g++<400){B.add(x);x=addDays(x,1)}}));return B}
+function crqSkip(d,o){const S=new Set();if(o.h)(o.h.req||[]).forEach(r=>S.add(r));const pkn=o.pk||(o.h?tt('Sheets · ','Láminas · ')+o.h.n:'');const ph=pkn&&d.ph.find(p=>p.n===pkn);if(ph)d.it.forEach(i=>{if(i.ph===ph.id)S.add(i.id)});return S}
+/* each package is planned on its own (its own pace); other work only shows as a note. Redistribute work puts everything together. */
+function crqCalc1(doc,o,who){const sk=crqSkip(doc,o);const P=crlCalc(doc,o);P.L.forEach(l=>{if(!l.setup)l.lw=Math.round((o.pd||P.per)*100)/100});const B=crqBusy(doc,who,sk);P.busy=[...B].filter(x=>x>=o.from&&x<=o.to&&!cWk(x)).length;return P}
+/* several people: contiguous blocks of sheets, each person runs the single-person plan on their block in parallel */
+function crlCalcM(doc,o){const pp=(o.ppl||[]).filter(Boolean);if(pp.length<2){const w=pp[0]||o.who||'';const P=crqCalc1(doc,o,w);P.bz=P.busy?[[w,P.busy]]:[];P.L.forEach(x=>x.who=w);P.G.forEach(g=>g.who=w);P.pp=pp.length||1;return P}
+  const N=o.sheets.length;const k=pp.length;const parts=[];let at=0;pp.forEach((p,i)=>{const n=Math.floor(N/k)+(i<N%k?1:0);parts.push({p,S:o.sheets.slice(at,at+n)});at+=n});
+  const R=parts.filter(x=>x.S.length).map(x=>{const P=crqCalc1(doc,{...o,sheets:x.S},x.p);P.who=x.p;P.L.forEach(l=>{l.who=x.p;if(l.setup)l.n=l.n+' · '+crqNm(x.p)});P.G.forEach(g=>g.who=x.p);return P});
+  if(!R.length)return crlCalc(doc,o);
+  const last=R.reduce((m,P)=>P.last>m?P.last:m,R[0].last);
+  return {W:R[0].W,E:R[0].E,S:R[0].S,N,per:R.reduce((m,P)=>m+P.per*P.N,0)/Math.max(1,N),cap:R[0].cap,late:last>o.to,last,fit:last<=o.to,L:R.flatMap(P=>P.L),G:R.flatMap(P=>P.G),pp:k,R,bz:R.filter(P=>P.busy).map(P=>[P.who,P.busy])}}
+/* does it fit, and what would make it fit */
+function crqVerdict(d,o,P){return crqVerdict0(d,o,P)+((P.bz||[]).length?`<p class="small muted crqbz">${esc(tt('Note: in those dates they also have other work (','Ojo: en esas fechas también tienen otras tareas ('))}${esc(P.bz.map(([w,n])=>crqNm(w)+' '+n+' '+tt('days','días')).join(', '))}). ${esc(tt('When all packages are in, tap Redistribute work to spread everything together.','Cuando tengas todos los paquetes, toca Redistribuir tareas para repartir todo junto.'))}</p>`:'')}
+function crqVerdict0(d,o,P){const left=Math.max(0,cCount(d,P.last,o.to)-1);const due=o.h?o.h.s:o.to;
+  if(P.fit)return `<div class="crqv ok">${ic('check')} <b>${esc(tt('You make it.','Sí llegas.'))}</b> ${esc(tt('Finished on '+cFmt(P.last,1)+(left?', '+left+' working days to spare':'')+', plus '+(o.buf||0)+' of buffer before '+cFmt(due,1)+'.','Terminan el '+cFmt(P.last,1)+(left?', sobran '+left+' días hábiles':'')+', más '+(o.buf||0)+' de colchón antes del '+cFmt(due,1)+'.'))}</div>`;
+  const tips=[];const S=P.S||0;const maxPer=((P.E-S)*(P.pp||1))/Math.max(1,P.N);if(o.pd&&maxPer>=0.25)tips.push(tt('at most '+crqNf(maxPer)+' days per sheet','máximo '+crqNf(maxPer)+' días por lámina'));
+  for(let c=Math.ceil((o.cap||4)*2)/2+0.5;c<=7;c+=0.5){if(crlCalcM(d,{...o,cap:c}).fit){tips.push(tt('working '+crqNf(c)+' days a week','trabajar '+crqNf(c)+' días por semana'));break}}
+  const pp=(o.ppl||[]).filter(Boolean);const T=crqTeam().filter(x=>!pp.includes(x));if(T.length&&crlCalcM(d,{...o,ppl:[...(pp.length?pp:[o.who||ME]),T[0]]}).fit)tips.push(tt('adding '+crqNm(T[0]),'sumar a '+crqNm(T[0])));
+  if((P.bz||[]).length)tips.push(tt('tap Redistribute work so everything is spread together (it lowers the days per sheet of the rest)','tocar Redistribuir tareas para acomodar todo junto (baja los días por lámina de lo demás)'));
+  return `<div class="crqv late">${ic('alert')} <b>${esc(tt('You don’t make it.','No llegas.'))}</b> ${esc(tt('It would end on '+cFmt(P.last,1)+', after '+cFmt(o.to,1)+' (due date minus buffer).','Terminaría el '+cFmt(P.last,1)+', después del '+cFmt(o.to,1)+' (fecha límite menos colchón).'))}${tips.length?`<br><span class="small">${esc(tt('To make it: ','Para llegar: '))}${esc(tips.join(tt(' or ',' o ')))}.</span>`:''}</div>`}
+/* manual number of sheets */
+function crqNsh(n){if(!CRO.lam)return;const S=CRO.lam.sheets||[];if(S.length&&!S.every(s=>s.gen))return;n=Math.max(0,Math.min(300,Math.floor(n)||0));
+  crlShow(Array.from({length:n},(x,i)=>({code:'',n:tt('Sheet ','Lámina ')+(i+1),gen:1})),n?tt(n+' sheets to draw. You can rename them below.',n+' láminas por dibujar. Puedes ponerles nombre abajo.'):'')}
+document.addEventListener('input',e=>{const t=e.target;if(!t||t.name!=='nsh'||!CRO.edit||!CRO.edit.lam)return;clearTimeout(CRO.nshT);CRO.nshT=setTimeout(()=>crqNsh(+t.value),250)});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.name==='ppl'&&CRO.edit&&CRO.edit.lam)crlSync()});
+{const _s=crlShow;crlShow=function(sheets,msg){_s.apply(this,arguments);const n=$('#mBody input[name=nsh]');if(n&&sheets&&sheets.length&&!sheets.every(s=>s.gen))n.value=sheets.length}}
+/* plan sheets straight from a milestone's edit window */
+{const _m=croItemModal;croItemModal=function(doc,it,isNew){const r=_m.apply(this,arguments);try{if(!isNew&&it&&it.k==='h'&&it.lam!=='wk'&&it.st!=='ok'){const b=$('#mBody');if(b&&!b.querySelector('.crqlam')){const w=document.createElement('div');w.className='row crqlam';
+  w.innerHTML=`<button type="button" class="btn sm pri" data-crqlam="${esc(doc.id+'|'+it.id)}">${ic('doc')} ${esc(tt('Plan sheets for this date','Planificar láminas para esta fecha'))}</button><span class="small muted">${esc(tt('How many sheets, buffer, days a week and who: the app tells you if you make it.','Cuántas láminas, colchón, días por semana y quién: la app te dice si llegas.'))}</span>`;b.prepend(w)}}}catch(e){}return r}}
+/* ---- redistribute pending work between people, earliest deadline first ---- */
+function crqDocs(doc){const m=croMasterOf(doc)||doc;return croIsM(m)?[m,...croKids(m)]:[doc]}
+function crqPlan(doc,o){const DS=crqDocs(doc);const T=[];const dl=new Map();
+  DS.forEach(d=>{d.it.forEach(h=>{if(h.k!=='h'||h.st==='ok'||h.lam==='wk')return;(h.req||[]).forEach(r=>{const x=cAdd(d,cSnap(d,h.s,true),-o.buf);const k=d.id+'|'+r;if(!dl.has(k)||x<dl.get(k).d)dl.set(k,{d:x,h})})})});
+  DS.forEach(d=>d.it.forEach(i=>{if((i.k==='t'||i.k==='p')&&!i.fx&&i.st!=='ok'&&i.st!=='na'&&i.lam!=='wk'&&(o.all||!i.who||o.ppl.includes(i.who)||!(d.who||[]).some(w=>w.id===i.who)||crqTeam().includes(i.who)))T.push({d,i,key:d.id+'|'+i.id,dl:(dl.get(d.id+'|'+i.id)||{}).d||'9999-12-31',h:(dl.get(d.id+'|'+i.id)||{}).h,n:Math.max(1,i.d||1)})}));
+  T.forEach(t=>{t.w=t.i.lw>0?t.i.lw:t.n;t.sh=t.i.k==='p'});const sc=o.sc||1;T.forEach(t=>{t.e=t.sh?Math.max(0.25,t.w*sc):t.w});const by=new Map(T.map(t=>[t.key,t]));const P=o.ppl.map(p=>({p,cap:o.caps[p]||o.cap,slots:null,at:0,L:[]}));const far=addDays(o.from,900);
+  P.forEach(x=>{x.slots=crlDays(DS[0],o.from,far,x.cap,0)});const done=new Map();const out=[];
+  const left=new Set(T.map(t=>t.key));let guard=0;
+  while(left.size&&guard++<5000){const ready=[...left].map(k=>by.get(k)).filter(t=>(t.i.dep||[]).every(dp=>!left.has(t.d.id+'|'+dp)));const pick=(ready.length?ready:[...left].map(k=>by.get(k))).sort((a,b)=>a.dl<b.dl?-1:a.dl>b.dl?1:a.d.id!==b.d.id?(a.d.id<b.d.id?-1:1):String((a.i.code||'')+' '+a.i.n).localeCompare((b.i.code||'')+' '+b.i.n,undefined,{numeric:true}))[0];
+    let e0=o.from;(pick.i.dep||[]).forEach(dp=>{const k=pick.d.id+'|'+dp;const f=done.get(k);if(f){const nx=addDays(f,1);if(nx>e0)e0=nx}else{const it=pick.d.it.find(x=>x.id===dp);if(it&&!by.has(k)){const nx=addDays(cEnd(pick.d,it),1);if(nx>e0)e0=nx}}});
+    let best=null;P.forEach(x=>{let s=Math.round(x.at*1e6)/1e6;while(Math.floor(s)<x.slots.length&&x.slots[Math.floor(s)].d<e0)s=Math.floor(s)+1;const f=x.slots[Math.min(x.slots.length-1,Math.ceil(s+pick.e-1e-9)-1)].d;const pref=pick.i.who===x.p?0:1;if(!best||f<best.f||(f===best.f&&pref<best.pref))best={x,s,f,pref}});
+    const b=best;const s0=b.x.slots[Math.min(b.x.slots.length-1,Math.floor(b.s))].d;b.x.at=b.s+pick.e;done.set(pick.key,b.f);left.delete(pick.key);
+    const r={t:pick,who:b.x.p,s:s0,f:b.f,late:pick.dl!=='9999-12-31'&&b.f>pick.dl};b.x.L.push(r);out.push(r)}
+  return {P,out,late:out.filter(r=>r.late),sc,sh:T.filter(t=>t.sh).length,pace:T.filter(t=>t.sh).length?T.filter(t=>t.sh).reduce((m,t)=>m+t.e,0)/T.filter(t=>t.sh).length:0}}
+/* lower the days per sheet (never below a quarter of a day) until everything makes its deadline */
+function crqFit(doc,o){let R=crqPlan(doc,{...o,sc:1});if(!o.fit||!R.late.length||!R.sh)return R;let lo=0.15,hi=1,best=null;
+  for(let k=0;k<9;k++){const m=(lo+hi)/2;const X=crqPlan(doc,{...o,sc:m});if(X.late.length){hi=m}else{lo=m;best=X}}
+  if(!best){best=crqPlan(doc,{...o,sc:lo})}return best}
+function crqModal(doc){const team=crqTeam();const sel=doc.crqPpl||team.filter(x=>x!=='local');const caps=doc.crqCaps||{};
+  CRO.rep={doc:doc.id};CRO.edit={doc:doc.id,rep:1};
+  modal(tt('Redistribute work','Redistribuir tareas'),`<p class="small muted">${esc(tt('Takes every pending task and sheet of this schedule'+(croIsM(croMasterOf(doc)||doc)?' and all its buildings':'')+' (not the client’s fixed dates) and spreads them between the people you choose, earliest deadline first, respecting what depends on what. Nothing changes until you tap Apply.','Toma todas las tareas y láminas pendientes de este cronograma'+(croIsM(croMasterOf(doc)||doc)?' y todos sus edificios':'')+' (no las fechas fijas del cliente) y las reparte entre las personas que escojas, primero lo que vence antes, respetando de qué depende cada una. No cambia nada hasta que tocas Aplicar.'))}</p>
+   <fieldset class="fld"><legend>${esc(tt('Who works on it, and days a week for this','Quién trabaja, y días por semana para esto'))}</legend><div class="crqpp">${team.map(p=>`<label class="crqp"><input type="checkbox" name="ppl" value="${esc(p)}" ${sel.includes(p)?'checked':''}> <span>${esc(crqNm(p))}</span><input class="inp" type="number" min="0.5" max="7" step="0.5" name="cap_${esc(p)}" value="${esc(String(caps[p]||doc.lamCap||4))}"></label>`).join('')}</div></fieldset>
+   <div class="crlg"><label class="fld">${esc(tt('Start','Empieza'))}<input class="inp" type="date" name="from" value="${esc(cSnap(doc,today()))}"></label><label class="fld">${esc(tt('Buffer before each deadline (working days)','Colchón antes de cada fecha límite (días hábiles)'))}<input class="inp" type="number" min="0" max="20" name="buf" value="${croBuf(doc)}"></label></div>
+   <label class="crrad"><input type="checkbox" name="fit" checked> ${esc(tt('If something doesn’t make it, lower the days per sheet automatically','Si algo no llega, bajar los días por lámina automáticamente'))}</label>
+   <div id="crqOut" class="crqout"></div>`,async fd=>crqApply(fd),tt('Apply','Aplicar'));crqSync()}
+function crqOpts(fd){const d=croGet(CRO.rep.doc);const ppl=fd.getAll('ppl').map(String);const caps={};ppl.forEach(p=>caps[p]=Math.max(0.5,Math.min(7,+fd.get('cap_'+p)||4)));return {d,ppl,caps,cap:4,from:String(fd.get('from')||today()),buf:Math.max(0,+fd.get('buf')||0),fit:!!fd.get('fit')}}
+function crqSync(){const f=$('#mForm'),el=$('#crqOut');if(!f||!el||!CRO.rep)return;const o=crqOpts(new FormData(f));
+  if(!o.ppl.length){el.innerHTML=`<p class="small muted">${esc(tt('Choose at least one person.','Escoge al menos una persona.'))}</p>`;return}
+  const R=crqFit(o.d,o);CRO.rep.R=R;CRO.rep.o=o;if(!R.out.length){el.innerHTML=`<p class="small muted">${esc(tt('There are no pending tasks or sheets to spread. Add them with ＋ Task / ＋ Drawing or plan sheets from a milestone.','No hay tareas ni láminas pendientes para repartir. Agrégalas con ＋ Tarea / ＋ Plano o planifica láminas desde un hito.'))}</p>`;return}
+  const multi=crqDocs(o.d).length>1;
+  el.innerHTML=`${R.late.length?`<div class="crqv late">${ic('alert')} <b>${esc(tt(R.late.length+' won’t make their deadline','No llegan '+R.late.length))}</b>: ${esc(R.late.slice(0,4).map(r=>r.t.i.n).join(', '))}${R.late.length>4?'…':''}. <span class="small">${esc(tt('Add a person or more days a week.','Suma una persona o más días por semana.'))}</span></div>`:`<div class="crqv ok">${ic('check')} <b>${esc(tt('Everything makes its deadline.','Todo llega a su fecha límite.'))}</b> ${esc(tt(R.out.length+' tasks between '+o.ppl.length+' people.',R.out.length+' tareas entre '+o.ppl.length+' personas.'))}</div>`}${R.sh?`<p class="small crqpace">${esc(tt('Pace: ','Ritmo: '))}<b>${crqNf(R.pace)}</b> ${esc(tt('days per sheet on average','días por lámina en promedio'))}${R.sc<0.999?` <span class="crlate">(${esc(tt('lowered to '+Math.round(R.sc*100)+'% of what was planned so everything fits','bajado al '+Math.round(R.sc*100)+'% de lo planeado para que todo llegue'))})</span>`:''}</p>`:''}
+   ${(()=>{const by=new Map();R.out.filter(r=>r.t.sh).forEach(r=>{const k=r.t.d.id+'|'+r.t.i.ph;if(!by.has(k))by.set(k,{d:r.t.d,ph:(r.t.d.ph.find(p=>p.id===r.t.i.ph)||{}).n||'',L:[]});by.get(k).L.push(r)});
+     const G=[...by.values()].map(g=>{g.a=g.L.reduce((m,r)=>r.s<m?r.s:m,g.L[0].s);g.b=g.L.reduce((m,r)=>r.f>m?r.f:m,g.L[0].f);g.n=g.L.length;g.days=Math.max(1,cCount(g.d,g.a,g.b));g.rate=g.n/g.days;g.who=[...new Set(g.L.map(r=>r.who))];return g}).sort((x,y)=>x.a<y.a?-1:1);
+     return G.length?`<ol class="crqproj">${G.map((g,i)=>`<li style="--i:${i}"><b>${esc(multi?g.d.name:g.ph)}</b>${multi&&g.ph?` <small class="muted">${esc(g.ph)}</small>`:''}: ${g.n} ${esc(tt('sheets','láminas'))}, ${esc(cFmt(g.a,1))} → ${esc(cFmt(g.b,1))} · <b>${crqNf(g.rate)}</b> ${esc(tt('sheets a day','láminas por día'))} ${esc(tt('with','con'))} ${esc(g.who.map(crqNm).join(', '))}</li>`).join('')}</ol>`:''})()}
+   <div class="crqlanes">${R.P.filter(x=>x.L.length).map((x,pi)=>`<section class="crqlane" style="--i:${pi};--wc:${esc(croWhoC(o.d,x.p))}"><h3>${esc(crqNm(x.p))} <small class="muted">${x.L.length} · ${esc(cFmt(x.L[0].s,1))} → ${esc(cFmt(x.L[x.L.length-1].f,1))}</small></h3><ol>${x.L.map((r,k)=>`<li class="${r.late?'late':''}" style="--i:${Math.min(k,30)}"><span class="crqd">${esc(cFmt(r.s))}${r.f!==r.s?'–'+esc(cFmt(r.f)):''}</span> ${r.t.i.code?`<small>${esc(r.t.i.code)}</small> `:''}${esc(r.t.i.n)}${multi?` <small class="muted">· ${esc(r.t.d.name)}</small>`:''}${r.late?` <b class="crlate">${esc(tt('late','no llega'))}</b>`:''}</li>`).join('')}</ol></section>`).join('')}</div>`}
+function crqApply(fd){if(!CRO.rep)return false;const o=crqOpts(fd);if(!o.ppl.length){mErr(tt('Choose at least one person.','Escoge al menos una persona.'));return false}const R=crqFit(o.d,o);const T=new Set();
+  R.out.forEach(r=>{const d=r.t.d,i=r.t.i;i.s=r.s;i.d=Math.max(1,cCount(d,r.s,r.f));i.who=r.who;if(r.t.sh)i.lwx=Math.round(r.t.e*100)/100;else delete i.lwx;crqWhoAdd(d,r.who);T.add(d)});
+  /* weekly goals follow the new plan: one per person and week, with the sheets that person finishes that week */
+  T.forEach(d=>{if(d.lamWk===false)return;const mv=R.out.filter(r=>r.t.d===d&&r.t.i.lam===1);if(!mv.length)return;const phs=new Set(mv.map(r=>r.t.i.ph));
+    const old=new Set(d.it.filter(i=>i.lam==='wk'&&phs.has(i.ph)).map(i=>i.id));d.it=d.it.filter(i=>!old.has(i.id));d.it.forEach(i=>{if(i.req)i.req=i.req.filter(x=>!old.has(x))});
+    const G=new Map();mv.forEach(r=>{const k=r.t.i.ph+'|'+r.who+'|'+crlWk(r.f);if(!G.has(k))G.set(k,{ph:r.t.i.ph,who:r.who,w:crlWk(r.f),L:[]});G.get(k).L.push(r)});
+    G.forEach(g=>{g.L.sort((a,b)=>a.f<b.f?-1:1);const a=g.L[0].t.i,b=g.L[g.L.length-1].t.i;const end=g.L.reduce((m,r)=>r.f>m?r.f:m,cSnap(d,addDays(g.w,4),true));
+      d.it.push({id:'i'+uid().slice(-7),ph:g.ph,k:'h',n:tt('Week goal: ','Objetivo semana: ')+crlCode(a)+(g.L.length>1?' → '+crlCode(b):'')+(o.ppl.length>1?' · '+crqNm(g.who):''),s:end,d:0,dep:[],st:'pend',req:g.L.map(r=>r.t.i.id),lam:'wk',who:g.who,nt:g.L.map(r=>(r.t.i.code?r.t.i.code+' ':'')+r.t.i.n).join('\n')})})});
+  const m=croMasterOf(o.d)||o.d;m.crqPpl=o.ppl;m.crqCaps={...(m.crqCaps||{}),...o.caps};T.add(m);
+  T.forEach(d=>{croResolve(d);croSave(d,true)});toast(tt(R.out.length+' tasks redistributed'+(R.late.length?', '+R.late.length+' still late':'')+'.',R.out.length+' tareas redistribuidas'+(R.late.length?', '+R.late.length+' aún no llegan':'')+'.'));
+  CRO.v='sem';croKeep();CRO.edit=null;CRO.rep=null;renderCro()}
+/* ---- weekly plan per person ---- */
+function crqSemHTML(doc){const DS=crqDocs(doc).filter(d=>croIsM(doc)||d===doc);const multi=DS.length>1;const t=today();const wk0=crlWk(t);const team=crqTeam();
+  const I=[];DS.forEach(d=>d.it.forEach(i=>{if(i.k==='h'&&i.lam!=='wk')return;if(i.st==='ok'||i.st==='na')return;const e=i.k==='h'?i.s:cEnd(d,i);if(e<wk0)return;I.push({d,i,s:i.s,e})}));
+  const who=[...new Set(I.map(x=>x.i.who||''))].sort((a,b)=>(team.includes(b)-team.includes(a))||(a?0:1)-(b?0:1));
+  const W=[];for(let k=0;k<8;k++)W.push(addDays(wk0,k*7));
+  /* load per person and week: replay each person's work over their working days (days a week they give to this), like the planner does */
+  const CP=(doc.crqCaps||(croMasterOf(doc)||{}).crqCaps||{});const LD={};who.forEach(p=>{const cap=CP[p]||doc.lamCap||4;const Z=crlDays(doc,cSnap(doc,today()),addDays(wk0,400),cap,0).slice(0,300);const m=LD[p]={};let at=0;
+    I.filter(x=>(x.i.who||'')===p&&x.i.k!=='h').sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0).forEach(x=>{const tot=Math.max(1,cCount(x.d,x.s,x.e));let eff=x.i.lwx||x.i.lw||tot;if(x.s<wk0)eff=eff*cCount(x.d,wk0,x.e)/tot;
+      let s=Math.round(at*1e6)/1e6;while(Math.floor(s)<Z.length&&Z[Math.floor(s)].d<x.s)s=Math.floor(s)+1;let r=eff,g=0;while(r>1e-9&&Math.floor(s)<Z.length&&g++<400){const k=Math.floor(s);const t=Math.min(r,k+1-s);m[Z[k].w]=(m[Z[k].w]||0)+t;s+=t;r-=t}at=s})});
+  if(!I.length)return `<p class="muted crwrap">${esc(tt('Nothing pending from this week on. Plan sheets from a milestone or tap Redistribute work.','No hay nada pendiente desde esta semana. Planifica láminas desde un hito o toca Redistribuir tareas.'))}</p>`;
+  return `<div class="crqsem${croAnimOn()?' crxan':''}"><div class="crqsg" style="--n:${who.length}"><div class="crqsh"></div>${who.map(w=>`<div class="crqsh" style="--wc:${esc(w?croWhoC(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):'#4A5D66')}">${w?croChip(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):''} <b>${esc(w?croWhoL(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):tt('No one yet','Sin asignar'))}</b></div>`).join('')}
+   ${W.map((w,wi)=>{const we=addDays(w,6);return `<div class="crqsw${w===wk0?' now':''}" style="--i:${wi}">${esc(tt('Week of ','Semana del '))}${esc(cFmt(w,1))}</div>${who.map(p=>{const L=I.filter(x=>(x.i.who||'')===p&&x.s<=we&&x.e>=w);let load=0;load=Math.round(((LD[p]||{})[w]||0)*10)/10;
+     const goal=L.filter(x=>x.i.lam==='wk');const cap=(doc.crqCaps||(croMasterOf(doc)||{}).crqCaps||{})[p]||doc.lamCap||4;
+     return `<div class="crqsc${load>cap+0.5?' over':''}">${goal.map(x=>`<div class="crqgoal" data-croit="${esc(x.d.id+'|'+x.i.id)}">${ic('flag')} ${esc(x.i.n.replace(/^(Objetivo semana|Week goal): /,''))}</div>`).join('')}${L.filter(x=>x.i.k!=='h').map((x,k)=>`<div class="crqit${croLate(x.d,x.i)?' late':''}" data-croit="${esc(x.d.id+'|'+x.i.id)}" style="--i:${Math.min(k,12)}">${x.i.code?`<small>${esc(x.i.code)}</small> `:''}${esc(x.i.n)}<span class="small muted">${esc(cFmt(x.s<w?w:x.s))}–${esc(cFmt(x.e>we?we:x.e))}${multi?' · '+esc(x.d.name):''}</span></div>`).join('')}${L.length?`<div class="crqload small muted">${crqNf(load)} ${esc(tt('of','de'))} ${crqNf(cap)} ${esc(tt('days','días'))}</div>`:''}</div>`}).join('')}`}).join('')}</div></div>`}
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
+  if(b=T.closest('[data-crqlam]')){e.preventDefault();const [di,ii]=b.dataset.crqlam.split('|');const d=croGet(di);if(d)crlModal(d,ii);return}
+  if(T.closest('[data-crqrep]')){const d=croCur();if(d)crqModal(d);return}},true);
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.closest&&CRO.edit&&CRO.edit.rep&&t.closest('#mBody'))crqSync()});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&CRO.edit&&CRO.edit.rep&&t.closest('#mBody')){clearTimeout(CRO.rqT);CRO.rqT=setTimeout(crqSync,200)}});
+
 
 /*CROGUIA*/
 /* ---- step-by-step guide inside Cronogramas: every step says what to upload or do, has a button that does it, and ticks itself when done ---- */
