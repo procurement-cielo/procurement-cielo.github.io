@@ -1187,6 +1187,11 @@ h1.crname+.crarq{margin-top:2px}
 .crepf select{font-weight:700}
 .crepf-pop{animation:crlamPop .45s cubic-bezier(.2,1.4,.4,1)}
 @media (prefers-reduced-motion:reduce){.crepf-pop{animation:none}}
+/*CROLAMN*/
+.crln{display:inline-flex;align-items:center;gap:4px;margin-left:4px;padding:0 7px;border-radius:999px;font-size:11.5px;font-weight:600;background:color-mix(in srgb,var(--fg,#fff) 9%,transparent);white-space:nowrap;animation:crlamPop .45s cubic-bezier(.2,1.4,.4,1) both}
+.crln em{font-style:normal;font-size:10px;opacity:.8}.crln.done{background:color-mix(in srgb,#1E7A46 35%,transparent)}
+.crln.row{font-size:10.5px;font-weight:600;vertical-align:1px}
+@media (prefers-reduced-motion:reduce){.crln{animation:none}}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -8224,7 +8229,7 @@ function croFiltered(doc){const f=CRO.f;return doc.it.filter(i=>(!f.who||i.who==
 const croFOn=()=>!!(CRO.f.who||CRO.f.st||CRO.f.q);
 
 function croBldBar(doc){const m=croMasterOf(doc);if(!m)return '';const K=croKids(m);
-  return `<nav class="crbld" aria-label="${esc(tt('Buildings','Edificios'))}"><a href="#cro-${esc(m.id)}" style="--i:0" aria-current="${doc===m?'page':'false'}">${ic('bldg')} ${esc(tt('Whole project','Todo el proyecto'))}</a>${K.map((k,i)=>{const p=croProg(k);const l=k.it.filter(x=>croLate(k,x)).length;return `<a href="#cro-${esc(k.id)}" style="--i:${i+1}" aria-current="${doc===k?'page':'false'}">${esc(k.name||'?')} <small>${p}%</small>${l?'<b class="crlate">•</b>':''}</a>`}).join('')}<button type="button" class="lnk" data-crbadd="1">＋ ${esc(tt('Building','Edificio'))}</button></nav>`}
+  return `<nav class="crbld" aria-label="${esc(tt('Buildings','Edificios'))}"><a href="#cro-${esc(m.id)}" style="--i:0" aria-current="${doc===m?'page':'false'}">${ic('bldg')} ${esc(tt('Whole project','Todo el proyecto'))}</a>${K.map((k,i)=>{const p=croProg(k);const l=k.it.filter(x=>croLate(k,x)).length;return `<a href="#cro-${esc(k.id)}" style="--i:${i+1}" aria-current="${doc===k?'page':'false'}">${esc(k.name||'?')} <small>${p}%</small>${crlnHTML(k)}${l?'<b class="crlate">•</b>':''}</a>`}).join('')}<button type="button" class="lnk" data-crbadd="1">＋ ${esc(tt('Building','Edificio'))}</button></nav>`}
 function croDocHTML(doc){const isM=croIsM(doc);const m=croMasterOf(doc);const p=isM?croProgAll(doc):croProg(doc);const late=isM?croLateAll(doc):doc.it.filter(i=>croLate(doc,i)).length;const nx=croNextMs(doc);
   const vb=(k,l)=>`<button type="button" data-crv="${k}" aria-pressed="${CRO.v===k}">${esc(l)}</button>`;
   const zb=(k,l)=>`<button type="button" data-crz="${k}" aria-pressed="${!CRO.pxc&&CRO.z===k}">${esc(l)}</button>`;
@@ -8265,7 +8270,7 @@ function croGanttHTML(doc,opt){opt=opt||{};const [t0,t1]=croRange(doc,opt.print)
     if(r.t==='kid'){const k=r.d;const has=k.it.length;const [a,b]=has?croSpan(k):[k.start,k.start];const pr=croProg(k);const lt=k.it.filter(x=>croLate(k,x)).length;
       const segs=k.ph.map(p=>{const I=k.it.filter(i=>i.ph===p.id);if(!I.length)return '';const [s,e]=croSpan(k,I);return `<i class="crks" data-crgo="#cro-${esc(k.id)}" style="left:${X(s)}px;width:${X(e)-X(s)+px}px;--c:${esc(p.c)}" title="${esc(p.n+' · '+cFmt(s,1)+' → '+cFmt(e,1))}"></i>`}).join('');
       const ms=k.it.filter(i=>i.k==='h'&&i.fx).map(h=>{const g=croGate(k,h);return `<b class="crkm${g.done?' ok':g.late?' late':g.risk?' risk':''}" data-croit="${esc(k.id+'|'+h.id)}" style="left:${X(h.s)+px/2}px" title="${esc(h.n+' · '+cFmt(h.s,1))}"></b>`}).join('');
-      html+=`<div class="crr crkid${lt?' islate':''}" style="--i:${ri}"><a class="crl" href="#cro-${esc(k.id)}">${opt.print?'<span class="crind"></span>':`<button type="button" class="crko${CRO.kopen&&CRO.kopen[k.id]?' on':''}" data-crko="${esc(k.id)}" title="${esc(tt('Open here','Abrir aquí'))}" aria-label="${esc(tt('Open here','Abrir aquí'))}">▸</button>`}${ic('bldg')}<span class="crnm"><b>${esc(k.name)}</b>${crwOwner(k)?` <span class="crkarq" title="${esc(tt('In charge: ','A cargo: ')+crqNm(crwOwner(k)))}">${croChip(crmDocOf(croMasterOf(k)||k,crwOwner(k)),crwOwner(k))}</span>`:''}</span>${narrow?'':`<span class="crc cw"></span><span class="crc cd">${has?esc(cFmt(a)):''}</span><span class="crc cn"></span><span class="crc cd">${has?esc(cFmt(b)):''}</span><span class="crc cs">${pr}%</span>`}</a><div class="crt" style="width:${W}px">${segs}${ms}</div></div>`;return}
+      html+=`<div class="crr crkid${lt?' islate':''}" style="--i:${ri}"><a class="crl" href="#cro-${esc(k.id)}">${opt.print?'<span class="crind"></span>':`<button type="button" class="crko${CRO.kopen&&CRO.kopen[k.id]?' on':''}" data-crko="${esc(k.id)}" title="${esc(tt('Open here','Abrir aquí'))}" aria-label="${esc(tt('Open here','Abrir aquí'))}">▸</button>`}${ic('bldg')}<span class="crnm"><b>${esc(k.name)}</b>${crlnHTML(k,1)}${crwOwner(k)?` <span class="crkarq" title="${esc(tt('In charge: ','A cargo: ')+crqNm(crwOwner(k)))}">${croChip(crmDocOf(croMasterOf(k)||k,crwOwner(k)),crwOwner(k))}</span>`:''}</span>${narrow?'':`<span class="crc cw"></span><span class="crc cd">${has?esc(cFmt(a)):''}</span><span class="crc cn"></span><span class="crc cd">${has?esc(cFmt(b)):''}</span><span class="crc cs">${pr}%</span>`}</a><div class="crt" style="width:${W}px">${segs}${ms}</div></div>`;return}
     if(r.t==='add'){html+=`<div class="crr cradd${kd}" style="--i:${ri}"><div class="crl"><span class="crind"></span><input class="crqa" data-crqa="${esc(r.p.id)}"${r.dd?` data-crqad="${esc(D.id)}"`:''} placeholder="${esc(tt('+ Add to ','+ Agregar a ')+r.p.n+'…')}" enterkeyhint="done"></div><div class="crt" style="width:${W}px"></div></div>`;return}
     const i=r.i,e=cEnd(D,i),late=croLate(D,i);pos.set(i.id,{y:y+RH/2,x0:X(i.s),x1:X(e)+px,h:i.k==='h'});
     const g=i.k==='h'?croGate(D,i):null;const stc=g?(g.done?'#1E7A46':g.late?'#C0392B':g.risk?'#D08A1E':'#9AA3A3'):cstC(i.st);
@@ -9344,6 +9349,12 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||t.name!=='hto'||!
 function crepSetFrom(){if(!CRO.lam||CRO.lam.edit)return;const d=croGet(CRO.lam.doc);const s=$('#mBody select[name=ep]');const fi=$('#mBody input[name=from]');if(!d||!s||!fi)return;const f=crepFrom(d,+s.value||0);if(f&&f>fi.value){fi.value=f;fi.classList.remove('crepf-pop');void fi.offsetWidth;fi.classList.add('crepf-pop');if(typeof crlSync==='function')crlSync()}}
 {const _m=crlModal;crlModal=function(doc,hid){const r=_m.apply(this,arguments);try{const P=typeof crlPkOf==='function'&&crlPkOf(doc,hid);const s=$('#mBody select[name=ep]');if(P&&s){const v=P.S.map(i=>+i.ep||0).find(Boolean);if(v)s.value=String(v)}
   if(s){if(!P)crepSetFrom();s.addEventListener('change',()=>{crepSetFrom();if(CRO.lam&&CRO.lam.sheets.length)crlShow(CRO.lam.sheets,($('#crlMsg')||{}).textContent||'')})}}catch(e){console.warn(e)}return r}}
+/*CROLAMN*/
+/* sheets per building at a glance: done / total of the stage being worked now (60 → 90 → 100%) */
+function crlnStat(d){const S=d.it.filter(i=>i.k==='p'&&i.st!=='na');if(!S.length)return null;const by=new Map();S.forEach(i=>{const e=+i.ep||0;if(!by.has(e))by.set(e,[]);by.get(e).push(i)});
+  const E=[...by.keys()].sort((a,b)=>a-b);const all=E.map(e=>({e,n:by.get(e).length,ok:by.get(e).filter(i=>i.st==='ok').length}));const cur=all.find(x=>x.ok<x.n)||all[all.length-1];return {cur,all}}
+function crlnHTML(d,row){const S=crlnStat(d);if(!S)return '';const c=S.cur;const tip=S.all.map(x=>(x.e?x.e+'%: ':'')+x.ok+'/'+x.n).join(' · ');
+  return ` <span class="crln${c.ok===c.n?' done':''}${row?' row':''}" title="${esc(tt('Sheets done','Láminas hechas')+' · '+tip)}">${c.ok}/${c.n} ${esc(c.n===1?tt('sheet','lámina'):tt('sheets','láminas'))}${c.e?` <em>${c.e}%</em>`:''}</span>`}
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
