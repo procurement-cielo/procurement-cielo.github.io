@@ -362,6 +362,7 @@ var google={script:{run:rcRun()}};
   <button class="btn hdr" id="guideBtn" title="Step-by-step guide to this portal">&#10067;<span class="lbl">Guide</span></button>
   <button class="btn hdr" id="ideaBtn" title="Suggestions: tell us what you need">&#128161;<span class="lbl">Suggestions</span> <b id="ideaBtnN" hidden></b></button>
   <button class="btn hdr" id="acctBtn" title="Your account: change password or sign out">&#128100;<span class="lbl">Account</span></button>
+  <button class="btn hdr" id="scanRepBtn" hidden title="Scan report: boxes scanned with the scanner, with photos (last 7 days)" onclick="location.href='scan.html?report=7'">&#128203;<span class="lbl">Scan report</span></button>
   <button class="btn hdr" id="refreshBtn" hidden title="Read new emails now (otherwise automatic Mon-Fri at 8:00, 12:00 and 15:00)">&#8635;<span class="lbl">Refresh emails</span></button>
   <button class="btn" id="newBtn">+ New request</button>
 </header>
@@ -454,6 +455,7 @@ function load(){
     fillFilters();
     S.emails=[];
     $('refreshBtn').hidden = d.user.role!=='admin';
+    $('scanRepBtn').hidden = d.user.role!=='admin';
     $('newBtn').hidden = d.user.role==='receiver';
     $('fab').hidden = !canCapture();
     $('scanFab').hidden = false; $('scanFab').style.bottom = canCapture() ? '90px' : '18px';
