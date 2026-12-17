@@ -6799,27 +6799,27 @@ const dbAL=()=>DBK.L[DBK.ai];
 
 /* ---------- dab sprites ---------- */
 const DBSP=new Map();
-function dbSprite(kind,col,n){const k=kind+'|'+col+'|'+(n||0);let c=DBSP.get(k);if(c)return c;
-  const S=kind==='big'?256:kind==='grain'?48:64;c=dbCv(S,S);const x=dbCtx(c),r=S/2;
-  if(kind==='grain'){const id=x.createImageData(S,S);const rnd=dbRng(n*7919+13);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const d=Math.hypot(i+.5-r,j+.5-r)/r;if(d>1)continue;const v=rnd();const a=v<.62?(1-d*d)*(0.35+v):0;id.data[(j*S+i)*4+3]=Math.min(255,a*255)}x.putImageData(id,0,0)}
+function dbSprite(kind,col,n,sz){const k=kind+'|'+col+'|'+(n||0)+'|'+(sz||0);let c=DBSP.get(k);if(c)return c;
+  const S=sz||(kind==='big'?256:kind==='grain'?48:64);c=dbCv(S,S);const x=dbCtx(c),r=S/2;
+  if(kind==='grain'){const id=x.createImageData(S,S);const rnd=dbRng(n*7919+13+S);for(let j=0;j<S;j++)for(let i=0;i<S;i++){const d=Math.hypot(i+.5-r,j+.5-r)/r;if(d>1)continue;const v=rnd();const a=v<.62?(1-d*d)*(0.35+v):0;id.data[(j*S+i)*4+3]=Math.min(255,a*255)}x.putImageData(id,0,0)}
   else if(kind.startsWith('soft')){const h=+kind.slice(4)||0;const g=x.createRadialGradient(r,r,0,r,r,r);g.addColorStop(0,'#000');g.addColorStop(Math.min(.99,h),'rgba(0,0,0,'+(h>=1?0.5:1)+')');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,S,S)}
   else{x.fillStyle='#000';x.beginPath();x.arc(r,r,r-.5,0,7);x.fill()}
   x.globalCompositeOperation='source-in';x.fillStyle=col;x.fillRect(0,0,S,S);
-  if(DBSP.size>120)DBSP.clear();DBSP.set(k,c);return c}
+  if(DBSP.size>400)DBSP.clear();DBSP.set(k,c);return c}
 
 /* ---------- stroke engine (same code draws local and remote strokes) ---------- */
 const dbEB=k=>k&&k!=='eraser'&&DBR[k]&&!DBR[k].erase?{...DBR[k],erase:1,n:DBR.eraser.n}:DBR.eraser;
 function dbStroke(o){return {...o,b:o.tool==='eraser'?dbEB(o.ek):DBR[o.tool],last:null,rem:0,rng:dbRng(o.seed||1),bb:[1e9,1e9,-1e9,-1e9],pts:[]}}
 const dbRad=(st,p)=>{const b=st.b;return Math.max(.35,st.sz/2*(1-b.pz+b.pz*p))};
 function dbDab(st,x,y,p){const b=st.b,ctx=st.ctx,r=dbRad(st,p);let a=b.flow*(1-b.pa+b.pa*p);
-  const col=b.erase?'#000':st.col;let spr;
-  if(b.grain){spr=dbSprite('grain',col,Math.floor(st.rng()*6));a=Math.min(1,a*1.4);const tl=st.tilt||0;if(tl>.05){/* pencil laid on its side: wider, softer shading */a*=1-tl*.6;const rr=r*(1+tl*2.6);ctx.globalAlpha=Math.max(0,Math.min(1,a));ctx.drawImage(spr,x-rr,y-rr,rr*2,rr*2);const q=st.bb;if(x-rr<q[0])q[0]=x-rr;if(y-rr<q[1])q[1]=y-rr;if(x+rr>q[2])q[2]=x+rr;if(y+rr>q[3])q[3]=y+rr;return}}
+  const col=b.erase?'#000':st.col;let spr;const bk=v=>{const px=v*2*(DBK.view.k||1)*(devicePixelRatio||1);return Math.max(8,Math.min(64,Math.pow(2,Math.ceil(Math.log2(px*1.5)))))};
+  if(b.grain){spr=dbSprite('grain',col,Math.floor(st.rng()*6),Math.min(48,bk(r*1.1)));a=Math.min(1,a*1.4);const tl=st.tilt||0;if(tl>.05){/* pencil laid on its side: wider, softer shading */a*=1-tl*.6;const rr=r*(1+tl*2.6);ctx.globalAlpha=Math.max(0,Math.min(1,a));ctx.drawImage(spr,x-rr,y-rr,rr*2,rr*2);const q=st.bb;if(x-rr<q[0])q[0]=x-rr;if(y-rr<q[1])q[1]=y-rr;if(x+rr>q[2])q[2]=x+rr;if(y+rr>q[3])q[3]=y+rr;return}}
   else if(b.soft)spr=dbSprite('soft'+b.soft,col);
-  else spr=dbSprite(r>30?'big':'hard',col);
+  else spr=r>30?dbSprite('big',col):dbSprite('hard',col,0,bk(r));
   ctx.globalAlpha=Math.max(0,Math.min(1,a));
   if(b.grain){const rr=r*1.1;ctx.drawImage(spr,x-rr+(st.rng()-.5)*.6,y-rr+(st.rng()-.5)*.6,rr*2,rr*2)}else ctx.drawImage(spr,x-r,y-r,r*2,r*2);
   const q=st.bb;if(x-r<q[0])q[0]=x-r;if(y-r<q[1])q[1]=y-r;if(x+r>q[2])q[2]=x+r;if(y+r>q[3])q[3]=y+r}
-function dbAdd(st,x,y,p){const ctx=st.ctx;ctx.save();ctx.globalCompositeOperation=st.b.erase&&!st.wet?'destination-out':'source-over';
+function dbAdd(st,x,y,p){const ctx=st.ctx;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.globalCompositeOperation=st.b.erase&&!st.wet?'destination-out':'source-over';
   if(!st.last){dbDab(st,x,y,p);st.last={x,y,p};st.rem=Math.max(.4,dbRad(st,p)*2*st.b.sp);ctx.restore();return}
   const L=st.last,dx=x-L.x,dy=y-L.y,d=Math.hypot(dx,dy);let t=st.rem;
   while(t<=d){const f=t/d,pp=L.p+(p-L.p)*f;dbDab(st,L.x+dx*f,L.y+dy*f,pp);t+=Math.max(.4,dbRad(st,pp)*2*st.b.sp)}
