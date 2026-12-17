@@ -294,7 +294,7 @@ document.addEventListener('click',function(e){
   if(d.place){ S.place=S.place===d.place?'':d.place; if(S.dest===S.place) S.dest=''; ls('scanPlace',S.place); render(); return; }
   if(d.act){ S.act=d.act; ls('scanAct',S.act); render(); return; }
   if(d.dest){ S.dest=d.dest; render(); return; }
-  if(d.rep!==undefined){ if(d.rep==='close'){ closeRep(); return; } if(d.rep==='print'){ window.print(); return; } REP.days=+d.days||REP.days; REP.place=d.rp!==undefined?d.rp:REP.place; report(); return; }
+  if(d.rep!==undefined){ if(d.rep==='portal'){ location.href='./'; return; } if(d.rep==='close'){ closeRep(); return; } if(d.rep==='print'){ window.print(); return; } REP.days=+d.days||REP.days; REP.place=d.rp!==undefined?d.rp:REP.place; report(); return; }
   if(d.redit){ closeRep(); var rb=boxById(d.redit); var go=function(bb){ S.open[bb.id]=1; render(); var el=$('box_'+bb.id); if(el) el.scrollIntoView({block:'start'}); };
     if(rb) go(rb); else call('apiBoxGet',d.redit).then(function(nb){ S.boxes.unshift(nb); go(nb); }).catch(function(er){ alertMsg(er.message); }); return; }
   var id=d.full||d.plus||d.edit||d.close||d.save||d.opt||d.pickid||d.unpick||d.usesg||d.undo||d.rm||d.retry||d.drop, b=boxById(id); if(!b) return;
@@ -338,7 +338,7 @@ function report(){
   var R=$('rep'); R.innerHTML='<div class="card"><span class="spin"></span> '+T('Cargando el reporte...')+'</div>';
   Promise.all([call('apiScanReport',REP.days,REP.place),call('apiBoxList',REP.days,REP.place)]).then(function(rr){ var r=rr[0], boxes=rr[1];
     var btn=function(lbl,attrs,on){ return '<button class="btn '+(on?'':'ghost ')+'sm" '+(/data-rep=/.test(attrs)?'':'data-rep="1" ')+attrs+'>'+lbl+'</button> '; };
-    var h='<div class="noprint">'+btn(T('&#8592; Volver a escanear'),'data-rep="close"',0)+btn(T('Imprimir / guardar PDF'),'data-rep="print"',1)+'<div style="margin-top:8px">'+
+    var h='<div class="noprint">'+(window.FROMP?btn(T('&#8592; Volver a mi perfil'),'data-rep="portal"',1):'')+btn(T('&#8592; Volver a escanear'),'data-rep="close"',0)+btn(T('Imprimir / guardar PDF'),'data-rep="print"',1)+'<div style="margin-top:8px">'+
       [[1,'Hoy'],[7,'7 días'],[30,'30 días']].map(function(x){ return btn(T(x[1]),'data-days="'+x[0]+'"',REP.days===x[0]); }).join('')+'</div><div style="margin-top:6px">'+
       btn(T('Todos los lugares'),'data-rp=""',!REP.place)+PLACES.map(function(p){ return btn(esc(T(p[1])),'data-rp="'+esc(p[0])+'"',REP.place===p[0]); }).join('')+'</div></div>';
     h+='<h2>'+T('Rancho Cielo · escaneos de cajas')+' '+esc(r.from===r.to?r.to:r.from+' '+T('al')+' '+r.to)+(r.place?' · '+esc(placeName(r.place)):'')+'</h2>';
@@ -363,7 +363,7 @@ function report(){
   }).catch(function(e){ R.innerHTML='<div class="card">'+esc(e.message)+' '+'<button class="btn ghost sm" data-rep="close">'+T('Volver')+'</button></div>'; });
 }
 render();
-try{ var qRep=new URLSearchParams(location.search).get('report'); if(qRep!==null){ REP.days=[1,7,30].indexOf(+qRep)>=0?+qRep:7; report(); } }catch(er){}
+try{ var qRep=new URLSearchParams(location.search).get('report'); if(qRep!==null){ window.FROMP=1; EN['&#8592; Volver a mi perfil']='&#8592; Back to my profile'; REP.days=[1,7,30].indexOf(+qRep)>=0?+qRep:7; report(); } }catch(er){}
 call('apiBoxMeta').then(function(m){ META=m; $('bl').innerHTML=(m.buildings||[]).map(function(x){ return '<option value="'+esc(x)+'">'; }).join(''); }).catch(function(){});
 call('apiBoxList',2,'').then(function(L){ var have={}; S.boxes.forEach(function(b){ have[b.id]=1; }); L.forEach(function(b){ if(!have[b.id]) S.boxes.push(b); }); render(); }).catch(function(e){ alertMsg(e.message); });
 </script></body></html>
