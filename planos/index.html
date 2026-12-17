@@ -1086,6 +1086,29 @@ html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 .crxan .crqit{animation:crxUp .3s calc(var(--i)*35ms) both}.crxan .crqsw{animation:crxUp .3s calc(var(--i)*50ms) both}
 @media (prefers-reduced-motion:reduce){.crqv,.crqlane,.crqlane li,.crqlam,.crxan .crqit,.crxan .crqsw{animation:none}}
 .crqproj{margin:0 0 10px;padding-left:20px;font-size:13px;display:grid;gap:4px}.crqproj li{animation:crxUp .3s calc(var(--i)*60ms) both}
+.crqwho{justify-self:start;margin-top:3px;font-size:11.5px;padding:1px 4px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;opacity:.65}
+.crqit:hover .crqwho,.crqwho.pin{opacity:1}.crqwho.pin{border-color:var(--accent);color:var(--accent);font-weight:700}
+.obsendw{display:block;margin-top:4px;font-weight:600}
+/*CROOBJ*/
+.obsec h2 svg{width:16px;height:16px;vertical-align:-2px}
+.obgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.obcard{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);animation:crqPop .4s calc(var(--i)*80ms) both;transition:border-color .3s}
+.obcard.mine{border-color:color-mix(in srgb,var(--accent) 55%,var(--line))}.obcard.ok{border-color:#1E7A46}
+.obcard header{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+@property --pp{syntax:'<percentage>';inherits:false;initial-value:0%}
+.obring{--pp:calc(var(--p)*1%);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;flex:none;background:conic-gradient(#1E7A46 var(--pp),color-mix(in srgb,var(--line) 80%,transparent) 0);transition:--pp .6s cubic-bezier(.2,.8,.2,1);position:relative}
+.obring::before{content:'';position:absolute;inset:5px;border-radius:50%;background:var(--card)}.obring b{position:relative;font-size:12px}
+.obcard ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.obcard li label{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;border-radius:8px;cursor:pointer;transition:background .15s}
+.obcard li label:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.obcard li span{display:grid}.obcard li.dn span{opacity:.55;text-decoration:line-through}.obcard li em{font-style:normal}
+.obcard li.adv label{box-shadow:inset 3px 0 #D08A1E}.obcard li.fr{animation:obIn .45s calc(var(--j)*70ms) cubic-bezier(.2,.8,.2,1) both}
+@keyframes obIn{from{transform:translateX(-14px);opacity:0}to{transform:none;opacity:1}}
+.obok{font-weight:700;color:#3FB27F;margin:0 0 6px;animation:crqPop .4s both}.obok svg{width:15px;height:15px;vertical-align:-3px}
+.obadv{margin-top:8px;animation:obPulse 1.8s ease-in-out 2}
+@keyframes obPulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 22%,transparent)}}
+.crqsh .obsend{margin-left:auto;font-size:11.5px}
+@media (prefers-reduced-motion:reduce){.obcard,.obok,.obadv,.obcard li.fr{animation:none}.obring{transition:none}}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -1464,7 +1487,7 @@ async function remove(coll,id){
   if(MODE==='local'){D[coll]=D[coll].filter(x=>x.id!==id);render();return}
   try{await db.collection(coll).doc(id).delete()}catch(e){fail(e);throw e}
 }
-const LMAP={reviews:'reviews',marks:'marks',items:'items',notes:'notes',suggestions:'sugs',insp:'insp',obs:'obs',handoffs:'handoffs',tasks:'tasks',mtx:'mtx',mxv:'mxv',mxp:'mxp',sheets:'sheets',shr:'shr',events:'events',sketches:'sketches',crono:'crono',dec:'dec',ccli:'ccli',cobros:'cobros',crit:'crit',cierre:'cierre',chk:'chk'};
+const LMAP={reviews:'reviews',marks:'marks',items:'items',notes:'notes',suggestions:'sugs',insp:'insp',obs:'obs',handoffs:'handoffs',tasks:'tasks',mtx:'mtx',mxv:'mxv',mxp:'mxp',sheets:'sheets',shr:'shr',events:'events',sketches:'sketches',crono:'crono',dec:'dec',ccli:'ccli',cobros:'cobros',crit:'crit',cierre:'cierre',chk:'chk',obj:'obj'};
 const coll=n=>MODE==='local'?LMAP[n]:n;
 const put=(n,id,d)=>{if(n==='marks'&&typeof lyNew==='function')d=lyNew(id,d);rvTouch(n,d);return save(coll(n),id,n==='marks'?withSh(d):d)},del=(n,id)=>remove(coll(n),id);
 function fail(e){const c=e&&e.code;if(c==='invalid_argument'){RO=true;toast(tt('Your access lets you view but not change this workspace.','Tu acceso te permite ver pero no cambiar este espacio.'));render()}else if(c==='quota_exceeded')toast(tt('Storage is full.','El almacenamiento está lleno.'));else toast(tt('That didn’t save. Try again.','No se guardó. Intenta de nuevo.'))}
@@ -3090,6 +3113,7 @@ async function init(){
   sub('events',db.collection('events'),()=>{calNotify();typeof wgSoon==='function'&&wgSoon();if(V.view==='cal')renderCal();else if(V.view==='home')render();else if(V.view==='tasks')renderTasks()});
   ['dec','ccli','cobros','crit','cierre','chk'].forEach(k=>sub(k,db.collection(k),()=>{if(V.view==='eq'&&$('#modal').hidden&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#eqp textarea,#eqp input')))renderEq();if(k==='dec'&&typeof eqTick==='function')setTimeout(eqTick,500)}));
   sub('crono',db.collection('crono'),()=>{typeof croTkSoon==='function'&&croTkSoon();if(V.view==='cro'&&!(document.querySelector('#crp .drag')||(!$('#modal').hidden&&CRO.edit)))renderCro()});
+  sub('obj',db.collection('obj'),()=>{try{typeof croObjSync==='function'&&croObjSync()}catch(e){}if(V.view==='cro'&&$('#modal').hidden&&!(document.querySelector('#crp .drag')))renderCro()});
   sub('sketches',db.collection('sketches'),()=>{if(V.view==='draw'&&(!DBK.sk||DBK.loading))renderDib()});
   sub('insp',db.collection('insp'),()=>{if(V.view==='insp'||V.view==='home')render()});sub('obs',db.collection('obs'),()=>{if(V.view==='insp')renderInsp()});
   ['mtx','mxv','mxp'].forEach(n=>sub(n,db.collection(n),()=>{if(V.view==='mtx')renderMtx()}));
@@ -8005,7 +8029,7 @@ D.crono=D.crono||[];
 const CRO={v:'gantt',z:'w',col:{},f:{who:'',st:'',q:''},edit:null,del:0,tm:null,list:'all',kinds:'p'};
 try{const s=JSON.parse(localStorage.getItem('cr-cro')||'{}');if(s.v)CRO.v=s.v;if(s.z)CRO.z=s.z;if(s.col)CRO.col=s.col}catch(e){}
 const croKeep=()=>{try{localStorage.setItem('cr-cro',JSON.stringify({v:CRO.v,z:CRO.z,col:CRO.col}))}catch(e){}};
-const CRO_WHO_DEF=['stephan','ricardo'];
+const CRO_WHO_DEF=['stephan','ricardo','mariana'];
 const croWho=()=>{const c=cfg().croWho;return Array.isArray(c)&&c.length?c:CRO_WHO_DEF};
 const croOK=()=>MODE==='local'||croWho().includes(ME);
 const CROC=['#6F8791','#8F4F3B','#3F7FBF','#A0522D','#7A4FA0','#1E7A46','#D08A1E','#B5533C','#6B8E23','#4A90D9','#C0392B','#2F6F6A'];
@@ -8349,7 +8373,7 @@ function croFinMig(){if(typeof croOK!=='function'||!croOK())return;(D.crono||[])
 {const _r=renderCro;renderCro=function(){try{croFinMig()}catch(e){console.warn(e)}return _r.apply(this,arguments)}}
 /* tap any milestone, building bar or phase bar in the overview views */
 document.addEventListener('click',e=>{if(V.view!=='cro')return;const T=e.target;if(!T.closest)return;let b;
-  if(b=T.closest('[data-croit]')){e.preventDefault();e.stopPropagation();const [di,ii]=b.dataset.croit.split('|');const d=croGet(di);const it=d&&d.it.find(x=>x.id===ii);if(it){if(croAnimOn())b.animate([{filter:'brightness(1.8)'},{filter:'none'}],{duration:450});croItemModal(d,it,false)}return}
+  if(T.closest('select,option,input,button:not([data-croit])'))return;if(b=T.closest('[data-croit]')){e.preventDefault();e.stopPropagation();const [di,ii]=b.dataset.croit.split('|');const d=croGet(di);const it=d&&d.it.find(x=>x.id===ii);if(it){if(croAnimOn())b.animate([{filter:'brightness(1.8)'},{filter:'none'}],{duration:450});croItemModal(d,it,false)}return}
   if(b=T.closest('[data-crgo]')){e.preventDefault();e.stopPropagation();location.hash=b.dataset.crgo;return}},true);
 
 /* ================= events ================= */
@@ -8827,6 +8851,61 @@ document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.clos
 document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('#crlDrop');if(z)z.classList.remove('over')});
 document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('#crlDrop');if(!z)return;e.preventDefault();z.classList.remove('over');const f=e.dataTransfer&&e.dataTransfer.files;if(f&&f.length)crlFiles([...f])});
 /*CROLAM-END*/
+/*CROOBJ*/
+/* ---- weekly goals sent to each person (collection obj): they tick what's done; a finished week can pull work forward ---- */
+D.obj=D.obj||[];
+const objAll=()=>(D.obj||[]).filter(o=>!o.del);
+const objWk0=()=>crlWk(today());
+const objFam=o=>{const m=croGet(o.m);return m?crqDocs(m):croDocs()};
+const objIt=k=>{const [di,ii]=String(k).split('|');const d=croGet(di);return d?[d,d.it.find(x=>x.id===ii)]:[null,null]};
+const objDone=x=>{if(x.done)return true;const [d,i]=objIt(x.k);return !!(i&&(i.st==='ok'||i.st==='na'))};
+function objRow(d,i){return {k:d.id+'|'+i.id,n:i.n,code:i.code||'',pj:d.name||'',e:i.k==='h'?i.s:cEnd(d,i),done:0}}
+/* what a person has to finish in week w (plus anything overdue when w is this week) */
+function objPick(m,who,w){const we=addDays(w,6);const now=objWk0();const L=[],N=[];const nwe=addDays(we,7);
+  crqDocs(m).forEach(d=>d.it.forEach(i=>{if(i.who!==who||i.k==='h'||i.fx||i.st==='ok'||i.st==='na')return;const e=cEnd(d,i);
+    if((e>=w&&e<=we)||(w<=now&&e<w))L.push(objRow(d,i));else if(e>we&&e<=nwe)N.push(objRow(d,i))}));
+  const by=(a,b)=>a.e<b.e?-1:a.e>b.e?1:String(a.code+a.n).localeCompare(b.code+b.n,undefined,{numeric:true});return [L.sort(by),N.sort(by)]}
+function objSend(doc,ppl,w){const m=croMasterOf(doc)||doc;w=w||objWk0();let n=0,sent=[];
+  ppl.forEach(p=>{const [L,N]=objPick(m,p,w);if(!L.length)return;const id=(p+'_'+w).replace(/[^\w-]/g,'');const old=(D.obj||[]).find(o=>o.id===id);
+    const keep=new Map(((old&&old.items)||[]).map(x=>[x.k,x]));const items=L.map(x=>keep.has(x.k)?{...x,done:keep.get(x.k).done,by:keep.get(x.k).by}:x);
+    ((old&&old.items)||[]).forEach(x=>{if(x.done&&!items.some(y=>y.k===x.k))items.push(x)});
+    const o={...(old||{}),id,who:p,w,m:m.id,items,nx:N,sent:Date.now(),by:ME,pj:m.name||''};delete o.okAt;if(items.length&&items.every(objDone))o.okAt=Date.now();objPut(o);n+=items.length;sent.push(p)});
+  const nl=(L,y)=>L.length>1?L.slice(0,-1).join(', ')+y+L[L.length-1]:L.join('');toast(sent.length?tt('Weekly goals sent to '+nl(sent.map(crqNm),' and ')+'.','Objetivos de la semana enviados a '+nl(sent.map(crqNm),' y ')+'.'):tt('Nobody has work that week.','Nadie tiene trabajo esa semana.'));renderCro()}
+function objPut(o){const i=D.obj.findIndex(x=>x.id===o.id);if(i<0)D.obj.push(o);else D.obj[i]=o;const {id,...d}=o;put('obj',id,JSON.parse(JSON.stringify(d))).catch(()=>toast(tt('Couldn’t save.','No se pudo guardar.')))}
+/* next work after this week, for "pull work forward" */
+function objNext(o){const have=new Set(o.items.map(x=>x.k));const m=croGet(o.m);let L=[];
+  if(m){crqDocs(m).forEach(d=>d.it.forEach(i=>{if(i.who!==o.who||i.k==='h'||i.fx||i.st==='ok'||i.st==='na')return;const r=objRow(d,i);if(!have.has(r.k))L.push(r)}))}else L=(o.nx||[]).filter(x=>!have.has(x.k));
+  L.sort((a,b)=>a.e<b.e?-1:1);if(!L.length)return [];const w=crlWk(L[0].e<o.w?o.w:L[0].e);return L.filter(x=>crlWk(x.e)<=w).slice(0,8)}
+function objTick(oid,k,on){const o=(D.obj||[]).find(x=>x.id===oid);if(!o)return;const x=o.items.find(y=>y.k===k);if(!x)return;const was=o.items.every(objDone);
+  x.done=on?Date.now():0;x.by=ME;if(!on){const [d,i]=objIt(k);if(i&&i.st==='ok'&&i.objOk&&croOK()){i.st='pend';delete i.objOk;croSave(d,true)}}
+  const all=o.items.every(objDone);if(all&&!was){o.okAt=Date.now();if(croAnimOn()&&window.__crRain)window.__crRain(26)}else if(!all)delete o.okAt;objPut(o);croObjSync();renderCro()}
+function objAdv(oid){const o=(D.obj||[]).find(x=>x.id===oid);if(!o)return;const N=objNext(o);if(!N.length){toast(tt('Nothing else planned yet.','No hay nada más planeado todavía.'));return}
+  o.items=[...o.items,...N.map(x=>({...x,adv:1,done:0}))];o.nx=(o.nx||[]).filter(x=>!N.some(y=>y.k===x.k));o.adv=(o.adv||0)+N.length;delete o.okAt;objPut(o);
+  toast(tt(N.length+' pulled forward. Great week!',N.length+' adelantadas. ¡Buena semana!'));CRO.objFresh=oid;renderCro()}
+/* a ticked goal completes its item in the schedule (done on a device that can edit schedules) */
+function croObjSync(){if(typeof croOK!=='function'||!croOK())return;const T=new Set();
+  objAll().forEach(o=>(o.items||[]).forEach(x=>{if(!x.done)return;const [d,i]=objIt(x.k);if(d&&i&&i.st!=='ok'&&i.st!=='na'){i.st='ok';i.pct=100;i.objOk=1;T.add(d)}}));
+  T.forEach(d=>{croResolve(d);croSave(d,true)})}
+/* Mariana joins Cronogramas (Stephan, 17 dic), once */
+function objAccess(){try{const c=cfg();if(ME!=='stephan'||!c||c.croMar||MODE==='local')return;const acc=croWho();const nx=acc.includes('mariana')?acc:[...acc,'mariana'];saveCfg({...c,croWho:nx,croMar:1}).catch(()=>{})}catch(e){}}
+function objCardHTML(o,k){const L=o.items||[];const dn=L.filter(objDone).length;const pc=L.length?Math.round(dn/L.length*100):0;const mine=o.who===ME;const can=mine||ME==='stephan'||ME==='local';const ok=L.length&&dn===L.length;
+  const nx=ok&&can?objNext(o):[];const okd=o.okAt?new Date(o.okAt):null;const fresh=CRO.objFresh===o.id;
+  return `<article class="obcard${ok?' ok':''}${mine?' mine':''}" style="--i:${k};--p:${pc}">
+   <header><span class="obring"><b>${dn}/${L.length}</b></span><div><b>${esc(crqNm(o.who))}</b><div class="small muted">${esc(tt('Week of ','Semana del '))}${esc(cFmt(o.w,1))}${o.pj?' · '+esc(o.pj):''}</div></div></header>
+   ${ok?`<div class="obok">${ic('check')} ${esc(tt('Week done','Semana cumplida'))}${okd?' '+esc(okd.toLocaleDateString(LANG==='en'?'en':'es',{weekday:'long'})):''}${o.adv?' · '+o.adv+' '+esc(tt('pulled forward','adelantadas')):''}</div>`:''}
+   <ul>${L.map((x,j)=>{const d=objDone(x);const late=!d&&x.e<today();return `<li class="${d?'dn':''}${x.adv?' adv':''}${x.adv&&fresh?' fr':''}" style="--j:${Math.min(j,20)}"><label><input type="checkbox" data-objck="${esc(o.id+'|'+x.k)}" ${d?'checked':''} ${can?'':'disabled'}><span>${x.code?`<small>${esc(x.code)}</small> `:''}${esc(x.n)}<em class="small muted">${esc(x.pj)} · ${esc(tt('by ','para el '))}${esc(cFmt(x.e))}${late?` <b class="crlate">${esc(tt('late','atrasada'))}</b>`:''}${x.adv?' · '+esc(tt('pulled forward','adelantada')):''}</em></span></label></li>`}).join('')}</ul>
+   ${ok&&can?(nx.length?`<button type="button" class="btn sm pri obadv" data-objadv="${esc(o.id)}">${ic('up')} ${esc(tt('Start on what’s next ('+nx.length+')','Adelantar lo que sigue ('+nx.length+')'))}</button>`:`<p class="small muted">${esc(tt('Nothing else planned yet.','No hay nada más planeado todavía.'))}</p>`):''}</article>`}
+function objHTML(){const w=objWk0();const A=objAll().filter(o=>o.w>=addDays(w,-7));if(!A.length&&!croOK())return '';
+  const now=A.filter(o=>o.w===w).sort((a,b)=>(b.who===ME)-(a.who===ME)||crqNm(a.who).localeCompare(crqNm(b.who)));const nxt=A.filter(o=>o.w>w);const prev=A.filter(o=>o.w<w&&!o.items.every(objDone));
+  const S=[...now,...nxt,...prev];
+  return `<section class="crsec obsec"><h2>${ic('flag')} ${esc(tt('Weekly goals','Objetivos semanales'))}</h2>${S.length?`<div class="obgrid">${S.map(objCardHTML).join('')}</div>`:`<p class="small muted">${esc(tt('No goals sent this week. Open a schedule → Weekly plan → Send goals.','No hay objetivos enviados esta semana. Abre un cronograma → Plan semanal → Enviar objetivos.'))}</p>`}</section>`}
+{const _l=croListHTML;croListHTML=function(){const h=_l.apply(this,arguments);const o=objHTML();const i=h.indexOf('</header>');return i<0?o+h:h.slice(0,i+9)+o+h.slice(i+9)}}
+{const _r=renderCro;renderCro=function(){try{objAccess()}catch(e){}const r=_r.apply(this,arguments);CRO.objFresh=null;return r}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.objck)return;const v=t.dataset.objck;const i=v.indexOf('|');const li=t.closest('li');if(li&&t.checked&&croAnimOn())li.animate([{transform:'none'},{transform:'scale(1.04)'},{transform:'none'}],{duration:320,easing:'cubic-bezier(.34,1.56,.64,1)'});setTimeout(()=>objTick(v.slice(0,i),v.slice(i+1),t.checked),t.checked?260:0)});
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
+  if(b=T.closest('[data-objadv]')){objAdv(b.dataset.objadv);return}
+  if(b=T.closest('[data-objsend]')){const d=croCur();if(!d)return;const [p,w]=b.dataset.objsend.split('@');const m=croMasterOf(d)||d;const ppl=p==='*'?[...new Set(crqDocs(m).flatMap(x=>x.it.map(i=>i.who)).filter(x=>x&&crqTeam().includes(x)))]:[p];objSend(d,ppl,w||objWk0());return}});
+
 /*CROREP*/
 /* ---- team planning: sheets split between people, redistribute pending work by deadline, weekly plan per person. Always works on the open schedule. ---- */
 const crqTeam=()=>{const L=(typeof tkPeople==='function'?tkPeople():[]).filter(i=>i&&i!=='local');return L.length?L:[ME].filter(Boolean)};
@@ -8873,7 +8952,7 @@ function crqPlan(doc,o){const DS=crqDocs(doc);const T=[];const dl=new Map();
   const left=new Set(T.map(t=>t.key));let guard=0;
   while(left.size&&guard++<5000){const ready=[...left].map(k=>by.get(k)).filter(t=>(t.i.dep||[]).every(dp=>!left.has(t.d.id+'|'+dp)));const pick=(ready.length?ready:[...left].map(k=>by.get(k))).sort((a,b)=>a.dl<b.dl?-1:a.dl>b.dl?1:a.d.id!==b.d.id?(a.d.id<b.d.id?-1:1):String((a.i.code||'')+' '+a.i.n).localeCompare((b.i.code||'')+' '+b.i.n,undefined,{numeric:true}))[0];
     let e0=o.from;(pick.i.dep||[]).forEach(dp=>{const k=pick.d.id+'|'+dp;const f=done.get(k);if(f){const nx=addDays(f,1);if(nx>e0)e0=nx}else{const it=pick.d.it.find(x=>x.id===dp);if(it&&!by.has(k)){const nx=addDays(cEnd(pick.d,it),1);if(nx>e0)e0=nx}}});
-    let best=null;P.forEach(x=>{let s=Math.round(x.at*1e6)/1e6;while(Math.floor(s)<x.slots.length&&x.slots[Math.floor(s)].d<e0)s=Math.floor(s)+1;const f=x.slots[Math.min(x.slots.length-1,Math.ceil(s+pick.e-1e-9)-1)].d;const pref=pick.i.who===x.p?0:1;if(!best||f<best.f||(f===best.f&&pref<best.pref))best={x,s,f,pref}});
+    let best=null;const pin=pick.i.pin&&o.ppl.includes(pick.i.who)?pick.i.who:'';P.forEach(x=>{if(pin&&x.p!==pin)return;let s=Math.round(x.at*1e6)/1e6;while(Math.floor(s)<x.slots.length&&x.slots[Math.floor(s)].d<e0)s=Math.floor(s)+1;const f=x.slots[Math.min(x.slots.length-1,Math.ceil(s+pick.e-1e-9)-1)].d;const pref=pick.i.who===x.p?0:1;if(!best||f<best.f||(f===best.f&&pref<best.pref))best={x,s,f,pref}});
     const b=best;const s0=b.x.slots[Math.min(b.x.slots.length-1,Math.floor(b.s))].d;b.x.at=b.s+pick.e;done.set(pick.key,b.f);left.delete(pick.key);
     const r={t:pick,who:b.x.p,s:s0,f:b.f,late:pick.dl!=='9999-12-31'&&b.f>pick.dl};b.x.L.push(r);out.push(r)}
   return {P,out,late:out.filter(r=>r.late),sc,sh:T.filter(t=>t.sh).length,pace:T.filter(t=>t.sh).length?T.filter(t=>t.sh).reduce((m,t)=>m+t.e,0)/T.filter(t=>t.sh).length:0}}
@@ -8898,7 +8977,8 @@ function crqSync(){const f=$('#mForm'),el=$('#crqOut');if(!f||!el||!CRO.rep)retu
      const G=[...by.values()].map(g=>{g.a=g.L.reduce((m,r)=>r.s<m?r.s:m,g.L[0].s);g.b=g.L.reduce((m,r)=>r.f>m?r.f:m,g.L[0].f);g.n=g.L.length;g.days=Math.max(1,cCount(g.d,g.a,g.b));g.rate=g.n/g.days;g.who=[...new Set(g.L.map(r=>r.who))];return g}).sort((x,y)=>x.a<y.a?-1:1);
      return G.length?`<ol class="crqproj">${G.map((g,i)=>`<li style="--i:${i}"><b>${esc(multi?g.d.name:g.ph)}</b>${multi&&g.ph?` <small class="muted">${esc(g.ph)}</small>`:''}: ${g.n} ${esc(tt('sheets','láminas'))}, ${esc(cFmt(g.a,1))} → ${esc(cFmt(g.b,1))} · <b>${crqNf(g.rate)}</b> ${esc(tt('sheets a day','láminas por día'))} ${esc(tt('with','con'))} ${esc(g.who.map(crqNm).join(', '))}</li>`).join('')}</ol>`:''})()}
    <div class="crqlanes">${R.P.filter(x=>x.L.length).map((x,pi)=>`<section class="crqlane" style="--i:${pi};--wc:${esc(croWhoC(o.d,x.p))}"><h3>${esc(crqNm(x.p))} <small class="muted">${x.L.length} · ${esc(cFmt(x.L[0].s,1))} → ${esc(cFmt(x.L[x.L.length-1].f,1))}</small></h3><ol>${x.L.map((r,k)=>`<li class="${r.late?'late':''}" style="--i:${Math.min(k,30)}"><span class="crqd">${esc(cFmt(r.s))}${r.f!==r.s?'–'+esc(cFmt(r.f)):''}</span> ${r.t.i.code?`<small>${esc(r.t.i.code)}</small> `:''}${esc(r.t.i.n)}${multi?` <small class="muted">· ${esc(r.t.d.name)}</small>`:''}${r.late?` <b class="crlate">${esc(tt('late','no llega'))}</b>`:''}</li>`).join('')}</ol></section>`).join('')}</div>`}
-function crqApply(fd){if(!CRO.rep)return false;const o=crqOpts(fd);if(!o.ppl.length){mErr(tt('Choose at least one person.','Escoge al menos una persona.'));return false}const R=crqFit(o.d,o);const T=new Set();
+function crqApply(fd){if(!CRO.rep)return false;const o=crqOpts(fd);if(!o.ppl.length){mErr(tt('Choose at least one person.','Escoge al menos una persona.'));return false}crqApplyO(o);CRO.v='sem';croKeep();CRO.edit=null;CRO.rep=null;renderCro()}
+function crqApplyO(o,quiet){const R=crqFit(o.d,o);const T=new Set();
   R.out.forEach(r=>{const d=r.t.d,i=r.t.i;i.s=r.s;i.d=Math.max(1,cCount(d,r.s,r.f));i.who=r.who;if(r.t.sh)i.lwx=Math.round(r.t.e*100)/100;else delete i.lwx;crqWhoAdd(d,r.who);T.add(d)});
   /* weekly goals follow the new plan: one per person and week, with the sheets that person finishes that week */
   T.forEach(d=>{if(d.lamWk===false)return;const mv=R.out.filter(r=>r.t.d===d&&r.t.i.lam===1);if(!mv.length)return;const phs=new Set(mv.map(r=>r.t.i.ph));
@@ -8907,8 +8987,13 @@ function crqApply(fd){if(!CRO.rep)return false;const o=crqOpts(fd);if(!o.ppl.len
     G.forEach(g=>{g.L.sort((a,b)=>a.f<b.f?-1:1);const a=g.L[0].t.i,b=g.L[g.L.length-1].t.i;const end=g.L.reduce((m,r)=>r.f>m?r.f:m,cSnap(d,addDays(g.w,4),true));
       d.it.push({id:'i'+uid().slice(-7),ph:g.ph,k:'h',n:tt('Week goal: ','Objetivo semana: ')+crlCode(a)+(g.L.length>1?' → '+crlCode(b):'')+(o.ppl.length>1?' · '+crqNm(g.who):''),s:end,d:0,dep:[],st:'pend',req:g.L.map(r=>r.t.i.id),lam:'wk',who:g.who,nt:g.L.map(r=>(r.t.i.code?r.t.i.code+' ':'')+r.t.i.n).join('\n')})})});
   const m=croMasterOf(o.d)||o.d;m.crqPpl=o.ppl;m.crqCaps={...(m.crqCaps||{}),...o.caps};T.add(m);
-  T.forEach(d=>{croResolve(d);croSave(d,true)});toast(tt(R.out.length+' tasks redistributed'+(R.late.length?', '+R.late.length+' still late':'')+'.',R.out.length+' tareas redistribuidas'+(R.late.length?', '+R.late.length+' aún no llegan':'')+'.'));
-  CRO.v='sem';croKeep();CRO.edit=null;CRO.rep=null;renderCro()}
+  m.crqFit=o.fit;m.crqBuf=o.buf;T.forEach(d=>{croResolve(d);croSave(d,true)});if(!quiet)toast(tt(R.out.length+' tasks redistributed'+(R.late.length?', '+R.late.length+' still late':'')+'.',R.out.length+' tareas redistribuidas'+(R.late.length?', '+R.late.length+' aún no llegan':'')+'.'));return R}
+/* pick who does a sheet in the weekly plan: it stays with that person and everything else is redistributed around it */
+function crqPick(key,who){const [di,ii]=key.split('|');const d=croGet(di);const it=d&&d.it.find(x=>x.id===ii);if(!it)return;const m=croMasterOf(d)||d;
+  if(who){it.who=who;it.pin=1;crqWhoAdd(d,who)}else delete it.pin;const ppl=[...new Set([...(m.crqPpl||crqTeam()),...(who?[who]:[])])];
+  const o={d,ppl,caps:m.crqCaps||{},cap:4,from:cSnap(d,today()),buf:m.crqBuf!=null?m.crqBuf:croBuf(d),fit:m.crqFit!==false};const R=crqApplyO(o,true);
+  toast(who?tt(crqNm(who)+' does '+it.n+'. The rest was redistributed'+(R.late.length?' ('+R.late.length+' late)':'')+'.',crqNm(who)+' hace '+it.n+'. Lo demás se reacomodó'+(R.late.length?' ('+R.late.length+' no llegan)':'')+'.'):tt('Back to automatic.','Vuelve a automático.'));renderCro()}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.crqwho)return;crqPick(t.dataset.crqwho,t.value)});
 /* ---- weekly plan per person ---- */
 function crqSemHTML(doc){const DS=crqDocs(doc).filter(d=>croIsM(doc)||d===doc);const multi=DS.length>1;const t=today();const wk0=crlWk(t);const team=crqTeam();
   const I=[];DS.forEach(d=>d.it.forEach(i=>{if(i.k==='h'&&i.lam!=='wk')return;if(i.st==='ok'||i.st==='na')return;const e=i.k==='h'?i.s:cEnd(d,i);if(e<wk0)return;I.push({d,i,s:i.s,e})}));
@@ -8919,10 +9004,10 @@ function crqSemHTML(doc){const DS=crqDocs(doc).filter(d=>croIsM(doc)||d===doc);c
     I.filter(x=>(x.i.who||'')===p&&x.i.k!=='h').sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0).forEach(x=>{const tot=Math.max(1,cCount(x.d,x.s,x.e));let eff=x.i.lwx||x.i.lw||tot;if(x.s<wk0)eff=eff*cCount(x.d,wk0,x.e)/tot;
       let s=Math.round(at*1e6)/1e6;while(Math.floor(s)<Z.length&&Z[Math.floor(s)].d<x.s)s=Math.floor(s)+1;let r=eff,g=0;while(r>1e-9&&Math.floor(s)<Z.length&&g++<400){const k=Math.floor(s);const t=Math.min(r,k+1-s);m[Z[k].w]=(m[Z[k].w]||0)+t;s+=t;r-=t}at=s})});
   if(!I.length)return `<p class="muted crwrap">${esc(tt('Nothing pending from this week on. Plan sheets from a milestone or tap Redistribute work.','No hay nada pendiente desde esta semana. Planifica láminas desde un hito o toca Redistribuir tareas.'))}</p>`;
-  return `<div class="crqsem${croAnimOn()?' crxan':''}"><div class="crqsg" style="--n:${who.length}"><div class="crqsh"></div>${who.map(w=>`<div class="crqsh" style="--wc:${esc(w?croWhoC(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):'#4A5D66')}">${w?croChip(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):''} <b>${esc(w?croWhoL(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):tt('No one yet','Sin asignar'))}</b></div>`).join('')}
-   ${W.map((w,wi)=>{const we=addDays(w,6);return `<div class="crqsw${w===wk0?' now':''}" style="--i:${wi}">${esc(tt('Week of ','Semana del '))}${esc(cFmt(w,1))}</div>${who.map(p=>{const L=I.filter(x=>(x.i.who||'')===p&&x.s<=we&&x.e>=w);let load=0;load=Math.round(((LD[p]||{})[w]||0)*10)/10;
+  return `<div class="crqsem${croAnimOn()?' crxan':''}"><div class="crqsg" style="--n:${who.length}"><div class="crqsh"></div>${who.map(w=>`<div class="crqsh" style="--wc:${esc(w?croWhoC(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):'#4A5D66')}">${w?croChip(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):''} <b>${esc(w?croWhoL(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):tt('No one yet','Sin asignar'))}</b>${w&&team.includes(w)&&typeof objSend==='function'?`<button type="button" class="lnk obsend" data-objsend="${esc(w)}@">${esc(tt('Send goals','Enviar objetivos'))}</button>`:''}</div>`).join('')}
+   ${W.map((w,wi)=>{const we=addDays(w,6);return `<div class="crqsw${w===wk0?' now':''}" style="--i:${wi}">${esc(tt('Week of ','Semana del '))}${esc(cFmt(w,1))}${typeof objSend==='function'?`<button type="button" class="lnk small obsendw" data-objsend="*@${esc(w)}">${esc(tt('Send to all','Enviar a todos'))}</button>`:''}</div>${who.map(p=>{const L=I.filter(x=>(x.i.who||'')===p&&x.s<=we&&x.e>=w);let load=0;load=Math.round(((LD[p]||{})[w]||0)*10)/10;
      const goal=L.filter(x=>x.i.lam==='wk');const cap=(doc.crqCaps||(croMasterOf(doc)||{}).crqCaps||{})[p]||doc.lamCap||4;
-     return `<div class="crqsc${load>cap+0.5?' over':''}">${goal.map(x=>`<div class="crqgoal" data-croit="${esc(x.d.id+'|'+x.i.id)}">${ic('flag')} ${esc(x.i.n.replace(/^(Objetivo semana|Week goal): /,''))}</div>`).join('')}${L.filter(x=>x.i.k!=='h').map((x,k)=>`<div class="crqit${croLate(x.d,x.i)?' late':''}" data-croit="${esc(x.d.id+'|'+x.i.id)}" style="--i:${Math.min(k,12)}">${x.i.code?`<small>${esc(x.i.code)}</small> `:''}${esc(x.i.n)}<span class="small muted">${esc(cFmt(x.s<w?w:x.s))}–${esc(cFmt(x.e>we?we:x.e))}${multi?' · '+esc(x.d.name):''}</span></div>`).join('')}${L.length?`<div class="crqload small muted">${crqNf(load)} ${esc(tt('of','de'))} ${crqNf(cap)} ${esc(tt('days','días'))}</div>`:''}</div>`}).join('')}`}).join('')}</div></div>`}
+     return `<div class="crqsc${load>cap+0.5?' over':''}">${goal.map(x=>`<div class="crqgoal" data-croit="${esc(x.d.id+'|'+x.i.id)}">${ic('flag')} ${esc(x.i.n.replace(/^(Objetivo semana|Week goal): /,''))}</div>`).join('')}${L.filter(x=>x.i.k!=='h').map((x,k)=>`<div class="crqit${croLate(x.d,x.i)?' late':''}" data-croit="${esc(x.d.id+'|'+x.i.id)}" style="--i:${Math.min(k,12)}">${x.i.code?`<small>${esc(x.i.code)}</small> `:''}${esc(x.i.n)}<span class="small muted">${esc(cFmt(x.s<w?w:x.s))}–${esc(cFmt(x.e>we?we:x.e))}${multi?' · '+esc(x.d.name):''}</span>${x.i.fx?'':`<select class="crqwho${x.i.pin?' pin':''}" data-crqwho="${esc(x.d.id+'|'+x.i.id)}" title="${esc(tt('Who does it','Quién la hace'))}"><option value="">${esc(tt('Automatic','Automático'))}</option>${team.map(q=>`<option value="${esc(q)}" ${x.i.pin&&x.i.who===q?'selected':''}>${esc(crqNm(q))}</option>`).join('')}</select>`}</div>`).join('')}${L.length?`<div class="crqload small muted">${crqNf(load)} ${esc(tt('of','de'))} ${crqNf(cap)} ${esc(tt('days','días'))}</div>`:''}</div>`}).join('')}`}).join('')}</div></div>`}
 document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
   if(b=T.closest('[data-crqlam]')){e.preventDefault();const [di,ii]=b.dataset.crqlam.split('|');const d=croGet(di);if(d)crlModal(d,ii);return}
   if(T.closest('[data-crqrep]')){const d=croCur();if(d)crqModal(d);return}},true);
