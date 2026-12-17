@@ -1111,6 +1111,14 @@ html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 @media (prefers-reduced-motion:reduce){.obcard,.obok,.obadv,.obcard li.fr{animation:none}.obring{transition:none}}
 /*CROLAMED*/
 .crleh{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);animation:crqPop .35s both}.crleh svg{width:14px;height:14px;vertical-align:-2px}
+/*CROKIDS*/
+.crkid .crko{flex:none;width:20px;height:20px;border:0;background:transparent;color:inherit;cursor:pointer;border-radius:5px;display:grid;place-items:center;padding:0;margin-right:2px;transition:transform .25s cubic-bezier(.34,1.56,.64,1),background .15s}
+.crkid .crko:hover{background:color-mix(in srgb,var(--accent) 18%,transparent)}.crkid .crko.on{transform:rotate(90deg)}
+.crkd>.crl{padding-left:26px}.crkd.crph>.crl{padding-left:22px}
+.crkd>.crl{box-shadow:inset 3px 0 color-mix(in srgb,var(--accent) 35%,transparent)}
+.crkd.kfr{animation:crkIn .4s calc(var(--k,0)*30ms) cubic-bezier(.2,.8,.2,1) both}
+@keyframes crkIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.crkd.kfr{animation:none}}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -8175,31 +8183,31 @@ function croHeadHTML(t0,t1,px,z){let m='',d='';let ds=t0;const n=cDiff(t0,t1)+1;
     ds=addDays(ds,1)}
   return `<div class="crhm">${m}</div><div class="crhd">${d}</div>`}
 function croRows(doc,prt){const L=croFiltered(doc);const R=[];const f=croFOn()||prt;
-  if(croIsM(doc)&&!croFOn()){const K=croKids(doc);if(K.length){R.push({t:'kh'});if(!CRO.col[doc.id+'__k'])K.forEach(k=>R.push({t:'kid',d:k}))}}
+  if(croIsM(doc)&&!croFOn()){const K=croKids(doc);if(K.length){R.push({t:'kh'});if(!CRO.col[doc.id+'__k'])K.forEach(k=>{R.push({t:'kid',d:k});if(CRO.kopen&&CRO.kopen[k.id]&&!prt)croRows(k,prt).forEach(x=>R.push({...x,dd:k}))})}}
   doc.ph.forEach(p=>{const I=L.filter(i=>i.ph===p.id);if(croFOn()&&!I.length)return;R.push({t:'ph',p,I:doc.it.filter(i=>i.ph===p.id)});if(CRO.col[doc.id+p.id])return;I.forEach(i=>R.push({t:'it',i,p}));if(!f)R.push({t:'add',p})});
   const orph=L.filter(i=>!doc.ph.some(p=>p.id===i.ph));orph.forEach(i=>R.push({t:'it',i,p:{c:'#888'}}));return R}
 function croGanttHTML(doc,opt){opt=opt||{};const [t0,t1]=croRange(doc,opt.print);const days=cDiff(t0,t1)+1;const px=opt.px||CRO_PX[CRO.z]||13;const W=days*px;const RH=34;
   const X=ds=>cDiff(t0,ds)*px;const rows=croRows(doc,opt.print);const pos=new Map();
   const narrow=!opt.print&&innerWidth<=700;
-  let html='';rows.forEach((r,ri)=>{const y=ri*RH;
-    if(r.t==='ph'){const [a,b]=croSpan(doc,r.I);const pr=croProg(doc,r.I);const c=CRO.col[doc.id+r.p.id];
-      html+=`<div class="crr crph" style="--c:${esc(r.p.c)};--i:${ri}"><div class="crl"><button type="button" class="crtw" data-crcol="${esc(r.p.id)}" aria-label="${esc(tt('Collapse','Plegar'))}">${c?'▸':'▾'}</button><b class="crpn" data-crph="${esc(r.p.id)}" title="${esc(tt('Edit phase','Editar fase'))}">${esc(r.p.n)}</b>${narrow?'':`<span class="crc cw"></span><span class="crc cd">${r.I.length?esc(cFmt(a)):''}</span><span class="crc cn"></span><span class="crc cd">${r.I.length?esc(cFmt(b)):''}</span><span class="crc cs">${r.I.length?pr+'%':''}</span>`}</div>
+  let html='';rows.forEach((r,ri)=>{const y=ri*RH;const D=r.dd||doc;const kd=r.dd?` crkd${CRO.kfresh===r.dd.id?' kfr':''}`:'';
+    if(r.t==='ph'){const [a,b]=croSpan(D,r.I);const pr=croProg(D,r.I);const c=CRO.col[D.id+r.p.id];
+      html+=`<div class="crr crph${kd}" style="--c:${esc(r.p.c)};--i:${ri}"><div class="crl"><button type="button" class="crtw" data-crcol="${esc(r.p.id)}"${r.dd?` data-crcold="${esc(D.id)}"`:''} aria-label="${esc(tt('Collapse','Plegar'))}">${c?'▸':'▾'}</button><b class="crpn" data-crph="${esc(r.p.id)}"${r.dd?` data-crphd="${esc(D.id)}"`:''} title="${esc(tt('Edit phase','Editar fase'))}">${esc(r.p.n)}</b>${narrow?'':`<span class="crc cw"></span><span class="crc cd">${r.I.length?esc(cFmt(a)):''}</span><span class="crc cn"></span><span class="crc cd">${r.I.length?esc(cFmt(b)):''}</span><span class="crc cs">${r.I.length?pr+'%':''}</span>`}</div>
        <div class="crt" style="width:${W}px">${r.I.length?`<div class="crsum" style="left:${X(a)}px;width:${X(b)-X(a)+px}px"><i style="width:${pr}%"></i></div>`:''}</div></div>`;return}
     if(r.t==='kh'){const K=croKids(doc);const c=CRO.col[doc.id+'__k'];html+=`<div class="crr crph crkh" style="--c:var(--accent);--i:${ri}"><div class="crl"><button type="button" class="crtw" data-crcol="__k">${c?'▸':'▾'}</button><b class="crpn">${esc(tt('Buildings','Edificios'))} · ${K.length}</b></div><div class="crt" style="width:${W}px"></div></div>`;return}
     if(r.t==='kid'){const k=r.d;const has=k.it.length;const [a,b]=has?croSpan(k):[k.start,k.start];const pr=croProg(k);const lt=k.it.filter(x=>croLate(k,x)).length;
       const segs=k.ph.map(p=>{const I=k.it.filter(i=>i.ph===p.id);if(!I.length)return '';const [s,e]=croSpan(k,I);return `<i class="crks" data-crgo="#cro-${esc(k.id)}" style="left:${X(s)}px;width:${X(e)-X(s)+px}px;--c:${esc(p.c)}" title="${esc(p.n+' · '+cFmt(s,1)+' → '+cFmt(e,1))}"></i>`}).join('');
       const ms=k.it.filter(i=>i.k==='h'&&i.fx).map(h=>{const g=croGate(k,h);return `<b class="crkm${g.done?' ok':g.late?' late':g.risk?' risk':''}" data-croit="${esc(k.id+'|'+h.id)}" style="left:${X(h.s)+px/2}px" title="${esc(h.n+' · '+cFmt(h.s,1))}"></b>`}).join('');
-      html+=`<div class="crr crkid${lt?' islate':''}" style="--i:${ri}"><a class="crl" href="#cro-${esc(k.id)}"><span class="crind"></span>${ic('bldg')}<span class="crnm"><b>${esc(k.name)}</b></span>${narrow?'':`<span class="crc cw"></span><span class="crc cd">${has?esc(cFmt(a)):''}</span><span class="crc cn"></span><span class="crc cd">${has?esc(cFmt(b)):''}</span><span class="crc cs">${pr}%</span>`}</a><div class="crt" style="width:${W}px">${segs}${ms}</div></div>`;return}
-    if(r.t==='add'){html+=`<div class="crr cradd" style="--i:${ri}"><div class="crl"><span class="crind"></span><input class="crqa" data-crqa="${esc(r.p.id)}" placeholder="${esc(tt('+ Add to ','+ Agregar a ')+r.p.n+'…')}" enterkeyhint="done"></div><div class="crt" style="width:${W}px"></div></div>`;return}
-    const i=r.i,e=cEnd(doc,i),late=croLate(doc,i);pos.set(i.id,{y:y+RH/2,x0:X(i.s),x1:X(e)+px,h:i.k==='h'});
-    const g=i.k==='h'?croGate(doc,i):null;const stc=g?(g.done?'#1E7A46':g.late?'#C0392B':g.risk?'#D08A1E':'#9AA3A3'):cstC(i.st);
+      html+=`<div class="crr crkid${lt?' islate':''}" style="--i:${ri}"><a class="crl" href="#cro-${esc(k.id)}">${opt.print?'<span class="crind"></span>':`<button type="button" class="crko${CRO.kopen&&CRO.kopen[k.id]?' on':''}" data-crko="${esc(k.id)}" title="${esc(tt('Open here','Abrir aquí'))}" aria-label="${esc(tt('Open here','Abrir aquí'))}">▸</button>`}${ic('bldg')}<span class="crnm"><b>${esc(k.name)}</b></span>${narrow?'':`<span class="crc cw"></span><span class="crc cd">${has?esc(cFmt(a)):''}</span><span class="crc cn"></span><span class="crc cd">${has?esc(cFmt(b)):''}</span><span class="crc cs">${pr}%</span>`}</a><div class="crt" style="width:${W}px">${segs}${ms}</div></div>`;return}
+    if(r.t==='add'){html+=`<div class="crr cradd${kd}" style="--i:${ri}"><div class="crl"><span class="crind"></span><input class="crqa" data-crqa="${esc(r.p.id)}"${r.dd?` data-crqad="${esc(D.id)}"`:''} placeholder="${esc(tt('+ Add to ','+ Agregar a ')+r.p.n+'…')}" enterkeyhint="done"></div><div class="crt" style="width:${W}px"></div></div>`;return}
+    const i=r.i,e=cEnd(D,i),late=croLate(D,i);pos.set(i.id,{y:y+RH/2,x0:X(i.s),x1:X(e)+px,h:i.k==='h'});
+    const g=i.k==='h'?croGate(D,i):null;const stc=g?(g.done?'#1E7A46':g.late?'#C0392B':g.risk?'#D08A1E':'#9AA3A3'):cstC(i.st);
     const lab=`${i.k==='p'&&i.code?`<small>${esc(i.code)}</small> `:''}${esc(i.n)}`;
     const bw=X(e)+px-X(i.s);const inside=bw>Math.min(240,i.n.length*6.6+24);
-    const bar=(i.k==='h'&&i.xs0&&i.xs0<i.s&&i.xs0>=t0?`<i class="crxsp" data-cred="${esc(i.id)}" style="left:${X(i.xs0)}px;width:${Math.max(2,X(i.s)-X(i.xs0)+px/2-8)}px;--c:${esc(r.p.c)}" title="${esc(i.n+' · '+cFmt(i.xs0,1)+' → '+cFmt(i.s,1))}"></i>`:'')+(i.k==='h'?`<div class="crms${g.done?' ok':g.late?' late':g.risk?' risk':''}${i.fx?' fx':''}" data-crb="${esc(i.id)}" style="left:${X(i.s)+px/2}px" title="${esc(i.n+' · '+cFmt(i.s,1))}"><b></b><span>${i.fx?ic('lock')+' ':''}${esc(i.n)}${g.n?` · ${g.ok}/${g.n}`:''}</span></div>`
-      :`<div class="crbr k${i.k}${late?' late':''}${i.st==='ok'?' ok':''}${i.fx?' fx':''}${inside?'':' out'}" data-crb="${esc(i.id)}" style="left:${X(i.s)}px;width:${bw}px;--c:${esc(r.p.c)}" title="${esc(i.n+' · '+cFmt(i.s,1)+' → '+cFmt(e,1))}"><i style="width:${cPct(i)}%"></i><span>${lab}</span>${opt.print?'':'<em data-crrs="1"></em>'}</div>`);
-    html+=`<div class="crr${late?' islate':''}" style="--i:${ri}"><div class="crl" data-cred="${esc(i.id)}"><span class="crind"></span><span class="crdot" style="background:${stc}" title="${esc(g?(g.done?tt('Met','Cumplido'):g.late?tt('Late','Atrasado'):g.risk?tt('At risk','En riesgo'):tt('Pending','Pendiente')):cstL(i.st))}"></span><span class="crnm">${i.fx?ic('lock'):''}${i.k==='h'?'◆ ':i.k==='p'?ic('doc'):''}${lab}${(i.ln||[]).length?' '+ic('link'):''}${!opt.print&&croTkOf(doc.id,i.id).some(t=>!t.done)?ic('drop','crhasdrop'):''}${!opt.print&&croPkIt(i).length?ic('box','crhasdrop crhaspk'):''}</span>${narrow?'':`<span class="crc cw">${croChip(doc,i.who)}</span><span class="crc cd">${esc(cFmt(i.s))}</span><span class="crc cn">${i.k==='h'?'':esc(i.d||1)}</span><span class="crc cd">${i.k==='h'?'':esc(cFmt(e))}</span><span class="crc cs">${i.k==='h'?(g.n?g.ok+'/'+g.n:''):cPct(i)+'%'}</span>`}</div>
+    const bar=(i.k==='h'&&i.xs0&&i.xs0<i.s&&i.xs0>=t0?`<i class="crxsp" data-cred="${esc(i.id)}"${r.dd?` data-credd="${esc(D.id)}"`:''} style="left:${X(i.xs0)}px;width:${Math.max(2,X(i.s)-X(i.xs0)+px/2-8)}px;--c:${esc(r.p.c)}" title="${esc(i.n+' · '+cFmt(i.xs0,1)+' → '+cFmt(i.s,1))}"></i>`:'')+(i.k==='h'?`<div class="crms${g.done?' ok':g.late?' late':g.risk?' risk':''}${i.fx?' fx':''}" data-crb="${esc(i.id)}"${r.dd?` data-crbd="${esc(D.id)}"`:''} style="left:${X(i.s)+px/2}px" title="${esc(i.n+' · '+cFmt(i.s,1))}"><b></b><span>${i.fx?ic('lock')+' ':''}${esc(i.n)}${g.n?` · ${g.ok}/${g.n}`:''}</span></div>`
+      :`<div class="crbr k${i.k}${late?' late':''}${i.st==='ok'?' ok':''}${i.fx?' fx':''}${inside?'':' out'}" data-crb="${esc(i.id)}"${r.dd?` data-crbd="${esc(D.id)}"`:''} style="left:${X(i.s)}px;width:${bw}px;--c:${esc(r.p.c)}" title="${esc(i.n+' · '+cFmt(i.s,1)+' → '+cFmt(e,1))}"><i style="width:${cPct(i)}%"></i><span>${lab}</span>${opt.print?'':'<em data-crrs="1"></em>'}</div>`);
+    html+=`<div class="crr${late?' islate':''}${kd}" style="--i:${ri}"><div class="crl" data-cred="${esc(i.id)}"${r.dd?` data-credd="${esc(D.id)}"`:''}><span class="crind"></span><span class="crdot" style="background:${stc}" title="${esc(g?(g.done?tt('Met','Cumplido'):g.late?tt('Late','Atrasado'):g.risk?tt('At risk','En riesgo'):tt('Pending','Pendiente')):cstL(i.st))}"></span><span class="crnm">${i.fx?ic('lock'):''}${i.k==='h'?'◆ ':i.k==='p'?ic('D'):''}${lab}${(i.ln||[]).length?' '+ic('link'):''}${!opt.print&&croTkOf(D.id,i.id).some(t=>!t.done)?ic('drop','crhasdrop'):''}${!opt.print&&croPkIt(i).length?ic('box','crhasdrop crhaspk'):''}</span>${narrow?'':`<span class="crc cw">${croChip(D,i.who)}</span><span class="crc cd">${esc(cFmt(i.s))}</span><span class="crc cn">${i.k==='h'?'':esc(i.d||1)}</span><span class="crc cd">${i.k==='h'?'':esc(cFmt(e))}</span><span class="crc cs">${i.k==='h'?(g.n?g.ok+'/'+g.n:''):cPct(i)+'%'}</span>`}</div>
      <div class="crt" style="width:${W}px">${bar}</div></div>`});
-  let deps='';doc.it.forEach(i=>{const b=pos.get(i.id);if(!b)return;(i.dep||[]).forEach(d=>{const a=pos.get(d);if(!a)return;const x1=a.h?a.x0+px/2+6:a.x1,x2=b.h?b.x0+px/2-7:b.x0;const mx=Math.max(x1+6,Math.min(x2-6,x1+6));
+  let deps='';[...new Set([doc,...rows.map(r=>r.dd).filter(Boolean)])].flatMap(x=>x.it).forEach(i=>{const b=pos.get(i.id);if(!b)return;(i.dep||[]).forEach(d=>{const a=pos.get(d);if(!a)return;const x1=a.h?a.x0+px/2+6:a.x1,x2=b.h?b.x0+px/2-7:b.x0;const mx=Math.max(x1+6,Math.min(x2-6,x1+6));
     deps+=`<path d="M${x1} ${a.y}H${mx}V${b.y}H${x2-2}"/>`})});
   const sat=(6-new Date(t0+'T12:00:00').getDay()+7)%7;const weBg=px>=8?`background:repeating-linear-gradient(90deg,transparent 0 ${5*px}px,var(--crwe) ${5*px}px ${7*px}px);background-position-x:${(sat-5)*px}px`:'';
   const tx=today()>=t0&&today()<=t1?X(today())+px/2:-1;
@@ -8382,6 +8390,12 @@ document.addEventListener('click',e=>{if(V.view!=='cro')return;const T=e.target;
   if(T.closest('select,option,input,button:not([data-croit])'))return;if(b=T.closest('[data-croit]')){e.preventDefault();e.stopPropagation();const [di,ii]=b.dataset.croit.split('|');const d=croGet(di);const it=d&&d.it.find(x=>x.id===ii);if(it){if(croAnimOn())b.animate([{filter:'brightness(1.8)'},{filter:'none'}],{duration:450});croItemModal(d,it,false)}return}
   if(b=T.closest('[data-crgo]')){e.preventDefault();e.stopPropagation();location.hash=b.dataset.crgo;return}},true);
 
+/*CROKIDS*/
+/* ---- open each building inside the whole-project Gantt and edit it there ---- */
+CRO.kopen=CRO.kopen||(()=>{try{return JSON.parse(localStorage.getItem('cr-kopen')||'{}')}catch(e){return {}}})();
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-crko]');if(!b)return;e.preventDefault();e.stopPropagation();const id=b.dataset.crko;
+  if(CRO.kopen[id])delete CRO.kopen[id];else CRO.kopen[id]=1;try{localStorage.setItem('cr-kopen',JSON.stringify(CRO.kopen))}catch(err){}CRO.kfresh=id;renderCro();CRO.kfresh=null},true);
+
 /* ================= events ================= */
 function croNewItem(doc,k,ph){const p=ph||(doc.ph[doc.ph.length-1]||{}).id;const I=doc.it.filter(i=>i.ph===p);const last=I.length?I.reduce((m,i)=>cEnd(doc,i)>cEnd(doc,m)?i:m):null;
   return {id:'i'+uid().slice(-7),ph:p,k,n:'',d:k==='h'?0:5,who:ME&&(doc.who||[]).some(w=>w.id===ME)?ME:'',s:last?(k==='h'?cEnd(doc,last):cAdd(doc,cEnd(doc,last),1)):(doc.start||today()),st:'pend',dep:last&&k==='h'?[last.id]:[],req:k==='h'?I.filter(i=>i.k!=='h').map(i=>i.id):undefined}}
@@ -8394,8 +8408,8 @@ document.addEventListener('click',e=>{if(V.view!=='cro'&&!CRO.edit)return;const 
   if(T.closest('[data-crtoday]')){const s=$('#crp .crsc'),t=$('#crp .crtoday');if(s&&t)s.scrollTo({left:Math.max(0,parseFloat(t.style.left)-s.clientWidth*.3),behavior:'smooth'});return}
   if(T.closest('[data-crfclr]')){CRO.f={who:'',st:'',q:''};renderCro();return}
   if(!doc&&!CRO.edit)return;
-  if(b=T.closest('[data-crcol]')){const k=doc.id+b.dataset.crcol;if(CRO.col[k])delete CRO.col[k];else CRO.col[k]=1;croKeep();renderCro();return}
-  if(b=T.closest('[data-crph]')){croPhaseModal(doc,doc.ph.find(p=>p.id===b.dataset.crph));return}
+  if(b=T.closest('[data-crcol]')){const k=(b.dataset.crcold||doc.id)+b.dataset.crcol;if(CRO.col[k])delete CRO.col[k];else CRO.col[k]=1;croKeep();renderCro();return}
+  if(b=T.closest('[data-crph]')){const D=(b.dataset.crphd&&croGet(b.dataset.crphd))||doc;croPhaseModal(D,D.ph.find(p=>p.id===b.dataset.crph));return}
   if(T.closest('[data-craddph]')){croPhaseModal(doc,null);return}
   if(b=T.closest('[data-cradd]')){croItemModal(doc,croNewItem(doc,b.dataset.cradd),true);return}
   if(T.closest('[data-crset]')){croSetModal(doc);return}
@@ -8403,7 +8417,7 @@ document.addEventListener('click',e=>{if(V.view!=='cro'&&!CRO.edit)return;const 
   if(b=T.closest('[data-crreq]')){const h=doc.it.find(i=>i.id===b.dataset.crreq);h&&croReqModal(doc,h);return}
   if(b=T.closest('[data-crtick]')){const i=doc.it.find(x=>x.id===b.dataset.crtick);if(i){if(i.st!=='ok'&&i.st!=='na'&&croTickTk(doc,i))return;const G=b.closest('[data-crg]');const h=G&&doc.it.find(x=>x.id===G.dataset.crg);const was=h&&croGate(doc,h).done;i.st=i.st==='ok'?'pend':'ok';croCommit(doc);
     if(h&&!was&&croGate(doc,h).done&&croAnimOn()){const g2=$(`#crp [data-crg="${h.id}"]`);if(g2){g2.animate([{transform:'scale(1)'},{transform:'scale(1.03)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.34,1.56,.64,1)'});const r=g2.querySelector('.crring');r&&r.animate([{boxShadow:'0 0 0 0 #1E7A4699'},{boxShadow:'0 0 0 14px #1E7A4600'}],{duration:700})}if(window.__crRain)window.__crRain(18)}}return}
-  if(b=T.closest('[data-cred]')){if(T.closest('a.crln'))return;e.preventDefault();const i=doc.it.find(x=>x.id===b.dataset.cred);i&&croItemModal(doc,i,false);return}
+  if(b=T.closest('[data-cred]')){if(T.closest('a.crln'))return;e.preventDefault();const D=(b.dataset.credd&&croGet(b.dataset.credd))||doc;const i=D.it.find(x=>x.id===b.dataset.cred);i&&croItemModal(D,i,false);return}
   if(T.closest('[data-crimp]')){croImpModal(doc,'');return}
   if(T.closest('[data-crbadd]')){const m=croMasterOf(doc)||doc;croKidModal(m);return}
   if(b=T.closest('[data-crplan]')){const h=(doc||croGet(CRO.edit&&CRO.edit.doc)).it.find(i=>i.id===b.dataset.crplan);if(h)croPlanModal(doc||croGet(CRO.edit.doc),h);return}
@@ -8426,12 +8440,12 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.closest)return
   if(t.dataset.crf&&t.dataset.crf!=='q'){CRO.f[t.dataset.crf]=t.value;renderCro();return}
   if(t.dataset.crst){const [di,ii]=t.dataset.crst.split('|');const dd=croGet(di)||doc;const i=dd.it.find(x=>x.id===ii);if(i){i.st=t.value;croResolve(dd);croSave(dd);renderCro()}return}});
 document.addEventListener('input',e=>{const t=e.target;if(V.view!=='cro'||!t||!t.dataset||t.dataset.crf!=='q')return;CRO.f.q=t.value;clearTimeout(CRO.qt);CRO.qt=setTimeout(()=>{renderCro();const q=$('#crp .crq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350)});
-document.addEventListener('keydown',e=>{const t=e.target;if(V.view!=='cro'||!t||!t.dataset||!t.dataset.crqa||e.key!=='Enter')return;e.preventDefault();const doc=croCur();const n=t.value.trim();if(!doc||!n)return;
+document.addEventListener('keydown',e=>{const t=e.target;if(V.view!=='cro'||!t||!t.dataset||!t.dataset.crqa||e.key!=='Enter')return;e.preventDefault();const doc=(t.dataset.crqad&&croGet(t.dataset.crqad))||croCur();const n=t.value.trim();if(!doc||!n)return;
   let k='t',name=n;if(/^(◆|hito:)\s*/i.test(n)){k='h';name=n.replace(/^(◆|hito:)\s*/i,'')}else if(/^planos?\b/i.test(n)||/^[A-Z]{1,3}-\d/.test(n))k='p';
-  const it=croNewItem(doc,k,t.dataset.crqa);it.n=name;const m=name.match(/^([A-Z]{1,3}-\d+[A-Z]?)\s+(.+)$/);if(m&&k==='p'){it.code=m[1];it.n=m[2]}doc.it.push(it);croCommit(doc);setTimeout(()=>{const q=$(`#crp [data-crqa="${t.dataset.crqa}"]`);q&&q.focus()},30)});
+  const it=croNewItem(doc,k,t.dataset.crqa);it.n=name;const m=name.match(/^([A-Z]{1,3}-\d+[A-Z]?)\s+(.+)$/);if(m&&k==='p'){it.code=m[1];it.n=m[2]}doc.it.push(it);croCommit(doc);setTimeout(()=>{const q=$(`#crp [data-crqa="${t.dataset.crqa}"]`+(t.dataset.crqad?`[data-crqad="${t.dataset.crqad}"]`:''));q&&q.focus()},30)});
 
 /* drag bars: move, or stretch from the right end */
-document.addEventListener('pointerdown',e=>{if(V.view!=='cro'||e.button>0)return;const bar=e.target.closest&&e.target.closest('#crp [data-crb]');if(!bar)return;const doc=croCur();if(!doc)return;const it=doc.it.find(i=>i.id===bar.dataset.crb);if(!it)return;
+document.addEventListener('pointerdown',e=>{if(V.view!=='cro'||e.button>0)return;const bar=e.target.closest&&e.target.closest('#crp [data-crb]');if(!bar)return;const doc=(bar.dataset.crbd&&croGet(bar.dataset.crbd))||croCur();if(!doc)return;const it=doc.it.find(i=>i.id===bar.dataset.crb);if(!it)return;
   const rs=!!e.target.closest('[data-crrs]')&&it.k!=='h';const px=CRO_PX[CRO.z]||13;const x0=e.clientX;const l0=parseFloat(bar.style.left),w0=parseFloat(bar.style.width)||0;let moved=false,dd=0;
   try{bar.setPointerCapture(e.pointerId)}catch(err){}bar.classList.add('drag');e.preventDefault();
   const mv=ev=>{const dx=ev.clientX-x0;if(Math.abs(dx)>4)moved=true;if(!moved)return;dd=Math.round(dx/px);if(rs)bar.style.width=Math.max(px,w0+dd*px)+'px';else bar.style.left=(l0+dd*px)+'px'};
