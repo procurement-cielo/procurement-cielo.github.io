@@ -1004,6 +1004,10 @@ html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 .crxmr{display:grid;gap:1px;text-align:left;background:none;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:inherit;font:inherit;cursor:pointer;animation:crxUp .3s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(min(var(--i,0),12) * 30ms)}
 .crxmr:hover{border-color:var(--accent)}.crxmr b{font-size:13.5px}.crxsn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion:reduce){.crxmr{animation:none}}
+.crxmh{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.crxmh .muted{margin-left:auto}
+.crxmr.sug{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.crxsug{font-style:normal;font-size:11px;font-weight:700;color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:999px;padding:1px 8px}
+.crxat{color:var(--accent-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /*CROEXT-END*/
 /*CROLAM*/
 .mbox:has(#crlRows){width:min(860px,calc(100vw - 24px))!important;max-width:none!important}
@@ -8459,7 +8463,7 @@ function croImpModal(doc,pre,file,mail){CRO.imp={doc:doc?doc.id:null,rows:[],src
    <p class="small muted" id="crImpMsg" aria-live="polite"></p>
    <div id="crImpRows"></div>
    <label class="fld">${esc(tt('Put them in','Ponerlas en'))}<select class="inp" name="iph"><option value="__new">${esc(tt('New phase “Project dates”','Fase nueva “Fechas del proyecto”'))}</option><option value="__grp">${esc(tt('One phase per group of the schedule','Una fase por cada grupo del cronograma'))}</option>${doc?doc.ph.map(p=>`<option value="${esc(p.id)}">${esc(p.n)}</option>`).join(''):''}</select></label>`,async fd=>croImpDo(fd),tt('Import','Importar'));
-  if(mail)setTimeout(()=>crxMailUse(mail.ms,mail.sub),50);else if(pre)setTimeout(()=>croImpRead(),50);if(file)setTimeout(()=>croImpFile(file),50)}
+  if(mail)setTimeout(()=>crxMsgPick(mail.ms,mail.sub),50);else if(pre)setTimeout(()=>croImpRead(),50);if(file)setTimeout(()=>croImpFile(file),50)}
 function croImpDo(fd){const rows=CRO.imp.rows.filter((r,i)=>fd.get('ir'+i));if(!rows.length){mErr(tt('Read the schedule first and tick what you want to import.','Primero lee el cronograma y marca lo que quieres importar.'));return false}
   let d=CRO.imp.doc?croGet(CRO.imp.doc):null;const cd=String(fd.get('cdoc')||'');if(!d&&cd&&cd!=='__new'&&cd!=='__blank')d=croGet(cd);let fresh=false;
   if(!d){const st0=rows.reduce((m,r)=>r.s<m?r.s:m,'9999');const st=cd==='__blank'?st0:(st0<today()?today():st0);d=croFromBuiltin('full',st);if(cd==='__blank'){d.ph=[];d.it=[]}d.id=uid();d.name=CRO.imp.src||tt('Project schedule','Cronograma del proyecto');d.by=ME;d.at=Date.now();fresh=true}
@@ -8514,12 +8518,12 @@ function crxMailPick(){const box=$('#crxMail');if(!box)return;if(!mlRest()&&type
   box.hidden=false;box.innerHTML=`<div class="row crxms"><input class="inp" name="crxq" placeholder="${esc(tt('Search mail: Shooting Stars schedule…','Buscar correo: Shooting Stars cronograma…'))}" value="${esc(CRO.mq||'')}"><button type="button" class="btn sm pri" data-crxms="1">${esc(tt('Search','Buscar'))}</button></div><div class="crxml" id="crxMl"></div>`;
   const q=box.querySelector('input');q.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();crxMailSearch(q.value)}});q.focus();crxMailSearch(CRO.mq||'')}
 async function crxMailSearch(q){CRO.mq=q;const L=$('#crxMl');if(!L)return;L.innerHTML=`<p class="small muted">${esc(tt('Searching…','Buscando…'))}</p>`;
-  const qq=(q.trim()?q.trim()+' ':'(schedule OR cronograma OR programa OR timeline OR deadlines OR fechas OR milestones OR hitos) ')+'-in:chats';
+  const qq=(q.trim()?q.trim()+' ':'(schedule OR cronograma OR programación OR timeline OR deadlines OR milestones OR hitos OR gantt OR filename:mpp OR filename:xer) ')+'-in:chats';
   try{const r=await MB.list(qq);const T=r.list||[];CRO.ml=T;
-    L.innerHTML=T.length?T.map((t,i)=>`<button type="button" class="crxmr" data-crxmt="${esc(t.id)}" style="--i:${i}"><b>${esc(t.subject)}</b><span class="small muted">${esc(t.from)} · ${esc(t.ts?new Date(t.ts).toLocaleDateString(LANG==='en'?'en':'es',{day:'numeric',month:'short',year:'2-digit'}):'')}</span><span class="small muted crxsn">${esc(t.snippet||'')}</span></button>`).join(''):`<p class="small muted">${esc(tt('No emails found. Try other words (sender, project, subject).','No encontré correos. Prueba otras palabras (quién lo mandó, el proyecto, el asunto).'))}</p>`}
+    L.innerHTML=T.length?(q.trim()?'':`<p class="small muted">${esc(tt('Suggested: emails that talk about a schedule','Sugeridos: correos que hablan de un cronograma'))}</p>`)+T.map((t,i)=>`<button type="button" class="crxmr" data-crxmt="${esc(t.id)}" style="--i:${i}"><b>${esc(t.subject)}</b><span class="small muted">${esc(t.from)} · ${esc(t.ts?new Date(t.ts).toLocaleDateString(LANG==='en'?'en':'es',{day:'numeric',month:'short',year:'2-digit'}):'')}</span><span class="small muted crxsn">${esc(t.snippet||'')}</span></button>`).join(''):`<p class="small muted">${esc(tt('No emails found. Try other words (sender, project, subject).','No encontré correos. Prueba otras palabras (quién lo mandó, el proyecto, el asunto).'))}</p>`}
   catch(e){console.warn(e);L.innerHTML=`<p class="small muted">${esc(typeof mlErrText==='function'?mlErrText(e):tt('Gmail didn’t answer.','Gmail no respondió.'))}</p>`}}
 async function crxMailOpen(id){const msg=t=>{const m=$('#crImpMsg');if(m)m.textContent=t};msg(tt('Opening the email…','Abriendo el correo…'));
-  try{const ms=await MB.thread(id);const t=(CRO.ml||[]).find(x=>x.id===id);const box=$('#crxMail');if(box)box.hidden=true;await crxMailUse(ms,t?t.subject:(ms[0]&&ms[0].subject)||'')}
+  try{const ms=await MB.thread(id);const t=(CRO.ml||[]).find(x=>x.id===id);msg('');crxMsgPick(ms,t?t.subject:(ms[0]&&ms[0].subject)||'')}
   catch(e){console.warn(e);msg(typeof mlErrText==='function'?mlErrText(e):tt('That email could not be opened.','No se pudo abrir ese correo.'))}}
 async function crxMailUse(ms,sub){ms=ms||[];const msg=t=>{const m=$('#crImpMsg');if(m)m.textContent=t};const dz=$('#crxDrop');if(dz)dz.classList.add('busy');
   try{/* text of every message in the thread (newest first, quoted parts cut) */
@@ -8535,6 +8539,16 @@ async function crxMailUse(ms,sub){ms=ms||[];const msg=t=>{const m=$('#crImpMsg')
     const det=$('#mBody details.crxpaste');if(det)det.open=false;
     croImpShow(rows,rows.length?tt('Read the email'+(got.length?' and '+got.join(', '):'')+': '+rows.length+' rows.','Leí el correo'+(got.length?' y '+got.join(', '):'')+': '+rows.length+' filas.')+(bad.length?' '+tt('Could not read: ','No pude leer: ')+bad.join(', ')+'.':''):tt('No dates found in that email or its attachments.','No encontré fechas en ese correo ni en sus adjuntos.'))}
   finally{if(dz)dz.classList.remove('busy')}}
+
+/* a thread with several emails: show each one (newest first) and suggest the newest that carries the schedule */
+const CRX_KW=/schedule|cronograma|programa(ci[oó]n)?\b|timeline|deadline|milestone|hitos?\b|fechas|gantt|calendario de obra|lookahead/i;
+function crxMsgScore(m){const atts=(typeof mlAtts==='function'?mlAtts(m):(m.atts||[]));const sa=atts.filter(a=>CRX_ATT.test(a.name||'')&&!/^image\//.test(a.mime||''));const t=(m.subject||'')+' '+(m.text||crxStrip(m.html)||m.snippet||'').slice(0,4000);
+  return (sa.length?3:0)+(sa.some(a=>CRX_KW.test(a.name))?3:0)+(CRX_KW.test(t)?2:0)+((t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|ene|abr|ago|dic)[a-z]*\.?\s+\d{1,2}\b/gi)||[]).length>=3?2:0)}
+function crxMsgPick(ms,sub){ms=ms||[];if(ms.length<=1){const box=$('#crxMail');if(box)box.hidden=true;crxMailUse(ms,sub);return}
+  CRO.mth={ms,sub};const L=ms.map((m,i)=>({m,i,sc:crxMsgScore(m)})).reverse();const best=L.reduce((b,x)=>x.sc>b.sc?x:b,L[0]);
+  const box=$('#crxMail');if(!box)return;box.hidden=false;
+  box.innerHTML=`<p class="small"><b>${esc(sub||tt('Email','Correo'))}</b> · ${esc(tt('this conversation has '+ms.length+' emails. Choose the one with the schedule:','esta conversación tiene '+ms.length+' correos. Escoge el que trae el cronograma:'))}</p><div class="crxml">${L.map((x,k)=>{const m=x.m;const atts=(typeof mlAtts==='function'?mlAtts(m):(m.atts||[])).filter(a=>!/^image\//.test(a.mime||''));
+    return `<button type="button" class="crxmr${x===best&&x.sc>0?' sug':''}" data-crxmm="${x.i}" style="--i:${k}"><span class="crxmh"><b>${esc(typeof mlName==='function'?mlName(m.from):String(m.from||'').replace(/<.*>/,'').trim())}</b>${x===best&&x.sc>0?`<em class="crxsug">${esc(tt('Suggested','Sugerido'))}</em>`:''}<span class="small muted">${esc(m.ts?new Date(m.ts).toLocaleString(LANG==='en'?'en':'es',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'')}</span></span><span class="small muted crxsn">${esc(m.snippet||crxCut(m.text||crxStrip(m.html)).slice(0,160))}</span>${atts.length?`<span class="small crxat">${ic('clip')||'📎'} ${esc(atts.map(a=>a.name).join(', '))}</span>`:''}</button>`}).join('')}</div>`}
 /* attachment rows win; email lines that repeat one of them (same date, similar name) are dropped, the rest are kept */
 function crxMerge(a,b){const out=b.slice();const seen=new Set(b.map(r=>r.key));a.forEach(r=>{if(seen.has(r.key))return;const d=r.k==='h'?(r.e||r.s):r.s;const nn=crxNorm(r.n0||r.n);
   if(b.some(x=>{const xd=x.k==='h'?(x.e||x.s):x.s;const xn=crxNorm(x.n0||x.n);return (xd===d||x.e===d||x.s===d)&&(xn.includes(nn)||nn.includes(xn)||nn.split(' ').filter(w=>w.length>3&&xn.includes(w)).length>=2)}))return;out.push(r)});
@@ -8543,7 +8557,8 @@ function croFromMail(){const th=ML.th||[];if(!th.length)return;const cur=V.view=
 document.addEventListener('click',e=>{const T=e.target;if(!T.closest||!CRO.edit||!CRO.edit.imp)return;let b;
   if(T.closest('[data-crxmail]')){crxMailPick();return}
   if(T.closest('[data-crxms]')){const q=$('#crxMail input[name=crxq]');crxMailSearch(q?q.value:'');return}
-  if(b=T.closest('[data-crxmt]')){crxMailOpen(b.dataset.crxmt);return}});
+  if(b=T.closest('[data-crxmt]')){crxMailOpen(b.dataset.crxmt);return}
+  if(b=T.closest('[data-crxmm]')){const M=CRO.mth;if(!M)return;const m=M.ms[+b.dataset.crxmm];const box=$('#crxMail');if(box)box.hidden=true;const when=m&&m.ts?new Date(m.ts).toLocaleDateString(LANG==='en'?'en':'es',{day:'numeric',month:'short'}):'';crxMailUse([m],(M.sub||'')+(when?' ('+when+')':''));return}});
 /*CROEXT-END*/
 
 /*CROLAM*/
