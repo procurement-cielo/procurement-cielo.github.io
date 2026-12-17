@@ -1124,6 +1124,10 @@ html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 #crp .crth:hover{background:color-mix(in srgb,var(--accent) 7%,var(--card))}
 body.crzing,body.crzing *{cursor:ew-resize!important}
 body.crzing #crp .crth{background:color-mix(in srgb,var(--accent) 14%,var(--card))}
+/*CROLAMBTN*/
+.crlbb.has{border-color:var(--accent);color:var(--accent)}.crlbb svg{width:14px;height:14px;vertical-align:-2px}
+.crlbl{display:grid;gap:8px}.crlbi{display:grid;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;cursor:pointer;animation:crqPop .3s calc(var(--i,0)*50ms) both;transition:border-color .15s,transform .15s}
+.crlbi:hover{border-color:var(--accent);transform:translateX(3px)}.crlbi.new{border-style:dashed}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -8174,7 +8178,7 @@ function croDocHTML(doc){const isM=croIsM(doc);const m=croMasterOf(doc);const p=
    ${croBldBar(doc)}
    <div class="row crbar2">${CRO.v==='gantt'?`<div class="seg crzs">${zb('d',tt('Days','Días'))}${zb('w',tt('Weeks','Semanas'))}${zb('m',tt('Months','Meses'))}</div><button type="button" class="btn sm" data-crtoday="1">${esc(tt('Today','Hoy'))}</button><button type="button" class="btn sm" data-crfit="1" title="${esc(tt('Fit the whole plan. Tip: drag the dates left or right to zoom.','Ajusta todo el plan. Tip: arrastra las fechas a la derecha o izquierda para acercar o alejar.'))}">${esc(tt('See all','Ver todo'))}</button>`:''}
     ${CRO.v!=='simple'?`<select class="inp crsel" data-crf="who">${whoOpts}</select><select class="inp crsel" data-crf="st">${stOpts}</select><input class="inp crq" data-crf="q" placeholder="${esc(tt('Search…','Buscar…'))}" value="${esc(CRO.f.q)}">${croFOn()?`<button type="button" class="lnk" data-crfclr="1">${esc(tt('Clear','Limpiar'))}</button>`:''}`:''}
-    <span class="sp"></span><button type="button" class="btn sm pri" data-crqrep="1">${ic('users')} ${esc(tt('Redistribute work','Redistribuir tareas'))}</button><button type="button" class="btn sm" data-cradd="t">＋ ${esc(tt('Task','Tarea'))}</button><button type="button" class="btn sm" data-cradd="p">＋ ${esc(tt('Drawing','Plano'))}</button><button type="button" class="btn sm" data-cradd="h">◆ ${esc(tt('Milestone','Hito'))}</button><button type="button" class="btn sm ghost" data-craddph="1">＋ ${esc(tt('Phase','Fase'))}</button></div>
+    <span class="sp"></span>${croLamBtn(doc)}<button type="button" class="btn sm pri" data-crqrep="1">${ic('users')} ${esc(tt('Redistribute work','Redistribuir tareas'))}</button><button type="button" class="btn sm" data-cradd="t">＋ ${esc(tt('Task','Tarea'))}</button><button type="button" class="btn sm" data-cradd="p">＋ ${esc(tt('Drawing','Plano'))}</button><button type="button" class="btn sm" data-cradd="h">◆ ${esc(tt('Milestone','Hito'))}</button><button type="button" class="btn sm ghost" data-craddph="1">＋ ${esc(tt('Phase','Fase'))}</button></div>
    ${body}</div>`}
 
 /* ---- Gantt ---- */
@@ -8416,6 +8420,15 @@ document.addEventListener('pointerdown',e=>{if(V.view!=='cro'||e.button>0)return
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)},true);
 document.addEventListener('wheel',e=>{if(V.view!=='cro'||!(e.ctrlKey||e.metaKey))return;const sc=e.target.closest&&e.target.closest('#crp .crsc');if(!sc)return;e.preventDefault();const r=sc.getBoundingClientRect();crzSet(crzPx()*Math.exp(-e.deltaY/300),e.clientX-r.left)},{passive:false});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-crfit]');if(!b)return;crzTo(crzFitPx(),380);const s=$('#crp .crsc');if(s)setTimeout(()=>s.scrollTo({left:0,behavior:croAnimOn()?'smooth':'auto'}),400)});
+
+/*CROLAMBTN*/
+/* ---- inside a building: one visible button to reopen its sheet plans ---- */
+function croLamPks(d){return d.it.filter(h=>h.k==='h'&&h.lam!=='wk'&&(h.req||[]).some(r=>{const i=d.it.find(x=>x.id===r);return i&&i.lam===1})).map(h=>({h,n:(h.req||[]).filter(r=>{const i=d.it.find(x=>x.id===r);return i&&i.lam===1}).length})).sort((a,b)=>a.h.s<b.h.s?-1:1)}
+function croLamBtn(d){if(!d||croIsM(d))return '';const P=croLamPks(d);return `<button type="button" class="btn sm crlbb${P.length?' has':''}" data-crlbb="1">${ic('doc')} ${esc(P.length?tt('Sheet plan','Plan de láminas')+(P.length>1?' ('+P.length+')':''):tt('Plan sheets','Planificar láminas'))}</button>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-crlbb]');if(!b)return;const d=croCur();if(!d)return;const P=croLamPks(d);
+  if(P.length===1){crlModal(d,P[0].h.id);return}if(!P.length){crlModal(d,'');return}
+  modal(tt('Sheet plans','Planes de láminas'),`<p class="small muted">${esc(tt('Choose which plan to adjust, or make a new one.','Escoge cuál plan ajustar, o haz uno nuevo.'))}</p><div class="crlbl">${P.map((x,i)=>`<button type="button" class="crlbi" style="--i:${i}" data-crlbo="${esc(x.h.id)}"><b>◆ ${esc(x.h.n)}</b><span class="small muted">${esc(cFmt(x.h.s,1))} · ${x.n} ${esc(tt('sheets','láminas'))}</span></button>`).join('')}<button type="button" class="crlbi new" data-crlbo=""><b>＋ ${esc(tt('New sheet plan','Plan de láminas nuevo'))}</b></button></div>`,async()=>true,tt('Close','Cerrar'))});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-crlbo]');if(!b)return;const d=croCur();if(d)crlModal(d,b.dataset.crlbo||'')});
 
 /* ================= events ================= */
 function croNewItem(doc,k,ph){const p=ph||(doc.ph[doc.ph.length-1]||{}).id;const I=doc.it.filter(i=>i.ph===p);const last=I.length?I.reduce((m,i)=>cEnd(doc,i)>cEnd(doc,m)?i:m):null;
