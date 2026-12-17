@@ -1109,6 +1109,8 @@ html:not(.dbtouch) .dbtop [data-dbt="finger"]{display:none}
 @keyframes obPulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 22%,transparent)}}
 .crqsh .obsend{margin-left:auto;font-size:11.5px}
 @media (prefers-reduced-motion:reduce){.obcard,.obok,.obadv,.obcard li.fr{animation:none}.obring{transition:none}}
+/*CROLAMED*/
+.crleh{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--accent) 12%,transparent);animation:crqPop .35s both}.crleh svg{width:14px;height:14px;vertical-align:-2px}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -8825,7 +8827,7 @@ function crlDo(fd){const S=CRO.lam.sheets.map((s,i)=>({...s,code:String(fd.get('
   const d=o.d;const P=crlCalcM(d,o);const pkn=o.pk||(o.h?tt('Sheets · ','Láminas · ')+o.h.n:tt('Sheets','Láminas'));
   let ph=d.ph.find(p=>p.n===pkn);if(!ph){ph={id:'l'+uid().slice(-5),n:pkn,c:CROC[d.ph.length%CROC.length]};const hp=o.h?d.ph.findIndex(p=>p.id===o.h.ph):-1;if(hp>=0)d.ph.splice(hp,0,ph);else d.ph.push(ph)}
   const have=new Map(d.it.filter(i=>i.k==='p'&&i.code).map(i=>[i.code.toUpperCase(),i]));let nw=0,up=0;const ids=[];let prev=null;
-  P.L.forEach(x=>{let it=x.code?have.get(x.code.toUpperCase()):null;
+  P.L.forEach(x=>{let it=(x.iid&&d.it.find(i=>i.id===x.iid))||(x.code?have.get(x.code.toUpperCase()):null);
     if(x.setup){it=d.it.find(i=>i.ph===ph.id&&i.lam==='setup'&&(P.pp<2||(i.who||'')===(x.who||'')));if(!it){it={id:'i'+uid().slice(-7),ph:ph.id,k:'t',n:x.n,dep:[],st:'pend',lam:'setup'};d.it.push(it);nw++}else up++}
     else if(it){up++}else{it={id:'i'+uid().slice(-7),ph:ph.id,k:'p',code:x.code||undefined,n:x.n,dep:[],st:'pend',lam:1};if(!it.code)delete it.code;d.it.push(it);nw++}
     it.s=x.s;it.d=x.d;if(!x.setup){it.lw=x.lw||Math.round((x.u1-x.u0)*100)/100;delete it.lwx}if(x.who||o.who){it.who=x.who||o.who;crqWhoAdd(d,it.who)}if(x.pg&&x.src)it.nt=(it.nt&&!/^(Página|Page) \d+/.test(it.nt)?it.nt+'\n':'')+tt('Page ','Página ')+x.pg+' · '+x.src;ids.push(it.id);if(x.setup)prev=it});
@@ -8905,6 +8907,37 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.da
 document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
   if(b=T.closest('[data-objadv]')){objAdv(b.dataset.objadv);return}
   if(b=T.closest('[data-objsend]')){const d=croCur();if(!d)return;const [p,w]=b.dataset.objsend.split('@');const m=croMasterOf(d)||d;const ppl=p==='*'?[...new Set(crqDocs(m).flatMap(x=>x.it.map(i=>i.who)).filter(x=>x&&crqTeam().includes(x)))]:[p];objSend(d,ppl,w||objWk0());return}});
+/*CROLAMED*/
+/* ---- reopen a sheet plan already made: the same window comes back with its sheets and settings, and saving updates those same sheets ---- */
+function crlPkOf(d,hid){const h=hid?d.it.find(i=>i.id===hid):null;let S=h?d.it.filter(i=>i.lam===1&&(h.req||[]).includes(i.id)):[];
+  if(!S.length)return null;const ph=S[0].ph;S=d.it.filter(i=>i.lam===1&&i.ph===ph&&(!h||(h.req||[]).includes(i.id)));
+  const su=d.it.find(i=>i.lam==='setup'&&i.ph===ph);return {h,ph,S:S.sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:String((a.code||'')+a.n).localeCompare((b.code||'')+b.n,undefined,{numeric:true})),su}}
+{const _m=crlModal;crlModal=function(doc,hid){const r=_m.apply(this,arguments);try{const P=crlPkOf(doc,hid);if(!P||!CRO.lam)return r;
+  const sv=((doc.lamPk||{})[P.ph])||{};const f=$('#mForm');if(!f)return r;const set=(n,v)=>{const e=f.querySelector(`[name="${n}"]`);if(e&&v!=null&&v!=='')e.value=v};
+  const ph=doc.ph.find(p=>p.id===P.ph);CRO.lam.edit={ph:P.ph,ids:P.S.map(i=>i.id)};
+  const t=$('#mTitle')||document.querySelector('#modal h2,#modal .mt');if(t)t.textContent=tt('Edit sheet plan','Editar plan por lámina');
+  set('pk',ph?ph.n:'');set('from',sv.from||(P.su?P.su.s:P.S[0].s));set('buf',sv.buf);set('cap',sv.cap);set('pd',sv.pd);set('sd',sv.sd);
+  const wk=f.querySelector('[name=wkg]');if(wk&&sv.wkg!=null)wk.checked=!!sv.wkg;const st=f.querySelector('[name=setup]');if(st)st.checked=!!P.su||!!sv.setup;
+  const ppl=sv.ppl||[...new Set(P.S.map(i=>i.who).filter(Boolean))];f.querySelectorAll('[name=ppl]').forEach(c=>{c.checked=ppl.includes(c.value)});
+  const gen=P.S.every(i=>!i.code&&/^(Lámina|Sheet) \d+$/.test(i.n));
+  crlShow(P.S.map(i=>({code:i.code||'',n:i.n,iid:i.id,gen:gen?1:0})),tt(P.S.length+' sheets already planned. Change what you need; unticked sheets are removed.',P.S.length+' láminas ya planificadas. Cambia lo que necesites; las que desmarques se quitan.'));
+  const n=f.querySelector('[name=nsh]');if(n)n.value=P.S.length;const b=document.createElement('p');b.className='small crleh';b.innerHTML=`${ic('doc')} ${esc(tt('Editing the plan of “'+(ph?ph.n:'')+'”. Saving moves these same sheets; nothing is duplicated.','Editando el plan de “'+(ph?ph.n:'')+'”. Al guardar se mueven estas mismas láminas, no se duplica nada.'))}`;const mb=$('#mBody');if(mb)mb.prepend(b);
+  const ok=$('#mOk');if(ok)ok.textContent=tt('Save changes','Guardar cambios');crlSync()}catch(e){console.warn(e)}return r}}
+/* sheets unticked while editing are removed; settings are kept per package */
+{const _d=crlDo;crlDo=function(fd){const E=CRO.lam&&CRO.lam.edit;const dd=CRO.lam&&croGet(CRO.lam.doc);const o=dd?crlOpts(fd):null;
+  const keep=new Set(((CRO.lam&&CRO.lam.sheets)||[]).filter((s,i)=>fd.get('sl'+i)).map(s=>s.iid).filter(Boolean));
+  const r=_d.apply(this,arguments);if(r===false||!dd)return r;
+  try{const d=croGet(dd.id)||dd;let ch=false;if(E){const gone=new Set(E.ids.filter(id=>!keep.has(id)));if(gone.size){d.it=d.it.filter(i=>!gone.has(i.id));d.it.forEach(i=>{if(i.req)i.req=i.req.filter(x=>!gone.has(x));if(i.dep)i.dep=i.dep.filter(x=>!gone.has(x))});ch=true}}
+    const pkn=o.pk||(o.h?tt('Sheets · ','Láminas · ')+o.h.n:tt('Sheets','Láminas'));const ph=d.ph.find(p=>p.n===pkn);
+    if(ph){d.lamPk={...(d.lamPk||{}),[ph.id]:{from:o.from,buf:+fd.get('buf')||0,cap:o.cap,pd:o.pd||'',ppl:o.ppl||[],wkg:o.wkg,setup:o.setup,sd:o.sd}};ch=true}
+    if(ch){croResolve(d);croSave(d,true);renderCro()}}catch(e){console.warn(e)}return r}}
+/* from any planned sheet: reopen its plan */
+{const _m=croItemModal;croItemModal=function(doc,it,isNew){const r=_m.apply(this,arguments);if(!isNew&&it)setTimeout(()=>crleBtn(doc,it),0);return r}}
+function crleBtn(doc,it){try{const b=$('#mBody');if(!b||!CRO.edit||CRO.edit.id!==it.id)return;
+  if(it.k==='h'){const btn=b.querySelector('[data-crqlam]');if(btn&&crlPkOf(doc,it.id)){btn.innerHTML=`${ic('doc')} ${esc(tt('Edit the sheet plan for this date','Editar el plan de láminas de esta fecha'))}`;const s=btn.nextElementSibling;if(s)s.textContent=tt('Change the start, buffer, days a week, people or sheets; it updates the same sheets.','Cambia el inicio, colchón, días por semana, personas o láminas; se actualizan las mismas láminas.')}}
+  else if(it.lam===1||it.lam==='setup'){const h=d0=>d0.it.find(x=>x.k==='h'&&x.lam!=='wk'&&(x.req||[]).includes(it.id));const H=h(doc);if(H&&!b.querySelector('.crqlam')){const w=document.createElement('div');w.className='row crqlam';
+    w.innerHTML=`<button type="button" class="btn sm pri" data-crqlam="${esc(doc.id+'|'+H.id)}">${ic('doc')} ${esc(tt('Edit the plan of this package','Editar el plan de este paquete'))}</button><span class="small muted">${esc('◆ '+H.n+' · '+cFmt(H.s,1))}</span>`;b.prepend(w)}}}catch(e){}}
+
 
 /*CROREP*/
 /* ---- team planning: sheets split between people, redistribute pending work by deadline, weekly plan per person. Always works on the open schedule. ---- */
@@ -8935,7 +8968,7 @@ function crqVerdict0(d,o,P){const left=Math.max(0,cCount(d,P.last,o.to)-1);const
   return `<div class="crqv late">${ic('alert')} <b>${esc(tt('You don’t make it.','No llegas.'))}</b> ${esc(tt('It would end on '+cFmt(P.last,1)+', after '+cFmt(o.to,1)+' (due date minus buffer).','Terminaría el '+cFmt(P.last,1)+', después del '+cFmt(o.to,1)+' (fecha límite menos colchón).'))}${tips.length?`<br><span class="small">${esc(tt('To make it: ','Para llegar: '))}${esc(tips.join(tt(' or ',' o ')))}.</span>`:''}</div>`}
 /* manual number of sheets */
 function crqNsh(n){if(!CRO.lam)return;const S=CRO.lam.sheets||[];if(S.length&&!S.every(s=>s.gen))return;n=Math.max(0,Math.min(300,Math.floor(n)||0));
-  crlShow(Array.from({length:n},(x,i)=>({code:'',n:tt('Sheet ','Lámina ')+(i+1),gen:1})),n?tt(n+' sheets to draw. You can rename them below.',n+' láminas por dibujar. Puedes ponerles nombre abajo.'):'')}
+  crlShow(Array.from({length:n},(x,i)=>({code:'',n:(S[i]&&S[i].n)||tt('Sheet ','Lámina ')+(i+1),gen:1,iid:S[i]&&S[i].iid})),n?tt(n+' sheets to draw. You can rename them below.',n+' láminas por dibujar. Puedes ponerles nombre abajo.'):'')}
 document.addEventListener('input',e=>{const t=e.target;if(!t||t.name!=='nsh'||!CRO.edit||!CRO.edit.lam)return;clearTimeout(CRO.nshT);CRO.nshT=setTimeout(()=>crqNsh(+t.value),250)});
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.name==='ppl'&&CRO.edit&&CRO.edit.lam)crlSync()});
 {const _s=crlShow;crlShow=function(sheets,msg){_s.apply(this,arguments);const n=$('#mBody input[name=nsh]');if(n&&sheets&&sheets.length&&!sheets.every(s=>s.gen))n.value=sheets.length}}
