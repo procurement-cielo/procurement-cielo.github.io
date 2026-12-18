@@ -1308,6 +1308,11 @@ h1.crname+.crarq{margin-top:2px}
 @media (max-width:700px){.crfn b{max-width:24ch}.crfb .btn{padding:4px 8px}}
 /*CRETNAME*/
 .cretrr .crnk{width:auto;min-width:150px}.cretrr .crnw{min-width:220px}
+/*CRETEDIT*/
+.crsbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.crsch{display:inline-flex;align-items:center;gap:2px;padding:3px 4px 3px 10px;border:1px solid var(--line,rgba(255,255,255,.14));border-radius:999px}
+.crsch .lnk{display:inline-flex;gap:4px;align-items:center}.crsch .ico{width:12px;height:12px;opacity:.6}.crsx{padding:0 6px;color:#e88}
+.crsk{display:flex;flex-direction:column;gap:6px}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9532,14 +9537,14 @@ function cretRows(d){if(Array.isArray(d.lr))return d.lr;const M=new Map();
   d.it.filter(i=>i.lam===1).forEach(i=>{const k=(i.code||'').toUpperCase()||i.n.toLowerCase();if(!M.has(k))M.set(k,{id:'r'+uid().slice(-6),code:i.code||'',n:i.n,et:[]});const r=M.get(k);const e=+i.ep||0;if(e&&!r.et.includes(e))r.et.push(e);i.lr=r.id});
   d.lr=[...M.values()];return d.lr}
 function cretStage(d,v){d.et=d.et||{};if(!d.et[v]){const h=d.it.filter(i=>i.k==='h'&&i.lam!=='wk'&&i.st!=='ok').find(h=>crepGuess(h)===v&&(v!==100||!/90/.test(h.n)));d.et[v]=h?{h:h.id}:{}}return d.et[v]}
-function cretDue(d,v){const S=cretStage(d,v);if(S.h){const h=d.it.find(i=>i.id===S.h);if(h)return {to:h.s,h}}if(v===CRET_INT&&S.mode==='ritmo')return {pw:+S.pw||2};return S.to?{to:S.to}:null}
+function cretDue(d,v){const S=cretStage(d,v);if(S.h){const h=d.it.find(i=>i.id===S.h);if(h)return {to:h.s,h}}if(v>=CRET_INT&&S.mode==='ritmo')return {pw:+S.pw||2};return S.to?{to:S.to}:null}
 function cretFrom(d,v){const S=cretStage(d,v);const t=cSnap(d,today());let f=S.from||'';const prev=d.it.filter(i=>i.lam===1&&+i.ep&&+i.ep<v).map(i=>cEnd(d,i)).sort().pop();if(!f&&prev)f=cAdd(d,prev,1);return f&&f>t?f:t}
 function cretHTML(doc){if(croIsM(doc)){const K=croKids(doc);return `<div class="cret"><p class="muted">${esc(tt('Open a building to say which sheets go in each delivery.','Abre un edificio para decir qué láminas van en cada entrega.'))}</p><div class="cretk">${K.map((k,i)=>{const R=cretRows(k);return `<a href="#cro-${esc(k.id)}" class="cretkb" style="--i:${i}" data-crgoet="1"><b>${esc(k.name)}</b><span>${CRO_EP.map(v=>{const n=R.filter(r=>r.et.includes(v)).length;return n?`<em>${esc(crepL(v))} · ${n}</em>`:''}).join('')||esc(tt('No sheets yet','Sin láminas todavía'))}</span></a>`}).join('')}</div></div>`}
   const d=doc;const R=cretRows(d);const H=d.it.filter(i=>i.k==='h'&&i.lam!=='wk').sort((a,b)=>a.s<b.s?-1:1);
   const card=(v,k)=>{const S=cretStage(d,v);const n=R.filter(r=>r.et.includes(v)).length;const due=cretDue(d,v);const pl=d.it.filter(i=>i.lam===1&&+i.ep===v);const ok=pl.filter(i=>i.st==='ok').length;
     return `<div class="cretc" style="--i:${k}"><div class="cretch"><b>${esc(crepL(v))}</b><span class="crln">${n} ${esc(n===1?tt('sheet','lámina'):tt('sheets','láminas'))}</span></div>
-     ${v===CRET_INT?`<div class="seg cretm"><button type="button" data-cretm="${v}|fecha" aria-pressed="${S.mode!=='ritmo'}">${esc(tt('By date','Por fecha'))}</button><button type="button" data-cretm="${v}|ritmo" aria-pressed="${S.mode==='ritmo'}">${esc(tt('Per week','Por semana'))}</button></div>`:''}
-     ${v===CRET_INT&&S.mode==='ritmo'?`<label class="small">${esc(tt('Sheets per week','Láminas por semana'))}<input class="inp" type="number" min="0.5" max="20" step="0.5" data-cretpw="${v}" value="${esc(String(S.pw||2))}"></label>`:
+     ${v>=CRET_INT?`<div class="seg cretm"><button type="button" data-cretm="${v}|fecha" aria-pressed="${S.mode!=='ritmo'}">${esc(tt('By date','Por fecha'))}</button><button type="button" data-cretm="${v}|ritmo" aria-pressed="${S.mode==='ritmo'}">${esc(tt('Per week','Por semana'))}</button></div>`:''}
+     ${v>=CRET_INT&&S.mode==='ritmo'?`<label class="small">${esc(tt('Sheets per week','Láminas por semana'))}<input class="inp" type="number" min="0.5" max="20" step="0.5" data-cretpw="${v}" value="${esc(String(S.pw||2))}"></label>`:
      `<label class="small">${esc(tt('Delivery','Entrega'))}<select class="inp" data-creth="${v}"><option value="">${esc(tt('A date…','Una fecha…'))}</option>${H.map(h=>`<option value="${esc(h.id)}" ${S.h===h.id?'selected':''}>◆ ${esc(cFmt(h.s,1))} · ${esc(h.n)}</option>`).join('')}</select></label>${S.h?'':`<input class="inp" type="date" data-cretto="${v}" value="${esc(S.to||'')}">`}`}
      <label class="small">${esc(tt('Starts','Empieza'))}<input class="inp" type="date" data-cretfr="${v}" value="${esc(S.from||'')}" placeholder="auto"></label>
      <div class="small muted">${due&&due.to?esc(tt('Due ','Entrega ')+cFmt(due.to,1)):due&&due.pw?esc(due.pw+' '+tt('a week','por semana')):esc(tt('No date yet','Sin fecha todavía'))}${pl.length?` · ${ok}/${pl.length} ${esc(tt('done','hechas'))}`:''}</div></div>`};
@@ -9790,6 +9795,36 @@ window.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||V.view!
     L.forEach(r=>{r.set=t.value||undefined;r.setM=1;if(S)r.et=[...S.et]});cretQuiet();croSave(d,true);L.forEach(r=>cretRowSync(d,r));cretCounts(d);try{crfPaint(d)}catch(err){}toast(tt(L.length+' sheets changed to ','Cambiadas '+L.length+' láminas a ')+(cretSetN(t.value)||'—')+'.');return}},true);
 document.addEventListener('click',e=>{const T=e.target;if(!T.closest||!T.closest('[data-crnadd]')||V.view!=='cro')return;const d=croCur();if(!d)return;const R=cretRules(d);R.push({k:'n',p:'',set:'int'});cretSaveRules(d,R);renderCro();
   setTimeout(()=>{const L=document.querySelectorAll('#crp .cretr [data-cretrp]');const x=L[L.length-1];if(x){const det=x.closest('details');if(det)det.open=true;x.focus()}},50)},true);
+/*CRETEDIT*/
+/* ---- the deliveries are the project's own: add, rename or remove them (saved on the master, the same for every building) ---- */
+const CRS_DEF=[{v:60},{v:90},{v:100},{v:300}];
+function crsList(d){const m=d?(croMasterOf(d)||d):null;return (m&&Array.isArray(m.etL)?m.etL:CRS_DEF).slice().sort((a,b)=>a.v-b.v)}
+function crsUse(d){try{const L=crsList(d||croCur());CRO_EP.splice(0,CRO_EP.length,...L.map(x=>+x.v));CRO.etN={};L.forEach(x=>{if(x.n)CRO.etN[x.v]=x.n})}catch(e){}}
+{const _l=crepL;crepL=function(v){const n=CRO.etN&&CRO.etN[+v];return n||_l.apply(this,arguments)}}
+{const _r=renderCro;renderCro=function(){crsUse();return _r.apply(this,arguments)}}
+{const _m=crlModal;crlModal=function(doc){crsUse(doc);return _m.apply(this,arguments)}}
+{const _p=cretPlan;cretPlan=function(d){crsUse(d);return _p.apply(this,arguments)}}
+{const _g=cretGuess;cretGuess=function(d,r){const x=_g.apply(this,arguments);try{crsUse(d);r.et=r.et.filter(v=>CRO_EP.includes(+v))}catch(e){}return x}}
+function crsSave(d,L){CRO.cretSig=null;const m=croMasterOf(d)||d;m.etL=L.map(x=>x.n?{v:+x.v,n:x.n}:{v:+x.v});croSave(m,true);crsUse(d)}
+function crsBarHTML(d){const L=crsList(d);return `<div class="crsbar"><b>${esc(tt('Deliveries','Etapas'))}</b>${L.map(x=>`<span class="crsch"><button type="button" class="lnk" data-crsren="${x.v}" title="${esc(tt('Rename','Cambiar nombre'))}">${esc(crepL(x.v))} ${ic('pen')}</button><button type="button" class="lnk crsx" data-crsdel="${x.v}" title="${esc(tt('Remove this delivery','Eliminar esta etapa'))}">×</button></span>`).join('')}<button type="button" class="btn sm" data-crsadd="1">＋ ${esc(tt('Delivery','Etapa'))}</button><span class="small muted">${esc(tt('For the whole project','Para todo el proyecto'))}</span></div>`}
+{const _r=renderCro;renderCro=function(){const r=_r.apply(this,arguments);try{const d=croCur();const el=$('#crp .cret');if(V.view==='cro'&&CRO.v==='etapas'&&d&&el&&!el.querySelector('.crsbar')){const h=crsBarHTML(d);const cs=el.querySelector('.cretcs');if(cs)cs.insertAdjacentHTML('beforebegin',h);else{const p=el.querySelector('.crsproj')||el.firstElementChild;if(p)p.insertAdjacentHTML('afterend',h);else el.insertAdjacentHTML('afterbegin',h)}}}catch(e){console.warn(e)}return r}}
+function crsDocs(d){const m=croMasterOf(d)||d;return croIsM(m)?[m,...croKids(m)]:[m]}
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest||V.view!=='cro')return;let b;const d=croCur();if(!d)return;
+  if(T.closest('[data-crsadd]')){modal(tt('New delivery','Etapa nueva'),`<div class="seg crsk"><label><input type="radio" name="k" value="p" checked> ${esc(tt('A percentage','Un porcentaje'))}</label><label><input type="radio" name="k" value="n"> ${esc(tt('A named stage (by date or sheets per week)','Una etapa con nombre (por fecha o láminas por semana)'))}</label></div>
+    <label class="fld">${esc(tt('Percentage','Porcentaje'))}<input class="inp" type="number" min="1" max="100" name="pc" placeholder="30"></label><label class="fld">${esc(tt('Name (optional for a percentage)','Nombre (opcional si es porcentaje)'))}<input class="inp" name="nm" placeholder="${esc(tt('Permits','Permisos'))}"></label>`,async fd=>{
+      const L=crsList(d);const k=fd.get('k');const nm=String(fd.get('nm')||'').trim();let v;
+      if(k==='p'){v=Math.round(+fd.get('pc')||0);if(!(v>=1&&v<=100)){mErr(tt('Write a percentage from 1 to 100.','Escribe un porcentaje de 1 a 100.'));return false}}
+      else{if(!nm){mErr(tt('Give it a name.','Ponle un nombre.'));return false}v=301;while(L.some(x=>+x.v===v))v++}
+      if(L.some(x=>+x.v===v)){mErr(tt('That delivery already exists.','Esa etapa ya existe.'));return false}
+      L.push(nm?{v,n:nm}:{v});crsSave(d,L);toast(tt('Delivery added: ','Etapa agregada: ')+crepL(v));renderCro()},tt('Add','Agregar'));return}
+  if(b=T.closest('[data-crsren]')){const v=+b.dataset.crsren;const L=crsList(d);const x=L.find(x=>+x.v===v);if(!x)return;
+    modal(tt('Rename delivery','Cambiar nombre de la etapa'),`<label class="fld">${esc(tt('Name','Nombre'))}<input class="inp" name="nm" value="${esc(crepL(v))}"></label><p class="small muted">${esc(tt('Leave it empty to go back to ','Déjalo vacío para volver a '))}${esc(v>=300?(v===300?tt('Interiors','Interiorismo'):''):v+'%')}</p>`,async fd=>{const nm=String(fd.get('nm')||'').trim();
+      if(!nm&&v>300){mErr(tt('Give it a name.','Ponle un nombre.'));return false}if(nm)x.n=nm;else delete x.n;crsSave(d,L);renderCro()},tt('Save','Guardar'));return}
+  if(b=T.closest('[data-crsdel]')){const v=+b.dataset.crsdel;const D=crsDocs(d);let nr=0,ni=0;D.forEach(k=>{(k.lr||[]).forEach(r=>{if((r.et||[]).includes(v))nr++});k.it.forEach(i=>{if(i.lam===1&&+i.ep===v&&i.st!=='ok')ni++})});
+    modal(tt('Remove delivery','Eliminar etapa'),`<p>${esc(tt('Remove “'+crepL(v)+'” from the whole project?','¿Eliminar “'+crepL(v)+'” de todo el proyecto?'))}</p><p class="small muted">${esc(tt(nr+' sheet ticks are removed'+(ni?' and '+ni+' planned sheets of this delivery leave the schedule':'')+'. Ctrl+Z undoes it.',nr+' marcas de láminas se quitan'+(ni?' y '+ni+' láminas planificadas de esta etapa salen del cronograma':'')+'. Ctrl+Z lo deshace.'))}</p>`,async()=>{
+      const L=crsList(d).filter(x=>+x.v!==v);D.forEach(k=>{let ch=false;(k.lr||[]).forEach(r=>{if((r.et||[]).includes(v)){r.et=r.et.filter(x=>x!==v);ch=true}});if(k.et&&k.et[v]){delete k.et[v];ch=true}
+        const gone=new Set(k.it.filter(i=>i.lam===1&&+i.ep===v&&i.st!=='ok').map(i=>i.id));if(gone.size){k.it=k.it.filter(i=>!gone.has(i.id));k.it.forEach(i=>{if(i.req)i.req=i.req.filter(x=>!gone.has(x));if(i.dep)i.dep=i.dep.filter(x=>!gone.has(x))});k.it=k.it.filter(i=>!(i.lam==='wk'&&(!i.req||!i.req.length)));ch=true}
+        if(ch&&k!==(croMasterOf(d)||d))croSave(k,true)});crsSave(d,L);toast(tt('Delivery removed.','Etapa eliminada.'));renderCro()},tt('Remove','Eliminar'));return}},true);
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
