@@ -1284,6 +1284,11 @@ h1.crname+.crarq{margin-top:2px}
 .cretx input.cretck{animation:cretChk .28s cubic-bezier(.2,1.7,.4,1)}
 @keyframes cretChk{0%{transform:scale(.55)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.cretx input.cretck{animation:none}}
+/*CRETSYNC*/
+.crsnote{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--acc,#b5654a) 10%,transparent);margin:6px 0 10px}
+.crsnote svg{flex:none;margin-top:2px}
+.crsproj{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+.crsproj .small{flex:1;min-width:220px}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9213,7 +9218,7 @@ function crwOwner(d){if(d.arq)return d.arq;const L=d.lamPpl||[];return L.length=
 crqPlan=function(doc,o){const DS=crqDocs(doc);const m=croMasterOf(doc)||doc;const T=[];const dl=new Map();
   DS.forEach(d=>{d.it.forEach(h=>{if(h.k!=='h'||h.st==='ok'||h.lam==='wk')return;(h.req||[]).forEach(r=>{const x=cAdd(d,cSnap(d,h.s,true),-o.buf);const k=d.id+'|'+r;if(!dl.has(k)||x<dl.get(k).d)dl.set(k,{d:x,h})})})});
   DS.forEach(d=>d.it.forEach(i=>{if((i.k==='t'||i.k==='p')&&!i.fx&&i.st!=='ok'&&i.st!=='na'&&i.lam!=='wk')T.push({d,i,key:d.id+'|'+i.id,dl:(dl.get(d.id+'|'+i.id)||{}).d||'9999-12-31',h:(dl.get(d.id+'|'+i.id)||{}).h,n:Math.max(1,i.d||1)})}));
-  T.forEach(t=>{t.w=t.i.lw>0?t.i.lw:t.n;t.sh=t.i.k==='p'});const sc=o.sc||1;T.forEach(t=>{t.e=t.sh?Math.max(0.25,t.w*sc):t.w});
+  T.forEach(t=>{t.w=t.i.lw>0?t.i.lw:t.n;t.sh=t.i.k==='p';t.ef=crsEf(t.d,t.i)});let WE='9999-12-31';const sc=o.sc||1;T.forEach(t=>{t.e=t.sh?Math.max(0.25,t.w*sc):t.w});
   /* projects */
   const PR=new Map();T.forEach(t=>{const k=crwProjKey(t,m);if(!PR.has(k))PR.set(k,{k,name:crwProjName(t,m),d:t.d,q:[],dl:'9999-12-31'});const p=PR.get(k);p.q.push(t);if(t.dl<p.dl)p.dl=t.dl});
   PR.forEach(p=>{const ow=(o.own||{})[p.k]!=null?(o.own||{})[p.k]:(p.d!==m?crwOwner(p.d):'');p.own=o.ppl.includes(ow)?ow:'';
@@ -9221,10 +9226,10 @@ crqPlan=function(doc,o){const DS=crqDocs(doc);const m=croMasterOf(doc)||doc;cons
   const PL=[...PR.values()].sort((a,b)=>a.dl<b.dl?-1:a.dl>b.dl?1:0);
   const P=o.ppl.map(p=>{const cap=o.caps[p]||o.cap;const Z=crlDays(DS[0],o.from,addDays(o.from,900),cap,0);return {p,cap,Z,at:0,L:[],cur:null,carry:null}});
   const out=[];const WK=new Map();const left=()=>PL.some(p=>p.q.length)||P.some(x=>x.carry);
-  const avail=(pr,who)=>pr.q.some(t=>!(t.i.pin&&o.ppl.includes(t.i.who)&&t.i.who!==who));
-  const take=(pr,who)=>{const k=pr.q.findIndex(t=>!(t.i.pin&&o.ppl.includes(t.i.who)&&t.i.who!==who));return k<0?null:pr.q.splice(k,1)[0]};
+  const avail=(pr,who)=>pr.q.some(t=>!(t.i.pin&&o.ppl.includes(t.i.who)&&t.i.who!==who)&&!(t.ef&&t.ef>WE));
+  const take=(pr,who)=>{const k=pr.q.findIndex(t=>!(t.i.pin&&o.ppl.includes(t.i.who)&&t.i.who!==who)&&!(t.ef&&t.ef>WE));return k<0?null:pr.q.splice(k,1)[0]};
   let guard=0;const weeks=[...new Set(P.flatMap(x=>x.Z.map(z=>z.w)))].sort();
-  for(const w of weeks){if(!left()||guard++>200)break;const busy=new Set();const pick=new Map();
+  for(const w of weeks){if(!left()||guard++>200)break;WE=addDays(w,6);const busy=new Set();const pick=new Map();
     const choose=(x,mid)=>{if(x.carry)return x.carry.pr;
       if(x.cur&&avail(x.cur,x.p)&&!(busy.has(x.cur.k)&&pick.get(x.p)!==x.cur))return x.cur;
       const mine=PL.find(p=>!busy.has(p.k)&&avail(p,x.p)&&(p.own===x.p||p.q.some(t=>t.i.pin&&t.i.who===x.p)));if(mine)return mine;
@@ -9235,7 +9240,7 @@ crqPlan=function(doc,o){const DS=crqDocs(doc);const m=croMasterOf(doc)||doc;cons
     order.forEach(x=>{const pr=choose(x);if(pr){busy.add(pr.k);pick.set(x.p,pr)}});
     P.forEach(x=>{let pr=pick.get(x.p);if(!pr)return;const ia=x.Z.findIndex(z=>z.w===w);if(ia<0)return;let ib=ia;while(ib<x.Z.length&&x.Z[ib].w===w)ib++;
       if(x.at<ia)x.at=ia;let g=0;
-      while(x.at<ib-1e-9&&g++<200){let t,rem,s0;if(x.carry){({t,rem,s0}=x.carry);x.carry=null}else{t=pr?take(pr,x.p):null;if(!t){busy.delete(pr&&pr.k);pr=null;const nx=choose(x,true);if(!nx)break;pr=nx;busy.add(pr.k);continue}rem=t.e;s0=x.Z[Math.floor(x.at+1e-9)].d}
+      while(x.at<ib-1e-9&&g++<200){let t,rem,s0;if(x.carry){({t,rem,s0}=x.carry);x.carry=null}else{t=pr?take(pr,x.p):null;if(!t){busy.delete(pr&&pr.k);pr=null;const nx=choose(x,true);if(!nx)break;pr=nx;busy.add(pr.k);continue}rem=t.e;s0=x.Z[Math.floor(x.at+1e-9)].d;if(t.ef&&t.ef>s0){let k=Math.floor(x.at+1e-9);while(k<ib&&x.Z[k].d<t.ef)k++;if(k>=ib){pr.q.unshift(t);break}x.at=k;s0=x.Z[k].d}}
         const room=ib-x.at;const pk=crwProjKey(t,m);const pn=PR.get(pk);
         const wk=WK.get(w)||new Map();WK.set(w,wk);const lst=wk.get(x.p)||[];if(!lst.includes(pn.name))lst.push(pn.name);wk.set(x.p,lst);
         if(rem<=room+1e-9){x.at+=rem;const f=x.Z[Math.min(x.Z.length-1,Math.ceil(x.at-1e-9)-1)].d;const r={t,who:x.p,s:s0,f,late:t.dl!=='9999-12-31'&&f>t.dl,pj:pn.name};x.L.push(r);out.push(r)}
@@ -9630,6 +9635,33 @@ function cretQuiet(){CRO.cretQ=(CRO.cretQ||0)+1;CRO.cretQt=Date.now()}
 /* when something does redraw the view (sync, another device), keep the scroll and open panels where they were */
 {const _r=renderCro;renderCro=function(){const w=document.querySelector('#crp .cretw');const st=w?w.scrollTop:null;const sl=w?w.scrollLeft:null;const op=[...document.querySelectorAll('#crp .cret details')].map(x=>x.open);const y=window.scrollY;
   const r=_r.apply(this,arguments);try{const w2=document.querySelector('#crp .cretw');if(w2&&st!=null){w2.scrollTop=st;w2.scrollLeft=sl;const D=[...document.querySelectorAll('#crp .cret details')];if(D.length===op.length)D.forEach((x,i)=>x.open=op[i]);if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y)}}catch(e){}return r}}
+/*CRETSTILL*/
+/* ---- Etapas never redraws for a tick, whoever asks for a redraw (sync from Drive, undo, other devices):
+   if the list and the delivery settings are the same, only the boxes, sets and counts are brought up to date ---- */
+function cretSig(d){const m=croMasterOf(d)||d;return JSON.stringify([d.id,(d.lr||[]).map(r=>[r.id,r.code,r.n,r.nw,!!r.pdf]),d.et,d.it.filter(i=>i.k==='h'&&i.lam!=='wk').map(i=>[i.id,i.s,i.n]),d.it.filter(i=>i.lam===1).map(i=>[i.ep,i.st]).join(),d.lamPpl,d.lamCap,m.etR,LANG])}
+{const _r=renderCro;renderCro=function(){try{if(V.view==='cro'&&CRO.v==='etapas'){const d=croCur();const el=document.querySelector('#crp .cret .crett');
+  if(d&&!croIsM(d)&&el&&el.isConnected&&CRO.cretSig===cretSig(d)&&CRO.cretSigD===d.id){cretRows(d).forEach(r=>cretRowSync(d,r));cretCounts(d);return}}}catch(e){}
+  const r=_r.apply(this,arguments);try{const d=croCur();if(V.view==='cro'&&CRO.v==='etapas'&&d&&!croIsM(d)){CRO.cretSig=cretSig(d);CRO.cretSigD=d.id}else CRO.cretSig=null}catch(e){}return r}}
+/* sheets that were already there before the rules existed also get the suggestion (never over a hand-picked set) */
+{const _c=cretRows;cretRows=function(d){const R=_c.apply(this,arguments);if(!d.lrG){let ch=false;R.forEach(r=>{if(!r.set&&!r.setM&&r.code&&!r.et.length&&cretGuess(d,r))ch=true});d.lrG=1;if(ch)setTimeout(()=>croSave(d,true),0)}return R}}
+/*CRETSYNC*/
+/* ---- Etapas is part of the whole project: the project plan picks up what each building says in Etapas ---- */
+/* earliest start of a sheet = the "Empieza" of its delivery in that building */
+function crsEf(d,i){let ep=+i.ep||0;if(!ep&&i.lam==='setup'){const s=d.it.find(x=>x.lam===1&&x.ph===i.ph&&+x.ep);ep=s?+s.ep:0}const S=ep&&d.et&&d.et[ep];return S&&S.from||''}
+function crsSig(d){return JSON.stringify([(d.lr||[]).map(r=>[r.id,r.code,r.n,(r.et||[]).slice().sort()]),d.et||{},d.it.filter(i=>i.k==='h'&&i.lam!=='wk').map(i=>[i.id,i.s]),d.lamPpl||[],d.lamCap||4,d.arq||''])}
+{const _p=cretPlan;cretPlan=function(d){const r=_p.apply(this,arguments);try{const D=croGet(d.id)||d;D.cretPS=crsSig(D);croSave(D,true)}catch(e){}return r}}
+/* buildings whose Etapas changed since their last plan are planned again before the whole project is spread */
+function crsSyncAll(doc){const m=croMasterOf(doc)||doc;const L=(croIsM(m)?croKids(m):[m]);const done=[];
+  L.forEach(k=>{try{const R=k.lr||[];const has=R.some(r=>(r.et||[]).length)||k.it.some(i=>i.lam===1&&i.lr);if(!has||k.cretPS===crsSig(k))return;
+    const out=cretPlan(k);done.push({k,out})}catch(e){console.warn(e)}});return done}
+{const _m=crqModal;crqModal=function(doc){let done=[];try{done=crsSyncAll(doc)}catch(e){}const r=_m.apply(this,arguments);
+  try{const m=croMasterOf(doc)||doc;const L=(croIsM(m)?croKids(m):[m]).filter(k=>(k.lr||[]).some(r=>(r.et||[]).length));
+    if(L.length){const sk=[];L.forEach(k=>CRO_EP.forEach(v=>{if((k.lr||[]).some(r=>r.et.includes(v))&&!cretDue(k,v))sk.push(k.name+' '+crepL(v))}));
+      const h=`<div class="crsnote small">${ic('check')} <span>${esc(tt('Uses what each building says in Etapas: ','Usa lo que cada edificio dice en Etapas: '))}<b>${esc(L.map(k=>k.name).join(', '))}</b>.${done.length?' '+esc(tt('Updated just now: ','Actualizado ahora: ')+done.map(x=>x.k.name).join(', ')+'.'):''}${sk.length?` <span class="crlate">${esc(tt('No date yet (not planned): ','Sin fecha todavía (no se planifica): ')+sk.join(', '))}</span>`:''}</span></div>`;
+      const p=$('#mBody p');if(p)p.insertAdjacentHTML('afterend',h)}}catch(e){console.warn(e)}return r}}
+/* the whole-project Etapas page: one button that plans everything from what the buildings say */
+{const _h=cretHTML;cretHTML=function(doc){const h=_h.apply(this,arguments);if(!croIsM(doc))return h;
+  return h.replace('<div class="cret">',`<div class="cret"><div class="crsproj"><button type="button" class="btn pri" data-crqrep="1">${ic('flag')} ${esc(tt('Plan the whole project','Armar plan de todo el proyecto'))}</button><span class="small muted">${esc(tt('Takes each building’s sheets, deliveries and start dates from here, then spreads them between the team: each architect on their building, earliest deadline first.','Toma de aquí las láminas, entregas y fechas de inicio de cada edificio y las reparte en el equipo: cada arquitecto en su edificio, primero lo que vence antes.'))}</span></div>`)}}
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
