@@ -298,38 +298,56 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
    La tinta es un fluido que se recalcula en cada cuadro: el cuerpo crece muy rápido al principio y luego se frena,
    su borde ondula, salen chorros que se adelgazan y gotas que vuelan y luego la mancha alcanza y se traga. Dura 3 s. */
 let inkPass=false,inkBusy=false;const INK_MS=2600,INK_FADE=400;   // 3 s en total
-function inkSim(x,y,W,H){const R=Math.random,D=Math.hypot(Math.max(x,W-x),Math.max(y,H-y)),TAU=Math.PI*2,N=120;
+function inkSim(x,y,W,H){const R=Math.random,D=Math.hypot(Math.max(x,W-x),Math.max(y,H-y)),TAU=Math.PI*2,N=96;
   const harm=[];for(let k=3;k<=13;k++)if(R()<.75)harm.push({k,a:(.5+R())*.045/Math.sqrt(k/3),ph:R()*TAU,sp:(R()-.5)*1.6});
   const jets=[];const nj=6+(R()*4|0);for(let i=0;i<nj;i++)jets.push({a:R()*TAU,w:.035+R()*.05,L:D*(.25+R()*.45),k:7+R()*8});
   const drops=[];for(let i=0;i<34;i++){const j=R()<.6?jets[i%nj]:null,a=j?j.a+(R()-.5)*j.w*2:R()*TAU;
     drops.push({a,v:D*(.35+R()*.8)*(j?1.15:.8),k:3+R()*5,r:2+R()*R()*13,t0:R()*.12})}
   const blobs=[];for(let i=0;i<5;i++)blobs.push({a:R()*TAU,d:D*(.35+R()*.5),r:D*(.04+R()*.06),t0:.05+R()*.2});
   const ease=t=>1-Math.pow(1-t,1.7);
-  return (c,t)=>{const base=D*1.22*ease(t)+6*Math.min(1,t*30),pts=[];
+  const Z={cx:x,cy:y,rx:0,ry:0,rot:0};
+  return t=>{const base=D*1.22*ease(t)+6*Math.min(1,t*30),pts=[];
     for(let i=0;i<N;i++){const th=i/N*TAU;let w=0;for(const h of harm)w+=h.a*Math.sin(h.k*th+h.ph+h.sp*t*6);
       let r=base*(1+w*(1.4-t));
       for(const j of jets){let d=Math.abs(th-j.a);d=Math.min(d,TAU-d);const g=Math.exp(-((d/j.w)**2));if(g>.002)r+=g*j.L*(1-Math.exp(-t*j.k))*Math.pow(1-t,1.3)}
       pts.push([x+Math.cos(th)*r,y+Math.sin(th)*r])}
-    c.clearRect(0,0,W,H);c.beginPath();c.moveTo((pts[N-1][0]+pts[0][0])/2,(pts[N-1][1]+pts[0][1])/2);
-    for(let i=0;i<N;i++){const p=pts[i],q=pts[(i+1)%N];c.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}
-    c.fill();
-    for(const d of drops){if(t<d.t0)continue;const u=t-d.t0,dist=d.v*(1-Math.exp(-u*d.k))+base*.35,rr=d.r*(1+u*.6);
-      const st=Math.max(1,3.2-u*14);   // al salir se estiran en la dirección del vuelo
-      c.beginPath();c.ellipse(x+Math.cos(d.a)*dist,y+Math.sin(d.a)*dist,rr*st,rr,d.a,0,TAU);c.fill()}
-    for(const b of blobs){if(t<b.t0)continue;const u=Math.min(1,(t-b.t0)*4);c.beginPath();c.arc(x+Math.cos(b.a)*b.d,y+Math.sin(b.a)*b.d,Math.max(.1,b.r*ease(u)*(1+t)),0,TAU);c.fill()}}}
-/* se dibuja en un lienzo encima de la app con el color del modo nuevo; cuando cubre todo, cambia el modo debajo y el lienzo se desvanece
-   (antes se usaba una máscara SVG sobre View Transitions, pero en Android se trababa) */
+    const el=[];   // siempre la misma cantidad de piezas, para poder interpolar la forma
+    for(const d of drops){if(t<d.t0){el.push(Z);continue}const u=t-d.t0,dist=d.v*(1-Math.exp(-u*d.k))+base*.35,rr=d.r*(1+u*.6),st=Math.max(1,3.2-u*14);   // al salir se estiran en la dirección del vuelo
+      el.push({cx:x+Math.cos(d.a)*dist,cy:y+Math.sin(d.a)*dist,rx:rr*st,ry:rr,rot:d.a})}
+    for(const b of blobs){const u=Math.max(0,Math.min(1,(t-b.t0)*4)),rr=t<b.t0?0:b.r*ease(u)*(1+t);el.push({cx:x+Math.cos(b.a)*b.d,cy:y+Math.sin(b.a)*b.d,rx:rr,ry:rr,rot:0})}
+    return {pts,el}}}
+/* forma → path() de CSS (mismo número de comandos en todos los cuadros) */
+function inkPath(g){const f=n=>n.toFixed(1),P=g.pts,N=P.length,K=.5523;
+  let s=`M${f((P[N-1][0]+P[0][0])/2)} ${f((P[N-1][1]+P[0][1])/2)}`;
+  for(let i=0;i<N;i++){const p=P[i],q=P[(i+1)%N];s+=`Q${f(p[0])} ${f(p[1])} ${f((p[0]+q[0])/2)} ${f((p[1]+q[1])/2)}`}s+='Z';
+  for(const e of g.el){const c=Math.cos(e.rot),sn=Math.sin(e.rot),pt=(a,b)=>f(e.cx+a*c-b*sn)+' '+f(e.cy+a*sn+b*c),X=e.rx,Y=e.ry;
+    s+=`M${pt(X,0)}C${pt(X,K*Y)} ${pt(K*X,Y)} ${pt(0,Y)}C${pt(-K*X,Y)} ${pt(-X,K*Y)} ${pt(-X,0)}C${pt(-X,-K*Y)} ${pt(-K*X,-Y)} ${pt(0,-Y)}C${pt(K*X,-Y)} ${pt(X,-K*Y)} ${pt(X,0)}Z`}
+  return `path('${s}')`}
+function inkDraw(c,g,W,H){c.clearRect(0,0,W,H);const P=g.pts,N=P.length;c.beginPath();c.moveTo((P[N-1][0]+P[0][0])/2,(P[N-1][1]+P[0][1])/2);
+  for(let i=0;i<N;i++){const p=P[i],q=P[(i+1)%N];c.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}c.fill();
+  for(const e of g.el)if(e.rx>.1){c.beginPath();c.ellipse(e.cx,e.cy,e.rx,e.ry,e.rot,0,Math.PI*2);c.fill()}}
+/* Con View Transitions (Chrome, Android, Safari 18): la app en el modo nuevo aparece DENTRO de la tinta, que se recorta con clip-path
+   en cuadros calculados antes (rápido también en Android). Sin View Transitions: la tinta del color nuevo se dibuja en un lienzo,
+   cambia el modo debajo y el lienzo se desvanece. */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#themeBtn');if(!b||inkPass||!on())return;
   e.stopImmediatePropagation();e.preventDefault();if(inkBusy)return;
   const r=b.getBoundingClientRect(),x=e.clientX||r.left+r.width/2,y=e.clientY||r.top+r.height/2,W=innerWidth,H=innerHeight;
   const flip=()=>{inkPass=true;try{b.click()}finally{inkPass=false}};
+  const sim=inkSim(x,y,W,H);inkBusy=true;
+  if(document.startViewTransition&&window.CSS&&CSS.supports('clip-path',"path('M0 0Z')")){
+    const st=document.createElement('style');st.textContent=`::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-new(root){clip-path:${inkPath(sim(0))}}`;
+    document.head.appendChild(st);const done=()=>{inkBusy=false;st.remove()};
+    const F=48,kf=[];for(let i=0;i<=F;i++)kf.push({clipPath:inkPath(sim(i/F))});
+    let vt;try{vt=document.startViewTransition(()=>new Promise(res=>{flip();setTimeout(res,0)}))}catch(x){done();flip();return}
+    vt.finished.then(done,done);
+    vt.ready.then(()=>{document.documentElement.animate(kf,{duration:INK_MS+INK_FADE,easing:'linear',fill:'forwards',pseudoElement:'::view-transition-new(root)'})}).catch(done);return}
   const toLight=document.documentElement.dataset.theme!=='light';
   const cv=document.createElement('canvas'),dpr=Math.min(devicePixelRatio||1,1.5);cv.className='an-fly';cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
   cv.style.cssText+=`left:0;top:0;width:${W}px;height:${H}px`;const c=cv.getContext('2d');
-  if(!c){flip();return}
-  inkBusy=true;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=toLight?(getComputedStyle(document.documentElement).getPropertyValue('--bone').trim()||'#F2EFE9'):'#0f2420';
-  document.body.appendChild(cv);const draw=inkSim(x,y,W,H),t0=performance.now();
-  const step=now=>{const t=Math.min(1,(now-t0)/INK_MS);draw(c,t);if(t<1){requestAnimationFrame(step);return}
+  if(!c){inkBusy=false;flip();return}
+  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=toLight?(getComputedStyle(document.documentElement).getPropertyValue('--bone').trim()||'#F2EFE9'):'#0f2420';
+  document.body.appendChild(cv);const t0=performance.now();
+  const step=now=>{const t=Math.min(1,(now-t0)/INK_MS);inkDraw(c,sim(t),W,H);if(t<1){requestAnimationFrame(step);return}
     c.clearRect(0,0,W,H);c.fillRect(0,0,W,H);flip();
     requestAnimationFrame(()=>{const a=cv.animate([{opacity:1},{opacity:0}],{duration:INK_FADE,easing:'ease-out',fill:'forwards'});a.onfinish=()=>{cv.remove();inkBusy=false}})};
   requestAnimationFrame(step)},true);
