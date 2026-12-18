@@ -340,9 +340,8 @@ function call(fn){ var a=[].slice.call(arguments,1);
 function gateErr(e){ if(e && e.message==='PASSWORD_REQUIRED'){ TOK=''; ss('rcTok',''); gate(true); e=new Error('Please enter the password.'); e.gate=1; } throw e; }
 function gate(on){ var g=$('gate'); if(on){ g.classList.remove('off'); document.body.style.overflow='hidden'; setTimeout(function(){ try{ $('gP').focus(); }catch(e){} },300); } else { g.classList.add('off'); document.body.style.overflow=''; } }
 $('gF').onsubmit=function(ev){ ev.preventDefault(); var pw=$('gP').value; if(!pw){ $('gP').focus(); return; }
-  if(!KEY && !window.MOCK){ $('gM').className='gm bad'; $('gM').textContent='Please open the private link that Cieloroto sent you.'; return; }
   $('gB').disabled=true; $('gM').className='gm'; $('gM').textContent='Checking…';
-  call('apiClientLogin',pw).then(function(r){ TOK=r.token; ss('rcTok',TOK); $('gM').textContent='Welcome!'; $('gP').value=''; setTimeout(function(){ gate(false); },250); load(); })
+  call('apiClientLogin',pw).then(function(r){ if(r.key){ KEY=r.key; ls('rcClientKey',KEY); } TOK=r.token; ss('rcTok',TOK); $('gM').textContent='Welcome!'; $('gP').value=''; setTimeout(function(){ gate(false); },250); load(); })
     .catch(function(e){ var m=e.message==='WRONG_PASSWORD'?'That is not quite right. Please try again.':e.message; $('gM').className='gm bad'; $('gM').textContent=m;
       var f=$('gF'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); $('gP').select(); })
     .then(function(){ $('gB').disabled=false; }); };
@@ -364,7 +363,7 @@ function countUp(el,to,ms,suffix){ var t0=null; suffix=suffix||'';
 function load(){
   if(!TOK){ gate(true); return; }
   gate(false);
-  if(!KEY && !window.MOCK){ $('main').innerHTML='<div class="empty"><div>&#128274;</div><p>Please open the private link that Cieloroto sent you.</p></div>'; $('sum').textContent=''; return; }
+  if(!KEY && !window.MOCK){ TOK=''; ss('rcTok',''); gate(true); return; }
   call('apiClientHome').then(function(r){ D=r; (D.orders||[]).forEach(cleanOrder); hero(); stats(); news(); chips(); list(); loadThumbs(); })
     .catch(function(e){ if(e.gate) return; $('main').innerHTML='<div class="empty"><div>&#127807;</div><p>'+esc(e.message)+'</p><button class="more" onclick="location.reload()">Try again</button></div>'; });
 }
