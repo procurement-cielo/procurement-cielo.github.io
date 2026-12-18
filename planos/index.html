@@ -1322,6 +1322,13 @@ h1.crname+.crarq{margin-top:2px}
 .crkc i[data-cjk]{cursor:pointer}.crkc i[data-cjk]:hover{outline:1px solid currentColor}
 /*CRETOFF*/
 .crsch.off{opacity:.65;border-style:dashed;padding-right:8px;gap:6px}.crsch.off s{opacity:.8}
+/*CRETGRP*/
+.crett tr.crgh td{padding:12px 8px 6px;border-bottom:2px solid var(--accent,#b5654a);background:transparent;font-size:.95em;letter-spacing:.02em}
+.crett tr.crgh:first-child td{padding-top:4px}
+.crett tr.crg-int td{border-bottom-color:#8a7fd0}.crett tr.crg-est td{border-bottom-color:#5d9bb0}.crett tr.crg-otro td,.crett tr.crg-none td{border-bottom-color:rgba(255,255,255,.25)}
+.crgaddw{margin:-2px 0 12px}
+.crgt{width:100%;border-collapse:collapse}.crgt th,.crgt td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line,rgba(255,255,255,.1))}
+.crgst{display:flex;flex-wrap:wrap;gap:10px}.crgst label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9897,6 +9904,36 @@ window.addEventListener('click',e=>{const T=e.target;if(!T.closest||V.view!=='cr
     modal(tt('Remove delivery','Quitar etapa'),`<p>${esc(tt('Remove “'+crepL(v)+'”…','¿Quitar “'+crepL(v)+'”…'))}</p><div class="crsk"><label><input type="radio" name="w" value="b" checked> <b>${esc(tt('Only in '+d.name,'Solo en '+d.name))}</b> <small class="muted">(${esc(tt(nr+' ticks'+(ni?', '+ni+' planned sheets':''),nr+' marcas'+(ni?', '+ni+' láminas planificadas':'')))})</small></label><label><input type="radio" name="w" value="p"> ${esc(tt('In the whole project ('+m.name+', every building)','En todo el proyecto ('+m.name+', todos los edificios)'))}</label></div><p class="small muted">${esc(tt('Only in this building: the other buildings keep it, and you can use it here again any time.','Solo en este edificio: los demás la mantienen, y la puedes volver a usar aquí cuando quieras.'))}</p>`,async fd=>{
       if(fd.get('w')==='p'){const L=crsList(d).filter(x=>+x.v!==v);D.forEach(k=>{if(crsDropIn(k,v)&&k!==m)croSave(k,true);if(k.etOff){k.etOff=k.etOff.filter(x=>x!==v);if(!k.etOff.length)delete k.etOff;if(k!==m)croSave(k,true)}});crsSave(d,L);toast(tt('Delivery removed from the project.','Etapa eliminada del proyecto.'))}
       else{crsDropIn(d,v);d.etOff=[...new Set([...(d.etOff||[]),v])];CRO.cretSig=null;croSave(d,true);toast(tt(crepL(v)+' is no longer used in '+d.name+'.',crepL(v)+' ya no se usa en '+d.name+'.'))}renderCro()},tt('Remove','Quitar'));return}},true);
+/*CRETGRP*/
+/* the list already stays still by its signature (CRETSTILL): skipping the next redraw after a tick swallowed real changes made right after */
+cretQuiet=function(){};
+/* ---- the sheet list is split by set (Architecture, Structure, Interiors, Other): a sheet moves to its group when its set changes ---- */
+const CRG_ORD=['arq','est','int','otro',''];
+function crgReorder(d){const tb=document.querySelector('#crp .crett tbody');if(!tb||!d)return;const R=cretRows(d);
+  const gi=r=>{const k=CRG_ORD.indexOf(r.set||'');return k<0?CRG_ORD.length:k};const pos=new Map(R.map((r,i)=>[r.id,i]));R.sort((a,b)=>gi(a)-gi(b)||pos.get(a.id)-pos.get(b.id));
+  const tr=new Map();tb.querySelectorAll('tr').forEach(x=>{const c=x.querySelector('[data-cretc]');if(c)tr.set(c.dataset.cretc,x)});if(!tr.size)return;
+  tb.querySelectorAll('tr.crgh').forEach(x=>x.remove());const cols=(document.querySelector('#crp .crett thead tr')||{children:[]}).children.length||7;let last=null;
+  R.forEach(r=>{const x=tr.get(r.id);if(!x)return;const g=r.set||'';if(g!==last){last=g;const n=R.filter(z=>(z.set||'')===g).length;const h=document.createElement('tr');h.className='crgh crg-'+(g||'none');h.innerHTML=`<td colspan="${cols}"><b>${esc(g?cretSetN(g):tt('No set yet','Sin set todavía'))}</b> <small class="muted">${n} ${esc(n===1?tt('sheet','lámina'):tt('sheets','láminas'))}</small></td>`;tb.appendChild(h)}tb.appendChild(x)})}
+{const _r=renderCro;renderCro=function(){const r=_r.apply(this,arguments);try{const d=croCur();if(V.view==='cro'&&CRO.v==='etapas'&&d&&!croIsM(d))crgReorder(d)}catch(e){console.warn(e)}return r}}
+window.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||V.view!=='cro'||CRO.v!=='etapas')return;if(t.dataset.cretset||t.dataset.crfset)setTimeout(()=>{try{crgReorder(croCur())}catch(err){}},0)},true);
+window.addEventListener('click',e=>{const T=e.target;if(!T.closest||V.view!=='cro'||CRO.v!=='etapas')return;if(T.closest('[data-crfet],[data-crfnone],[data-crfsel]'))setTimeout(()=>{try{crgReorder(croCur())}catch(err){}},0)},true);
+/* ---- add sheets to several buildings at once (e.g. Furniture: 4 for Residence, 1 for Caretakers), each with its set and deliveries ---- */
+function crgStagesOf(k){crsUse(k);const L=CRO_EP.slice();crsUse();return L}
+function crgModal(d){const m=croMasterOf(d)||d;const K=croIsM(m)?croKids(m):[m];if(!K.length)return;
+  const row=(k,i)=>{const L=crgStagesOf(k);return `<tr data-crgk="${esc(k.id)}"><td><label><input type="checkbox" name="on_${esc(k.id)}" ${k.id===d.id||croIsM(d)?'checked':''}> <b>${esc(k.name)}</b></label></td><td><input class="inp" type="number" min="0" max="50" name="n_${esc(k.id)}" value="1" style="width:70px"></td><td class="crgst">${L.map(v=>`<label><input type="checkbox" name="e_${esc(k.id)}" value="${v}"> ${esc(crepL(v))}</label>`).join('')}</td></tr>`};
+  modal(tt('Add sheets to several buildings','Agregar láminas a varios edificios'),`<p class="small muted">${esc(tt('E.g. Furniture: 4 sheets for Residence, 1 for Caretakers. They are created as sheets to create, numbered, in each building you tick.','Por ejemplo Mobiliario: 4 láminas para Residence, 1 para Caretakers. Se crean como láminas por crear, numeradas, en cada edificio que marques.'))}</p>
+   <div class="crlg"><label class="fld">${esc(tt('Name','Nombre'))}<input class="inp" name="nm" placeholder="${esc(tt('Furniture','Mobiliario'))}"></label><label class="fld">${esc(tt('Set','Set'))}<select class="inp" name="set" data-crgset="1">${CRET_SETS.map(x=>`<option value="${x.k}">${esc(cretSetN(x.k))}</option>`).join('')}</select></label></div>
+   <table class="crgt"><thead><tr><th>${esc(tt('Building','Edificio'))}</th><th>${esc(tt('Sheets','Láminas'))}</th><th>${esc(tt('Deliveries','Entregas'))}</th></tr></thead><tbody>${K.map(row).join('')}</tbody></table>`,async fd=>{
+    const nm=String(fd.get('nm')||'').trim();if(!nm){mErr(tt('Give the sheets a name.','Ponle nombre a las láminas.'));return false}const set=String(fd.get('set')||'');let tot=0;const done=[];
+    K.forEach(k=>{if(!fd.get('on_'+k.id))return;const n=Math.max(0,Math.min(50,+fd.get('n_'+k.id)||0));if(!n)return;const et=fd.getAll('e_'+k.id).map(Number);const R=cretRows(k);let c=0;
+      for(let i=1;i<=n;i++){const name=n>1?nm+' '+i:nm;if(R.some(r=>cjN(r.n)===cjN(name)))continue;R.push({id:'r'+uid().slice(-6),code:'',n:name,et:et.slice(),nw:1,set:set||undefined,setM:set?1:undefined});c++}
+      if(c){CRO.cretSig=null;croSave(k,true);tot+=c;done.push(k.name+' '+c)}});
+    toast(tot?tt(tot+' sheets created: ',tot+' láminas creadas: ')+done.join(', '):tt('Nothing new to create.','Nada nuevo que crear.'));renderCro()},tt('Create','Crear'));
+  const sync=()=>{const f=$('#mForm');if(!f)return;const set=f.querySelector('[name=set]').value;const S=crssMap(d);K.forEach(k=>{const def=(S[set]||[]);f.querySelectorAll(`[name="e_${CSS.escape(k.id)}"]`).forEach(c=>{c.checked=def.includes(+c.value)})})};sync();
+  const sel=$('#mForm [name=set]');if(sel)sel.addEventListener('change',sync)}
+{const _r=renderCro;renderCro=function(){const r=_r.apply(this,arguments);try{const d=croCur();const el=$('#crp .cret');if(V.view==='cro'&&CRO.v==='etapas'&&d&&el&&!el.querySelector('[data-crgadd]')){const bar=el.querySelector('.crsbar');
+  if(bar)bar.insertAdjacentHTML('afterend',`<div class="crgaddw"><button type="button" class="btn sm" data-crgadd="1">${ic('layers')} ${esc(tt('Add sheets to several buildings','Agregar láminas a varios edificios'))}</button></div>`)}}catch(e){console.warn(e)}return r}}
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest||!T.closest('[data-crgadd]')||V.view!=='cro')return;const d=croCur();if(d)crgModal(d)},true);
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
