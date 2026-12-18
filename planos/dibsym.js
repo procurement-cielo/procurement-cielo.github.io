@@ -189,10 +189,10 @@ function floorPar(o){const P_=o.p||[[0,0],[600,0]];const x0=P_[0][0],x1=P_[P_.le
 function offsC(P,d,sd){/* closed polyline (last point = first) */const n=P.length;const Q=[P[n-2],...P,P[1]];return offs(Q,d,sd).slice(1,-1)}
 function wallPar(o){const P_=o.p||[[0,0],[300,0]];if(P_.length<2)return [];const t=o.wt||15,n=P_.length;const cl=n>3&&Math.hypot(P_[0][0]-P_[n-1][0],P_[0][1]-P_[n-1][1])<1;
   const wc=o.wc||{},fa=Math.min(wc.a||0,t/3),fb=Math.min(wc.b||0,t/3),m=wc.m||'blk';const ofs=(d,sd)=>cl?offsC(P_,d,sd):offs(P_,d,sd);
-  const A_=ofs(t/2,1),B_=ofs(t/2,-1);const out=[pl(A_),pl(B_)];
-  if(!cl)out.push(L(A_[0][0],A_[0][1],B_[0][0],B_[0][1]),L(A_[n-1][0],A_[n-1][1],B_[n-1][0],B_[n-1][1]));
+  const A_=ofs(t/2,1),B_=ofs(t/2,-1);const out=o.ho?[]:[pl(A_),pl(B_)];
+  if(!cl&&!o.ho){const nc=o.nc||[];if(!nc[0])out.push(L(A_[0][0],A_[0][1],B_[0][0],B_[0][1]));if(!nc[1])out.push(L(A_[n-1][0],A_[n-1][1],B_[n-1][0],B_[n-1][1]))}
   /* finish layers (plaster / tiles): a thin line where the core starts */
-  if(fa>0)out.push(W(.45),pl(ofs(t/2-fa,1)),W(1));if(fb>0)out.push(W(.45),pl(ofs(t/2-fb,-1)),W(1));
+  if(!o.ho){if(fa>0)out.push(W(.45),pl(ofs(t/2-fa,1)),W(1));if(fb>0)out.push(W(.45),pl(ofs(t/2-fb,-1)),W(1))}
   if(o.hx===0)return out;const c0=-t/2+fb,c1=t/2-fa,ct=c1-c0;let sd_=7;const rr=(()=>{let z=(o.seed||1)*9301+49297;return ()=>(z=(z*9301+49297)%233280)/233280})();
   out.push(W(.42));
   for(let i=0;i<n-1;i++){const a=P_[i],b=P_[i+1];const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1)continue;const ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len,nx=-uy,ny=ux;const at=(s_,d)=>[a[0]+ux*s_+nx*d,a[1]+uy*s_+ny*d];
