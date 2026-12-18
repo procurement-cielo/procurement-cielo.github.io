@@ -1252,6 +1252,33 @@ h1.crname+.crarq{margin-top:2px}
 .crett th:last-child,.crett td:last-child{width:32px}
 .crbld a .crwho{background:var(--wc)!important;color:#fff!important;box-shadow:0 0 0 1.5px #fff8}
 @media (max-width:700px){.crett{min-width:600px}.crett .cretcode{min-width:62px}.crett th:first-child,.crett td:first-child{width:70px}.crett th:nth-child(n+3):not(:last-child){width:56px}}
+/*CROLAMPV*/
+.cretcd{display:flex;align-items:center;gap:4px}
+.cretpvb1{flex:none;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:color-mix(in srgb,var(--accent) 14%,transparent);color:inherit;display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+.cretpvb1:hover{transform:scale(1.12)}.cretpvb1 .ico{width:14px;height:14px}
+.cretpvb0{flex:none;width:26px}
+.cretr{border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+.cretr summary{cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cretrl{display:grid;gap:6px;margin:6px 0}
+.cretrr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;animation:crmIn .3s ease both;animation-delay:calc(var(--i,0)*40ms)}
+.cretrr .inp{width:90px}
+#modal.cretpvm .mbox,#modal.cretpvm .card,#modal.cretpvm>div{max-width:min(1500px,96vw)!important;width:96vw}
+.cretpv{display:grid;gap:8px}
+.cretpvb{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cretpvet{display:flex;gap:4px}.cretpvet em{font-style:normal;font-size:11px;padding:0 7px;border-radius:999px;background:color-mix(in srgb,#C9A227 28%,transparent)}
+.cretpvc{max-height:75vh;overflow:auto;border-radius:10px;background:#fff}
+.cretpvc canvas{display:block;animation:crmIn .35s ease both}
+@media (prefers-reduced-motion:reduce){.cretrr,.cretpvc canvas{animation:none}}
+.cretnd{display:flex;gap:6px;align-items:center}
+.cretnd>.inp:first-child{flex:1;min-width:120px}
+.cretset{flex:none;width:auto!important;font-size:12px;padding:4px 6px!important}
+.cretset.sug{border-style:dashed;opacity:.85}
+.cretset.man{border-color:var(--accent);font-weight:600}
+@media (max-width:700px){.cretnd{flex-wrap:wrap}.cretset{width:100%!important}}
+.crett th:first-child,.crett td:first-child{width:132px}
+.cretcd .inp{min-width:72px}
+.cretrr select.inp{min-width:150px;width:auto}
+@media (max-width:700px){.crett th:first-child,.crett td:first-child{width:118px}.crett{min-width:640px}}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9531,6 +9558,59 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||V.vie
   if(ds.cretc){const r=cretRows(d).find(x=>x.id===ds.cretc);if(r){r.code=t.value.trim();croSave(d,true)}return}
   if(ds.cretn){const r=cretRows(d).find(x=>x.id===ds.cretn);if(r){r.n=t.value.trim()||r.n;croSave(d,true)}return}
   if(ds.cretpdf&&t.files&&t.files.length){(async()=>{let all=[];for(const f of t.files){try{all=all.concat(await crlPdfSheets(f,m=>toast(m)))}catch(err){}}const n=cretAdd(d,all);toast(tt(n+' sheets read from the PDF.',n+' láminas leídas del PDF.'));t.value='';renderCro()})()}});
+/*CROLAMPV*/
+{const _mo=modal;modal=function(){const m=document.getElementById("modal");if(m)m.classList.remove("cretpvm");return _mo.apply(this,arguments)}}
+/* ---- see each sheet: the set PDF is kept, every row remembers its page; and prefix rules (A → architecture deliveries, ID → Interiorismo) ---- */
+const CRET_SETS=[{k:'arq',n:['Architecture','Arquitectónico'],et:[60,90,100]},{k:'int',n:['Interiors','Interiorismo'],et:[300]},{k:'est',n:['Structure','Estructural'],et:[60,90,100]},{k:'otro',n:['Other','Otro'],et:[]}];
+const cretSetN=k=>{const x=CRET_SETS.find(z=>z.k===k);return x?tt(x.n[0],x.n[1]):''};
+const CRET_RDEF=[{p:'A',set:'arq'},{p:'ID',set:'int'},{p:'S',set:'est'},{p:'E',set:'est'}];
+function cretRules(d){const m=croMasterOf(d)||d;return Array.isArray(m.etR)?m.etR.map(r=>r.set?r:{p:r.p,set:(r.et||[]).includes(300)?'int':'arq'}):CRET_RDEF.map(r=>({...r}))}
+function cretRule(d,code){const c=String(code||'').toUpperCase().replace(/\s+/g,'');if(!c)return null;let best=null;cretRules(d).forEach(r=>{const p=String(r.p||'').toUpperCase().trim();if(!p||!c.startsWith(p))return;
+  const nx=c.charAt(p.length);if(nx&&/[A-Z]/.test(nx))return;if(!best||p.length>best.p.length)best={...r,p}});return best}
+function cretSaveRules(d,R){const m=croMasterOf(d)||d;m.etR=R;croSave(m,true)}
+/* suggest the set from the rules (never over a set chosen by hand) */
+function cretGuess(d,r,force){if(r.setM&&!force)return false;const ru=cretRule(d,r.code);if(!ru)return false;const S=CRET_SETS.find(x=>x.k===ru.set);if(!S)return false;const ch=r.set!==S.k;r.set=S.k;delete r.setM;if(ch||!r.et.length)r.et=[...S.et];return true}
+{const _a=cretAdd;cretAdd=function(d,L,nw){const before=new Set(cretRows(d).map(r=>r.id));const n=_a.apply(this,arguments);const R=cretRows(d);
+  L.forEach(s=>{const r=R.find(r=>(s.code&&r.code&&r.code.toUpperCase()===s.code.toUpperCase())||(!s.code&&r.n===s.n&&!before.has(r.id)));if(!r)return;
+    if(s.pdf){r.pdf=s.pdf;r.pg=s.pg;if(!r.n||/^(Lámina|Sheet) \d+$/.test(r.n))r.n=s.n||r.n}
+    if(!before.has(r.id))cretGuess(d,r)});croSave(d,true);return n}}
+/* PDF of the set: kept once as a file, each sheet points to its page */
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.cretpdf||!t.files||!t.files.length)return;e.stopImmediatePropagation();const d=croCur();if(!d)return;const F=[...t.files];t.value='';
+  (async()=>{let all=[],kept=0;for(const f of F){let id=null;try{id=await putAsset(f)}catch(err){}if(id)kept++;try{const S=await crlPdfSheets(f,m=>toast(m));all=all.concat(S.map(s=>({...s,pdf:id||undefined,src:f.name})))}catch(err){toast(tt('That PDF could not be read.','No se pudo leer ese PDF.'))}}
+    const n=cretAdd(d,all);const linked=all.filter(s=>s.pdf).length;toast(tt(n+' new sheets'+(linked?', '+linked+' with preview':'')+'.',n+' láminas nuevas'+(linked?', '+linked+' con vista previa':'')+'.'));renderCro()})()},true);
+async function cretPv(d,rid){const R=cretRows(d).filter(r=>r.pdf);let k=R.findIndex(r=>r.id===rid);if(k<0)return;
+  const draw=async()=>{const r=R[k];modal((r.code?r.code+' · ':'')+r.n,`<div class="cretpv"><div class="cretpvb"><button type="button" class="btn sm" data-cretpvn="-1" ${k?'':'disabled'}>‹</button><span class="small muted">${k+1} / ${R.length} · ${esc(tt('page ','página '))}${r.pg||1}</span><button type="button" class="btn sm" data-cretpvn="1" ${k<R.length-1?'':'disabled'}>›</button><span class="sp"></span><span class="cretpvet">${CRO_EP.filter(v=>r.et.includes(v)).map(v=>`<em>${esc(crepL(v))}</em>`).join('')}</span><button type="button" class="btn sm ghost" data-cretpvz="1">${esc(tt('Zoom','Zoom'))}</button></div><div class="cretpvc" id="cretPvC"><p class="small muted">${esc(tt('Loading the sheet…','Cargando la lámina…'))}</p></div></div>`,null);
+    $('#modal').classList.add('cretpvm');
+    try{const lib=await pdfjs();const pdf=await lib.getDocument({data:new Uint8Array(await bytesOf(r.pdf))}).promise;const pg=await pdf.getPage(Math.min(pdf.numPages,r.pg||1));const box=$('#cretPvC');if(!box)return;
+      const w=Math.min(box.clientWidth||900,1600);const vp1=pg.getViewport({scale:1});const sc=(w/vp1.width)*(CRO.pvz?2.2:1)*Math.min(2,devicePixelRatio||1);const vp=pg.getViewport({scale:sc});
+      const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=(vp.width/Math.min(2,devicePixelRatio||1))+'px';await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;box.innerHTML='';box.append(c)}
+    catch(err){const box=$('#cretPvC');if(box)box.innerHTML=`<p class="small crlate">${esc(tt('The PDF of this sheet could not be opened here.','No se pudo abrir el PDF de esta lámina aquí.'))}</p>`}};
+  CRO.pvk={d:d.id,R:R.map(r=>r.id),go:j=>{k=Math.max(0,Math.min(R.length-1,k+j));draw()},re:draw};draw()}
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
+  if(b=T.closest('[data-cretpv]')){const d=croCur();if(d)cretPv(d,b.dataset.cretpv);return}
+  if(b=T.closest('[data-cretpvn]')){if(CRO.pvk)CRO.pvk.go(+b.dataset.cretpvn);return}
+  if(T.closest('[data-cretpvz]')){CRO.pvz=!CRO.pvz;if(CRO.pvk)CRO.pvk.re();return}
+  if(V.view!=='cro')return;const d=croCur();if(!d)return;
+  if(T.closest('[data-cretradd]')){const R=cretRules(d);R.push({p:'',et:[]});cretSaveRules(d,R);renderCro();return}
+  if(b=T.closest('[data-cretrdel]')){const R=cretRules(d);R.splice(+b.dataset.cretrdel,1);cretSaveRules(d,R);renderCro();return}
+  if(T.closest('[data-cretrapp]')){let n=0;const k=cretRows(d).filter(r=>r.setM).length;cretRows(d).forEach(r=>{if(cretGuess(d,r))n++});croSave(d,true);toast(tt('Rules applied to '+n+' sheets'+(k?' ('+k+' chosen by hand stay as they are)':'')+'.','Reglas aplicadas a '+n+' láminas'+(k?' ('+k+' escogidas a mano se quedan como están)':'')+'.'));renderCro();return}},true);
+document.addEventListener('keydown',e=>{if(!CRO.pvk||$('#modal').hidden||!$('#cretPvC'))return;if(e.key==='ArrowRight'){CRO.pvk.go(1);e.preventDefault()}if(e.key==='ArrowLeft'){CRO.pvk.go(-1);e.preventDefault()}});
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||V.view!=='cro')return;const d=croCur();if(!d)return;
+  if(t.dataset.cretrp!=null){const R=cretRules(d);R[+t.dataset.cretrp].p=t.value.trim().toUpperCase();cretSaveRules(d,R);return}
+  if(t.dataset.cretrs!=null){const R=cretRules(d);R[+t.dataset.cretrs].set=t.value;cretSaveRules(d,R);renderCro();return}
+  if(t.dataset.cretset){const r=cretRows(d).find(x=>x.id===t.dataset.cretset);if(!r)return;if(t.value==='~'){delete r.setM;cretGuess(d,r,true)}else{const S=CRET_SETS.find(x=>x.k===t.value);r.set=t.value||undefined;r.setM=1;if(S)r.et=[...S.et]}croSave(d,true);renderCro();return}});
+/* draw the preview buttons and the rules box into the Etapas view */
+{const _r=renderCro;renderCro=function(){const r=_r.apply(this,arguments);try{const el=$('#crp .cret');const d=croCur();if(!el||!d||croIsM(d)||!$('#crp .crett'))return r;const R=cretRows(d);
+  el.querySelectorAll('[data-cretc]').forEach(inp=>{const row=R.find(x=>x.id===inp.dataset.cretc);if(!row)return;const td=document.createElement('div');td.className='cretcd';inp.replaceWith(td);td.append(inp);
+    td.insertAdjacentHTML('afterbegin',row.pdf?`<button type="button" class="cretpvb1" data-cretpv="${esc(row.id)}" title="${esc(tt('See the sheet','Ver la lámina'))}">${ic('eye')}</button>`:`<span class="cretpvb0" title="${esc(tt('Upload the set PDF to see it','Sube el PDF del set para verla'))}"></span>`)});
+  el.querySelectorAll('[data-cretn]').forEach(inp=>{const row=R.find(x=>x.id===inp.dataset.cretn);if(!row)return;const td=document.createElement('div');td.className='cretnd';inp.replaceWith(td);td.append(inp);
+    inp.insertAdjacentHTML('afterend',`<select class="inp cretset${row.setM?' man':row.set?' sug':''}" data-cretset="${esc(row.id)}" title="${esc(row.setM?tt('Chosen by you','Escogido por ti'):row.set?tt('Suggested by the rules','Sugerido por las reglas'):'')}"><option value="">${esc(tt('Set…','Set…'))}</option>${CRET_SETS.map(z=>`<option value="${z.k}" ${row.set===z.k?'selected':''}>${esc(cretSetN(z.k))}${row.set===z.k&&!row.setM?' ✦':''}</option>`).join('')}${row.setM?`<option value="~">${esc(tt('↺ Back to the suggestion','↺ Volver a la sugerencia'))}</option>`:''}</select>`)});
+  const RU=cretRules(d);const bar=el.querySelector('.cretbar');if(bar)bar.insertAdjacentHTML('afterend',`<details class="cretr"${(croMasterOf(d)||d).etR?'':' open'}><summary><b>${esc(tt('Rules by prefix','Reglas por prefijo'))}</b> <span class="small muted">${esc(RU.filter(x=>x.p).map(x=>x.p+' → '+cretSetN(x.set)).join(' · '))}</span></summary>
+    <p class="small muted">${esc(tt('The app suggests the set from the sheet number (and with it its usual deliveries). It is only a suggestion: pick another set on any sheet and that one wins.','La app sugiere el set según el número de la lámina (y con eso sus entregas de siempre). Es solo una sugerencia: escoge otro set en cualquier lámina y manda el tuyo.'))}</p>
+    <div class="cretrl">${RU.map((x,i)=>`<div class="cretrr" style="--i:${i}"><input class="inp" data-cretrp="${i}" value="${esc(x.p||'')}" placeholder="A, ID, S…"><span>→</span><select class="inp" data-cretrs="${i}">${CRET_SETS.map(z=>`<option value="${z.k}" ${x.set===z.k?'selected':''}>${esc(cretSetN(z.k))}</option>`).join('')}</select><button type="button" class="lnk" data-cretrdel="${i}">×</button></div>`).join('')}</div>
+    <div class="row"><button type="button" class="btn sm" data-cretradd="1">＋ ${esc(tt('Rule','Regla'))}</button><button type="button" class="btn sm pri" data-cretrapp="1">${esc(tt('Suggest for the sheets not chosen by hand','Sugerir en las láminas no escogidas a mano'))}</button></div></details>`)}catch(e){console.warn(e)}return r}}
+/* from a planned sheet in the Gantt: see its page */
+{const _m=croItemModal;croItemModal=function(doc,it,isNew){const r=_m.apply(this,arguments);try{if(!isNew&&it&&it.lr){const row=(doc.lr||[]).find(x=>x.id===it.lr);if(row&&row.pdf){const b=document.createElement('button');b.type='button';b.className='btn sm';b.innerHTML=`${ic('eye')} ${esc(tt('See the sheet','Ver la lámina'))}`;b.onclick=()=>{CRO.edit=null;cretPv(doc,row.id)};const mb=$('#mBody');if(mb)mb.prepend(b)}}}catch(e){}return r}}
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
