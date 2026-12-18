@@ -9910,7 +9910,7 @@ cretQuiet=function(){};
 /* ---- the sheet list is split by set (Architecture, Structure, Interiors, Other): a sheet moves to its group when its set changes ---- */
 const CRG_ORD=['arq','est','int','otro',''];
 function crgReorder(d){const tb=document.querySelector('#crp .crett tbody');if(!tb||!d)return;const R=cretRows(d);
-  const gi=r=>{const k=CRG_ORD.indexOf(r.set||'');return k<0?CRG_ORD.length:k};const pos=new Map(R.map((r,i)=>[r.id,i]));R.sort((a,b)=>gi(a)-gi(b)||pos.get(a.id)-pos.get(b.id));
+  const gi=r=>{const k=CRG_ORD.indexOf(r.set||'');return k<0?CRG_ORD.length:k};const pos=new Map(R.map((r,i)=>[r.id,i]));R.sort((a,b)=>gi(a)-gi(b)||crgCmp(a,b)||pos.get(a.id)-pos.get(b.id));
   const tr=new Map();tb.querySelectorAll('tr').forEach(x=>{const c=x.querySelector('[data-cretc]');if(c)tr.set(c.dataset.cretc,x)});if(!tr.size)return;
   tb.querySelectorAll('tr.crgh').forEach(x=>x.remove());const cols=(document.querySelector('#crp .crett thead tr')||{children:[]}).children.length||7;let last=null;
   R.forEach(r=>{const x=tr.get(r.id);if(!x)return;const g=r.set||'';if(g!==last){last=g;const n=R.filter(z=>(z.set||'')===g).length;const h=document.createElement('tr');h.className='crgh crg-'+(g||'none');h.innerHTML=`<td colspan="${cols}"><b>${esc(g?cretSetN(g):tt('No set yet','Sin set todavía'))}</b> <small class="muted">${n} ${esc(n===1?tt('sheet','lámina'):tt('sheets','láminas'))}</small></td>`;tb.appendChild(h)}tb.appendChild(x)})}
@@ -9934,6 +9934,16 @@ function crgModal(d){const m=croMasterOf(d)||d;const K=croIsM(m)?croKids(m):[m];
 {const _r=renderCro;renderCro=function(){const r=_r.apply(this,arguments);try{const d=croCur();const el=$('#crp .cret');if(V.view==='cro'&&CRO.v==='etapas'&&d&&el&&!el.querySelector('[data-crgadd]')){const bar=el.querySelector('.crsbar');
   if(bar)bar.insertAdjacentHTML('afterend',`<div class="crgaddw"><button type="button" class="btn sm" data-crgadd="1">${ic('layers')} ${esc(tt('Add sheets to several buildings','Agregar láminas a varios edificios'))}</button></div>`)}}catch(e){console.warn(e)}return r}}
 document.addEventListener('click',e=>{const T=e.target;if(!T.closest||!T.closest('[data-crgadd]')||V.view!=='cro')return;const d=croCur();if(d)crgModal(d)},true);
+/*CRETORD*/
+function crgCmp(a,b){const ca=String(a.code||'').toUpperCase().replace(/[-_.\s]/g,''),cb=String(b.code||'').toUpperCase().replace(/[-_.\s]/g,'');if(ca&&!cb)return -1;if(!ca&&cb)return 1;
+  if(ca&&cb){const x=ca.localeCompare(cb,undefined,{numeric:true});if(x)return x}return String(a.n||'').localeCompare(String(b.n||''),undefined,{numeric:true})}
+/* ---- the PDF of "Plan de láminas" is kept too, so every sheet that came from it can be previewed in Etapas ---- */
+{const _f=crlFiles;crlFiles=async function(files){const F=[...(files||[])].filter(f=>/pdf/i.test(f.type)||/\.pdf$/i.test(f.name));const r=await _f.apply(this,arguments);
+  try{const d=CRO.lam&&croGet(CRO.lam.doc);const m=d&&(croMasterOf(d)||d);if(m)for(const f of F){putAsset(f).then(id=>{if(!id)return;m.pdfSrc={...(m.pdfSrc||{}),[f.name]:id};croSave(m,true);try{if(CRO.lam)CRO.lam.sheets.forEach(s=>{if(s.src===f.name)s.pdf=id})}catch(e){}}).catch(()=>{})}}catch(e){}return r}}
+{const _c=cretRows;cretRows=function(d){const R=_c.apply(this,arguments);try{const m=croMasterOf(d)||d;const P=m.pdfSrc||{};let ch=false;R.forEach(r=>{if(!r.pdf&&r.src&&P[r.src]&&r.pg){r.pdf=P[r.src];ch=true}if(!r.set&&!r.setM&&(r.code||r.n)&&!r.__g){r.__g=1;const e=r.et.slice();try{cretGuess(d,r)}catch(x){}r.et=e;delete r.__g;if(r.set)ch=true}});if(ch&&!d.__crpT){d.__crpT=1;setTimeout(()=>{delete d.__crpT;croSave(d,true)},0)}}catch(e){}return R}}
+/* a file without preview says how to get it: upload the same PDF with Replace (same numbers keep everything) */
+{const _h=crfFilesHTML;crfFilesHTML=function(d){let h=_h.apply(this,arguments);try{crfGroups(d).forEach(g=>{if(g.L.some(r=>r.pdf))return;const k=g.k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  h=h.replace(new RegExp('(data-crfrep="'+k.replace(/"/g,'&quot;')+'" hidden></label>)'),`$1<label class="btn sm pri" title="${esc(tt('Upload this same PDF: the sheets keep their deliveries and set, get their page, and the ones read without number are fixed','Sube este mismo PDF: las láminas conservan entregas y set, reciben su página, y se corrigen las que se leyeron sin número'))}">${ic('eye')} ${esc(tt('Turn on preview','Activar vista previa'))}<input type="file" accept="application/pdf" data-crfrep="${esc(g.k)}" hidden></label>`)})}catch(e){}return h}}
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
