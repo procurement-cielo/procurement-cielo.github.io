@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.49.1", "d": "18 dic", "n": ["Dibujo › Renderizar: “Mandar a Gemini (tu plan Pro)” manda el boceto con la descripción lista a tu app de Gemini, sin costo extra. “Traer el render” pone la imagen que hizo Gemini en tu dibujo."]};
+self.__crVer={"v": "7.49.4", "d": "18 dic", "n": ["Dibujo › Renderizar: “Mandar a Gemini (tu plan Pro)” manda el boceto con la descripción lista a tu app de Gemini, sin costo extra. “Traer el render” pone la imagen que hizo Gemini en tu dibujo."]};
 /* Cieloroto: version label (bottom right) and automatic updates.
    When a new version is published it installs by itself on every device (phone, iPad, PC, Android app):
    the app looks for it on open, when it comes back to the screen, when the signal returns and every 15 min,
