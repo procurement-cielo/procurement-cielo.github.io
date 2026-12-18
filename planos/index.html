@@ -1313,6 +1313,9 @@ h1.crname+.crarq{margin-top:2px}
 .crsch{display:inline-flex;align-items:center;gap:2px;padding:3px 4px 3px 10px;border:1px solid var(--line,rgba(255,255,255,.14));border-radius:999px}
 .crsch .lnk{display:inline-flex;gap:4px;align-items:center}.crsch .ico{width:12px;height:12px;opacity:.6}.crsx{padding:0 6px;color:#e88}
 .crsk{display:flex;flex-direction:column;gap:6px}
+/*CRETSETS*/
+.crss{display:grid;gap:6px;margin:4px 0 12px}.crsst{border-collapse:collapse;width:auto}.crsst th,.crsst td{padding:4px 12px;text-align:center;font-size:.9em}.crsst td:first-child{text-align:left;font-weight:600}
+.crsst input{width:18px;height:18px;accent-color:var(--accent,#b5654a)}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9825,6 +9828,24 @@ document.addEventListener('click',e=>{const T=e.target;if(!T.closest||V.view!=='
       const L=crsList(d).filter(x=>+x.v!==v);D.forEach(k=>{let ch=false;(k.lr||[]).forEach(r=>{if((r.et||[]).includes(v)){r.et=r.et.filter(x=>x!==v);ch=true}});if(k.et&&k.et[v]){delete k.et[v];ch=true}
         const gone=new Set(k.it.filter(i=>i.lam===1&&+i.ep===v&&i.st!=='ok').map(i=>i.id));if(gone.size){k.it=k.it.filter(i=>!gone.has(i.id));k.it.forEach(i=>{if(i.req)i.req=i.req.filter(x=>!gone.has(x));if(i.dep)i.dep=i.dep.filter(x=>!gone.has(x))});k.it=k.it.filter(i=>!(i.lam==='wk'&&(!i.req||!i.req.length)));ch=true}
         if(ch&&k!==(croMasterOf(d)||d))croSave(k,true)});crsSave(d,L);toast(tt('Delivery removed.','Etapa eliminada.'));renderCro()},tt('Remove','Eliminar'));return}},true);
+/*CRETSETS*/
+/* ---- each set says which deliveries its sheets go in (Architecture → 60% and 100%, Interiors → Interiors...); the sheets follow it ---- */
+const CRSS_DEF={};CRET_SETS.forEach(x=>CRSS_DEF[x.k]=x.et.slice());
+function crssMap(d){const m=d?(croMasterOf(d)||d):null;const M={};CRET_SETS.forEach(x=>{const v=m&&m.etS&&Array.isArray(m.etS[x.k])?m.etS[x.k]:CRSS_DEF[x.k];M[x.k]=v.map(Number).filter(v=>CRO_EP.includes(v))});return M}
+{const _u=crsUse;crsUse=function(d){_u.apply(this,arguments);try{const M=crssMap(d||croCur());CRET_SETS.forEach(x=>{x.et=M[x.k].slice()})}catch(e){}}}
+/* applying the rules: the set is suggested AND the boxes follow that set (sheets chosen by hand keep their set) */
+function crssApplyAll(d){crsUse(d);let n=0;crsDocs(d).forEach(k=>{if(croIsM(k)&&!(k.lr||[]).length)return;let ch=false;cretRows(k).forEach(r=>{const b=(r.set||'')+'|'+r.et.slice().sort().join();if(!r.setM)cretGuess(k,r);
+    const S=r.set&&CRET_SETS.find(x=>x.k===r.set);if(S&&!r.setM)r.et=S.et.slice();if((r.set||'')+'|'+r.et.slice().sort().join()!==b){n++;ch=true}});if(ch)croSave(k,true)});CRO.cretSig=null;return n}
+crnApply=function(d){return crssApplyAll(d)};
+function crssHTML(d){const M=crssMap(d);return `<div class="crss"><b>${esc(tt('Deliveries of each set','Qué entregas lleva cada set'))}</b><span class="small muted">${esc(tt('Changing a box here changes it on every sheet of that set, in every building.','Cambiar una casilla aquí la cambia en todas las láminas de ese set, en todos los edificios.'))}</span>
+  <table class="crsst"><thead><tr><th></th>${CRO_EP.map(v=>`<th>${esc(crepL(v))}</th>`).join('')}</tr></thead><tbody>${CRET_SETS.map(x=>`<tr><td>${esc(cretSetN(x.k))}</td>${CRO_EP.map(v=>`<td><input type="checkbox" data-crss="${x.k}|${v}" ${M[x.k].includes(v)?'checked':''}></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
+{const _r=renderCro;renderCro=function(){const r=_r.apply(this,arguments);try{const d=croCur();const box=$('#crp .cretr');if(d&&box&&!box.querySelector('.crss')){const rl=box.querySelector('.cretrl');if(rl)rl.insertAdjacentHTML('beforebegin',crssHTML(d))}}catch(e){console.warn(e)}return r}}
+window.addEventListener('click',e=>{const T=e.target;if(!T.closest||V.view!=='cro'||!T.closest('[data-cretrapp]'))return;e.stopImmediatePropagation();const d=croCur();if(!d)return;const k=crsDocs(d).reduce((s,x)=>s+(x.lr||[]).filter(r=>r.setM).length,0);
+  const n=crssApplyAll(d);toast(tt('Rules applied: '+n+' sheets changed'+(k?' ('+k+' chosen by hand keep their set)':'')+'.','Reglas aplicadas: '+n+' láminas cambiaron'+(k?' ('+k+' escogidas a mano mantienen su set)':'')+'.'));renderCro()},true);
+window.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.crss||V.view!=='cro')return;e.stopImmediatePropagation();const d=croCur();if(!d)return;const [k,vs]=t.dataset.crss.split('|');const v=+vs;
+  const m=croMasterOf(d)||d;const M=crssMap(d);M[k]=M[k].filter(x=>x!==v);if(t.checked)M[k].push(v);M[k].sort((a,b)=>a-b);m.etS={...(m.etS||{}),[k]:M[k]};croSave(m,true);crsUse(d);
+  let n=0;crsDocs(d).forEach(x=>{let ch=false;(x.lr||[]).forEach(r=>{if(r.set!==k)return;const has=r.et.includes(v);if(t.checked&&!has){r.et.push(v);ch=true;n++}if(!t.checked&&has){r.et=r.et.filter(z=>z!==v);ch=true;n++}});if(ch&&x!==m)croSave(x,true)});if(n&&m.lr)croSave(m,true);
+  CRO.cretSig=null;toast(tt(cretSetN(k)+': '+n+' sheets updated.',cretSetN(k)+': '+n+' láminas actualizadas.'));renderCro()},true);
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
