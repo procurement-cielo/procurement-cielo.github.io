@@ -446,10 +446,11 @@ async function geminiImageModels(env) {
 async function iaRender(j, env) {
   const img = String(j.img || '');
   if (!/^[A-Za-z0-9+/=]{100,}$/.test(img)) return { error: 'noimg' };
-  const prompt = clip(j.prompt, 4000);
+  const prompt = clip(j.prompt, 6000);
+  const refs = (Array.isArray(j.refs) ? j.refs : []).slice(0, 4).map(String).filter(r => /^[A-Za-z0-9+/=]{100,}$/.test(r) && r.length < 2e6);
   const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
-    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/png', data: img } }, { text: prompt }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } }) });
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/png', data: img } }, ...refs.map(r => ({ inline_data: { mime_type: 'image/jpeg', data: r } })), { text: prompt }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } }) });
   const L = env.GEMINI_IMAGE_MODEL ? [env.GEMINI_IMAGE_MODEL] : await geminiImageModels(env);
   let r = null;
   for (const m of L.slice(0, 3)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404) IMODELS = null; }
