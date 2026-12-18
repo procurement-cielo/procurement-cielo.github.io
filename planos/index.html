@@ -1347,6 +1347,15 @@ h1.crname+.crarq{margin-top:2px}
 .crdau{color:light-dark(#2f6b5e,#8fd0bf);font-weight:600}
 .crdhint{color:light-dark(#2f6b5e,#8fd0bf);margin-top:-2px}
 @media (max-width:700px){.crdr>b{min-width:0;width:100%}}
+/*CROAYUDA*/
+.cryroles{display:grid;gap:8px}
+.cryr{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cryr>b{min-width:80px}
+.cryr select.inp{width:auto}
+.cryc{display:inline-flex;align-items:center;gap:4px;font-size:13px}
+.cryd .inp{width:64px;display:inline-block}
+.cryr:not(:has(.cryc input:checked)) .cryd{display:none}
+.cryspd .inp{max-width:120px}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9276,7 +9285,7 @@ function crwOwner(d){if(d.arq)return d.arq;const L=d.lamPpl||[];return L.length=
 crqPlan=function(doc,o){const DS=crqDocs(doc);const m=croMasterOf(doc)||doc;const T=[];const dl=new Map();
   DS.forEach(d=>{d.it.forEach(h=>{if(h.k!=='h'||h.st==='ok'||h.lam==='wk')return;(h.req||[]).forEach(r=>{const x=cAdd(d,cSnap(d,h.s,true),-o.buf);const k=d.id+'|'+r;if(!dl.has(k)||x<dl.get(k).d)dl.set(k,{d:x,h})})})});
   DS.forEach(d=>d.it.forEach(i=>{if((i.k==='t'||i.k==='p')&&!i.fx&&i.st!=='ok'&&i.st!=='na'&&i.lam!=='wk')T.push({d,i,key:d.id+'|'+i.id,dl:crnDl(d,i,(dl.get(d.id+'|'+i.id)||{}).d,o),h:(dl.get(d.id+'|'+i.id)||{}).h,n:Math.max(1,i.d||1)})}));
-  T.forEach(t=>{t.w=t.i.lw>0?t.i.lw:t.n;t.sh=t.i.k==='p';t.ef=crsEf(t.d,t.i)});let WE='9999-12-31';const sc=o.sc||1;T.forEach(t=>{t.e=t.sh?Math.max(0.25,t.w*sc):t.w});
+  T.forEach(t=>{t.w=t.i.lam===1&&t.i.k==='p'&&crySpd(doc,o)>0?crySpd(doc,o):t.i.lw>0?t.i.lw:t.n;t.sh=t.i.k==='p';t.ef=crsEf(t.d,t.i)});let WE='9999-12-31';const sc=o.sc||1;T.forEach(t=>{t.e=t.sh?Math.max(0.25,t.w*sc):t.w});
   /* projects */
   const PR=new Map();T.forEach(t=>{const k=crwProjKey(t,m);if(!PR.has(k))PR.set(k,{k,name:crwProjName(t,m),d:t.d,q:[],dl:'9999-12-31'});const p=PR.get(k);p.q.push(t);if(t.dl<p.dl)p.dl=t.dl});
   PR.forEach(p=>{const ow=(o.own||{})[p.k]!=null?(o.own||{})[p.k]:(p.d!==m?crwOwner(p.d):'');p.own=o.ppl.includes(ow)?ow:'';
@@ -9299,7 +9308,7 @@ crqPlan=function(doc,o){const DS=crqDocs(doc);const m=croMasterOf(doc)||doc;cons
     /* owners pick first, then those who are free */
     const nx=x=>{if(x.carry)return '0000';let v='9999-12-31';PL.forEach(p=>{if(p.own===x.p){const d=nd(p,x.p);if(d<v)v=d}});return v};
     const order=P.slice().sort((a,b)=>((a.carry||a.cur&&a.cur.own===a.p)?0:1)-((b.carry||b.cur&&b.cur.own===b.p)?0:1)||(nx(a)<nx(b)?-1:nx(a)>nx(b)?1:0));
-    order.forEach(x=>{const pr=choose(x);if(pr){busy.add(pr.k);pick.set(x.p,pr)}});
+    /*CROAYUDA*/if(o.help===false)order.forEach(x=>{const pr=choose(x);if(pr){busy.add(pr.k);pick.set(x.p,pr)}});else cryWeek({P,PL,busy,pick,w,o,nd,avail,choose,order});
     P.forEach(x=>{let pr=pick.get(x.p);if(!pr)return;const ia=x.Z.findIndex(z=>z.w===w);if(ia<0)return;let ib=ia;while(ib<x.Z.length&&x.Z[ib].w===w)ib++;
       if(x.at<ia)x.at=ia;let g=0;
       while(x.at<ib-1e-9&&g++<200){let t,rem,s0;if(x.carry){({t,rem,s0}=x.carry);x.carry=null}else{t=pr?take(pr,x.p):null;if(t&&t.e>ib-x.at+1e-9){const bb=best(PL.filter(q=>q!==pr&&!busy.has(q.k)&&avail(q,x.p)&&(q.own===x.p||q.q.some(z=>z.i.pin&&z.i.who===x.p))),x.p);if(bb&&nd(bb,x.p)<t.dl){pr.q.unshift(t);x.cur=bb;break}}if(!t){busy.delete(pr&&pr.k);pr=null;const nx=choose(x,true);if(!nx)break;pr=nx;busy.add(pr.k);continue}rem=t.e;s0=x.Z[Math.floor(x.at+1e-9)].d;if(t.ef&&t.ef>s0){let k=Math.floor(x.at+1e-9);while(k<ib&&x.Z[k].d<t.ef)k++;if(k>=ib){pr.q.unshift(t);break}x.at=k;s0=x.Z[k].d}}
@@ -9396,7 +9405,7 @@ function crqDocs(doc){const m=croMasterOf(doc)||doc;return croIsM(m)?[m,...croKi
 function crqPlan(doc,o){const DS=crqDocs(doc);const T=[];const dl=new Map();
   DS.forEach(d=>{d.it.forEach(h=>{if(h.k!=='h'||h.st==='ok'||h.lam==='wk')return;(h.req||[]).forEach(r=>{const x=cAdd(d,cSnap(d,h.s,true),-o.buf);const k=d.id+'|'+r;if(!dl.has(k)||x<dl.get(k).d)dl.set(k,{d:x,h})})})});
   DS.forEach(d=>d.it.forEach(i=>{if((i.k==='t'||i.k==='p')&&!i.fx&&i.st!=='ok'&&i.st!=='na'&&i.lam!=='wk'&&(o.all||!i.who||o.ppl.includes(i.who)||!(d.who||[]).some(w=>w.id===i.who)||crqTeam().includes(i.who)))T.push({d,i,key:d.id+'|'+i.id,dl:crnDl(d,i,(dl.get(d.id+'|'+i.id)||{}).d,o),h:(dl.get(d.id+'|'+i.id)||{}).h,n:Math.max(1,i.d||1)})}));
-  T.forEach(t=>{t.w=t.i.lw>0?t.i.lw:t.n;t.sh=t.i.k==='p'});const sc=o.sc||1;T.forEach(t=>{t.e=t.sh?Math.max(0.25,t.w*sc):t.w});const by=new Map(T.map(t=>[t.key,t]));const P=o.ppl.map(p=>({p,cap:o.caps[p]||o.cap,slots:null,at:0,L:[]}));const far=addDays(o.from,900);
+  T.forEach(t=>{t.w=t.i.lam===1&&t.i.k==='p'&&crySpd(doc,o)>0?crySpd(doc,o):t.i.lw>0?t.i.lw:t.n;t.sh=t.i.k==='p'});const sc=o.sc||1;T.forEach(t=>{t.e=t.sh?Math.max(0.25,t.w*sc):t.w});const by=new Map(T.map(t=>[t.key,t]));const P=o.ppl.map(p=>({p,cap:o.caps[p]||o.cap,slots:null,at:0,L:[]}));const far=addDays(o.from,900);
   P.forEach(x=>{x.slots=crlDays(DS[0],o.from,far,x.cap,0)});const done=new Map();const out=[];
   const left=new Set(T.map(t=>t.key));let guard=0;
   while(left.size&&guard++<5000){const ready=[...left].map(k=>by.get(k)).filter(t=>(t.i.dep||[]).every(dp=>!left.has(t.d.id+'|'+dp)));const pick=(ready.length?ready:[...left].map(k=>by.get(k))).sort((a,b)=>a.dl<b.dl?-1:a.dl>b.dl?1:a.d.id!==b.d.id?(a.d.id<b.d.id?-1:1):String((a.i.code||'')+' '+a.i.n).localeCompare((b.i.code||'')+' '+b.i.n,undefined,{numeric:true}))[0];
@@ -10026,6 +10035,49 @@ document.addEventListener('click',e=>{const T=e.target;if(!T.closest||V.view!=='
 /*CRONEXT*/
 function crnDl(d,i,x,o){let v=x||'9999-12-31';try{let ep=+i.ep||0;if(!ep&&i.lam==='setup'){const s=d.it.find(y=>y.lam===1&&y.ph===i.ph&&+y.ep);ep=s?+s.ep:0}
   if(ep&&!(d.etOff||[]).includes(ep)){const D=cretDue(d,ep);if(D&&D.to){const y=cAdd(d,cSnap(d,D.to,true),-(+o.buf||0));if(y<v)v=y}}}catch(e){}return v}
+/*CROAYUDA*/
+/* ---- fair split + roles ----
+   m.crqSpd: days per sheet used to weigh everyone's load (default 1.5)
+   m.crqRoles {person:{r:'lider'|'arq'|'dib'|'', rev:[people they review], rd: review days a week}} */
+const CRY_ROLES=[['',['—','—']],['lider',['Lead architect','Arquitecto líder']],['arq',['Architect','Arquitecto']],['dib',['Draftsperson','Dibujante']]];
+function cryM(d){return croMasterOf(d)||d}
+function crySpd(d,o){if(o&&o.spd>0)return +o.spd;const m=cryM(d);return m.crqSpd>0?+m.crqSpd:1.5}
+function cryRoles(d){const m=cryM(d);return m.crqRoles&&typeof m.crqRoles==='object'?m.crqRoles:{}}
+function cryRevDays(d,p,ppl,RR){const R=(RR||cryRoles(d))[p];if(!R||!(R.rev||[]).length)return 0;const on=(R.rev||[]).filter(x=>!ppl||ppl.includes(x));return on.length?Math.max(0,+R.rd||0.5):0}
+function cryWdays(a,b){let n=0,d=a,g=0;while(d<=b&&g++<900){const k=new Date(d+'T12:00:00').getDay();if(k&&k<6)n++;d=addDays(d,1)}return n}
+function cryWeek(c){const {P,PL,busy,pick,w,o,nd,avail}=c;
+  /* people carrying a sheet from last week keep it */
+  P.forEach(x=>{if(x.carry){busy.add(x.carry.pr.k);pick.set(x.p,x.carry.pr)}});
+  const free=()=>P.filter(x=>!pick.has(x.p));
+  /* slack of a building = working capacity of one person until its next delivery − the work due by then */
+  const slack=pr=>{const until=nd(pr,'');if(until>='9999')return 1e9;let W=0;pr.q.forEach(t=>{if(t.dl<=until)W+=t.w});const X=P.find(y=>y.p===pr.own)||P[0];return cryWdays(w,until)*(X?X.cap:4)/5-W};
+  /* how much room a person has on their own buildings (more room = better helper) */
+  const room=x=>{let r=1e9;PL.forEach(pr=>{if(pr.own===x.p&&pr.q.length){const s=slack(pr);if(s<r)r=s}});return r};
+  const L=PL.filter(pr=>!busy.has(pr.k)&&pr.q.length).map(pr=>({pr,s:slack(pr),d:nd(pr,'')})).sort((a,b)=>a.s-b.s||(a.d<b.d?-1:a.d>b.d?1:0));
+  for(const it of L){const F=free();if(!F.length)break;const pr=it.pr;if(busy.has(pr.k))continue;
+    let x=F.find(y=>y.p===pr.own&&avail(pr,y.p))||F.find(y=>pr.q.some(t=>t.i.pin&&t.i.who===y.p)&&avail(pr,y.p));
+    if(!x){/* someone else's building: only if it is tight, or its architect is busy elsewhere this week */
+      const C=F.filter(y=>avail(pr,y.p)&&!PL.some(q=>q.own===y.p&&!busy.has(q.k)&&q.q.length&&slack(q)<it.s));
+      C.sort((a,b)=>room(b)-room(a));x=C[0]}
+    if(!x)continue;if(!pr.own)pr.own=x.p;busy.add(pr.k);pick.set(x.p,pr);x.cur=pr}
+  /* anyone still free: the usual choice */
+  free().forEach(x=>{const pr=c.choose(x);if(pr){busy.add(pr.k);pick.set(x.p,pr)}});
+  /* only if allowed: a building that won't make its date can take a second person the same week */
+  if(o.share)P.forEach(x=>{if(x.carry||!pick.has(x.p))return;const cur=pick.get(x.p);const cs=slack(cur);if(cs<x.cap+0.5)return;const T=PL.filter(pr=>pr!==cur&&pr.q.length&&avail(pr,x.p)).map(pr=>({pr,s:slack(pr)})).filter(y=>y.s<0).sort((a,b)=>a.s-b.s)[0];if(T){pick.set(x.p,T.pr);busy.add(T.pr.k);if(![...pick.values()].includes(cur))busy.delete(cur.k);x.cur=T.pr}});
+  if(o.share)free().forEach(x=>{const T=PL.filter(pr=>pr.q.length&&avail(pr,x.p)&&!(x.carry)).map(pr=>({pr,s:slack(pr)})).filter(y=>y.s<0).sort((a,b)=>a.s-b.s)[0];if(T){pick.set(x.p,T.pr);busy.add(T.pr.k);x.cur=T.pr}})}
+/* review time comes off the reviewer's week */
+{const _f=crqFit;crqFit=function(doc,o){if(o&&o.ppl&&!o.__cry){const caps={...(o.caps||{})};o.ppl.forEach(p=>{const rd=cryRevDays(doc,p,o.ppl,o.roles);if(rd)caps[p]=Math.max(0.5,(caps[p]||o.cap||4)-rd)});o={...o,caps,__cry:1}}return _f.call(this,doc,o)}}
+function cryRolesHTML(doc,team){const R=cryRoles(doc);return `<fieldset class="fld cryroles"><legend>${esc(tt('Roles and reviews','Roles y revisiones'))}</legend>
+  ${team.map(p=>{const r=R[p]||{};return `<div class="cryr"><b>${esc(crqNm(p))}</b><select class="inp" name="role_${esc(p)}">${CRY_ROLES.map(([k,n])=>`<option value="${k}" ${(r.r||'')===k?'selected':''}>${esc(tt(n[0],n[1]))}</option>`).join('')}</select>
+   <span class="small">${esc(tt('reviews','revisa a'))}</span>${team.filter(q=>q!==p).map(q=>`<label class="cryc"><input type="checkbox" name="rev_${esc(p)}" value="${esc(q)}" ${(r.rev||[]).includes(q)?'checked':''}> ${esc(crqNm(q))}</label>`).join('')}
+   <label class="small cryd"><input class="inp" type="number" min="0" max="3" step="0.25" name="rd_${esc(p)}" value="${esc(String(r.rd!=null?r.rd:0.5))}"> ${esc(tt('days a week reviewing','días por semana revisando'))}</label></div>`}).join('')}
+  <p class="small muted">${esc(tt('Review days come off that person’s week, so they get fewer sheets.','Los días de revisión se descuentan de la semana de esa persona, así le tocan menos láminas.'))}</p></fieldset>
+  <label class="crrad"><input type="checkbox" name="share" ${cryM(doc).crqShare?'checked':''}> ${esc(tt('If a building won’t make its date, two people can work on it the same week','Si un edificio no llega a su fecha, dos personas pueden trabajarlo la misma semana'))}</label><label class="fld cryspd">${esc(tt('Days per sheet (the same for everyone, to split fairly)','Días por lámina (igual para todos, para repartir parejo)'))}<input class="inp" type="number" min="0.25" max="10" step="0.25" name="spd" value="${esc(String(crySpd(doc)))}"></label>`}
+{const _m=crqModal;crqModal=function(doc){const r=_m.apply(this,arguments);try{const f=$('#mForm');const fs=f&&f.querySelector('.crqpp');if(fs&&!f.querySelector('.cryroles')){fs.closest('fieldset').insertAdjacentHTML('afterend',cryRolesHTML(doc,crqTeam().filter(x=>x!=='local')));crqSync()}}catch(e){console.warn(e)}return r}}
+function cryRead(fd,d){const team=crqTeam().filter(x=>x!=='local');const R={};team.forEach(p=>{if(fd.get('rd_'+p)==null)return;const rev=fd.getAll('rev_'+p).map(String);const r=String(fd.get('role_'+p)||'');R[p]={r,rev,rd:Math.max(0,Math.min(3,+fd.get('rd_'+p)||0))}});return R}
+{const _o=crqOpts;crqOpts=function(fd){const o=_o.apply(this,arguments);try{if(fd.get('spd')!=null){o.spd=Math.max(0.25,+fd.get('spd')||1.5);o.roles=cryRead(fd,o.d);o.share=!!fd.get('share')}else o.share=!!cryM(o.d).crqShare}catch(e){}return o}}
+{const _a=crqApply;crqApply=function(fd){try{const d=croGet(CRO.rep.doc);const m=cryM(d);if(fd.get('spd')!=null){m.crqSpd=Math.max(0.25,+fd.get('spd')||1.5);m.crqRoles=cryRead(fd,d);m.crqShare=!!fd.get('share');croSave(m,true)}}catch(e){}return _a.apply(this,arguments)}}
+document.addEventListener('change',e=>{const T=e.target;if(T.closest&&T.closest('#mForm .cryroles,#mForm .cryspd'))setTimeout(()=>{try{crqSync()}catch(x){}},0)},true);
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
