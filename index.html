@@ -1575,6 +1575,13 @@ function payDocOpen(a){
 function payBankCell(b){
   if(!b) return '<span class="sub">'+PL('Reading the invoice...','Leyendo la factura...')+'</span>';
   var h='', k=b.bank||{};
+  // v1.36 (Stephan 18 Dec 2026): account withheld when we are not sure it belongs to this payee
+  if(b.hold){
+    var why={duplicate:PL('the same account also appears on another payment for a different payee','la misma cuenta aparece también en otro pago de otro beneficiario'),
+      beneficiary:PL('the name next to the account'+(b.heldBenef?' ("'+b.heldBenef+'")':'')+' does not match this vendor','el nombre junto a la cuenta'+(b.heldBenef?' ("'+b.heldBenef+'")':'')+' no coincide con este proveedor'),
+      registry:PL('it does not match the verified account in the registry','no coincide con la cuenta verificada del registro')}[b.hold]||'';
+    return h+'<div class="al red"><b>'+PL('Account not shown: please check the account before paying.','Cuenta no mostrada: por favor revisar la cuenta antes de pagar.')+'</b> '+esc(why)+'. '+PL('Do not pay this invoice until Stephan confirms the account.','No pagar esta factura hasta que Stephan confirme la cuenta.')+'</div>';
+  }
   if(b.paidHint) h+='<div class="al red">'+PL('Looks already paid: there is a transfer proof from ','Parece que ya se pagó: hay un comprobante del ')+esc(b.paidHint)+PL('. Do not pay without asking Stephan.','. No pagar sin confirmar con Stephan.')+'</div>';
   if(b.account){
     h+='<div><b>'+esc(k.beneficiary||b.beneficiary||'')+'</b></div>';
@@ -1594,13 +1601,20 @@ function payBankCell(b){
   }
   return h;
 }
+/** v1.36: across ALL rows on the page (also rows read in another batch): one account on two different payees = hide on both. */
+function payDupHold(){
+  var by={};
+  Object.keys(S.payBank||{}).forEach(function(k){ var b=S.payBank[k], a=String(b&&b.account||'').replace(/[^0-9A-Za-z]/g,'').toUpperCase(); if(a.length>=5) (by[a]=by[a]||[]).push(k); });
+  Object.keys(by).forEach(function(a){ var ks=by[a], p={}; ks.forEach(function(k){ p[S.payBank[k].vendorKey||k.split('|')[0]]=1; });
+    if(ks.length>1 && Object.keys(p).length>1) ks.forEach(function(k){ var b=S.payBank[k]; b.hold='duplicate'; b.account=''; b.bank=null; b.match=null; }); });
+}
 function payBank(){
   S.payBank=S.payBank||{};
   var cells=[].slice.call(document.querySelectorAll('td[data-bank]'));
   var fill=function(){ cells.forEach(function(td){ if(document.body.contains(td)) td.innerHTML=payBankCell(S.payBank[td.dataset.bank]); }); };
   var ids=cells.map(function(td){ return td.dataset.bank; }).filter(function(k){ return !S.payBank[k] || S.payBank[k].pending; });
   fill(); if(!ids.length) return;
-  call('apiPayBank',ids).then(function(m){ var again=false; ids.forEach(function(k){ S.payBank[k]=(m&&m[k])||{found:false}; if(S.payBank[k].pending) again=true; }); fill();
+  call('apiPayBank',ids).then(function(m){ var again=false; ids.forEach(function(k){ S.payBank[k]=(m&&m[k])||{found:false}; if(S.payBank[k].pending) again=true; }); payDupHold(); fill();
     if(again) setTimeout(function(){ if(S.view==='pay') payBank(); }, 3000); }).catch(function(){ fill(); });
 }
 function payRow(t, kind){
