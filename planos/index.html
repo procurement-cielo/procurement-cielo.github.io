@@ -1320,6 +1320,8 @@ h1.crname+.crarq{margin-top:2px}
 .cjban{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;margin:0 0 14px;border-radius:14px;border:1px solid var(--accent,#b5654a);background:color-mix(in srgb,var(--accent,#b5654a) 10%,transparent)}
 .cjban ul{margin:6px 0 4px 18px;padding:0}.cjban li{margin:2px 0}
 .crkc i[data-cjk]{cursor:pointer}.crkc i[data-cjk]:hover{outline:1px solid currentColor}
+/*CRETOFF*/
+.crsch.off{opacity:.65;border-style:dashed;padding-right:8px;gap:6px}.crsch.off s{opacity:.8}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9848,7 +9850,7 @@ window.addEventListener('click',e=>{const T=e.target;if(!T.closest||V.view!=='cr
   const n=crssApplyAll(d);toast(tt('Rules applied: '+n+' sheets changed'+(k?' ('+k+' chosen by hand keep their set)':'')+'.','Reglas aplicadas: '+n+' láminas cambiaron'+(k?' ('+k+' escogidas a mano mantienen su set)':'')+'.'));renderCro()},true);
 window.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.crss||V.view!=='cro')return;e.stopImmediatePropagation();const d=croCur();if(!d)return;const [k,vs]=t.dataset.crss.split('|');const v=+vs;
   const m=croMasterOf(d)||d;const M=crssMap(d);M[k]=M[k].filter(x=>x!==v);if(t.checked)M[k].push(v);M[k].sort((a,b)=>a-b);m.etS={...(m.etS||{}),[k]:M[k]};croSave(m,true);crsUse(d);
-  let n=0;crsDocs(d).forEach(x=>{let ch=false;(x.lr||[]).forEach(r=>{if(r.set!==k)return;const has=r.et.includes(v);if(t.checked&&!has){r.et.push(v);ch=true;n++}if(!t.checked&&has){r.et=r.et.filter(z=>z!==v);ch=true;n++}});if(ch&&x!==m)croSave(x,true)});if(n&&m.lr)croSave(m,true);
+  let n=0;crsDocs(d).forEach(x=>{let ch=false;if(t.checked&&(x.etOff||[]).includes(v))return;(x.lr||[]).forEach(r=>{if(r.set!==k)return;const has=r.et.includes(v);if(t.checked&&!has){r.et.push(v);ch=true;n++}if(!t.checked&&has){r.et=r.et.filter(z=>z!==v);ch=true;n++}});if(ch&&x!==m)croSave(x,true)});if(n&&m.lr)croSave(m,true);
   CRO.cretSig=null;toast(tt(cretSetN(k)+': '+n+' sheets updated.',cretSetN(k)+': '+n+' láminas actualizadas.'));renderCro()},true);
 /*CROJUNTA*/
 /* ---- schedules that are really buildings of a project (or the client's schedule imported again) go back inside the project, nothing is lost ---- */
@@ -9882,6 +9884,19 @@ function cjBanner(){const L=cjFind();if(!L.length)return '';const by=new Map();L
 document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
   if(b=T.closest('.crkc i[data-cjk]')){e.preventDefault();e.stopPropagation();location.hash='#cro-'+b.dataset.cjk;return}
   if(b=T.closest('[data-cjgo]')){const L=cjFind().filter(x=>x.m.id===b.dataset.cjgo);if(!L.length)return;const log=cjRun(L);toast(tt('Joined: ','Juntado: ')+log.join(' · '));renderCro()}},true);
+/*CRETOFF*/
+/* ---- a building can leave out a delivery of the project (Caretakers goes straight to 100%): only that building changes ---- */
+{const _u=crsUse;crsUse=function(d){_u.apply(this,arguments);try{d=d||croCur();const off=(d&&!croIsM(d)&&d.etOff)||[];if(!off.length)return;const keep=CRO_EP.filter(v=>!off.includes(v));CRO_EP.splice(0,CRO_EP.length,...keep);CRET_SETS.forEach(x=>{x.et=x.et.filter(v=>keep.includes(v))})}catch(e){}}}
+function crsDropIn(k,v){let ch=false;(k.lr||[]).forEach(r=>{if((r.et||[]).includes(v)){r.et=r.et.filter(x=>x!==v);ch=true}});if(k.et&&k.et[v]){delete k.et[v];ch=true}
+  const gone=new Set(k.it.filter(i=>i.lam===1&&+i.ep===v&&i.st!=='ok').map(i=>i.id));if(gone.size){k.it=k.it.filter(i=>!gone.has(i.id));k.it.forEach(i=>{if(i.req)i.req=i.req.filter(x=>!gone.has(x));if(i.dep)i.dep=i.dep.filter(x=>!gone.has(x))});k.it=k.it.filter(i=>!(i.lam==='wk'&&(!i.req||!i.req.length)));ch=true}return ch}
+crsBarHTML=function(d){const L=crsList(d);const kid=!croIsM(d)&&!!croMasterOf(d);const off=kid?(d.etOff||[]):[];
+  return `<div class="crsbar"><b>${esc(tt('Deliveries','Etapas'))}</b>${L.map(x=>off.includes(+x.v)?`<span class="crsch off" title="${esc(tt('Not used in '+d.name,'No se usa en '+d.name))}"><s>${esc(crepL(x.v))}</s><button type="button" class="lnk" data-crson="${x.v}">${esc(tt('use here','usar aquí'))}</button></span>`:`<span class="crsch"><button type="button" class="lnk" data-crsren="${x.v}" title="${esc(tt('Rename','Cambiar nombre'))}">${esc(crepL(x.v))} ${ic('pen')}</button><button type="button" class="lnk crsx" data-crsdel="${x.v}" title="${esc(tt('Remove this delivery','Quitar esta etapa'))}">×</button></span>`).join('')}<button type="button" class="btn sm" data-crsadd="1">＋ ${esc(tt('Delivery','Etapa'))}</button><span class="small muted">${esc(kid?tt('× asks if it is only for '+d.name+' or the whole project','La × pregunta si es solo para '+d.name+' o para todo el proyecto'):tt('For the whole project','Para todo el proyecto'))}</span></div>`};
+window.addEventListener('click',e=>{const T=e.target;if(!T.closest||V.view!=='cro')return;let b;const d=croCur();if(!d||croIsM(d)||!croMasterOf(d))return;
+  if(b=T.closest('[data-crson]')){e.stopImmediatePropagation();const v=+b.dataset.crson;d.etOff=(d.etOff||[]).filter(x=>x!==v);if(!d.etOff.length)delete d.etOff;CRO.cretSig=null;croSave(d,true);toast(tt(crepL(v)+' is used again in '+d.name+'.',crepL(v)+' se vuelve a usar en '+d.name+'.'));renderCro();return}
+  if(b=T.closest('[data-crsdel]')){e.stopImmediatePropagation();const v=+b.dataset.crsdel;const m=croMasterOf(d);const D=crsDocs(d);let nr=0,ni=0;(d.lr||[]).forEach(r=>{if((r.et||[]).includes(v))nr++});d.it.forEach(i=>{if(i.lam===1&&+i.ep===v&&i.st!=='ok')ni++});
+    modal(tt('Remove delivery','Quitar etapa'),`<p>${esc(tt('Remove “'+crepL(v)+'”…','¿Quitar “'+crepL(v)+'”…'))}</p><div class="crsk"><label><input type="radio" name="w" value="b" checked> <b>${esc(tt('Only in '+d.name,'Solo en '+d.name))}</b> <small class="muted">(${esc(tt(nr+' ticks'+(ni?', '+ni+' planned sheets':''),nr+' marcas'+(ni?', '+ni+' láminas planificadas':'')))})</small></label><label><input type="radio" name="w" value="p"> ${esc(tt('In the whole project ('+m.name+', every building)','En todo el proyecto ('+m.name+', todos los edificios)'))}</label></div><p class="small muted">${esc(tt('Only in this building: the other buildings keep it, and you can use it here again any time.','Solo en este edificio: los demás la mantienen, y la puedes volver a usar aquí cuando quieras.'))}</p>`,async fd=>{
+      if(fd.get('w')==='p'){const L=crsList(d).filter(x=>+x.v!==v);D.forEach(k=>{if(crsDropIn(k,v)&&k!==m)croSave(k,true);if(k.etOff){k.etOff=k.etOff.filter(x=>x!==v);if(!k.etOff.length)delete k.etOff;if(k!==m)croSave(k,true)}});crsSave(d,L);toast(tt('Delivery removed from the project.','Etapa eliminada del proyecto.'))}
+      else{crsDropIn(d,v);d.etOff=[...new Set([...(d.etOff||[]),v])];CRO.cretSig=null;croSave(d,true);toast(tt(crepL(v)+' is no longer used in '+d.name+'.',crepL(v)+' ya no se usa en '+d.name+'.'))}renderCro()},tt('Remove','Quitar'));return}},true);
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
