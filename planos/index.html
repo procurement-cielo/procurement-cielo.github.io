@@ -782,6 +782,7 @@ body.dbOn #crVer,body.dbOn .sugbtn{display:none!important}
 .dbchk{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:10px 0 4px;cursor:pointer;line-height:1.35}
 .dbchk input{margin-top:2px;accent-color:#C9825F}.dbchk .dbi{width:16px;height:16px}
 .dbrng{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:8px}.dbrng input{flex:1 1 auto;accent-color:#C9825F}
+#dbuBan{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);background:#1D1F1E;color:#F2EFE9;border-radius:16px;padding:9px 10px 9px 14px;box-shadow:0 10px 30px #0006;font-size:14px;animation:dbuIn .38s cubic-bezier(.2,1.3,.4,1)}#dbuBan.out{animation:dbuOut .26s ease-in forwards}#dbuBan span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dbudot{width:9px;height:9px;border-radius:50%;background:#E0533D;flex:none;animation:dbuPulse 1.4s ease-out infinite}.dbux{background:none;border:0;color:#F2EFE9aa;font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}@keyframes dbuIn{from{opacity:0;transform:translate(-50%,24px) scale(.96)}}@keyframes dbuOut{to{opacity:0;transform:translate(-50%,18px) scale(.97)}}@keyframes dbuPulse{0%{box-shadow:0 0 0 0 #E0533D99}100%{box-shadow:0 0 0 10px #E0533D00}}@media (prefers-reduced-motion:reduce){#dbuBan,#dbuBan.out,.dbudot{animation:none}}
 .dbgsty{margin-top:10px;padding-top:8px;border-top:1px solid #ffffff1f;animation:dbRise .25s}.dbgcl{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:13px;flex-wrap:wrap}.dbgcl span{margin-right:2px}.dbgcl button{width:24px;height:24px;border-radius:50%;background:var(--c);border:2px solid #ffffff40;cursor:pointer;padding:0;color:#F2EFE9;font:600 11px system-ui;transition:transform .15s}.dbgcl button.auto{background:conic-gradient(#2563C9 0 50%,#78C8FF 0)}.dbgcl button[aria-pressed=true]{outline:3px solid #F2EFE9;outline-offset:2px;transform:scale(1.08)}
 .dbaxo{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;font-size:13px}
 .dbnl{display:grid;gap:8px}
@@ -7288,12 +7289,12 @@ async function dbClipImage(){try{if(!navigator.clipboard||!navigator.clipboard.r
 function dbClipFallback(blocked){const g=document.querySelector('#modal [data-dbsrc="gal"]');toast(blocked?tt('The phone did not let the app read what you copied, so here is your gallery: your latest screenshot is first.','El teléfono no dejó leer lo copiado, así que te abro la galería: tu último screenshot sale de primero.'):tt('There is no copied image (screenshots are not copied automatically), so here is your gallery: your latest screenshot is first.','No hay imagen copiada (los screenshots no se copian solos), así que te abro la galería: tu último screenshot sale de primero.'));if(g)try{g.click()}catch(e){}}
 document.addEventListener('paste',e=>{const m=document.querySelector('#modal .dbsrc');if(!m||document.getElementById('modal').hidden)return;const it=[...(e.clipboardData&&e.clipboardData.items||[])].find(i=>i.type.startsWith('image/'));if(it){e.preventDefault();e.stopPropagation();dbNewFromImage(it.getAsFile())}},true);
 async function dbOpen(id){if(DBK.sk===id&&DBK.doc)return;await dbClose();
-  let rec=DBK.fresh&&DBK.fresh.id===id?DBK.fresh:(D.sketches||[]).find(s=>s.id===id);DBK.fresh=null;
+  let rec=DBK.fresh&&DBK.fresh.id===id?DBK.fresh:((D.sketches||[]).find(s=>s.id===id)||(DBK.lrec&&DBK.lrec[id]));DBK.fresh=null;
   if(!rec){DBK.loading=id;return}DBK.loading=null;
   DBK.sk=id;DBK.doc={w:rec.w,h:rec.h,bg:rec.bg||'#FFFFFF',paper:rec.paper||'plain',g:rec.g||48,guide:JSON.parse(JSON.stringify(rec.guide||{m:'off',vp:[],axo:[30,30]}))};
   if(!DBK.doc.guide.vp||DBK.doc.guide.vp.length<3)DBK.doc.guide.vp=[[rec.w*.2,rec.h*.42],[rec.w*.8,rec.h*.42],[rec.w*.5,rec.h*1.6]];if(!DBK.doc.guide.axo)DBK.doc.guide.axo=[30,30];
   DBK.ek=rec.ek||'eraser';DBK.doc.sc=rec.sc||null;DBK.doc.dpi=rec.dpi||150;DBK.pal=rec.pal?{n:rec.pal.n||'',c:[...(rec.pal.c||[])]}:null;DBK.rul=null;DBK.name=rec.name;DBK.notes=(rec.notes||[]).map(n=>({...n}));DBK.team=!!rec.team;DBK.owner=rec.by||ME;
-  DBK.hist=[];DBK.fut=[];DBK.hb=0;DBK.ink=[];DBK.inkDone=0;DBK.rs={};DBK.cur={};
+  DBK.drew=false;dbuBanHide(id);DBK.hist=[];DBK.fut=[];DBK.hb=0;DBK.ink=[];DBK.inkDone=0;DBK.rs={};DBK.cur={};
   DBK.paper=dbCv(rec.w,rec.h);DBK.paper.className='dbpaper';DBK.wet=dbCv(rec.w,rec.h);DBK.wet.className='dbly dbwet';DBK.bak=dbCv(rec.w,rec.h);
   DBK.L=[];const fi=rec._img&&DBK.freshImg;DBK.freshImg=null;
   if(fi){const bg=dbLayer(null,tt('Picture','Foto'),rec.w,rec.h);bg.ctx.imageSmoothingQuality='high';bg.ctx.drawImage(fi,0,0,rec.w,rec.h);const ve=dbLayer(null,tt('White veil','Velo blanco'),rec.w,rec.h);ve.ctx.fillStyle='#fff';ve.ctx.fillRect(0,0,rec.w,rec.h);ve.op=.25;DBK.L.push(bg,ve,dbLayer(null,tt('Drawing','Dibujo'),rec.w,rec.h))}
@@ -7329,7 +7330,7 @@ window.__crBusy=()=>!!((DBK.sk&&(DBK.dirty||DBK.saving))||(LV.ws&&lvOthers().len
 /* ---------- gallery ---------- */
 function renderDib(){const el=$('#dbp');if(!el)return;const nv=$('#navDib');nv&&nv.setAttribute('aria-current',V.view==='draw'?'page':'false');
   if(V.view!=='draw'){return}
-  if(V.dbid){if(DBK.sk!==V.dbid){if(DBK.loading===V.dbid&&!(D.sketches||[]).find(s=>s.id===V.dbid)){el.innerHTML=`<div class="dbg"><p class="muted">${esc(tt('Opening drawing…','Abriendo dibujo…'))}</p></div>`;return}dbOpen(V.dbid);return}
+  if(V.dbid){if(DBK.sk!==V.dbid){if(DBK.loading===V.dbid&&!(D.sketches||[]).find(s=>s.id===V.dbid)&&!(DBK.lrec&&DBK.lrec[V.dbid])){el.innerHTML=`<div class="dbg"><p class="muted">${esc(tt('Opening drawing…','Abriendo dibujo…'))}</p></div>`;return}dbOpen(V.dbid);return}
     if(!DBK.stage||!el.contains(DBK.stage))dbEditorHTML();else dbTop();return}
   if(DBK.sk)dbClose();document.body.classList.remove('dbOn');
   const all=(D.sketches||[]).filter(s=>!s.del);const mine=all.filter(s=>s.by===ME),team=all.filter(s=>s.team&&s.by!==ME);
@@ -7552,7 +7553,7 @@ function dbBegin(e,x,y,l){const t=DBK.tool;const v=dbBS(t);const er=!!DBR[t].era
   const seed=(Math.random()*1e9)|0;const k=uid();
   const st=dbStroke({tool:t,ek:DBK.ek,sz:v.sz,op:v.op,col:DBK.col,ctx,seed,wet:!er});
   Object.assign(st,{id:e.pointerId,pt:e.pointerType,ly:l.id,k,o:[x,y],raw:[[x,y,dbPress(e),Date.now()]],sm:[x,y],out:[],t0:performance.now(),mvAt:performance.now(),hold:null,line:false});
-  st.tilt=dbTilt(e);DBK.st=st;const g=DBK.doc.guide;if(g.m!=='off'&&g.gd!==0)dbOvSoon();st.mode=DBK.assist&&g.m!=='off'?(g.m==='ruler'?'ruler':'guide'):'free';if(DBK.rul){const q=dbRulSnap(x,y);if(q){st.mode='rul';st.o=q;x=q[0];y=q[1];dbFeed(st,x,y,dbPress(e))}}
+  st.tilt=dbTilt(e);DBK.st=st;DBK.drew=true;dbuAnnounce();const g=DBK.doc.guide;if(g.m!=='off'&&g.gd!==0)dbOvSoon();st.mode=DBK.assist&&g.m!=='off'?(g.m==='ruler'?'ruler':'guide'):'free';if(DBK.rul){const q=dbRulSnap(x,y);if(q){st.mode='rul';st.o=q;x=q[0];y=q[1];dbFeed(st,x,y,dbPress(e))}}
   dbLiveSend({t:'ds0',k,ly:l.id,tool:t,ek:DBK.ek,sz:v.sz,op:v.op,col:DBK.col,seed});
   if(st.mode==='free')dbFeed(st,x,y,dbPress(e));dbHoldArm(st)}
 function dbFeed(st,x,y,p){dbAdd(st,x,y,p);st.out.push(x,y,p);st.q=(st.q||[]);st.q.push(+x.toFixed(1),+y.toFixed(1),+p.toFixed(3));dbLiveFlush()}
@@ -8024,7 +8025,7 @@ function dbCalc(src){let s=String(src).normalize('NFKC').replace(/[×xX·∙•]
 function dbFmtNum(v,ex){let t=Math.abs(v)>=1e12||Math.abs(v)<1e-6&&v!==0?v.toExponential(4):String(+v.toFixed(6));if(/\d,\d/.test(ex)&&!/\./.test(ex))t=t.replace('.',',');return t}
 
 /* ---------- live drawing: everyone on the same sheet (studio service room dib-<id>) ---------- */
-function dbLiveWant(){if(MODE!=='live'||!DBK.sk||!DBK.team||!navigator.onLine||!lvBase()||!ME||ME==='anon'){dbLiveClose();return}if(DBK.live&&DBK.live.room==='dib-'+DBK.sk)return;dbLiveClose();dbLiveOpen('dib-'+DBK.sk)}
+function dbLiveWant(){if(MODE!=='live'||!DBK.sk||!(DBK.team||(DBK.owner||ME)===ME)||!navigator.onLine||!lvBase()||!ME||ME==='anon'){dbLiveClose();return}if(DBK.live&&DBK.live.room==='dib-'+DBK.sk)return;dbLiveClose();dbLiveOpen('dib-'+DBK.sk)}
 function dbLiveOpen(room){const q=new URLSearchParams({k:__crPush.key||'',u:ME,n:lvName(),c:lvColor(ME)});let ws;try{ws=new WebSocket(lvBase().replace(/^http/,'ws')+'sala/'+encodeURIComponent(room)+'?'+q)}catch(e){return}
   const L=DBK.live={ws,room,me:null,parts:{},tries:(DBK.live&&DBK.live.tries)||0,need:false};DBK.peers=[];
   ws.onopen=()=>{L.tries=0;dbTop()};
@@ -8036,12 +8037,32 @@ let dbLfT=0;function dbLiveFlush(now){const st=DBK.st;if(!DBK.live||!st||!st.q||
 function dbLiveRect(l,r){if(!DBK.live)return;const c=dbCv(r[2],r[3]);c.getContext('2d').drawImage(l.cv,r[0],r[1],r[2],r[3],0,0,r[2],r[3]);dbLiveBig({t:'dpx',ly:l.id,r},c.toDataURL('image/png'))}
 function dbLiveBig(o,data){const k=uid();const N=300000;const n=Math.ceil(data.length/N)||1;for(let i=0;i<n;i++)dbLiveSend({...o,t:o.t,pk:k,i,n,d:data.slice(i*N,(i+1)*N)})}
 function dbLiveLys(newOnes){if(!DBK.live)return;dbLiveSend({t:'dlys',list:DBK.L.map(l=>({id:l.id,n:l.n,vis:l.vis,op:l.op,blend:l.blend}))});(newOnes||[]).forEach(l=>{if(dbAlphaBox(l.cv))dbLiveRect(l,[0,0,DBK.doc.w,DBK.doc.h])})}
+/* my own devices: a per-user room announces the drawing I'm working on, so my other devices open it live */
+const DBU={ws:null,tries:0,last:null};
+function dbuDev(){const u=navigator.userAgent;return /iPad/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?(/Mobile/.test(u)?tt('phone','celular'):'tablet'):/Windows|CrOS|Linux/.test(u)?tt('computer','compu'):/Mac/.test(u)?'Mac':tt('another device','otro aparato')}
+function dbuWant(){const ok=MODE==='live'&&navigator.onLine&&lvBase()&&ME&&ME!=='anon'&&!(typeof EXT!=='undefined'&&EXT);if(!ok){dbuClose();return}if(DBU.ws)return;dbuOpen()}
+function dbuOpen(){const q=new URLSearchParams({k:__crPush.key||'',u:ME,n:lvName(),c:lvColor(ME)});let ws;try{ws=new WebSocket(lvBase().replace(/^http/,'ws')+'sala/'+encodeURIComponent(('dibu-'+ME).replace(/[^A-Za-z0-9_-]/g,'_').slice(0,80))+'?'+q)}catch(e){return}DBU.ws=ws;
+  ws.onopen=()=>{DBU.tries=0;DBU.last=null};ws.onmessage=e=>{let j;try{j=JSON.parse(e.data)}catch(x){return}dbuMsg(j)};
+  ws.onclose=()=>{if(DBU.ws!==ws)return;DBU.ws=null;const t=Math.min(60000,2000*2**DBU.tries);DBU.tries++;setTimeout(dbuWant,t)}}
+function dbuClose(){const w=DBU.ws;DBU.ws=null;if(w)try{w.close()}catch(e){}}
+function dbuAnnounce(){if(!DBK.sk||!DBK.doc||(DBK.owner||ME)!==ME)return;const w=DBU.ws;if(!w||w.readyState!==1)return;const now=Date.now();if(DBU.last&&DBU.last.id===DBK.sk&&now-DBU.last.t<20000)return;DBU.last={id:DBK.sk,t:now};const d=DBK.doc;
+  try{w.send(JSON.stringify({t:'uopen',id:DBK.sk,dev:dbuDev(),rec:{id:DBK.sk,name:DBK.name,w:d.w,h:d.h,bg:d.bg,paper:d.paper,g:d.g,guide:d.guide,by:ME,team:!!DBK.team,at:Date.now(),up:Date.now()}}))}catch(e){}}
+function dbuMsg(j){if(j.t!=='uopen'||!j.id||!j.rec||!/^sk[\w-]+$/.test(j.id))return;DBK.lrec=DBK.lrec||{};DBK.lrec[j.id]={...j.rec,id:j.id,by:ME};
+  if(DBK.sk===j.id||DBK.st||document.visibilityState==='hidden'&&V.view!=='draw')return;
+  if(V.view==='draw'&&!DBK.sk&&!document.querySelector('.modal:not([hidden])')){location.hash='#dib-'+j.id;toast(tt('Showing live what you draw on your ','Viendo en vivo lo que dibujas en tu ')+j.dev);return}
+  dbuBan(j)}
+function dbuBan(j){let b=$('#dbuBan');if(!b){b=document.createElement('div');b.id='dbuBan';b.setAttribute('role','status');document.body.appendChild(b)}
+  b.dataset.id=j.id;b.innerHTML=`<i class="dbudot"></i><span>${esc(tt('You are drawing on your ','Estás dibujando en tu '))}<b>${esc(j.dev)}</b>: ${esc(j.rec.name||tt('Sketch','Boceto'))}</span><button type="button" class="btn pri sm" data-dbuv>${esc(tt('Watch live','Ver en vivo'))}</button><button type="button" class="dbux" data-dbux aria-label="${esc(tt('Close','Cerrar'))}">×</button>`;
+  b.classList.remove('out');b.hidden=false;clearTimeout(DBU.bt);DBU.bt=setTimeout(()=>dbuBanHide(),90000)}
+function dbuBanHide(id){const b=$('#dbuBan');if(!b||b.hidden||id&&b.dataset.id!==id)return;b.classList.add('out');setTimeout(()=>{if(b.classList.contains('out'))b.hidden=true},260)}
+document.addEventListener('click',e=>{const t=e.target.closest('#dbuBan button');if(!t)return;const b=$('#dbuBan');if(t.hasAttribute('data-dbuv'))location.hash='#dib-'+b.dataset.id;dbuBanHide()});
+addEventListener('online',()=>setTimeout(dbuWant,1500));setTimeout(dbuWant,2500);setInterval(dbuWant,20000);
 function dbLiveDoc(){if(!DBK.live)return;const d=DBK.doc;dbLiveSend({t:'ddoc',bg:d.bg,paper:d.paper,g:d.g,guide:d.guide})}
 function dbLiveMsg(j){const L=DBK.live;if(!L||!DBK.doc)return;const d=DBK.doc;
   if(j.t==='me'){L.me=j.s;return}
   if(j.t==='peers'){const before=new Set(DBK.peers.map(p=>p.s));DBK.peers=j.list||[];const now=new Set(DBK.peers.map(p=>p.s));Object.keys(DBK.cur).forEach(s=>{if(!now.has(s))delete DBK.cur[s]});
     const others=DBK.peers.filter(p=>p.s!==L.me);const nu=others.filter(p=>!before.has(p.s));
-    if(!before.size&&others.length){dbLiveSend({t:'dneed'})}else if(nu.length&&before.size){toast(nu.map(p=>p.n||tt('Someone','Alguien')).join(', ')+tt(' joined the drawing',' entró al dibujo'))}
+    if(!before.size&&others.length){dbLiveSend({t:'dneed'})}else if(nu.length&&before.size){toast(nu.every(p=>p.id===ME)?tt('Your other device is watching this drawing live','Tu otro aparato está viendo este dibujo en vivo'):nu.map(p=>p.n||tt('Someone','Alguien')).join(', ')+tt(' joined the drawing',' entró al dibujo'))}
     dbTop();dbOvSoon();return}
   const f=j.f;
   if(j.t==='dneed'){const others=DBK.peers.filter(p=>p.s!==f).map(p=>p.s).sort();if(others[0]!==L.me)return;/* the oldest sorted peer answers */
@@ -8066,7 +8087,7 @@ function dbLiveMsg(j){const L=DBK.live;if(!L||!DBK.doc)return;const d=DBK.doc;
 function dbLysApply(list,keepPx){const d=DBK.doc;const cur=dbAL()&&dbAL().id;const map=new Map(DBK.L.map(l=>[l.id,l]));
   DBK.L=(list||[]).map(m=>{const l=map.get(m.id)||dbLayer(m.id,m.n,d.w,d.h);Object.assign(l,{n:m.n,vis:m.vis,op:m.op,blend:m.blend});return l});if(!DBK.L.length)DBK.L=[dbLayer(null,tt('Layer 1','Capa 1'),d.w,d.h)];
   const i=DBK.L.findIndex(l=>l.id===cur);DBK.ai=i>=0?i:DBK.L.length-1;dbStageBuild();DBK.rdirty=true;if(DBK.panel==='layers')dbPanelRef()}
-setInterval(()=>{if(DBK.rdirty&&DBK.sk&&!DBK.st){DBK.rdirty=false;/* save remote changes too so the sheet is never lost */const mine=DBK.peers.filter(p=>p.s!==(DBK.live&&DBK.live.me)).every(p=>(p.id||'')>=ME);if(mine)dbDirty()}},8000);
+setInterval(()=>{if(DBK.rdirty&&DBK.sk&&!DBK.st){DBK.rdirty=false;/* save remote changes too so the sheet is never lost */const oth=DBK.peers.filter(p=>p.s!==(DBK.live&&DBK.live.me));const mine=oth.every(p=>(p.id||'')>=ME);/* with my own other devices in the room, only the one that drew saves */if(mine&&(DBK.drew||!oth.some(p=>p.id===ME)))dbDirty()}},8000);
 
 /* ---------- clicks and keys ---------- */
 document.addEventListener('click',e=>{if(V.view!=='draw')return;const t=e.target.closest('button,[data-dbopen],label,[data-dblsel],[data-dblren]');if(!t||!$('#dbp').contains(t))return;const ds=t.dataset;
