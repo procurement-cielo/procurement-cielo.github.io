@@ -296,6 +296,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 /* ---------- claro/oscuro: salpicón de tinta (blanca hacia claro, negra hacia oscuro) ---------- */
 let inkPass=false,inkBusy=false;
+// la gota cae y hace una mancha pequeña; luego la tinta se va absorbiendo despacio hasta cubrir todo
+const inkK=(kf,S)=>[[0,0],[.06,.05],[.16,.09],[.4,.2],[.7,.45],[1,1]].map(([o,f])=>Object.assign(kf(S*f),{offset:o,easing:'ease-out'}));
 function inkSVG(){const R=()=>Math.random(),N=26,pts=[];let s='';
   for(let i=0;i<N;i++){const a=i/N*Math.PI*2,r=52+R()*14-(R()<.25?8:0);pts.push([Math.cos(a)*r,Math.sin(a)*r])}
   const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];let m=mid(pts[N-1],pts[0]);s+=`M${m[0].toFixed(1)} ${m[1].toFixed(1)}`;
@@ -316,12 +318,12 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(document.startViewTransition){
     st=document.createElement('style');st.textContent=`::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-new(root){-webkit-mask-image:${img};mask-image:${img};-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:0 0;mask-size:0 0}`;document.head.appendChild(st);
     let vt;try{vt=document.startViewTransition(()=>new Promise(res=>{flip();setTimeout(res,0)}))}catch(x){done();flip();return}
-    vt.ready.then(()=>{document.documentElement.animate([kf(0),kf(S*.32),kf(S*.62),kf(S)],{duration:900,easing:'cubic-bezier(.25,.8,.35,1)',fill:'forwards',pseudoElement:'::view-transition-new(root)'})}).catch(done);
+    vt.ready.then(()=>{document.documentElement.animate(inkK(kf,S),{duration:2600,easing:'linear',fill:'forwards',pseudoElement:'::view-transition-new(root)'})}).catch(done);
     vt.finished.then(done,done);return}
   // sin View Transitions: la tinta del color nuevo cubre todo, cambia el modo debajo y se desvanece
   const toLight=document.documentElement.dataset.theme!=='light',ink=document.createElement('i');ink.className='an-fly';
   ink.style.cssText+=`left:0;top:0;width:100vw;height:100vh;background:${toLight?(getComputedStyle(document.documentElement).getPropertyValue('--bone').trim()||'#F2EFE9'):'#0f2420'};-webkit-mask-image:${img};mask-image:${img};-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat`;document.body.appendChild(ink);
-  const a=ink.animate([kf(0),kf(S*.32),kf(S*.62),kf(S)],{duration:800,easing:'cubic-bezier(.25,.8,.35,1)',fill:'forwards'});
+  const a=ink.animate(inkK(kf,S),{duration:2600,easing:'linear',fill:'forwards'});
   a.onfinish=()=>{flip();requestAnimationFrame(()=>{ink.animate([{opacity:1},{opacity:0}],{duration:280,fill:'forwards'}).onfinish=()=>{ink.remove();done()}})}},true);
 
 /* ---------- easter eggs ---------- */
