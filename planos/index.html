@@ -1279,6 +1279,11 @@ h1.crname+.crarq{margin-top:2px}
 .cretcd .inp{min-width:72px}
 .cretrr select.inp{min-width:150px;width:auto}
 @media (max-width:700px){.crett th:first-child,.crett td:first-child{width:118px}.crett{min-width:640px}}
+/*CRETCALM*/
+.crxan .cretc,.crxan .crett tbody tr,.cretkb,.cretrr,.cretpvc canvas,.cretpop{animation:none!important}
+.cretx input.cretck{animation:cretChk .28s cubic-bezier(.2,1.7,.4,1)}
+@keyframes cretChk{0%{transform:scale(.55)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cretx input.cretck{animation:none}}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9611,6 +9616,20 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||V.vie
     <div class="row"><button type="button" class="btn sm" data-cretradd="1">＋ ${esc(tt('Rule','Regla'))}</button><button type="button" class="btn sm pri" data-cretrapp="1">${esc(tt('Suggest for the sheets not chosen by hand','Sugerir en las láminas no escogidas a mano'))}</button></div></details>`)}catch(e){console.warn(e)}return r}}
 /* from a planned sheet in the Gantt: see its page */
 {const _m=croItemModal;croItemModal=function(doc,it,isNew){const r=_m.apply(this,arguments);try{if(!isNew&&it&&it.lr){const row=(doc.lr||[]).find(x=>x.id===it.lr);if(row&&row.pdf){const b=document.createElement('button');b.type='button';b.className='btn sm';b.innerHTML=`${ic('eye')} ${esc(tt('See the sheet','Ver la lámina'))}`;b.onclick=()=>{CRO.edit=null;cretPv(doc,row.id)};const mb=$('#mBody');if(mb)mb.prepend(b)}}}catch(e){}return r}}
+/*CRETCALM*/
+/* ---- Etapas stays still while you work: ticking a box or changing a set only changes that box/row and the counts; nothing is redrawn ---- */
+function cretCounts(d){const R=cretRows(d);const C=document.querySelectorAll('#crp .cretc');CRO_EP.forEach((v,k)=>{const c=C[k];const b=c&&c.querySelector('.cretch .crln');if(!b)return;const n=R.filter(r=>r.et.includes(v)).length;b.textContent=n+' '+(n===1?tt('sheet','lámina'):tt('sheets','láminas'))})}
+function cretRowSync(d,r){CRO_EP.forEach(v=>{const c=document.querySelector(`#crp [data-crett="${CSS.escape(r.id+'|'+v)}"]`);if(c)c.checked=r.et.includes(v)});
+  const s=document.querySelector(`#crp [data-cretset="${CSS.escape(r.id)}"]`);if(s){s.value=r.set||'';s.classList.toggle('man',!!r.setM);s.classList.toggle('sug',!r.setM&&!!r.set)}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||V.view!=='cro'||!t.closest||!t.closest('#crp .cret'))return;const d=croCur();if(!d)return;
+  if(t.dataset.crett){e.stopImmediatePropagation();const [id,v]=t.dataset.crett.split('|');const r=cretRows(d).find(x=>x.id===id);if(!r)return;r.et=r.et.filter(x=>x!==+v);if(t.checked){r.et.push(+v);t.classList.remove('cretck');void t.offsetWidth;t.classList.add('cretck')}cretQuiet();croSave(d,true);cretCounts(d);return}
+  if(t.dataset.cretset&&t.value!=='~'){e.stopImmediatePropagation();const r=cretRows(d).find(x=>x.id===t.dataset.cretset);if(!r)return;const S=CRET_SETS.find(x=>x.k===t.value);r.set=t.value||undefined;r.setM=1;if(S)r.et=[...S.et];cretQuiet();croSave(d,true);cretRowSync(d,r);cretCounts(d);return}},true);
+/* our own save comes back through sync and would redraw everything: skip that one echo */
+function cretQuiet(){CRO.cretQ=(CRO.cretQ||0)+1;CRO.cretQt=Date.now()}
+{const _r=renderCro;renderCro=function(){if(CRO.cretQ>0&&CRO.v==='etapas'&&V.view==='cro'&&Date.now()-(CRO.cretQt||0)<2500){CRO.cretQ--;return}CRO.cretQ=0;return _r.apply(this,arguments)}}
+/* when something does redraw the view (sync, another device), keep the scroll and open panels where they were */
+{const _r=renderCro;renderCro=function(){const w=document.querySelector('#crp .cretw');const st=w?w.scrollTop:null;const sl=w?w.scrollLeft:null;const op=[...document.querySelectorAll('#crp .cret details')].map(x=>x.open);const y=window.scrollY;
+  const r=_r.apply(this,arguments);try{const w2=document.querySelector('#crp .cretw');if(w2&&st!=null){w2.scrollTop=st;w2.scrollLeft=sl;const D=[...document.querySelectorAll('#crp .cret details')];if(D.length===op.length)D.forEach((x,i)=>x.open=op[i]);if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y)}}catch(e){}return r}}
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
