@@ -53,7 +53,7 @@ async function sendOne(sub, payload) {
     Authorization: `vapid t=${jwt}, k=${VAPID_PUBLIC}` } });
   return r.status;
 }
-const cors = o => ({ 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : 'null', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key', 'Access-Control-Max-Age': '86400' });
+const cors = o => ({ 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : 'null', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key, X-CR-UKey', 'Access-Control-Max-Age': '86400' });
 
 const ORIGINS = [APP_ORIGIN, OLD_ORIGIN];
 const wgCors = o => ORIGINS.includes(o) ? { 'Access-Control-Allow-Origin': o, 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' } : {};
@@ -71,6 +71,10 @@ export default {
   async fetch(req, env) {
     ENV = env;
     const u = new URL(req.url), o = req.headers.get('Origin') || '';
+    // "Mi cuenta de IA": a person's own Gemini key, sent by their device for this one request. Used instead of the
+    // studio key, never stored or logged here.
+    const ukey = req.headers.get('X-CR-UKey') || '';
+    if (u.pathname.startsWith('/ia/') && /^[A-Za-z0-9_-]{30,80}$/.test(ukey)) env = { ...env, GEMINI_KEY: ukey, UKEY: 1 };
     // Google sign-in hand-off for iPad/iPhone home-screen apps: Safari signs in, the app picks the token up here
     if (u.pathname === '/oauth' && req.method === 'GET') return new Response(OAUTH_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
     if (u.pathname === '/oauth/put' && req.method === 'POST') {
@@ -84,6 +88,30 @@ export default {
       if (!ORIGINS.includes(o) || u.searchParams.get('k') !== APP_KEY || !/^[A-Za-z0-9]{20,80}$/.test(st)) return new Response('no', { status: 403, headers: cors(o) });
       const r = await env.SALAS.get(env.SALAS.idFromName('oa-' + st)).fetch(new Request('https://x/oauth/get'));
       return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
+    // "Mi cuenta de IA" on all of a person's devices: their own AI key, sealed (AES-GCM) under their Google account.
+    // The device proves who it is with its Google sign-in token (checked with Google, must be this app's client).
+    if (u.pathname === '/ia/mia') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      const H = { ...cors(o), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (!env.GOOGLE_CLIENT_SECRET) return new Response('{"error":"nosecret"}', { status: 503, headers: H });
+      let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
+      if (typeof j.gt !== 'string' || j.gt.length > 4000) return new Response('{"error":"auth"}', { status: 401, headers: H });
+      const ti = await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(j.gt)).then(r => r.ok ? r.json() : null).catch(() => null);
+      const cid = env.GOOGLE_CLIENT_ID || '310535897145-8mmr8gu88rsfo6en4g60pbplrmfekagp.apps.googleusercontent.com';
+      if (!ti || !ti.email || String(ti.email_verified) !== 'true' || (ti.azp !== cid && ti.aud !== cid)) return new Response('{"error":"auth"}', { status: 401, headers: H });
+      const D = env.SALAS.get(env.SALAS.idFromName('iak-' + String(ti.email).toLowerCase()));
+      if (j.op === 'put') {
+        const k = String(j.k || ''), p = j.p === 'openai' ? 'openai' : 'gemini';
+        if (!/^(AIza|sk-)[0-9A-Za-z_-]{20,300}$/.test(k)) return new Response('{"error":"bad"}', { status: 400, headers: H });
+        await D.fetch(new Request('https://x/iak/put', { method: 'POST', body: JSON.stringify({ s: await seal(env, JSON.stringify({ k, p, im: clip(j.im, 80), all: !!j.all })), at: Date.now() }) }));
+        return new Response('{"ok":true}', { headers: H });
+      }
+      if (j.op === 'del') { await D.fetch(new Request('https://x/iak/del', { method: 'POST' })); return new Response('{"ok":true}', { headers: H }); }
+      const v = await D.fetch(new Request('https://x/iak/get')).then(r => r.json()).catch(() => ({}));
+      if (!v || !v.s) return new Response('{"none":true}', { headers: H });
+      try { return new Response(JSON.stringify({ ...JSON.parse(await unseal(env, v.s)), at: v.at }), { headers: H }); } catch (e) { return new Response('{"none":true}', { headers: H }); }
     }
     // Gmail → Gotero: Gemini reads the emails a person sends from their own inbox and proposes tasks
     if (u.pathname === '/ia/correos') {
@@ -318,7 +346,7 @@ export default {
 // Google retires models often: ask which ones this key can use and prefer the newest Flash (not Pro: free tier is small)
 let MODELS = null, MODELS_AT = 0;
 async function geminiModels(env) {
-  if (MODELS && Date.now() - MODELS_AT < 6 * 3600e3) return MODELS;
+  if (!env.UKEY && MODELS && Date.now() - MODELS_AT < 6 * 3600e3) return MODELS;
   try {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': env.GEMINI_KEY } });
     const j = await r.json();
@@ -327,7 +355,7 @@ async function geminiModels(env) {
     const ver = n => parseFloat((n.match(/^gemini-([\d.]+)/) || [])[1] || 0);
     const score = n => ver(n) * 100 - (/lite/.test(n) ? 30 : 0) - (/preview/.test(n) ? 5 : 0) - (/-\d{3,}$|-\d{2}-\d{4}$/.test(n) ? 1 : 0);
     ok.sort((a, b) => score(b) - score(a));
-    if (ok.length) { MODELS = ok; MODELS_AT = Date.now(); return ok; }
+    if (ok.length) { if (!env.UKEY) { MODELS = ok; MODELS_AT = Date.now(); } return ok; }
   } catch (e) {}
   return ['gemini-flash-latest', 'gemini-flash-lite-latest'];
 }
@@ -352,7 +380,7 @@ ${JSON.stringify(mails)}`;
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2, thinkingConfig: /^gemini-[3-9]/.test(model) ? { thinkingLevel: 'low' } : /^gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : undefined } }) });
   const L = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : await geminiModels(env);
   let r = null;
-  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404) MODELS = null; }
+  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404 && !env.UKEY) MODELS = null; }
   if (!r) return { error: 'nomodel' };
   if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
   const g = await r.json();
@@ -383,7 +411,7 @@ ${JSON.stringify(mails)}`;
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.1, thinkingConfig: /^gemini-[3-9]/.test(model) ? { thinkingLevel: 'low' } : /^gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : undefined } }) });
   const L = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : await geminiModels(env);
   let r = null;
-  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404) MODELS = null; }
+  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404 && !env.UKEY) MODELS = null; }
   if (!r) return { error: 'nomodel' };
   if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
   const g = await r.json();
@@ -401,7 +429,7 @@ async function geminiJSON(env, prompt, schema, temp) {
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: temp, thinkingConfig: /^gemini-[3-9]/.test(model) ? { thinkingLevel: 'low' } : /^gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : undefined } }) });
   const L = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : await geminiModels(env);
   let r = null;
-  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404) MODELS = null; }
+  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404 && !env.UKEY) MODELS = null; }
   if (!r) return { error: 'nomodel' };
   if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
   const g = await r.json();
@@ -420,7 +448,7 @@ async function iaEscritura(j, env) {
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/png', data: img } }, { text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0, thinkingConfig: /^gemini-[3-9]/.test(model) ? { thinkingLevel: 'low' } : /^gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : undefined } }) });
   const L = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : await geminiModels(env);
   let r = null;
-  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404) MODELS = null; }
+  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404 && !env.UKEY) MODELS = null; }
   if (!r) return { error: 'nomodel' };
   if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
   const g = await r.json();
@@ -430,7 +458,7 @@ async function iaEscritura(j, env) {
 // image models this key can use (gemini-*-image*), cheapest Flash first
 let IMODELS = null, IMODELS_AT = 0;
 async function geminiImageModels(env) {
-  if (IMODELS && Date.now() - IMODELS_AT < 6 * 3600e3) return IMODELS;
+  if (!env.UKEY && IMODELS && Date.now() - IMODELS_AT < 6 * 3600e3) return IMODELS;
   try {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': env.GEMINI_KEY } });
     const j = await r.json();
@@ -439,7 +467,7 @@ async function geminiImageModels(env) {
     const ver = n => parseFloat((n.match(/^gemini-([\d.]+)/) || [])[1] || 0);
     const score = n => ver(n) * 100 + (/flash/.test(n) ? 20 : 0) - (/preview/.test(n) ? 5 : 0);
     ok.sort((a, b) => score(b) - score(a));
-    if (ok.length) { IMODELS = ok; IMODELS_AT = Date.now(); return ok; }
+    if (ok.length) { if (!env.UKEY) { IMODELS = ok; IMODELS_AT = Date.now(); } return ok; }
   } catch (e) {}
   return ['gemini-2.5-flash-image'];
 }
@@ -453,7 +481,7 @@ async function iaRender(j, env) {
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/png', data: img } }, ...refs.map(r => ({ inline_data: { mime_type: 'image/jpeg', data: r } })), { text: prompt }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } }) });
   const L = env.GEMINI_IMAGE_MODEL ? [env.GEMINI_IMAGE_MODEL] : await geminiImageModels(env);
   let r = null;
-  for (const m of L.slice(0, 3)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404) IMODELS = null; }
+  for (const m of L.slice(0, 3)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404 && !env.UKEY) IMODELS = null; }
   if (!r) return { error: 'nomodel' };
   if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
   const g = await r.json();
@@ -901,6 +929,9 @@ export class Sala extends DurableObject {
     if (u.pathname === '/wg/put') { const t = await req.text(); await this.ctx.storage.put('d', t);
       try { const d = JSON.parse(t); if (d.u) await this.ctx.storage.put('m', { u: clip(d.u, 40), ch: clip(d.ch, 80), cal0: clip(d.cal0, 9) }); } catch (e) {}
       return new Response('ok'); }
+    if (u.pathname === '/iak/put') { await this.ctx.storage.put('iak', await req.json()); return new Response('ok'); }
+    if (u.pathname === '/iak/get') return Response.json((await this.ctx.storage.get('iak')) || {});
+    if (u.pathname === '/iak/del') { await this.ctx.storage.delete('iak'); return new Response('ok'); }
     if (u.pathname === '/wg/meta') return Response.json((await this.ctx.storage.get('m')) || {});
     if (u.pathname === '/wg/q') { const q = (await this.ctx.storage.get('q')) || []; q.push(await req.json()); await this.ctx.storage.put('q', q.slice(-100)); return new Response('ok'); }
     if (u.pathname === '/wg/take') { const q = (await this.ctx.storage.get('q')) || []; if (q.length) await this.ctx.storage.delete('q'); return Response.json(q); }
