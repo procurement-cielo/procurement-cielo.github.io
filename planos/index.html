@@ -1343,6 +1343,7 @@ h1.crname+.crarq{margin-top:2px}
 .crdr select.inp{width:auto;min-width:150px}
 .crdr .seg button{padding:4px 10px}
 .crdg{width:64px !important;display:inline-block}
+.crdf{width:auto !important;min-width:150px}
 .crdau{color:light-dark(#2f6b5e,#8fd0bf);font-weight:600}
 .crdhint{color:light-dark(#2f6b5e,#8fd0bf);margin-top:-2px}
 @media (max-width:700px){.crdr>b{min-width:0;width:100%}}
@@ -9984,7 +9985,7 @@ window.addEventListener('click',e=>{const T=e.target;if(!T.closest||V.view!=='cr
 /*CRETFOLLOW*/
 /* ---- once per building: sheets whose set was suggested (not chosen by hand) get the deliveries of their set ---- */
 {const _c=cretRows;cretRows=function(d){const R=_c.apply(this,arguments);try{if(!d.etFol&&!croIsM(d)&&R.length){crsUse(d);let ch=0;R.forEach(r=>{if(r.setM||!r.set)return;const S=CRET_SETS.find(x=>x.k===r.set);if(!S)return;const a=r.et.slice().sort().join(),b=S.et.slice().sort().join();if(a!==b){r.et=S.et.slice();ch++}});crsUse();d.etFol=1;CRO.cretSig=null;setTimeout(()=>croSave(d,true),0)}}catch(e){}return R}}
-/*CRETDEP*/
+/*CRETDEP*//*CRETDEPF*/
 /* ---- rules between deliveries, for the whole project (master m.etDep {v:{a,g,m}}) ----
    m:'d'   = starts g working days after delivery a is done
    m:'lun' = starts the Monday after delivery a is done
@@ -9996,18 +9997,18 @@ function crdRules(d){const m=croMasterOf(d)||d;return m.etDep&&typeof m.etDep===
 function crdMon(ds){let x=addDays(ds,1);let n=0;while(new Date(x+'T12:00:00').getDay()!==1&&n++<8)x=addDays(x,1);return x}
 /* when delivery a is done in this building: its date, or its last sheet if that ends later */
 function crdDone(d,a){if((d.etOff||[]).includes(+a))return '';const ends=d.it.filter(i=>i.lam===1&&+i.ep===+a).map(i=>cEnd(d,i));let due='';try{const D=cretDue(d,+a);due=D&&D.to||''}catch(e){}if(due)ends.push(due);return ends.sort().pop()||''}
-function crdStart(d,v,k){const R=crdRules(d)[v];if(!R||!R.a||+R.a===+v)return '';let b=crdDone(d,R.a);
+function crdStart(d,v,k){const R=crdRules(d)[v];if(R&&R.a==='f')return R.f?cSnap(d,R.f):'';if(!R||!R.a||+R.a===+v)return '';let b=crdDone(d,R.a);
   if(!b&&(k||0)<4){const up=crdRules(d)[R.a];if(up&&up.a){const s=crdStart(d,+R.a,(k||0)+1);if(s)b=s}}if(!b)return '';
   return R.m==='lun'?crdMon(b):cAdd(d,b,Math.max(0,+R.g||0))}
-function crdTxt(d,v){const R=crdRules(d)[v];if(!R||!R.a)return '';return R.m==='lun'?tt('the Monday after '+crepL(+R.a),'el lunes después de '+crepL(+R.a)):(+R.g?tt((+R.g)+' working day'+(+R.g===1?'':'s')+' after '+crepL(+R.a),(+R.g)+' día'+(+R.g===1?'':'s')+' hábil'+(+R.g===1?'':'es')+' después de '+crepL(+R.a)):tt('right after '+crepL(+R.a),'justo después de '+crepL(+R.a)))}
+function crdTxt(d,v){const R=crdRules(d)[v];if(R&&R.a==='f')return R.f?tt('from ','desde el ')+cFmt(R.f,1):'';if(!R||!R.a)return '';return R.m==='lun'?tt('the Monday after '+crepL(+R.a),'el lunes después de '+crepL(+R.a)):(+R.g?tt((+R.g)+' working day'+(+R.g===1?'':'s')+' after '+crepL(+R.a),(+R.g)+' día'+(+R.g===1?'':'s')+' hábil'+(+R.g===1?'':'es')+' después de '+crepL(+R.a)):tt('right after '+crepL(+R.a),'justo después de '+crepL(+R.a)))}
 {const _f=cretFrom;cretFrom=function(d,v){const S=cretStage(d,v);if(!S.from){const s=crdStart(d,v);if(s){const t=cSnap(d,today());const x=cSnap(d,s);return x>t?x:t}}return _f.apply(this,arguments)}}
 {const _e=crsEf;crsEf=function(d,i){const f=_e.apply(this,arguments);if(f)return f;let ep=+i.ep||0;if(!ep&&i.lam==='setup'){const s=d.it.find(x=>x.lam===1&&x.ph===i.ph&&+x.ep);ep=s?+s.ep:0}if(!ep)return '';try{const s=crdStart(d,ep);return s?cSnap(d,s):''}catch(e){return ''}}}
 {const _s=crsSig;crsSig=function(d){const m=croMasterOf(d)||d;return _s.apply(this,arguments)+JSON.stringify(m.etDep||0)}}
 function crdHTML(d){const L=crsList(d).map(x=>+x.v);const off=d.etOff||[];const R=crdRules(d);const kid=!croIsM(d);
-  const row=v=>{const r=R[v]||{};const on=r.a&&L.includes(+r.a);const auto=kid&&!off.includes(v)?crdStart(d,v):'';const own=kid&&cretStage(d,v).from;
+  const row=v=>{const r=R[v]||{};const fx=r.a==='f';const on=!fx&&r.a&&L.includes(+r.a);const auto=kid&&!off.includes(v)?crdStart(d,v):'';const own=kid&&cretStage(d,v).from;
     return `<div class="crdr"><b>${esc(crepL(v))}</b><span class="small">${esc(tt('starts','empieza'))}</span>
-     <select class="inp" data-crda="${v}"><option value="">${esc(tt('whenever','cuando quiera'))}</option>${L.filter(x=>x!==v).map(x=>`<option value="${x}" ${on&&+r.a===x?'selected':''}>${esc(tt('after ','después de ')+crepL(x))}</option>`).join('')}</select>
-     ${on?`<div class="seg"><button type="button" data-crdm="${v}|d" aria-pressed="${r.m!=='lun'}">${esc(tt('days later','días después'))}</button><button type="button" data-crdm="${v}|lun" aria-pressed="${r.m==='lun'}">${esc(tt('next Monday','el lunes siguiente'))}</button></div>${r.m!=='lun'?`<label class="small"><input class="inp crdg" type="number" min="0" max="60" step="1" data-crdg="${v}" value="${esc(String(+r.g||0))}"> ${esc(tt('working days','días hábiles'))}</label>`:''}`:''}
+     <select class="inp" data-crda="${v}"><option value="">${esc(tt('whenever','cuando quiera'))}</option><option value="f" ${fx?'selected':''}>${esc(tt('from a date…','desde una fecha…'))}</option>${L.filter(x=>x!==v).map(x=>`<option value="${x}" ${on&&+r.a===x?'selected':''}>${esc(tt('after ','después de ')+crepL(x))}</option>`).join('')}</select>
+     ${fx?`<input class="inp crdf" type="date" data-crdf="${v}" value="${esc(r.f||'')}">`:''}${on?`<div class="seg"><button type="button" data-crdm="${v}|d" aria-pressed="${r.m!=='lun'}">${esc(tt('days later','días después'))}</button><button type="button" data-crdm="${v}|lun" aria-pressed="${r.m==='lun'}">${esc(tt('next Monday','el lunes siguiente'))}</button></div>${r.m!=='lun'?`<label class="small"><input class="inp crdg" type="number" min="0" max="60" step="1" data-crdg="${v}" value="${esc(String(+r.g||0))}"> ${esc(tt('working days','días hábiles'))}</label>`:''}`:''}
      ${own?`<span class="small muted">· ${esc(tt('here it has its own start ','aquí tiene su propio inicio '))}${esc(cFmt(own,1))}</span>`:auto?`<span class="small crdau">→ ${esc(cFmt(auto,1))}</span>`:''}</div>`};
   return `<details class="crdep" ${CRO.crdOpen?'open':''}><summary><b>${esc(tt('Order between deliveries','Orden entre etapas'))}</b> <span class="small muted">${esc(L.map(v=>{const t=crdTxt(d,v);return t?crepL(v)+': '+t:''}).filter(Boolean).join(' · ')||tt('no rules','sin reglas'))}</span></summary>
    <div class="crdb">${L.slice(0).filter(v=>!off.includes(v)).map(row).join('')}
@@ -10018,7 +10019,8 @@ function crdSet(d,v,f){const m=croMasterOf(d)||d;const R=JSON.parse(JSON.stringi
   const nw=el.querySelector('.crdep');if(nw){nw.dataset.sig=h.length+'';nw.ontoggle=()=>{CRO.crdOpen=nw.open?1:0}}
   if(!croIsM(d))el.querySelectorAll('input[data-cretfr]').forEach(inp=>{const v=+inp.dataset.cretfr;const lab=inp.closest('label');if(!lab)return;let hn=lab.nextElementSibling&&lab.nextElementSibling.classList.contains('crdhint')?lab.nextElementSibling:null;const s=!inp.value&&crdStart(d,v);const txt=s?tt('Auto: ','Auto: ')+cFmt(cSnap(d,s),1)+' ('+crdTxt(d,v)+')':'';if(!txt){if(hn)hn.remove();return}if(!hn){lab.insertAdjacentHTML('afterend','<div class="small crdhint"></div>');hn=lab.nextElementSibling}if(hn.textContent!==txt)hn.textContent=txt})}}catch(e){console.warn(e)}return r}}
 document.addEventListener('change',e=>{const T=e.target;if(!T.closest||V.view!=='cro')return;const d=croCur();if(!d)return;
-  if(T.dataset.crda!=null){const v=+T.dataset.crda;crdSet(d,v,r=>{r.a=T.value?+T.value:'';if(r.a&&r.m==null)r.m='d'});return}
+  if(T.dataset.crda!=null){const v=+T.dataset.crda;crdSet(d,v,r=>{r.a=T.value==='f'?'f':T.value?+T.value:'';if(r.a==='f'&&!r.f)r.f=cSnap(d,today());if(r.a&&r.m==null)r.m='d'});return}
+  if(T.dataset.crdf!=null){const v=+T.dataset.crdf;crdSet(d,v,r=>{r.a='f';r.f=T.value||''});return}
   if(T.dataset.crdg!=null){const v=+T.dataset.crdg;crdSet(d,v,r=>{r.g=Math.max(0,Math.min(60,Math.round(+T.value||0)))});return}},true);
 document.addEventListener('click',e=>{const T=e.target;if(!T.closest||V.view!=='cro')return;const b=T.closest('[data-crdm]');if(!b)return;const d=croCur();if(!d)return;const [v,m]=b.dataset.crdm.split('|');crdSet(d,+v,r=>{r.m=m});e.preventDefault()},true);
 /*CRONEXT*/
