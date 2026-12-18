@@ -10078,6 +10078,29 @@ function cryRead(fd,d){const team=crqTeam().filter(x=>x!=='local');const R={};te
 {const _o=crqOpts;crqOpts=function(fd){const o=_o.apply(this,arguments);try{if(fd.get('spd')!=null){o.spd=Math.max(0.25,+fd.get('spd')||1.5);o.roles=cryRead(fd,o.d);o.share=!!fd.get('share')}else o.share=!!cryM(o.d).crqShare}catch(e){}return o}}
 {const _a=crqApply;crqApply=function(fd){try{const d=croGet(CRO.rep.doc);const m=cryM(d);if(fd.get('spd')!=null){m.crqSpd=Math.max(0.25,+fd.get('spd')||1.5);m.crqRoles=cryRead(fd,d);m.crqShare=!!fd.get('share');croSave(m,true)}}catch(e){}return _a.apply(this,arguments)}}
 document.addEventListener('change',e=>{const T=e.target;if(T.closest&&T.closest('#mForm .cryroles,#mForm .cryspd'))setTimeout(()=>{try{crqSync()}catch(x){}},0)},true);
+/*CRETDUP*/
+/* ---- sheets planned before Etapas (no delivery): give them their delivery, or drop them when Etapas already plans that sheet ---- */
+function crduKey(i){return i.lr?'r:'+i.lr:(i.code?'c:'+String(i.code).toUpperCase():'n:'+i.n)}
+function crduFix(d){if(!d||croIsM(d)||!Array.isArray(d.it))return 0;const R=d.lr||[];let ch=0;
+  const L=d.it.filter(i=>i.lam===1&&i.k==='p');if(!L.some(i=>!+i.ep))return 0;
+  const rowOf=i=>R.find(r=>r.id===i.lr)||(i.code?R.find(r=>r.code&&r.code.toUpperCase()===String(i.code).toUpperCase()):null)||R.find(r=>!r.code&&r.n===i.n);
+  const withEp=new Map();L.forEach(i=>{if(+i.ep){const r=rowOf(i);[crduKey(i),r?'r:'+r.id:''].filter(Boolean).forEach(k=>{const s=withEp.get(k)||new Set();s.add(+i.ep);withEp.set(k,s)})}});
+  const drop=new Set();
+  L.filter(i=>!+i.ep).forEach(i=>{const r=rowOf(i);
+    let ep=0;const h=d.it.find(x=>x.k==='h'&&(x.req||[]).includes(i.id));if(h)ep=crepGuess(h);
+    if(!ep){const ph=d.ph.find(p=>p.id===i.ph);if(ph)ep=crepGuess({n:ph.n})}
+    if(!ep&&r&&(r.et||[]).length===1)ep=+r.et[0];
+    const have=withEp.get(r?'r:'+r.id:crduKey(i))||withEp.get(crduKey(i));
+    if(have&&have.size&&(!ep||have.has(ep))){if(i.st!=='ok'){drop.add(i.id);return}}
+    if(!ep&&have&&have.size===1)ep=[...have][0];
+    if(ep){i.ep=ep;if(r){r.et=r.et||[];if(!r.et.includes(ep))r.et.push(ep);if(!i.lr)i.lr=r.id}ch++}});
+  if(drop.size){d.it=d.it.filter(i=>!drop.has(i.id));d.it.forEach(i=>{if(i.req)i.req=i.req.filter(x=>!drop.has(x));if(i.dep)i.dep=i.dep.filter(x=>!drop.has(x))});ch+=drop.size}
+  return ch}
+{const _c=cretRows;cretRows=function(d){const R=_c.apply(this,arguments);try{if(d&&!d.__du){d.__du=1;const n=crduFix(d);delete d.__du;if(n){CRO.cretSig=null;setTimeout(()=>croSave(d,true),0)}}}catch(e){delete d.__du}return R}}
+/* run it on every building when Cronogramas opens a project, so Plan semanal and the counts are right */
+{const _r=renderCro;renderCro=function(){try{const d=croCur();if(d){const m=croMasterOf(d)||d;(croIsM(m)?croKids(m):[d]).forEach(k=>{if(!k.__duDone){k.__duDone=1;try{cretRows(k)}catch(e){}}})}}catch(e){}return _r.apply(this,arguments)}}
+/* person header in Plan semanal: different sheets, and how many deliveries they add up to */
+function crduCount(I,w){const L=I.filter(x=>(x.i.who||'')===w&&x.i.k==='p');const u=new Set(L.map(x=>(x.d?x.d.id:'')+'|'+crduKey(x.i)));return {n:L.length,u:u.size}}
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
@@ -10107,7 +10130,7 @@ function crqSemHTML(doc){const DS=crqDocs(doc).filter(d=>croIsM(doc)||d===doc);c
     I.filter(x=>(x.i.who||'')===p&&x.i.k!=='h').sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0).forEach(x=>{const tot=Math.max(1,cCount(x.d,x.s,x.e));let eff=x.i.lwx||x.i.lw||tot;if(x.s<wk0)eff=eff*cCount(x.d,wk0,x.e)/tot;
       let s=Math.round(at*1e6)/1e6;while(Math.floor(s)<Z.length&&Z[Math.floor(s)].d<x.s)s=Math.floor(s)+1;let r=eff,g=0;while(r>1e-9&&Math.floor(s)<Z.length&&g++<400){const k=Math.floor(s);const t=Math.min(r,k+1-s);m[Z[k].w]=(m[Z[k].w]||0)+t;s+=t;r-=t}at=s})});
   if(!I.length)return `<p class="muted crwrap">${esc(tt('Nothing pending from this week on. Plan sheets from a milestone or tap Redistribute work.','No hay nada pendiente desde esta semana. Planifica láminas desde un hito o toca Redistribuir tareas.'))}</p>`;
-  return `<div class="crqsem${croAnimOn()?' crxan':''}"><div class="crqsg" style="--n:${who.length}"><div class="crqsh"></div>${who.map(w=>`<div class="crqsh" style="--wc:${esc(w?croWhoC(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):'#4A5D66')}">${w?croChip(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):''} <b>${esc(w?croWhoL(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):tt('No one yet','Sin asignar'))}</b>${(()=>{const n=I.filter(x=>(x.i.who||'')===w&&x.i.k==='p').length;return n?`<span class="crlamn">${n} ${esc(n===1?tt('sheet','lámina'):tt('sheets','láminas'))}</span>`:''})()}${w&&team.includes(w)&&typeof objSend==='function'?`<button type="button" class="lnk obsend" data-objsend="${esc(w)}@">${esc(tt('Send goals','Enviar objetivos'))}</button>`:''}</div>`).join('')}
+  return `<div class="crqsem${croAnimOn()?' crxan':''}"><div class="crqsg" style="--n:${who.length}"><div class="crqsh"></div>${who.map(w=>`<div class="crqsh" style="--wc:${esc(w?croWhoC(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):'#4A5D66')}">${w?croChip(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):''} <b>${esc(w?croWhoL(DS.find(d=>(d.who||[]).some(x=>x.id===w))||doc,w):tt('No one yet','Sin asignar'))}</b>${(()=>{const C=crduCount(I,w);const n=C.u;return n?`<span class="crlamn" title="${esc(tt(C.n+' sheet-deliveries','Cuenta cada entrega por separado: '+C.n))}">${n} ${esc(n===1?tt('sheet','lámina'):tt('sheets','láminas'))}${C.n>n?` · ${C.n} ${esc(tt('deliveries','entregas'))}`:''}</span>`:''})()}${w&&team.includes(w)&&typeof objSend==='function'?`<button type="button" class="lnk obsend" data-objsend="${esc(w)}@">${esc(tt('Send goals','Enviar objetivos'))}</button>`:''}</div>`).join('')}
    ${W.map((w,wi)=>{const we=addDays(w,6);return `<div class="crqsw${w===wk0?' now':''}" style="--i:${wi}">${esc(crWkL(w))}${typeof objSend==='function'?`<button type="button" class="lnk small obsendw" data-objsend="*@${esc(w)}">${esc(tt('Send to all','Enviar a todos'))}</button>`:''}</div>${who.map(p=>{const L=I.filter(x=>(x.i.who||'')===p&&x.s<=we&&x.e>=w);let load=0;load=Math.round(((LD[p]||{})[w]||0)*10)/10;
      const goal=L.filter(x=>x.i.lam==='wk');const cap=(doc.crqCaps||(croMasterOf(doc)||{}).crqCaps||{})[p]||doc.lamCap||4;
      const nl=L.filter(x=>x.i.k==='p'&&x.e>=w&&x.e<=we).length;
