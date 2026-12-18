@@ -54,7 +54,8 @@ function sk(x,prims,o){const r=rng(o.seed||7);const t=o.t==null?1:o.t;let wf=1;x
     else if(k==='a'){const a0=q[4]*Math.PI/180,a1=q[5]*Math.PI/180;loop(q[1],q[2],q[3],q[3],a0,a1-a0)}
     else if(k==='p'){const p=q[1],n=p.length/2;for(let i=0;i<n-1;i++)line(p[i*2],p[i*2+1],p[i*2+2],p[i*2+3]);if(q[2]&&n>2)line(p[n*2-2],p[n*2-1],p[0],p[1])}
     else if(k==='s')smooth(q[1],q[2]);
-    else if(k==='d'){if(t>.6){x.beginPath();x.arc(q[1],q[2],q[3],0,7);x.fillStyle=x.strokeStyle;x.fill()}}}}
+    else if(k==='d'){if(t>.6){x.beginPath();x.arc(q[1],q[2],q[3],0,7);x.fillStyle=x.strokeStyle;x.fill()}}
+    else if(k==='t'){if(t>.6){x.save();x.fillStyle=x.strokeStyle;x.font=`600 ${q[4]}px Montserrat,system-ui,sans-serif`;x.textBaseline='bottom';x.fillText(q[3],q[1],q[2]);x.restore()}}}}
 
 /* bounding box of primitives */
 function bbox(prims){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
@@ -97,6 +98,7 @@ const SYM={
  side:{n:['Side table','Mesa auxiliar'],c:'mob',sp:['sala','dor'],w:50,h:50,p:()=>[C(0,0,25),W(.5),C(0,0,8),W(1)],e:()=>[R(-25,-55,50,4),L(0,-51,0,-4),L(-18,0,18,0)]},
  tv:{n:['TV unit','Mueble de TV'],c:'mob',sp:['sala','dor'],w:180,h:45,p:()=>[R(-90,-22.5,180,45),R(-60,-18,120,5)],e:()=>[R(-90,-50,180,50),L(-30,-50,-30,0),L(30,-50,30,0),R(-70,-142,140,80),L(0,-62,0,-50)]},
  shelf:{n:['Bookshelf','Librero'],c:'mob',sp:['sala','ofi','dor'],w:100,h:35,p:()=>[R(-50,-17.5,100,35),W(.5),L(-50,-17.5,50,17.5),W(1)],e:()=>{const o=[R(-50,-200,100,200)];for(let y=-160;y<0;y+=40)o.push(L(-50,y,50,y));o.push(W(.5));[-44,-40,-35,-30,-26,8,12,17,22].forEach(x=>o.push(L(x,-40,x,-66)));[-40,-36,-31,20,24,28].forEach(x=>o.push(L(x,-120,x,-146)));o.push(W(1));return o}},
+ shelfE:{n:['Shelving (stretch)','Estantes (estíralos)'],c:'mob',sp:['sala','ofi','dor','coc','lav'],w:120,h:35,eh:200,rs:'wh',p:(w,h)=>[R(-w/2,-17.5,w,35),W(.5),L(-w/2,-17.5,w/2,17.5),W(1)],e:(w,h)=>{const o=[R(-w/2,-h,w,h)];const m=Math.max(1,Math.ceil(w/90));for(let i=1;i<m;i++){const X=-w/2+w*i/m;o.push(L(X,-h,X,0))}const n=Math.max(1,Math.round((h-10)/35));for(let i=1;i<n;i++){const Y=-10-(h-10)*i/n;o.push(L(-w/2,Y,w/2,Y))}o.push(L(-w/2,-10,w/2,-10));return o}},
  plant:{n:['Potted plant','Planta en maceta'],c:'mob',sp:['sala','com','ofi','ext'],w:50,h:50,p:()=>[C(0,0,20),...treeP(56,4).slice(0,1)],e:()=>[P([-18,0,-22,-40,22,-40,18,0],1),S([0,-40,-10,-70,-26,-96],0),S([0,-40,4,-80,0,-120],0),S([0,-40,12,-72,28,-90],0),S([0,-40,-16,-58,-32,-62],0),S([0,-40,16,-56,34,-58],0)]},
  table:{n:['Table','Mesa sola'],c:'mob',sp:['com','coc','ofi','ext'],w:180,h:90,rs:'wh',p:(w,h)=>[R(-w/2,-h/2,w,h)],e:w=>tableE(w)},
  tableR:{n:['Round table','Mesa redonda sola'],c:'mob',sp:['com','coc','ext'],w:110,h:110,rs:'w',p:w=>[C(0,0,w/2)],e:w=>[R(-w/2,-75,w,4),L(0,-71,0,-6),L(-w*.27,0,w*.27,0),L(-w*.18,-6,w*.18,-6)]},
@@ -158,12 +160,40 @@ const SYM={
 };
 /* default elevation sizes (for resizable ones h means elevation height) */
 
+/* ---------- parametric (drawn with a line) ----------
+ o.p: points in cm relative to the object origin; o.sd: side of the depth (+1/-1); o.f: per-segment flags (sofa: 'c' chaise); o.m: kitchen module types {"i:j":"sink"|"range"|"dw"} */
+function offs(P,d,sd){/* mitered offset of a polyline */const n=P.length;const N=[];for(let i=0;i<n-1;i++){const dx=P[i+1][0]-P[i][0],dy=P[i+1][1]-P[i][1],L_=Math.hypot(dx,dy)||1;N.push([-dy/L_*sd,dx/L_*sd])}
+  return P.map((p,j)=>{if(j===0)return [p[0]+N[0][0]*d,p[1]+N[0][1]*d];if(j===n-1)return [p[0]+N[n-2][0]*d,p[1]+N[n-2][1]*d];const a=N[j-1],b=N[j];const k=1+a[0]*b[0]+a[1]*b[1];return [p[0]+(a[0]+b[0])/k*d,p[1]+(a[1]+b[1])/k*d]})}
+const seg=(A,B,u)=>[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u];
+const pl=pts=>P(fl(pts),0);
+function sofaPar(o){const P_=o.p||[[0,0],[210,0]];if(P_.length<2)return [];const sd=o.sd||1,D_=90,f=o.f||{};const F=offs(P_,D_,sd),B=offs(P_,20,sd),n=P_.length;const out=[pl(P_),pl(F),L(P_[0][0],P_[0][1],F[0][0],F[0][1]),L(P_[n-1][0],P_[n-1][1],F[n-1][0],F[n-1][1])];
+  for(let i=0;i<n-1;i++){const A=P_[i],Bp=P_[i+1];const len=Math.hypot(Bp[0]-A[0],Bp[1]-A[1]);if(len<1)continue;const ux=(Bp[0]-A[0])/len,uy=(Bp[1]-A[1])/len,nx=-uy*sd,ny=ux*sd;const at=(t,d)=>[A[0]+ux*t+nx*d,A[1]+uy*t+ny*d];
+    const cross=(t,d0,d1,w)=>{const a=at(t,d0),b=at(t,d1);if(w)out.push(W(w));out.push(L(a[0],a[1],b[0],b[1]));if(w)out.push(W(1))};
+    const t0=i===0?(f[i]==='c'?0:16):D_,t1=i===n-2?len-(f[i]==='c'?0:16):len;
+    if(f[i]==='c'){if(i>0)cross(D_,0,D_);const a=at(t0,D_/2),b=at(t1-6,D_/2);out.push(W(.5),L(a[0],a[1],b[0],b[1]),W(1));continue}
+    /* back cushion */const b0=i===0?B[0]:at(i>0&&f[i-1]==='c'?0:D_,20),b1=i===n-2?B[n-1]:(f[i+1]==='c'?at(len,20):B[i+1]);out.push(L(b0[0],b0[1],b1[0],b1[1]));
+    if(i===0)cross(16,0,D_);if(i===n-2)cross(len-16,0,D_);
+    const k=Math.max(1,Math.round((t1-t0)/68));for(let c=1;c<k;c++)cross(t0+(t1-t0)*c/k,20,D_)}
+  return out}
+function kitMods(o){const P_=o.p||[[0,0],[180,0]];const sd=o.sd||1,D_=60;const F=offs(P_,D_,sd);const out=[];for(let i=0;i<P_.length-1;i++){const A=P_[i],B=P_[i+1];const len=Math.hypot(B[0]-A[0],B[1]-A[1]);if(len<1)continue;const ux=(B[0]-A[0])/len,uy=(B[1]-A[1])/len;const nx=-uy*sd,ny=ux*sd;
+    const t0=i>0?D_:0;const n=Math.max(1,Math.round((len-t0)/60));for(let j=0;j<n;j++){const a=t0+(len-t0)*j/n,b=t0+(len-t0)*(j+1)/n;out.push({i,j,a,b,A,ux,uy,nx,ny,k:(o.m||{})[i+':'+j]||''})}}return {mods:out,F}}
+function kitPar(o){const P_=o.p||[[0,0],[180,0]];if(P_.length<2)return [];const {mods,F}=kitMods(o);const n=P_.length;const out=[pl(P_),pl(F),L(P_[0][0],P_[0][1],F[0][0],F[0][1]),L(P_[n-1][0],P_[n-1][1],F[n-1][0],F[n-1][1])];
+  const pt=(m,t,d)=>[m.A[0]+m.ux*t+m.nx*d,m.A[1]+m.uy*t+m.ny*d];
+  mods.forEach(m=>{if(m.j>0){const a=pt(m,m.a,0),b=pt(m,m.a,57);out.push(W(.5),L(a[0],a[1],b[0],b[1]),W(1))}
+    const c=pt(m,(m.a+m.b)/2,30),ang=Math.atan2(m.uy,m.ux)*180/Math.PI+(m.nx*-m.uy+m.ny*m.ux<0?180:0);const w=m.b-m.a;
+    if(m.k==='sink')out.push(...tr([RR(-Math.min(23,w/2-4),-15,Math.min(46,w-8),32,6),D(0,3,2.2),C(0,-21,2.5)],c[0],c[1],ang));
+    else if(m.k==='range')out.push(...tr([C(-14,-12,9),C(14,-12,9),C(-14,12,9),C(14,12,9),W(.5),C(-14,-12,3.5),C(14,-12,3.5),C(-14,12,3.5),C(14,12,3.5),W(1)],c[0],c[1],ang));
+    else if(m.k==='dw')out.push(...tr([W(.5),R(-w/2+4,-24,w-8,48),L(-w/2+4,-24,w/2-4,24),W(1)],c[0],c[1],ang))});
+  /* counter edge */out.push(W(.6),pl(offs(P_,57,o.sd||1)),W(1));return out}
+function floorPar(o){const P_=o.p||[[0,0],[600,0]];const x0=P_[0][0],x1=P_[P_.length-1][0],y=P_[0][1];return [L(x0,y,x1,y),P([x0+18,y-1,x0+28,y-13,x0+8,y-13],1),L(x0+4,y-13,x0+40,y-13),['t',x0+44,y-6,o.lab||'N.P.T. ±0.00',14]]}
+const PARAM={_sofa:{n:['Sofa (draw it)','Sofá paramétrico'],f:sofaPar},_kit:{n:['Kitchen run (draw it)','Cocina paramétrica'],f:kitPar},_floor:{n:['Floor level','Nivel de piso'],f:floorPar}};
+
 /* ---------- draw one symbol ----------
  o: {k: px per cm, x,y center (px), a rotation (rad), fx mirror, w,h (cm, resizable), lw px, ov px, col, seed, t progress} */
-function prims(key,view,w,h){const s=SYM[key];if(!s)return [];const W_=w||s.w,H_=h||(view==='e'?(s.eh||0):s.h);if(view==='e'){if(!s.e)return [];return s.e(W_,H_||s.eh||0)}return s.p(W_,H_)}
-function draw(x,key,view,o){const pr=prims(key,view,o.w,o.h);const k=o.k||1;x.save();x.translate(o.x||0,o.y||0);if(o.a)x.rotate(o.a);if(o.fx)x.scale(-1,1);x.scale(k,k);x.strokeStyle=o.col||'#1D1F1E';
+function prims(key,view,w,h,o){if(PARAM[key])return PARAM[key].f(o||{});const s=SYM[key];if(!s)return [];const W_=w||s.w,H_=h||(view==='e'?(s.eh||0):s.h);if(view==='e'){if(!s.e)return [];return s.e(W_,H_||s.eh||0)}return s.p(W_,H_)}
+function draw(x,key,view,o){const pr=prims(key,view,o.w,o.h,o);const k=o.k||1;x.save();x.translate(o.x||0,o.y||0);if(o.a)x.rotate(o.a);if(o.fx)x.scale(-1,1);x.scale(k,k);x.strokeStyle=o.col||'#1D1F1E';
   sk(x,pr,{lw:(o.lw||1.5)/k,ov:(o.ov==null?(o.lw||1.5)*3.2:o.ov)/k,j:(o.lw||1.5)*.7/k,seed:o.seed||1,t:o.t});x.restore()}
-function box(key,view,w,h){return bbox(prims(key,view,w,h))}
+function box(key,view,w,h,o){return bbox(prims(key,view,w,h,o))}
 
 /* ---------- textures ----------
  a: area (clip), p: along a stroke. u = px per cm. All return nothing; they stroke with current strokeStyle / lineWidth. */
@@ -209,6 +239,6 @@ function tex(x,key,clip,area,o){const T=TEX[key];if(!T)return;const r=rng(o.seed
   if(T.o){T.p(x,area,o.u,r,ln,poly,dot,arc,wave,loopy,bump)}
   else{if(clip)x.clip(clip);T.a(x,area,o.u,r,ln,poly,dot,arc,wave,loopy)}
   x.restore()}
-window.DBS={SYM,CAT,SPC,TEX,draw,box,prims,sk,bbox,tex,tr,rng};
+window.DBS={SYM,CAT,SPC,TEX,PARAM,draw,box,prims,sk,bbox,tex,tr,rng,kitMods,offs};
 })();
 
