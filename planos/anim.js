@@ -318,12 +318,12 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(document.startViewTransition){
     st=document.createElement('style');st.textContent=`::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-new(root){-webkit-mask-image:${img};mask-image:${img};-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:0 0;mask-size:0 0}`;document.head.appendChild(st);
     let vt;try{vt=document.startViewTransition(()=>new Promise(res=>{flip();setTimeout(res,0)}))}catch(x){done();flip();return}
-    vt.ready.then(()=>{document.documentElement.animate(inkK(kf,S),{duration:2600,easing:'linear',fill:'forwards',pseudoElement:'::view-transition-new(root)'})}).catch(done);
+    vt.ready.then(()=>{document.documentElement.animate(inkK(kf,S),{duration:3000,easing:'linear',fill:'forwards',pseudoElement:'::view-transition-new(root)'})}).catch(done);
     vt.finished.then(done,done);return}
   // sin View Transitions: la tinta del color nuevo cubre todo, cambia el modo debajo y se desvanece
   const toLight=document.documentElement.dataset.theme!=='light',ink=document.createElement('i');ink.className='an-fly';
   ink.style.cssText+=`left:0;top:0;width:100vw;height:100vh;background:${toLight?(getComputedStyle(document.documentElement).getPropertyValue('--bone').trim()||'#F2EFE9'):'#0f2420'};-webkit-mask-image:${img};mask-image:${img};-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat`;document.body.appendChild(ink);
-  const a=ink.animate(inkK(kf,S),{duration:2600,easing:'linear',fill:'forwards'});
+  const a=ink.animate(inkK(kf,S),{duration:3000,easing:'linear',fill:'forwards'});
   a.onfinish=()=>{flip();requestAnimationFrame(()=>{ink.animate([{opacity:1},{opacity:0}],{duration:280,fill:'forwards'}).onfinish=()=>{ink.remove();done()}})}},true);
 
 /* ---------- easter eggs ---------- */
