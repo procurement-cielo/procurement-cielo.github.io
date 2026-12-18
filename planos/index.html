@@ -1329,6 +1329,8 @@ h1.crname+.crarq{margin-top:2px}
 .crgaddw{margin:-2px 0 12px}
 .crgt{width:100%;border-collapse:collapse}.crgt th,.crgt td{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line,rgba(255,255,255,.1))}
 .crgst{display:flex;flex-wrap:wrap;gap:10px}.crgst label{display:inline-flex;gap:4px;align-items:center;white-space:nowrap}
+/*CRETDROP*/
+.crdgen{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;margin:0 0 10px;border-radius:12px;background:color-mix(in srgb,#e0a040 14%,transparent)}.crdgen span{flex:1;min-width:220px}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9944,6 +9946,22 @@ function crgCmp(a,b){const ca=String(a.code||'').toUpperCase().replace(/[-_.\s]/
 /* a file without preview says how to get it: upload the same PDF with Replace (same numbers keep everything) */
 {const _h=crfFilesHTML;crfFilesHTML=function(d){let h=_h.apply(this,arguments);try{crfGroups(d).forEach(g=>{if(g.L.some(r=>r.pdf))return;const k=g.k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   h=h.replace(new RegExp('(data-crfrep="'+k.replace(/"/g,'&quot;')+'" hidden></label>)'),`$1<label class="btn sm pri" title="${esc(tt('Upload this same PDF: the sheets keep their deliveries and set, get their page, and the ones read without number are fixed','Sube este mismo PDF: las láminas conservan entregas y set, reciben su página, y se corrigen las que se leyeron sin número'))}">${ic('eye')} ${esc(tt('Turn on preview','Activar vista previa'))}<input type="file" accept="application/pdf" data-crfrep="${esc(g.k)}" hidden></label>`)})}catch(e){}return h}}
+/*CRETDROP*/
+/* ---- removing a sheet from Etapas also takes its pending planned dates out of the schedule (otherwise the plan brings it back) ---- */
+const CRD_GEN=/^(Lámina|Sheet) \d+$/;
+function crdDropRows(d,ids){if(!ids||!ids.size)return 0;d.lr=cretRows(d).filter(r=>!ids.has(r.id));const gone=new Set(d.it.filter(i=>i.lam===1&&i.lr&&ids.has(i.lr)&&i.st!=='ok').map(i=>i.id));
+  d.it.forEach(i=>{if(i.lr&&ids.has(i.lr)&&!gone.has(i.id))delete i.lr});
+  if(gone.size){d.it=d.it.filter(i=>!gone.has(i.id));d.it.forEach(i=>{if(i.req)i.req=i.req.filter(x=>!gone.has(x));if(i.dep)i.dep=i.dep.filter(x=>!gone.has(x))});d.it=d.it.filter(i=>!(i.lam==='wk'&&(!i.req||!i.req.length)))}
+  const F=CRO.fsel;if(F&&F.d===d.id)ids.forEach(i=>F.S.delete(i));CRO.cretSig=null;croSave(d,true);return gone.size}
+crfRemove=function(d,ids,what){const n=ids.size;if(!n)return;modal(tt('Remove sheets','Quitar láminas'),`<p>${esc(tt('Remove '+n+' sheet'+(n===1?'':'s')+(what?' of '+what:'')+'? Their pending planned dates leave the schedule too.','¿Quitar '+n+' lámina'+(n===1?'':'s')+(what?' de '+what:'')+'? Sus fechas pendientes también salen del cronograma.'))}</p>`,async()=>{crdDropRows(d,ids);toast(tt(n+' sheets removed.',n+' láminas quitadas.'));renderCro()},tt('Remove','Quitar'))};
+window.addEventListener('click',e=>{const T=e.target;if(!T.closest||V.view!=='cro')return;let b;const d=croCur();if(!d)return;
+  if(b=T.closest('[data-cretdel]')){e.stopImmediatePropagation();crdDropRows(d,new Set([b.dataset.cretdel]));renderCro();return}
+  if(T.closest('[data-crdgen]')){e.stopImmediatePropagation();const ids=new Set(cretRows(d).filter(r=>!r.code&&CRD_GEN.test(r.n||'')&&!r.nw).map(r=>r.id));const k=crdDropRows(d,ids);toast(tt(ids.size+' sheets read without number removed.',ids.size+' láminas leídas sin número quitadas.'));renderCro();return}},true);
+/* replacing a file also clears the old "Sheet 14" rows read without a number */
+{const _r=crfReplace;crfReplace=async function(d){const r=await _r.apply(this,arguments);try{const D=croGet(d.id)||d;if(cretRows(D).some(x=>x.pdf)){const ids=new Set(cretRows(D).filter(x=>!x.code&&CRD_GEN.test(x.n||'')&&!x.nw&&!x.pdf).map(x=>x.id));if(ids.size){crdDropRows(D,ids);renderCro()}}}catch(e){}return r}}
+/* a note above the list when such rows are left */
+{const _r=renderCro;renderCro=function(){const r=_r.apply(this,arguments);try{const d=croCur();const el=$('#crp .cret');if(V.view==='cro'&&CRO.v==='etapas'&&d&&el&&!croIsM(d)){const G=cretRows(d).filter(x=>!x.code&&CRD_GEN.test(x.n||'')&&!x.nw);let n=el.querySelector('.crdgen');
+  if(!G.length){if(n)n.remove()}else if(!n){const w=el.querySelector('.crfiles')||el.querySelector('.cretw');if(w)w.insertAdjacentHTML('beforebegin',`<div class="crdgen small">${ic('alert')} <span>${esc(tt(G.length+' sheets came in without a number (“'+G[0].n+'”…): they were read before the sheet numbers with a letter (A_101a) were understood. The real ones are already in the list.',G.length+' láminas entraron sin número (“'+G[0].n+'”…): se leyeron antes de que la app entendiera los números con letra (A_101a). Las de verdad ya están en la lista.'))}</span><button type="button" class="btn sm pri" data-crdgen="1">${esc(tt('Remove them','Quitarlas'))}</button></div>`)}}}catch(e){console.warn(e)}return r}}
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
