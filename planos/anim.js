@@ -297,7 +297,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 /* ---------- claro/oscuro: salpicón de tinta (blanca hacia claro, negra hacia oscuro) ----------
    La tinta es un fluido que se recalcula en cada cuadro: el cuerpo crece muy rápido al principio y luego se frena,
    su borde ondula, salen chorros que se adelgazan y gotas que vuelan y luego la mancha alcanza y se traga. Dura 3 s. */
-let inkPass=false,inkBusy=false;const INK_MS=3000;
+let inkPass=false,inkBusy=false;const INK_MS=2600,INK_FADE=400;   // 3 s en total
 function inkSim(x,y,W,H){const R=Math.random,D=Math.hypot(Math.max(x,W-x),Math.max(y,H-y)),TAU=Math.PI*2,N=120;
   const harm=[];for(let k=3;k<=13;k++)if(R()<.75)harm.push({k,a:(.5+R())*.045/Math.sqrt(k/3),ph:R()*TAU,sp:(R()-.5)*1.6});
   const jets=[];const nj=6+(R()*4|0);for(let i=0;i<nj;i++)jets.push({a:R()*TAU,w:.035+R()*.05,L:D*(.25+R()*.45),k:7+R()*8});
@@ -305,39 +305,34 @@ function inkSim(x,y,W,H){const R=Math.random,D=Math.hypot(Math.max(x,W-x),Math.m
     drops.push({a,v:D*(.35+R()*.8)*(j?1.15:.8),k:3+R()*5,r:2+R()*R()*13,t0:R()*.12})}
   const blobs=[];for(let i=0;i<5;i++)blobs.push({a:R()*TAU,d:D*(.35+R()*.5),r:D*(.04+R()*.06),t0:.05+R()*.2});
   const ease=t=>1-Math.pow(1-t,1.7);
-  return t=>{const base=D*1.22*ease(t)+6*Math.min(1,t*30),pts=[];
+  return (c,t)=>{const base=D*1.22*ease(t)+6*Math.min(1,t*30),pts=[];
     for(let i=0;i<N;i++){const th=i/N*TAU;let w=0;for(const h of harm)w+=h.a*Math.sin(h.k*th+h.ph+h.sp*t*6);
       let r=base*(1+w*(1.4-t));
       for(const j of jets){let d=Math.abs(th-j.a);d=Math.min(d,TAU-d);const g=Math.exp(-((d/j.w)**2));if(g>.002)r+=g*j.L*(1-Math.exp(-t*j.k))*Math.pow(1-t,1.3)}
       pts.push([x+Math.cos(th)*r,y+Math.sin(th)*r])}
-    const f=n=>n.toFixed(1);let s=`M${f((pts[N-1][0]+pts[0][0])/2)} ${f((pts[N-1][1]+pts[0][1])/2)}`;
-    for(let i=0;i<N;i++){const p=pts[i],q=pts[(i+1)%N];s+=`Q${f(p[0])} ${f(p[1])} ${f((p[0]+q[0])/2)} ${f((p[1]+q[1])/2)}`}
-    let o=`<path d="${s}Z"/>`;
+    c.clearRect(0,0,W,H);c.beginPath();c.moveTo((pts[N-1][0]+pts[0][0])/2,(pts[N-1][1]+pts[0][1])/2);
+    for(let i=0;i<N;i++){const p=pts[i],q=pts[(i+1)%N];c.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2)}
+    c.fill();
     for(const d of drops){if(t<d.t0)continue;const u=t-d.t0,dist=d.v*(1-Math.exp(-u*d.k))+base*.35,rr=d.r*(1+u*.6);
-      const cx=x+Math.cos(d.a)*dist,cy=y+Math.sin(d.a)*dist,st=Math.max(1,3.2-u*14);   // al salir se estiran en la dirección del vuelo
-      o+=`<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rr*st)}" ry="${f(rr)}" transform="rotate(${f(d.a*180/Math.PI)} ${f(cx)} ${f(cy)})"/>`}
-    for(const b of blobs){if(t<b.t0)continue;const u=Math.min(1,(t-b.t0)*4);o+=`<circle cx="${f(x+Math.cos(b.a)*b.d)}" cy="${f(y+Math.sin(b.a)*b.d)}" r="${f(b.r*ease(u)*(1+t))}"/>`}
-    return 'url("data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${o}</svg>`)+'")'}}
-function inkRun(frame,fin){const sim=inkSim.apply(null,frame.xy),t0=performance.now();
-  const step=now=>{const t=Math.min(1,(now-t0)/INK_MS);frame.set(sim(t));if(t<1)requestAnimationFrame(step);else fin()};step(t0)}
+      const st=Math.max(1,3.2-u*14);   // al salir se estiran en la dirección del vuelo
+      c.beginPath();c.ellipse(x+Math.cos(d.a)*dist,y+Math.sin(d.a)*dist,rr*st,rr,d.a,0,TAU);c.fill()}
+    for(const b of blobs){if(t<b.t0)continue;const u=Math.min(1,(t-b.t0)*4);c.beginPath();c.arc(x+Math.cos(b.a)*b.d,y+Math.sin(b.a)*b.d,Math.max(.1,b.r*ease(u)*(1+t)),0,TAU);c.fill()}}}
+/* se dibuja en un lienzo encima de la app con el color del modo nuevo; cuando cubre todo, cambia el modo debajo y el lienzo se desvanece
+   (antes se usaba una máscara SVG sobre View Transitions, pero en Android se trababa) */
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#themeBtn');if(!b||inkPass||!on())return;
   e.stopImmediatePropagation();e.preventDefault();if(inkBusy)return;
   const r=b.getBoundingClientRect(),x=e.clientX||r.left+r.width/2,y=e.clientY||r.top+r.height/2,W=innerWidth,H=innerHeight;
   const flip=()=>{inkPass=true;try{b.click()}finally{inkPass=false}};
-  inkBusy=true;let st=null;const done=()=>{inkBusy=false;st&&st.remove()};
-  const M=img=>`-webkit-mask-image:${img};mask-image:${img};-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-position:0 0;mask-position:0 0`;
-  const blank='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg"/>')+'")';
-  if(document.startViewTransition){
-    st=document.createElement('style');const css=img=>`::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-new(root){${M(img)}}`;
-    st.textContent=css(blank);document.head.appendChild(st);
-    let vt;try{vt=document.startViewTransition(()=>new Promise(res=>{flip();setTimeout(res,0)}))}catch(x){done();flip();return}
-    let ended=false;vt.finished.then(()=>{ended=true;done()},()=>{ended=true;done()});
-    vt.ready.then(()=>{document.documentElement.animate([{opacity:1},{opacity:1}],{duration:INK_MS+60,pseudoElement:'::view-transition-group(root)'});  // mantiene viva la transición
-      inkRun({xy:[x,y,W,H],set:img=>{if(!ended)st.textContent=css(img)}},()=>{})}).catch(done);return}
-  // sin View Transitions: la tinta del color nuevo cubre todo, cambia el modo debajo y se desvanece
-  const toLight=document.documentElement.dataset.theme!=='light',ink=document.createElement('i');ink.className='an-fly';
-  ink.style.cssText+=`left:0;top:0;width:100vw;height:100vh;background:${toLight?(getComputedStyle(document.documentElement).getPropertyValue('--bone').trim()||'#F2EFE9'):'#0f2420'};${M(blank)}`;document.body.appendChild(ink);
-  inkRun({xy:[x,y,W,H],set:img=>{ink.style.maskImage=img;ink.style.webkitMaskImage=img}},()=>{flip();requestAnimationFrame(()=>{ink.animate([{opacity:1},{opacity:0}],{duration:280,fill:'forwards'}).onfinish=()=>{ink.remove();done()}})})},true);
+  const toLight=document.documentElement.dataset.theme!=='light';
+  const cv=document.createElement('canvas'),dpr=Math.min(devicePixelRatio||1,1.5);cv.className='an-fly';cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  cv.style.cssText+=`left:0;top:0;width:${W}px;height:${H}px`;const c=cv.getContext('2d');
+  if(!c){flip();return}
+  inkBusy=true;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=toLight?(getComputedStyle(document.documentElement).getPropertyValue('--bone').trim()||'#F2EFE9'):'#0f2420';
+  document.body.appendChild(cv);const draw=inkSim(x,y,W,H),t0=performance.now();
+  const step=now=>{const t=Math.min(1,(now-t0)/INK_MS);draw(c,t);if(t<1){requestAnimationFrame(step);return}
+    c.clearRect(0,0,W,H);c.fillRect(0,0,W,H);flip();
+    requestAnimationFrame(()=>{const a=cv.animate([{opacity:1},{opacity:0}],{duration:INK_FADE,easing:'ease-out',fill:'forwards'});a.onfinish=()=>{cv.remove();inkBusy=false}})};
+  requestAnimationFrame(step)},true);
 
 /* ---------- easter eggs ---------- */
 /* lluvia de gotas: tocar el logo 5 veces seguidas, escribir "gota" fuera de un campo, o terminar todo lo pendiente */
