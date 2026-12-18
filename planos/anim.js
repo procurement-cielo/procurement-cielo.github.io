@@ -294,37 +294,50 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
     if(old){old.classList.add('an-sky-old');b.appendChild(old);old.animate([{transform:'translate(-50%,-50%)',opacity:1},{transform:'translate(-50%,-50%) translate(0,70%) rotate(30deg)',opacity:.7,offset:.6},{transform:'translate(-50%,-50%) translate(0,110%) rotate(40deg)',opacity:0}],{duration:520,easing:'cubic-bezier(.5,0,.75,0)'}).onfinish=()=>old.remove()}
     sp(nw,p=>({transform:`translateY(${lerp(18,0,p)}px) rotate(${lerp(toDark?0:-40,0,p)}deg)`,opacity:Math.min(1,p*1.6)}),{k:120,c:13,delay:260,fill:'backwards'})},20)});
 
-/* ---------- claro/oscuro: salpicón de tinta (blanca hacia claro, negra hacia oscuro) ---------- */
-let inkPass=false,inkBusy=false;
-// la gota cae y hace una mancha pequeña; luego la tinta se va absorbiendo despacio hasta cubrir todo
-const inkK=(kf,S)=>[[0,0],[.06,.05],[.16,.09],[.4,.2],[.7,.45],[1,1]].map(([o,f])=>Object.assign(kf(S*f),{offset:o,easing:'ease-out'}));
-function inkSVG(){const R=()=>Math.random(),N=26,pts=[];let s='';
-  for(let i=0;i<N;i++){const a=i/N*Math.PI*2,r=52+R()*14-(R()<.25?8:0);pts.push([Math.cos(a)*r,Math.sin(a)*r])}
-  const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];let m=mid(pts[N-1],pts[0]);s+=`M${m[0].toFixed(1)} ${m[1].toFixed(1)}`;
-  for(let i=0;i<N;i++){const q=mid(pts[i],pts[(i+1)%N]);s+=`Q${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`}
-  let d=`<path d="${s}Z"/>`;
-  for(let i=0;i<9;i++){const a=R()*Math.PI*2,r0=50,r1=68+R()*20,w=2+R()*3.5,c=Math.cos(a),sn=Math.sin(a),px=-sn,py=c;   // chorros
-    d+=`<path d="M${(c*r0+px*w*1.6).toFixed(1)} ${(sn*r0+py*w*1.6).toFixed(1)}Q${(c*r1*.8+px*w*.5).toFixed(1)} ${(sn*r1*.8+py*w*.5).toFixed(1)} ${(c*r1).toFixed(1)} ${(sn*r1).toFixed(1)}Q${(c*r1*.8-px*w*.5).toFixed(1)} ${(sn*r1*.8-py*w*.5).toFixed(1)} ${(c*r0-px*w*1.6).toFixed(1)} ${(sn*r0-py*w*1.6).toFixed(1)}Z"/><circle cx="${(c*(r1+3+w)).toFixed(1)}" cy="${(sn*(r1+3+w)).toFixed(1)}" r="${(w*.9).toFixed(1)}"/>`}
-  for(let i=0;i<16;i++){const a=R()*Math.PI*2,r=64+R()*32;d+=`<circle cx="${(Math.cos(a)*r).toFixed(1)}" cy="${(Math.sin(a)*r).toFixed(1)}" r="${(1+R()*4).toFixed(1)}"/>`}  // gotitas
-  return 'url("data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">${d}</svg>`)+'")'}
+/* ---------- claro/oscuro: salpicón de tinta (blanca hacia claro, negra hacia oscuro) ----------
+   La tinta es un fluido que se recalcula en cada cuadro: el cuerpo crece muy rápido al principio y luego se frena,
+   su borde ondula, salen chorros que se adelgazan y gotas que vuelan y luego la mancha alcanza y se traga. Dura 3 s. */
+let inkPass=false,inkBusy=false;const INK_MS=3000;
+function inkSim(x,y,W,H){const R=Math.random,D=Math.hypot(Math.max(x,W-x),Math.max(y,H-y)),TAU=Math.PI*2,N=120;
+  const harm=[];for(let k=3;k<=13;k++)if(R()<.75)harm.push({k,a:(.5+R())*.045/Math.sqrt(k/3),ph:R()*TAU,sp:(R()-.5)*1.6});
+  const jets=[];const nj=6+(R()*4|0);for(let i=0;i<nj;i++)jets.push({a:R()*TAU,w:.035+R()*.05,L:D*(.25+R()*.45),k:7+R()*8});
+  const drops=[];for(let i=0;i<34;i++){const j=R()<.6?jets[i%nj]:null,a=j?j.a+(R()-.5)*j.w*2:R()*TAU;
+    drops.push({a,v:D*(.35+R()*.8)*(j?1.15:.8),k:3+R()*5,r:2+R()*R()*13,t0:R()*.12})}
+  const blobs=[];for(let i=0;i<5;i++)blobs.push({a:R()*TAU,d:D*(.35+R()*.5),r:D*(.04+R()*.06),t0:.05+R()*.2});
+  const ease=t=>1-Math.pow(1-t,1.7);
+  return t=>{const base=D*1.22*ease(t)+6*Math.min(1,t*30),pts=[];
+    for(let i=0;i<N;i++){const th=i/N*TAU;let w=0;for(const h of harm)w+=h.a*Math.sin(h.k*th+h.ph+h.sp*t*6);
+      let r=base*(1+w*(1.4-t));
+      for(const j of jets){let d=Math.abs(th-j.a);d=Math.min(d,TAU-d);const g=Math.exp(-((d/j.w)**2));if(g>.002)r+=g*j.L*(1-Math.exp(-t*j.k))*Math.pow(1-t,1.3)}
+      pts.push([x+Math.cos(th)*r,y+Math.sin(th)*r])}
+    const f=n=>n.toFixed(1);let s=`M${f((pts[N-1][0]+pts[0][0])/2)} ${f((pts[N-1][1]+pts[0][1])/2)}`;
+    for(let i=0;i<N;i++){const p=pts[i],q=pts[(i+1)%N];s+=`Q${f(p[0])} ${f(p[1])} ${f((p[0]+q[0])/2)} ${f((p[1]+q[1])/2)}`}
+    let o=`<path d="${s}Z"/>`;
+    for(const d of drops){if(t<d.t0)continue;const u=t-d.t0,dist=d.v*(1-Math.exp(-u*d.k))+base*.35,rr=d.r*(1+u*.6);
+      const cx=x+Math.cos(d.a)*dist,cy=y+Math.sin(d.a)*dist,st=Math.max(1,3.2-u*14);   // al salir se estiran en la dirección del vuelo
+      o+=`<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(rr*st)}" ry="${f(rr)}" transform="rotate(${f(d.a*180/Math.PI)} ${f(cx)} ${f(cy)})"/>`}
+    for(const b of blobs){if(t<b.t0)continue;const u=Math.min(1,(t-b.t0)*4);o+=`<circle cx="${f(x+Math.cos(b.a)*b.d)}" cy="${f(y+Math.sin(b.a)*b.d)}" r="${f(b.r*ease(u)*(1+t))}"/>`}
+    return 'url("data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${o}</svg>`)+'")'}}
+function inkRun(frame,fin){const sim=inkSim.apply(null,frame.xy),t0=performance.now();
+  const step=now=>{const t=Math.min(1,(now-t0)/INK_MS);frame.set(sim(t));if(t<1)requestAnimationFrame(step);else fin()};step(t0)}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#themeBtn');if(!b||inkPass||!on())return;
-  if(inkBusy){e.stopImmediatePropagation();return}
-  const r=b.getBoundingClientRect(),x=e.clientX||r.left+r.width/2,y=e.clientY||r.top+r.height/2;
-  const D=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)),S=D/0.23,img=inkSVG();   // el borde de la mancha va a ~0.23-0.33 del tamaño
+  e.stopImmediatePropagation();e.preventDefault();if(inkBusy)return;
+  const r=b.getBoundingClientRect(),x=e.clientX||r.left+r.width/2,y=e.clientY||r.top+r.height/2,W=innerWidth,H=innerHeight;
   const flip=()=>{inkPass=true;try{b.click()}finally{inkPass=false}};
-  const kf=(s)=>({maskSize:`${s}px ${s}px`,webkitMaskSize:`${s}px ${s}px`,maskPosition:`${x-s/2}px ${y-s/2}px`,webkitMaskPosition:`${x-s/2}px ${y-s/2}px`});
-  e.stopImmediatePropagation();e.preventDefault();inkBusy=true;const done=()=>{inkBusy=false;st&&st.remove()};
-  let st=null;
+  inkBusy=true;let st=null;const done=()=>{inkBusy=false;st&&st.remove()};
+  const M=img=>`-webkit-mask-image:${img};mask-image:${img};-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-position:0 0;mask-position:0 0`;
+  const blank='url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg"/>')+'")';
   if(document.startViewTransition){
-    st=document.createElement('style');st.textContent=`::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-new(root){-webkit-mask-image:${img};mask-image:${img};-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:0 0;mask-size:0 0}`;document.head.appendChild(st);
+    st=document.createElement('style');const css=img=>`::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-new(root){${M(img)}}`;
+    st.textContent=css(blank);document.head.appendChild(st);
     let vt;try{vt=document.startViewTransition(()=>new Promise(res=>{flip();setTimeout(res,0)}))}catch(x){done();flip();return}
-    vt.ready.then(()=>{document.documentElement.animate(inkK(kf,S),{duration:3000,easing:'linear',fill:'forwards',pseudoElement:'::view-transition-new(root)'})}).catch(done);
-    vt.finished.then(done,done);return}
+    let ended=false;vt.finished.then(()=>{ended=true;done()},()=>{ended=true;done()});
+    vt.ready.then(()=>{document.documentElement.animate([{opacity:1},{opacity:1}],{duration:INK_MS+60,pseudoElement:'::view-transition-group(root)'});  // mantiene viva la transición
+      inkRun({xy:[x,y,W,H],set:img=>{if(!ended)st.textContent=css(img)}},()=>{})}).catch(done);return}
   // sin View Transitions: la tinta del color nuevo cubre todo, cambia el modo debajo y se desvanece
   const toLight=document.documentElement.dataset.theme!=='light',ink=document.createElement('i');ink.className='an-fly';
-  ink.style.cssText+=`left:0;top:0;width:100vw;height:100vh;background:${toLight?(getComputedStyle(document.documentElement).getPropertyValue('--bone').trim()||'#F2EFE9'):'#0f2420'};-webkit-mask-image:${img};mask-image:${img};-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat`;document.body.appendChild(ink);
-  const a=ink.animate(inkK(kf,S),{duration:3000,easing:'linear',fill:'forwards'});
-  a.onfinish=()=>{flip();requestAnimationFrame(()=>{ink.animate([{opacity:1},{opacity:0}],{duration:280,fill:'forwards'}).onfinish=()=>{ink.remove();done()}})}},true);
+  ink.style.cssText+=`left:0;top:0;width:100vw;height:100vh;background:${toLight?(getComputedStyle(document.documentElement).getPropertyValue('--bone').trim()||'#F2EFE9'):'#0f2420'};${M(blank)}`;document.body.appendChild(ink);
+  inkRun({xy:[x,y,W,H],set:img=>{ink.style.maskImage=img;ink.style.webkitMaskImage=img}},()=>{flip();requestAnimationFrame(()=>{ink.animate([{opacity:1},{opacity:0}],{duration:280,fill:'forwards'}).onfinish=()=>{ink.remove();done()}})})},true);
 
 /* ---------- easter eggs ---------- */
 /* lluvia de gotas: tocar el logo 5 veces seguidas, escribir "gota" fuera de un campo, o terminar todo lo pendiente */
