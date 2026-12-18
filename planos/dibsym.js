@@ -188,11 +188,22 @@ function kitPar(o){const P_=o.p||[[0,0],[180,0]];if(P_.length<2)return [];const 
 function floorPar(o){const P_=o.p||[[0,0],[600,0]];const x0=P_[0][0],x1=P_[P_.length-1][0],y=P_[0][1];return [L(x0,y,x1,y),P([x0+18,y-1,x0+28,y-13,x0+8,y-13],1),L(x0+4,y-13,x0+40,y-13),['t',x0+44,y-6,o.lab||'N.P.T. ±0.00',14]]}
 function offsC(P,d,sd){/* closed polyline (last point = first) */const n=P.length;const Q=[P[n-2],...P,P[1]];return offs(Q,d,sd).slice(1,-1)}
 function wallPar(o){const P_=o.p||[[0,0],[300,0]];if(P_.length<2)return [];const t=o.wt||15,n=P_.length;const cl=n>3&&Math.hypot(P_[0][0]-P_[n-1][0],P_[0][1]-P_[n-1][1])<1;
-  const A_=cl?offsC(P_,t/2,1):offs(P_,t/2,1),B_=cl?offsC(P_,t/2,-1):offs(P_,t/2,-1);const out=[pl(A_),pl(B_)];
+  const wc=o.wc||{},fa=Math.min(wc.a||0,t/3),fb=Math.min(wc.b||0,t/3),m=wc.m||'blk';const ofs=(d,sd)=>cl?offsC(P_,d,sd):offs(P_,d,sd);
+  const A_=ofs(t/2,1),B_=ofs(t/2,-1);const out=[pl(A_),pl(B_)];
   if(!cl)out.push(L(A_[0][0],A_[0][1],B_[0][0],B_[0][1]),L(A_[n-1][0],A_[n-1][1],B_[n-1][0],B_[n-1][1]));
-  if(o.hx!==0){out.push(W(.42));const st=Math.max(7,t*.75);for(let i=0;i<n-1;i++){const a=P_[i],b=P_[i+1];const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1)continue;const ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len,nx=-uy,ny=ux;
-    const s0=(i>0||cl)?t/2:0,s1=len-((i<n-2||cl)?t/2:0);for(let s=s0-t;s<s1;s+=st){let u0=Math.max(0,(s0-s)/t),u1=Math.min(1,(s1-s)/t);if(u1-u0<.08)continue;const pa=s+u0*t,pb=s+u1*t,da=-t/2+u0*t,db=-t/2+u1*t;out.push(L(a[0]+ux*pa+nx*da,a[1]+uy*pa+ny*da,a[0]+ux*pb+nx*db,a[1]+uy*pb+ny*db))}}out.push(W(1))}
-  return out}
+  /* finish layers (plaster / tiles): a thin line where the core starts */
+  if(fa>0)out.push(W(.45),pl(ofs(t/2-fa,1)),W(1));if(fb>0)out.push(W(.45),pl(ofs(t/2-fb,-1)),W(1));
+  if(o.hx===0)return out;const c0=-t/2+fb,c1=t/2-fa,ct=c1-c0;let sd_=7;const rr=(()=>{let z=(o.seed||1)*9301+49297;return ()=>(z=(z*9301+49297)%233280)/233280})();
+  out.push(W(.42));
+  for(let i=0;i<n-1;i++){const a=P_[i],b=P_[i+1];const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1)continue;const ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len,nx=-uy,ny=ux;const at=(s_,d)=>[a[0]+ux*s_+nx*d,a[1]+uy*s_+ny*d];
+    const s0=(i>0||cl)?t/2:0,s1=len-((i<n-2||cl)?t/2:0);if(s1-s0<2)continue;const seg=(s_,d0,s2,d1)=>{const p=at(s_,d0),q=at(s2,d1);out.push(L(p[0],p[1],q[0],q[1]))};
+    const diag=(st)=>{for(let s_=s0-ct;s_<s1;s_+=st){let u0=Math.max(0,(s0-s_)/ct),u1=Math.min(1,(s1-s_)/ct);if(u1-u0<.08)continue;seg(s_+u0*ct,c0+u0*ct,s_+u1*ct,c0+u1*ct)}};
+    if(m==='blk'){diag(Math.max(7,ct*.75))}
+    else if(m==='lad'){diag(Math.max(4,ct*.38))}
+    else if(m==='con'){diag(Math.max(9,ct*.9));for(let s_=s0+4;s_<s1-2;s_+=9){const p=at(s_+rr()*5,c0+ct*(.2+rr()*.6));out.push(['d',p[0],p[1],.9])}}
+    else if(m==='pie'){for(let s_=s0;s_<s1-4;){const w_=Math.min(s1-s_,ct*(.6+rr()*.7));const k=Math.max(1,Math.round(ct/22));for(let r_=0;r_<k;r_++){const d0=c0+ct*r_/k+1.2,d1=c0+ct*(r_+1)/k-1.2,j=rr()*3;out.push(P([...at(s_+1.5+j,d0),...at(s_+w_-1.5,d0+rr()),...at(s_+w_-1.5-rr()*2,d1),...at(s_+1.5,d1-rr())],1))}s_+=w_}}
+    else if(m==='liv'){for(let s_=s0;s_<s1-1;s_+=40){const e=Math.min(s1,s_+40);seg(s_,c0,e,c1);seg(s_,c1,e,c0)}}
+  }out.push(W(1));return out}
 const PARAM={_wall:{n:['Wall (draw it)','Pared (dibújala)'],f:wallPar},_sofa:{n:['Sofa (draw it)','Sofá paramétrico'],f:sofaPar},_kit:{n:['Kitchen run (draw it)','Cocina paramétrica'],f:kitPar},_floor:{n:['Floor level','Nivel de piso'],f:floorPar}};
 
 /* ---------- draw one symbol ----------

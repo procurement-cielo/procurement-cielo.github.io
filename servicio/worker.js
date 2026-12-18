@@ -114,6 +114,16 @@ export default {
       let j; try { j = JSON.parse(txt); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
       return new Response(JSON.stringify(await iaEscritura(j, env)), { headers: H });
     }
+    // Dibujo tab: render a plan/elevation sketch into an image (Gemini image model)
+    if (u.pathname === '/ia/render') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      const H = { ...cors(o), 'Content-Type': 'application/json' };
+      if (!env.GEMINI_KEY) return new Response(JSON.stringify({ error: 'nokey' }), { status: 503, headers: H });
+      const txt = await req.text(); if (txt.length > 9e6) return new Response('{"error":"big"}', { status: 413, headers: H });
+      let j; try { j = JSON.parse(txt); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
+      return new Response(JSON.stringify(await iaRender(j, env)), { headers: H });
+    }
     // Equipo › Dirección: short weekly summary for the owner, written from the app's own facts
     if (u.pathname === '/ia/resumen') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
@@ -416,6 +426,41 @@ async function iaEscritura(j, env) {
   const g = await r.json();
   let out; try { out = JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')); } catch (e) { return { error: 'parse' }; }
   return mate ? { expr: clip(out.expr, 200) } : { texto: clip(out.texto, 4000) };
+}
+// image models this key can use (gemini-*-image*), cheapest Flash first
+let IMODELS = null, IMODELS_AT = 0;
+async function geminiImageModels(env) {
+  if (IMODELS && Date.now() - IMODELS_AT < 6 * 3600e3) return IMODELS;
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': env.GEMINI_KEY } });
+    const j = await r.json();
+    const ok = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name).replace(/^models\//, ''))
+      .filter(n => /^gemini-[\d.]+-.*image/.test(n) && !/tts|audio|live|embedding/.test(n));
+    const ver = n => parseFloat((n.match(/^gemini-([\d.]+)/) || [])[1] || 0);
+    const score = n => ver(n) * 100 + (/flash/.test(n) ? 20 : 0) - (/preview/.test(n) ? 5 : 0);
+    ok.sort((a, b) => score(b) - score(a));
+    if (ok.length) { IMODELS = ok; IMODELS_AT = Date.now(); return ok; }
+  } catch (e) {}
+  return ['gemini-2.5-flash-image'];
+}
+async function iaRender(j, env) {
+  const img = String(j.img || '');
+  if (!/^[A-Za-z0-9+/=]{100,}$/.test(img)) return { error: 'noimg' };
+  const prompt = clip(j.prompt, 4000);
+  const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/png', data: img } }, { text: prompt }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } }) });
+  const L = env.GEMINI_IMAGE_MODEL ? [env.GEMINI_IMAGE_MODEL] : await geminiImageModels(env);
+  let r = null;
+  for (const m of L.slice(0, 3)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404) IMODELS = null; }
+  if (!r) return { error: 'nomodel' };
+  if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
+  const g = await r.json();
+  const parts = ((((g.candidates || [])[0] || {}).content || {}).parts || []);
+  const im = parts.find(p => p.inlineData || p.inline_data);
+  if (!im) return { error: 'noimage', detail: clip(parts.map(p => p.text || '').join(' '), 300) };
+  const d = im.inlineData || im.inline_data;
+  return { img: d.data, mime: d.mimeType || d.mime_type || 'image/png' };
 }
 async function iaResumen(j, env) {
   const F = JSON.stringify(j.facts || {}).slice(0, 60000), en = j.lang === 'en';
