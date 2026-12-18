@@ -9741,6 +9741,25 @@ document.addEventListener('click',e=>{const T=e.target;if(!T.closest||!T.closest
   const c=T.closest('input[type=checkbox]');if(!c||!/^sl\d+$/.test(c.name))return;const i=+c.name.slice(2);
   if(e.shiftKey&&CRO.lam.last!=null){const [x,y]=i<CRO.lam.last?[i,CRO.lam.last]:[CRO.lam.last,i];for(let k=x;k<=y;k++){const q=box(k);if(q)q.checked=c.checked}try{getSelection().removeAllRanges()}catch(err){}setTimeout(crlSync,0)}
   CRO.lam.last=i},true);
+/*CRETLINK*/
+/* ---- Etapas and "Plan de láminas" are the same sheets: anything planned from a milestone also shows in Etapas, and both know which PDF each sheet came from ---- */
+function crkSrc(i){const m=String(i&&i.nt||'').match(/(?:Página|Page) (\d+) · (.+)$/m);return m?{pg:+m[1],src:m[2].trim()}:null}
+{const _c=cretRows;cretRows=function(d){const R=_c.apply(this,arguments);try{const ids=new Set(R.map(r=>r.id));let ch=false;
+  d.it.filter(i=>i.lam===1).forEach(i=>{if(i.lr&&ids.has(i.lr)){const r=R.find(r=>r.id===i.lr);const e=+i.ep||0;if(r&&!r.src){const k=crkSrc(i);if(k){r.src=k.src;if(!r.pg)r.pg=k.pg;ch=true}}return}
+    const c=(i.code||'').toUpperCase();let r=R.find(r=>c?(r.code||'').toUpperCase()===c:(!r.code&&r.n.toLowerCase()===String(i.n||'').toLowerCase()));
+    if(!r){r={id:'r'+uid().slice(-6),code:i.code||'',n:i.n,et:[]};const k=crkSrc(i);if(k){r.src=k.src;r.pg=k.pg}R.push(r);ids.add(r.id);try{cretGuess(d,r);r.et=[]}catch(e){}}
+    const e=+i.ep||0;if(e&&!r.et.includes(e))r.et.push(e);i.lr=r.id;ch=true});
+  if(ch&&!d.__crkT){d.__crkT=1;setTimeout(()=>{delete d.__crkT;croSave(d,true)},0)}}catch(e){console.warn(e)}return R}}
+/* reopening a sheet plan: each sheet knows its PDF again (from its note "Página N · file.pdf") */
+{const _s=crlShow;crlShow=function(sheets,msg){try{(sheets||[]).forEach(s=>{if(s.src||!s.iid||!CRO.lam)return;const d=croGet(CRO.lam.doc);const i=d&&d.it.find(x=>x.id===s.iid);const k=crkSrc(i);if(k){s.src=k.src;if(!s.pg)s.pg=k.pg}})}catch(e){}
+  const r=_s.apply(this,arguments);try{document.querySelectorAll('#crlRows .crfile').forEach(el=>{const x=el.querySelector('[data-crlfx]');if(!x||el.querySelector('[data-crlfr]'))return;
+    x.insertAdjacentHTML('beforebegin',`<label class="btn sm" title="${esc(tt('Upload the new version: sheets with the same number keep their dates','Sube la versión nueva: las láminas con el mismo número se conservan'))}">${ic('rep')} ${esc(tt('Replace','Sustituir'))}<input type="file" accept="application/pdf" data-crlfr="${esc(x.dataset.crlfx)}" hidden></label>`)})}catch(e){}return r}}
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.crlfr||!t.files||!t.files[0]||!CRO.lam)return;e.stopImmediatePropagation();const k=t.dataset.crlfr,f=t.files[0];t.value='';
+  (async()=>{const msg=x=>{const m=$('#crlMsg');if(m)m.textContent=x};let N=[];try{N=await crlPdfSheets(f,msg)}catch(err){msg(tt('That PDF could not be read.','No se pudo leer ese PDF.'));return}
+    const S=CRO.lam.sheets;const old=S.filter(s=>(s.src||'')===k);const keep=S.filter(s=>(s.src||'')!==k);let up=0;
+    const nw=N.map(s=>{const o=s.code&&old.find(o=>(o.code||'').toUpperCase()===s.code.toUpperCase());if(o)up++;return {...s,src:f.name,...(o&&o.iid?{iid:o.iid}:{})}});
+    const at=S.findIndex(s=>(s.src||'')===k);const L=keep.slice();L.splice(at<0?L.length:Math.min(at,L.length),0,...nw);
+    crlShow(L,tt(up+' kept, '+(nw.length-up)+' new, '+(old.length-up)+' removed.',up+' se conservan, '+(nw.length-up)+' nuevas, '+(old.length-up)+' quitadas.'))})()},true);
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
