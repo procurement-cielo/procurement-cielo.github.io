@@ -1289,6 +1289,23 @@ h1.crname+.crarq{margin-top:2px}
 .crsnote svg{flex:none;margin-top:2px}
 .crsproj{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
 .crsproj .small{flex:1;min-width:220px}
+/*CRETFILE*/
+.crfiles{display:grid;gap:6px;margin:6px 0 10px}
+.crfile{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:12px}
+.crfile.on{border-color:var(--acc,#b5654a);background:color-mix(in srgb,var(--acc,#b5654a) 8%,transparent)}
+.crfn{display:flex;gap:6px;align-items:center;min-width:0;flex:1}.crfn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46ch}
+.crfb{display:flex;gap:6px;flex-wrap:wrap}.crfdanger{color:#e88}
+.crfhint{margin:2px 0 0}
+.crfselw:empty{display:none}
+.crfsel{position:sticky;top:0;z-index:3;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;margin:0 0 8px;border-radius:12px;background:var(--acc,#b5654a);color:#fff}
+.crfsel .btn{background:rgba(255,255,255,.14);color:#fff;border-color:transparent}.crfsel .btn.on{background:#fff;color:#7a3a26}
+.crfsel .crfset{width:auto;min-width:120px;padding:4px 8px;height:auto}.crfsel .lnk{color:#fff}
+.crfacts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.crfckl{display:inline-flex;flex:none;align-items:center;margin-right:4px;cursor:pointer}.crfckl input{flex:none;width:18px;height:18px;min-width:18px;margin:0;accent-color:var(--accent,#b5654a);cursor:pointer}.crfckl i{display:none}
+.crett td:first-child{width:168px}.crett .cretcode{min-width:76px}
+@media (max-width:700px){.crett td:first-child{width:150px}}
+.crett tr.crfon td{background:color-mix(in srgb,var(--acc,#b5654a) 10%,transparent)}
+@media (max-width:700px){.crfn b{max-width:24ch}.crfb .btn{padding:4px 8px}}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9009,7 +9026,7 @@ document.addEventListener('click',e=>{const T=e.target;if(!T.closest||!CRO.edit|
 
 /*CROLAM*/
 /* ---- plan by sheet: read a sheet set (PDF title blocks or a pasted list) and spread the sheets over the working days left before a deadline ---- */
-const CRL_CODE=/^[A-Z]{1,4}[-_.]?\d{1,4}(?:\.\d{1,2})?[A-Z]?$/;
+const CRL_CODE=/^[A-Z]{1,4}[-_.]?\d{1,4}(?:\.\d{1,2})?[A-Za-z]{0,2}$/;
 async function crlPdfSheets(file,msg){const lib=await pdfjs();const pdf=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const out=[];
   for(let p=1;p<=pdf.numPages;p++){msg&&msg(tt('Reading sheet '+p+' of '+pdf.numPages+'…','Leyendo lámina '+p+' de '+pdf.numPages+'…'));const pg=await pdf.getPage(p);const vp=pg.getViewport({scale:1});const W=vp.width,H=vp.height;const tc=await pg.getTextContent();
     const T=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:H-i.transform[5],h:Math.abs(i.transform[3])||Math.hypot(i.transform[2],i.transform[3]),w:i.width||0}));
@@ -9022,12 +9039,12 @@ async function crlPdfSheets(file,msg){const lib=await pdfjs();const pdf=await li
       name=rows.slice(0,3).map(r=>r.t.sort((a,b)=>a.x-b.x).map(t=>t.s).join(' ')).join(' ').replace(/\s+/g,' ').trim()}
     out.push({code,n:name||tt('Sheet ','Lámina ')+p,pg:p})}
   /* a word repeated on most sheets (project name like “Rancho-INTERIORISMO”) is noise */
-  const cnt={};out.forEach(s=>{const f=(s.n.split(' ')[0]||'').toLowerCase();if(f)cnt[f]=(cnt[f]||0)+1});const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
-  if(top&&out.length>2&&top[1]>=out.length*.6){const re=new RegExp('(^|\\s)'+top[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=\\s|$)','i');out.forEach(s=>{const n=s.n.replace(re,' ').replace(/\s+/g,' ').trim();if(n)s.n=n})}
+  const cnt={};out.forEach(s=>{const f=(s.n.split(/\s|-(?=\S)/)[0]||'').toLowerCase();if(f)cnt[f]=(cnt[f]||0)+1});const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+  if(top&&out.length>2&&top[1]>=out.length*.6){const re=new RegExp('^'+top[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:\\s+|-(?=\\S))','i');out.forEach(s=>{const n=s.n.replace(re,'').replace(/\s+/g,' ').trim();if(n)s.n=n})}
   const sc=t=>{const up=(t.match(/[A-ZÁÉÍÓÚÑ]/g)||[]).length,lo=(t.match(/[a-záéíóúñ]/g)||[]).length;if(up<=lo)return t;const w=t.split(' ').map(x=>x.length<=3&&/\d|^[A-ZÁÉÍÓÚÑ]{2,3}$/.test(x)&&!/^(de|del|la|las|el|los|y|en|con|por|sin|al|bar|sur|of|the|and|for|to)$/i.test(x)?x:x.toLowerCase()).join(' ');return w.charAt(0).toUpperCase()+w.slice(1)};
   out.forEach(s=>{s.n=sc(s.n.replace(/^[-–\s]+/,''))});
   return out}
-function crlParseList(t){return String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>{const m=l.match(/^([A-Z]{1,4}[-_.]?\d{1,4}(?:\.\d{1,2})?[A-Z]?)[\s:–—-]+(.+)$/i);return m?{code:m[1].toUpperCase(),n:m[2].trim()}:{code:'',n:l}})}
+function crlParseList(t){return String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>{const m=l.match(/^([A-Z]{1,4}[-_.]?\d{1,4}(?:\.\d{1,2})?[A-Z]{0,2})[\s:–—-]+(.+)$/i);return m?{code:m[1].replace(/^[a-z]+/,x=>x.toUpperCase()),n:m[2].trim()}:{code:'',n:l}})}
 /* spread N sheets over the work days. Each week has `cap` work days (default 4); the other working days stay free for reviews,
    corrections, meetings and outside things. A sheet may take a fraction of a day (1.5 → halves overlap). The weekly goal is the run of
    sheets that finish inside that week's work days; up to half a day of spill (4.5 of 4) still counts for that week. */
@@ -9662,6 +9679,68 @@ function crsSyncAll(doc){const m=croMasterOf(doc)||doc;const L=(croIsM(m)?croKid
 /* the whole-project Etapas page: one button that plans everything from what the buildings say */
 {const _h=cretHTML;cretHTML=function(doc){const h=_h.apply(this,arguments);if(!croIsM(doc))return h;
   return h.replace('<div class="cret">',`<div class="cret"><div class="crsproj"><button type="button" class="btn pri" data-crqrep="1">${ic('flag')} ${esc(tt('Plan the whole project','Armar plan de todo el proyecto'))}</button><span class="small muted">${esc(tt('Takes each building’s sheets, deliveries and start dates from here, then spreads them between the team: each architect on their building, earliest deadline first.','Toma de aquí las láminas, entregas y fechas de inicio de cada edificio y las reparte en el equipo: cada arquitecto en su edificio, primero lo que vence antes.'))}</span></div>`)}}
+/*CRETFILE*/
+/* ---- the sheets of each uploaded PDF stay together: select them, replace the file, or remove it; Shift selects a run of sheets ---- */
+/* a sheet whose name says "interiorismo" is an interiors sheet, whatever its prefix (until the prefixes are changed) */
+const CRET_INTN=/interiorismo|interiores|interior design|\binteriors?\b/i;
+{const _g=cretGuess;cretGuess=function(d,r,force){if(r.setM&&!force)return false;if(CRET_INTN.test(r.n||'')){const S=CRET_SETS.find(x=>x.k==='int');const ch=r.set!=='int';r.set='int';delete r.setM;if(ch||!r.et.length)r.et=[...S.et];return true}return _g.apply(this,arguments)}}
+/* rows remember the file they came from */
+{const _a=cretAdd;cretAdd=function(d,L,nw){const n=_a.apply(this,arguments);const R=cretRows(d);let ch=0;
+  L.forEach(s=>{if(!s.src)return;const r=R.find(r=>(s.code&&r.code&&r.code.toUpperCase()===s.code.toUpperCase())||(!s.code&&r.n===s.n));if(r&&r.src!==s.src&&(!r.src||r.pdf===s.pdf)){r.src=s.src;ch=1}});if(ch)croSave(d,true);return n}}
+function crfKey(r){return r.pdf?'p:'+r.pdf:r.src?'s:'+r.src:''}
+function crfGroups(d){const G=new Map();cretRows(d).forEach(r=>{const k=crfKey(r);if(!k)return;if(!G.has(k))G.set(k,{k,name:r.src||'',L:[]});const g=G.get(k);g.L.push(r);if(!g.name&&r.src)g.name=r.src});
+  let i=0;G.forEach(g=>{i++;if(!g.name)g.name=tt('Set PDF ','PDF del set ')+i});return [...G.values()]}
+function crfSel(d){if(!CRO.fsel||CRO.fsel.d!==d.id)CRO.fsel={d:d.id,S:new Set(),last:null};return CRO.fsel}
+function crfBarHTML(d){const F=crfSel(d);const R=cretRows(d);const n=R.filter(r=>F.S.has(r.id)).length;if(!n)return '';const L=R.filter(r=>F.S.has(r.id));
+  return `<div class="crfsel"><b>${n} ${esc(n===1?tt('selected','seleccionada'):tt('selected','seleccionadas'))}</b><span class="crfacts">${CRO_EP.map(v=>{const all=L.every(r=>r.et.includes(v));return `<button type="button" class="btn sm${all?' on':''}" data-crfet="${v}" aria-pressed="${all}">${all?ic('check')+' ':''}${esc(crepL(v))}</button>`}).join('')}
+   <select class="inp crfset" data-crfset="1"><option value="">${esc(tt('Set…','Set…'))}</option>${CRET_SETS.map(z=>`<option value="${z.k}">${esc(cretSetN(z.k))}</option>`).join('')}<option value="~">${esc(tt('↺ Suggestion','↺ Sugerencia'))}</option></select>
+   <button type="button" class="btn sm crfdanger" data-crfdelsel="1">${ic('trash')} ${esc(tt('Remove','Quitar'))}</button><button type="button" class="lnk" data-crfnone="1">${esc(tt('Clear selection','Quitar selección'))}</button></span></div>`}
+function crfFilesHTML(d){const G=crfGroups(d);if(!G.length)return '';const F=crfSel(d);
+  return `<div class="crfiles">${G.map(g=>{const on=g.L.every(r=>F.S.has(r.id));return `<div class="crfile${on?' on':''}"><span class="crfn">${ic('doc')} <b title="${esc(g.name)}">${esc(g.name)}</b> <small class="muted">${g.L.length} ${esc(g.L.length===1?tt('sheet','lámina'):tt('sheets','láminas'))}</small></span>
+    <span class="crfb"><button type="button" class="btn sm" data-crfsel="${esc(g.k)}">${on?esc(tt('Unselect','Deseleccionar')):esc(tt('Select its sheets','Seleccionar sus láminas'))}</button><label class="btn sm" title="${esc(tt('Upload the new version: sheets with the same number keep their deliveries and set','Sube la versión nueva: las láminas con el mismo número conservan sus entregas y su set'))}">${ic('rep')} ${esc(tt('Replace','Sustituir'))}<input type="file" accept="application/pdf" data-crfrep="${esc(g.k)}" hidden></label><button type="button" class="btn sm crfdanger" data-crfdel="${esc(g.k)}">${ic('trash')} ${esc(tt('Remove file','Borrar archivo'))}</button></span></div>`}).join('')}</div>`}
+function crfPaint(d){const el=$('#crp .cret');if(!el||!$('#crp .crett'))return;const F=crfSel(d);
+  el.querySelectorAll('.crett tbody tr').forEach(tr=>{const c=tr.querySelector('[data-cretc]');if(!c)return;const id=c.dataset.cretc;let k=tr.querySelector('.crfck');
+    if(!k){const box=c.closest('.cretcd')||c.parentNode;box.insertAdjacentHTML('afterbegin',`<label class="crfckl"><input type="checkbox" class="crfck" data-crfck="${esc(id)}"><i></i></label>`);k=tr.querySelector('.crfck')}
+    k.checked=F.S.has(id);tr.classList.toggle('crfon',k.checked)});
+  const w=el.querySelector('.cretw');if(!w)return;let fb=el.querySelector('.crfiles');const fh=crfFilesHTML(d);
+  if(fb)fb.outerHTML=fh||'<div class="crfiles" hidden></div>';else w.insertAdjacentHTML('beforebegin',fh||'<div class="crfiles" hidden></div>');
+  let sb=el.querySelector('.crfselw');if(!sb){w.insertAdjacentHTML('beforebegin','<div class="crfselw"></div>');sb=el.querySelector('.crfselw')}sb.innerHTML=crfBarHTML(d)}
+{const _r=renderCro;renderCro=function(){const r=_r.apply(this,arguments);try{const d=croCur();if(V.view==='cro'&&CRO.v==='etapas'&&d&&!croIsM(d))crfPaint(d)}catch(e){console.warn(e)}return r}}
+function crfRemove(d,ids,what){const n=ids.size;if(!n)return;modal(tt('Remove sheets','Quitar láminas'),`<p>${esc(tt('Remove '+n+' sheet'+(n===1?'':'s')+(what?' of '+what:'')+' from Etapas? Their planned dates leave the schedule the next time you build the plan.','¿Quitar '+n+' lámina'+(n===1?'':'s')+(what?' de '+what:'')+' de Etapas? Sus fechas planificadas salen del cronograma la próxima vez que armes el plan.'))}</p>`,async()=>{d.lr=cretRows(d).filter(r=>!ids.has(r.id));const F=crfSel(d);ids.forEach(i=>F.S.delete(i));croSave(d,true);toast(tt(n+' sheets removed.',n+' láminas quitadas.'));renderCro()},tt('Remove','Quitar'))}
+/* replace a file: same number = same sheet (keeps deliveries and a hand-picked set), new numbers come in, numbers that are gone leave */
+async function crfReplace(d,k,f){const G=crfGroups(d).find(g=>g.k===k);if(!G)return;let id=null;try{id=await putAsset(f)}catch(e){}let S=[];
+  try{S=await crlPdfSheets(f,m=>toast(m))}catch(e){toast(tt('That PDF could not be read.','No se pudo leer ese PDF.'));return}
+  const R=cretRows(d);const up=new Set();let a=0;const rest=[];
+  S.forEach(s=>{const c=(s.code||'').toUpperCase();const r=c&&(G.L.find(r=>(r.code||'').toUpperCase()===c)||R.find(r=>(r.code||'').toUpperCase()===c));
+    if(r){r.pdf=id||undefined;r.pg=s.pg;r.src=f.name;if(s.n&&!/^(Lámina|Sheet) \d+$/.test(s.n))r.n=s.n;if(!r.setM)cretGuess(d,r);up.add(r.id)}else rest.push({...s,pdf:id||undefined,src:f.name})});
+  const gone=G.L.filter(r=>!up.has(r.id)).map(r=>r.id);d.lr=R.filter(r=>!gone.includes(r.id));if(rest.length)a=cretAdd(d,rest);croSave(d,true);
+  toast(tt(up.size+' updated, '+a+' new, '+gone.length+' removed.',up.size+' actualizadas, '+a+' nuevas, '+gone.length+' quitadas.'));renderCro()}
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest||V.view!=='cro'||!T.closest('#crp .cret'))return;const d=croCur();if(!d||croIsM(d))return;let b;const F=crfSel(d);
+  if(b=T.closest('.crfck')){const R=cretRows(d);const id=b.dataset.crfck;const on=b.checked;
+    if(e.shiftKey&&F.last){const i=R.findIndex(r=>r.id===F.last),j=R.findIndex(r=>r.id===id);if(i>=0&&j>=0){const [x,y]=i<j?[i,j]:[j,i];for(let k=x;k<=y;k++){if(on)F.S.add(R[k].id);else F.S.delete(R[k].id)}}}
+    else{if(on)F.S.add(id);else F.S.delete(id)}F.last=id;try{getSelection().removeAllRanges()}catch(err){}crfPaint(d);return}
+  if(b=T.closest('[data-crfsel]')){const g=crfGroups(d).find(g=>g.k===b.dataset.crfsel);if(!g)return;const all=g.L.every(r=>F.S.has(r.id));g.L.forEach(r=>{if(all)F.S.delete(r.id);else F.S.add(r.id)});crfPaint(d);return}
+  if(b=T.closest('[data-crfdel]')){const g=crfGroups(d).find(g=>g.k===b.dataset.crfdel);if(g)crfRemove(d,new Set(g.L.map(r=>r.id)),g.name);return}
+  if(T.closest('[data-crfdelsel]')){crfRemove(d,new Set(F.S));return}
+  if(T.closest('[data-crfnone]')){F.S.clear();crfPaint(d);return}
+  if(b=T.closest('[data-crfet]')){const v=+b.dataset.crfet;const L=cretRows(d).filter(r=>F.S.has(r.id));const all=L.every(r=>r.et.includes(v));L.forEach(r=>{r.et=r.et.filter(x=>x!==v);if(!all)r.et.push(v)});
+    croSave(d,true);L.forEach(r=>cretRowSync(d,r));cretCounts(d);crfPaint(d);return}},true);
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||V.view!=='cro'||!t.closest||!t.closest('#crp .cret'))return;const d=croCur();if(!d)return;
+  if(t.dataset.crfset){e.stopImmediatePropagation();const F=crfSel(d);const L=cretRows(d).filter(r=>F.S.has(r.id));const v=t.value;if(!v)return;
+    L.forEach(r=>{if(v==='~'){delete r.setM;cretGuess(d,r,true)}else{const S=CRET_SETS.find(x=>x.k===v);r.set=v;r.setM=1;if(S)r.et=[...S.et]}});croSave(d,true);L.forEach(r=>cretRowSync(d,r));cretCounts(d);crfPaint(d);return}
+  if(t.dataset.crfrep&&t.files&&t.files[0]){e.stopImmediatePropagation();const f=t.files[0];const k=t.dataset.crfrep;t.value='';crfReplace(d,k,f);return}},true);
+/* the rules box says that the name wins for interiors */
+{const _r=renderCro;renderCro=function(){const r=_r.apply(this,arguments);try{const p=$('#crp .cretr > p');if(p&&!p.querySelector('.crfint'))p.insertAdjacentHTML('beforeend',` <span class="crfint">${esc(tt('A sheet whose name says “interiorismo” is suggested as Interiors, whatever its prefix.','Una lámina cuyo nombre dice “interiorismo” se sugiere como Interiorismo, sea cual sea su prefijo.'))}</span>`)}catch(e){}return r}}
+/* the same in "Plan by sheet": the sheets of each PDF together, and Shift for a run */
+{const _s=crlShow;crlShow=function(sheets,msg){const r=_s.apply(this,arguments);try{const el=$('#crlRows');if(!el||!sheets.length)return r;const G=new Map();sheets.forEach((s,i)=>{const k=s.src||'';if(!k)return;if(!G.has(k))G.set(k,[]);G.get(k).push(i)});
+  if(G.size)el.insertAdjacentHTML('afterbegin',`<div class="crfiles">${[...G].map(([k,I])=>`<div class="crfile"><span class="crfn">${ic('doc')} <b title="${esc(k)}">${esc(k)}</b> <small class="muted">${I.length} ${esc(tt('sheets','láminas'))}</small></span><span class="crfb"><button type="button" class="btn sm" data-crlfo="${esc(k)}">${esc(tt('Only these','Solo estas'))}</button><button type="button" class="btn sm" data-crlfa="${esc(k)}">${esc(tt('Tick / untick','Marcar / desmarcar'))}</button><button type="button" class="btn sm crfdanger" data-crlfx="${esc(k)}">${ic('trash')} ${esc(tt('Remove file','Quitar archivo'))}</button></span></div>`).join('')}<p class="small muted crfhint">${esc(tt('Tip: tick one, hold Shift and tick another to select every sheet in between.','Tip: marca una, mantén Shift y marca otra para seleccionar todas las de en medio.'))}</p></div>`)}catch(e){console.warn(e)}return r}}
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest||!T.closest('#crlRows')||!CRO.lam)return;let b;const S=CRO.lam.sheets;const box=i=>$(`#crlRows input[name=sl${i}]`);
+  if(b=T.closest('[data-crlfx]')){const k=b.dataset.crlfx;crlShow(S.filter(s=>(s.src||'')!==k),tt('File removed from the list.','Archivo quitado de la lista.'));return}
+  if(b=T.closest('[data-crlfo]')){const k=b.dataset.crlfo;S.forEach((s,i)=>{const c=box(i);if(c)c.checked=(s.src||'')===k});crlSync();return}
+  if(b=T.closest('[data-crlfa]')){const k=b.dataset.crlfa;const I=S.map((s,i)=>i).filter(i=>(S[i].src||'')===k);const all=I.every(i=>box(i)&&box(i).checked);I.forEach(i=>{const c=box(i);if(c)c.checked=!all});crlSync();return}
+  const c=T.closest('input[type=checkbox]');if(!c||!/^sl\d+$/.test(c.name))return;const i=+c.name.slice(2);
+  if(e.shiftKey&&CRO.lam.last!=null){const [x,y]=i<CRO.lam.last?[i,CRO.lam.last]:[CRO.lam.last,i];for(let k=x;k<=y;k++){const q=box(k);if(q)q.checked=c.checked}try{getSelection().removeAllRanges()}catch(err){}setTimeout(crlSync,0)}
+  CRO.lam.last=i},true);
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
