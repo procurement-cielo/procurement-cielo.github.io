@@ -1306,6 +1306,8 @@ h1.crname+.crarq{margin-top:2px}
 @media (max-width:700px){.crett td:first-child{width:150px}}
 .crett tr.crfon td{background:color-mix(in srgb,var(--acc,#b5654a) 10%,transparent)}
 @media (max-width:700px){.crfn b{max-width:24ch}.crfb .btn{padding:4px 8px}}
+/*CRETNAME*/
+.cretrr .crnk{width:auto;min-width:150px}.cretrr .crnw{min-width:220px}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9039,8 +9041,8 @@ async function crlPdfSheets(file,msg){const lib=await pdfjs();const pdf=await li
       name=rows.slice(0,3).map(r=>r.t.sort((a,b)=>a.x-b.x).map(t=>t.s).join(' ')).join(' ').replace(/\s+/g,' ').trim()}
     out.push({code,n:name||tt('Sheet ','Lámina ')+p,pg:p})}
   /* a word repeated on most sheets (project name like “Rancho-INTERIORISMO”) is noise */
-  const cnt={};out.forEach(s=>{const f=(s.n.split(/\s|-(?=\S)/)[0]||'').toLowerCase();if(f)cnt[f]=(cnt[f]||0)+1});const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
-  if(top&&out.length>2&&top[1]>=out.length*.6){const re=new RegExp('^'+top[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:\\s+|-(?=\\S))','i');out.forEach(s=>{const n=s.n.replace(re,'').replace(/\s+/g,' ').trim();if(n)s.n=n})}
+  const cnt={};out.forEach(s=>{const f=(s.n.split(/\s|-/)[0]||'').toLowerCase();if(f)cnt[f]=(cnt[f]||0)+1});const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+  if(top&&out.length>2&&top[1]>=out.length*.6){const re=new RegExp('^'+top[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:\\s*-\\s*|\\s+)','i');out.forEach(s=>{const n=s.n.replace(re,'').replace(/\s+/g,' ').trim();if(n)s.n=n})}
   const sc=t=>{const up=(t.match(/[A-ZÁÉÍÓÚÑ]/g)||[]).length,lo=(t.match(/[a-záéíóúñ]/g)||[]).length;if(up<=lo)return t;const w=t.split(' ').map(x=>x.length<=3&&/\d|^[A-ZÁÉÍÓÚÑ]{2,3}$/.test(x)&&!/^(de|del|la|las|el|los|y|en|con|por|sin|al|bar|sur|of|the|and|for|to)$/i.test(x)?x:x.toLowerCase()).join(' ');return w.charAt(0).toUpperCase()+w.slice(1)};
   out.forEach(s=>{s.n=sc(s.n.replace(/^[-–\s]+/,''))});
   return out}
@@ -9760,6 +9762,34 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.da
     const nw=N.map(s=>{const o=s.code&&old.find(o=>(o.code||'').toUpperCase()===s.code.toUpperCase());if(o)up++;return {...s,src:f.name,...(o&&o.iid?{iid:o.iid}:{})}});
     const at=S.findIndex(s=>(s.src||'')===k);const L=keep.slice();L.splice(at<0?L.length:Math.min(at,L.length),0,...nw);
     crlShow(L,tt(up+' kept, '+(nw.length-up)+' new, '+(old.length-up)+' removed.',up+' se conservan, '+(nw.length-up)+' nuevas, '+(old.length-up)+' quitadas.'))})()},true);
+/*CRETNAME*/
+/* ---- rules by name: "elevaciones internas" → Interiorismo; and changing the set of a selected sheet changes every selected sheet ---- */
+const crnN=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+cretRule=function(d,code){const c=String(code||'').toUpperCase().replace(/\s+/g,'');if(!c)return null;let best=null;cretRules(d).forEach(r=>{if(r.k==='n')return;const p=String(r.p||'').toUpperCase().trim();if(!p||!c.startsWith(p))return;
+  const nx=c.charAt(p.length);if(nx&&/[A-Z]/.test(nx))return;if(!best||p.length>best.p.length)best={...r,p}});return best};
+function crnRule(d,name){const n=crnN(name);if(!n)return null;let best=null;cretRules(d).forEach(r=>{if(r.k!=='n')return;const w=crnN(r.p);if(!w||!n.includes(w))return;if(!best||w.length>crnN(best.p).length)best=r});return best}
+{const _g=cretGuess;cretGuess=function(d,r,force){if(r.setM&&!force)return false;const ru=crnRule(d,r.n);const S=ru&&CRET_SETS.find(x=>x.k===ru.set);
+  if(S){const ch=r.set!==S.k;r.set=S.k;delete r.setM;if(ch||!r.et.length)r.et=[...S.et];return true}return _g.apply(this,arguments)}}
+function crnApply(d){let n=0;cretRows(d).forEach(r=>{if(r.setM)return;const b=r.set+'|'+r.et.join();cretGuess(d,r);if(r.set+'|'+r.et.join()!==b)n++});croSave(d,true);return n}
+/* the rule rows get a kind: "No. starts with" / "Name contains" */
+{const _r=renderCro;renderCro=function(){const r=_r.apply(this,arguments);try{const d=croCur();const box=$('#crp .cretr');if(!d||!box)return r;const RU=cretRules(d);
+  box.querySelectorAll('.cretrr').forEach(row=>{const inp=row.querySelector('[data-cretrp]');if(!inp||row.querySelector('[data-crnk]'))return;const i=+inp.dataset.cretrp;const x=RU[i]||{};
+    inp.insertAdjacentHTML('beforebegin',`<select class="inp crnk" data-crnk="${i}"><option value="p" ${x.k!=='n'?'selected':''}>${esc(tt('No. starts with','N.º empieza con'))}</option><option value="n" ${x.k==='n'?'selected':''}>${esc(tt('Name contains','Nombre contiene'))}</option></select>`);
+    if(x.k==='n'){inp.value=x.p||'';inp.placeholder=tt('internal elevations','elevaciones internas');inp.classList.add('crnw')}});
+  const sm=box.querySelector('summary .muted');if(sm)sm.textContent=RU.filter(x=>x.p).map(x=>(x.k==='n'?'“'+x.p+'”':x.p)+' → '+cretSetN(x.set)).join(' · ');
+  const add=box.querySelector('[data-cretradd]');if(add&&!box.querySelector('[data-crnadd]'))add.insertAdjacentHTML('afterend',`<button type="button" class="btn sm" data-crnadd="1">＋ ${esc(tt('Rule by name','Regla por nombre'))}</button>`)}catch(e){console.warn(e)}return r}}
+window.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||V.view!=='cro'||!t.closest||!t.closest('#crp .cret'))return;const d=croCur();if(!d)return;
+  if(t.dataset.crnk!=null){e.stopImmediatePropagation();const R=cretRules(d);const x=R[+t.dataset.crnk];if(!x)return;x.k=t.value==='n'?'n':undefined;if(!x.k)delete x.k;cretSaveRules(d,R);const n=crnApply(d);if(n)toast(tt(n+' sheets follow the rule.',n+' láminas siguen la regla.'));renderCro();return}
+  if(t.dataset.cretrp!=null){const R=cretRules(d);const x=R[+t.dataset.cretrp];if(!x||x.k!=='n')return;e.stopImmediatePropagation();x.p=t.value.trim();cretSaveRules(d,R);const n=crnApply(d);toast(tt(n+' sheets follow “'+x.p+'”.',n+' láminas siguen “'+x.p+'”.'));renderCro();return}
+  if(t.dataset.cretrs!=null){const R=cretRules(d);const x=R[+t.dataset.cretrs];if(!x||x.k!=='n')return;e.stopImmediatePropagation();x.set=t.value;cretSaveRules(d,R);const n=crnApply(d);if(n)toast(tt(n+' sheets follow the rule.',n+' láminas siguen la regla.'));renderCro();return}
+  /* a delivery box ticked on a selected sheet → the same on every selected sheet */
+  if(t.dataset.crett){const [id,v]=t.dataset.crett.split('|');const F=CRO.fsel;if(!F||F.d!==d.id||!F.S.has(id)||F.S.size<2)return;e.stopImmediatePropagation();const L=cretRows(d).filter(r=>F.S.has(r.id));
+    L.forEach(r=>{r.et=r.et.filter(x=>x!==+v);if(t.checked)r.et.push(+v)});cretQuiet();croSave(d,true);L.forEach(r=>{cretRowSync(d,r);if(t.checked){const c=document.querySelector(`#crp [data-crett="${CSS.escape(r.id+'|'+v)}"]`);if(c){c.classList.remove('cretck');void c.offsetWidth;c.classList.add('cretck')}}});cretCounts(d);try{crfPaint(d)}catch(err){}return}
+  /* set of a selected sheet → every selected sheet */
+  if(t.dataset.cretset&&t.value!=='~'){const F=CRO.fsel;if(!F||F.d!==d.id||!F.S.has(t.dataset.cretset)||F.S.size<2)return;e.stopImmediatePropagation();const S=CRET_SETS.find(x=>x.k===t.value);const L=cretRows(d).filter(r=>F.S.has(r.id));
+    L.forEach(r=>{r.set=t.value||undefined;r.setM=1;if(S)r.et=[...S.et]});cretQuiet();croSave(d,true);L.forEach(r=>cretRowSync(d,r));cretCounts(d);try{crfPaint(d)}catch(err){}toast(tt(L.length+' sheets changed to ','Cambiadas '+L.length+' láminas a ')+(cretSetN(t.value)||'—')+'.');return}},true);
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest||!T.closest('[data-crnadd]')||V.view!=='cro')return;const d=croCur();if(!d)return;const R=cretRules(d);R.push({k:'n',p:'',set:'int'});cretSaveRules(d,R);renderCro();
+  setTimeout(()=>{const L=document.querySelectorAll('#crp .cretr [data-cretrp]');const x=L[L.length-1];if(x){const det=x.closest('details');if(det)det.open=true;x.focus()}},50)},true);
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
