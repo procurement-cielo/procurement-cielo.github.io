@@ -292,11 +292,37 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.c
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#themeBtn');if(!b||!on())return;const old=thOld;thOld=null;
   setTimeout(()=>{envFix();const nw=b.querySelector('svg');if(!nw)return;b.classList.add('an-sky');const toDark=document.documentElement.dataset.theme!=='light';
     if(old){old.classList.add('an-sky-old');b.appendChild(old);old.animate([{transform:'translate(-50%,-50%)',opacity:1},{transform:'translate(-50%,-50%) translate(0,70%) rotate(30deg)',opacity:.7,offset:.6},{transform:'translate(-50%,-50%) translate(0,110%) rotate(40deg)',opacity:0}],{duration:520,easing:'cubic-bezier(.5,0,.75,0)'}).onfinish=()=>old.remove()}
-    sp(nw,p=>({transform:`translateY(${lerp(18,0,p)}px) rotate(${lerp(toDark?0:-40,0,p)}deg)`,opacity:Math.min(1,p*1.6)}),{k:120,c:13,delay:260,fill:'backwards'});
-    // un velo suave del color nuevo cruza la pantalla
-    const v=document.createElement('i');v.className='an-fly';const r=b.getBoundingClientRect();const R=Math.hypot(innerWidth,innerHeight);
-    v.style.cssText+=`width:${2*R}px;height:${2*R}px;border-radius:50%;background:${getComputedStyle(document.body).backgroundColor};opacity:.35`;document.body.appendChild(v);
-    const cx=r.left+r.width/2-R,cy=r.top+r.height/2-R;v.animate([{transform:`translate(${cx}px,${cy}px) scale(0)`,opacity:.45},{transform:`translate(${cx}px,${cy}px) scale(1)`,opacity:0}],{duration:650,easing:'cubic-bezier(.3,.6,.3,1)'}).onfinish=()=>v.remove()},20)});
+    sp(nw,p=>({transform:`translateY(${lerp(18,0,p)}px) rotate(${lerp(toDark?0:-40,0,p)}deg)`,opacity:Math.min(1,p*1.6)}),{k:120,c:13,delay:260,fill:'backwards'})},20)});
+
+/* ---------- claro/oscuro: salpicón de tinta (blanca hacia claro, negra hacia oscuro) ---------- */
+let inkPass=false,inkBusy=false;
+function inkSVG(){const R=()=>Math.random(),N=26,pts=[];let s='';
+  for(let i=0;i<N;i++){const a=i/N*Math.PI*2,r=52+R()*14-(R()<.25?8:0);pts.push([Math.cos(a)*r,Math.sin(a)*r])}
+  const mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2];let m=mid(pts[N-1],pts[0]);s+=`M${m[0].toFixed(1)} ${m[1].toFixed(1)}`;
+  for(let i=0;i<N;i++){const q=mid(pts[i],pts[(i+1)%N]);s+=`Q${pts[i][0].toFixed(1)} ${pts[i][1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`}
+  let d=`<path d="${s}Z"/>`;
+  for(let i=0;i<9;i++){const a=R()*Math.PI*2,r0=50,r1=68+R()*20,w=2+R()*3.5,c=Math.cos(a),sn=Math.sin(a),px=-sn,py=c;   // chorros
+    d+=`<path d="M${(c*r0+px*w*1.6).toFixed(1)} ${(sn*r0+py*w*1.6).toFixed(1)}Q${(c*r1*.8+px*w*.5).toFixed(1)} ${(sn*r1*.8+py*w*.5).toFixed(1)} ${(c*r1).toFixed(1)} ${(sn*r1).toFixed(1)}Q${(c*r1*.8-px*w*.5).toFixed(1)} ${(sn*r1*.8-py*w*.5).toFixed(1)} ${(c*r0-px*w*1.6).toFixed(1)} ${(sn*r0-py*w*1.6).toFixed(1)}Z"/><circle cx="${(c*(r1+3+w)).toFixed(1)}" cy="${(sn*(r1+3+w)).toFixed(1)}" r="${(w*.9).toFixed(1)}"/>`}
+  for(let i=0;i<16;i++){const a=R()*Math.PI*2,r=64+R()*32;d+=`<circle cx="${(Math.cos(a)*r).toFixed(1)}" cy="${(Math.sin(a)*r).toFixed(1)}" r="${(1+R()*4).toFixed(1)}"/>`}  // gotitas
+  return 'url("data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">${d}</svg>`)+'")'}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#themeBtn');if(!b||inkPass||!on())return;
+  if(inkBusy){e.stopImmediatePropagation();return}
+  const r=b.getBoundingClientRect(),x=e.clientX||r.left+r.width/2,y=e.clientY||r.top+r.height/2;
+  const D=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)),S=D/0.23,img=inkSVG();   // el borde de la mancha va a ~0.23-0.33 del tamaño
+  const flip=()=>{inkPass=true;try{b.click()}finally{inkPass=false}};
+  const kf=(s)=>({maskSize:`${s}px ${s}px`,webkitMaskSize:`${s}px ${s}px`,maskPosition:`${x-s/2}px ${y-s/2}px`,webkitMaskPosition:`${x-s/2}px ${y-s/2}px`});
+  e.stopImmediatePropagation();e.preventDefault();inkBusy=true;const done=()=>{inkBusy=false;st&&st.remove()};
+  let st=null;
+  if(document.startViewTransition){
+    st=document.createElement('style');st.textContent=`::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-new(root){-webkit-mask-image:${img};mask-image:${img};-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-size:0 0;mask-size:0 0}`;document.head.appendChild(st);
+    let vt;try{vt=document.startViewTransition(()=>new Promise(res=>{flip();setTimeout(res,0)}))}catch(x){done();flip();return}
+    vt.ready.then(()=>{document.documentElement.animate([kf(0),kf(S*.32),kf(S*.62),kf(S)],{duration:900,easing:'cubic-bezier(.25,.8,.35,1)',fill:'forwards',pseudoElement:'::view-transition-new(root)'})}).catch(done);
+    vt.finished.then(done,done);return}
+  // sin View Transitions: la tinta del color nuevo cubre todo, cambia el modo debajo y se desvanece
+  const toLight=document.documentElement.dataset.theme!=='light',ink=document.createElement('i');ink.className='an-fly';
+  ink.style.cssText+=`left:0;top:0;width:100vw;height:100vh;background:${toLight?(getComputedStyle(document.documentElement).getPropertyValue('--bone').trim()||'#F2EFE9'):'#0f2420'};-webkit-mask-image:${img};mask-image:${img};-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat`;document.body.appendChild(ink);
+  const a=ink.animate([kf(0),kf(S*.32),kf(S*.62),kf(S)],{duration:800,easing:'cubic-bezier(.25,.8,.35,1)',fill:'forwards'});
+  a.onfinish=()=>{flip();requestAnimationFrame(()=>{ink.animate([{opacity:1},{opacity:0}],{duration:280,fill:'forwards'}).onfinish=()=>{ink.remove();done()}})}},true);
 
 /* ---------- easter eggs ---------- */
 /* lluvia de gotas: tocar el logo 5 veces seguidas, escribir "gota" fuera de un campo, o terminar todo lo pendiente */
