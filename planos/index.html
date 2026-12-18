@@ -1316,6 +1316,10 @@ h1.crname+.crarq{margin-top:2px}
 /*CRETSETS*/
 .crss{display:grid;gap:6px;margin:4px 0 12px}.crsst{border-collapse:collapse;width:auto}.crsst th,.crsst td{padding:4px 12px;text-align:center;font-size:.9em}.crsst td:first-child{text-align:left;font-weight:600}
 .crsst input{width:18px;height:18px;accent-color:var(--accent,#b5654a)}
+/*CROJUNTA*/
+.cjban{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;margin:0 0 14px;border-radius:14px;border:1px solid var(--accent,#b5654a);background:color-mix(in srgb,var(--accent,#b5654a) 10%,transparent)}
+.cjban ul{margin:6px 0 4px 18px;padding:0}.cjban li{margin:2px 0}
+.crkc i[data-cjk]{cursor:pointer}.crkc i[data-cjk]:hover{outline:1px solid currentColor}
 /*CROGUIA*/
 #crGuide{position:fixed;right:16px;bottom:28px;z-index:40;font-size:13.5px}
 #crGuide.open{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 120px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0007;padding:12px 14px;display:grid;gap:8px}
@@ -9846,6 +9850,38 @@ window.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||!t.data
   const m=croMasterOf(d)||d;const M=crssMap(d);M[k]=M[k].filter(x=>x!==v);if(t.checked)M[k].push(v);M[k].sort((a,b)=>a-b);m.etS={...(m.etS||{}),[k]:M[k]};croSave(m,true);crsUse(d);
   let n=0;crsDocs(d).forEach(x=>{let ch=false;(x.lr||[]).forEach(r=>{if(r.set!==k)return;const has=r.et.includes(v);if(t.checked&&!has){r.et.push(v);ch=true;n++}if(!t.checked&&has){r.et=r.et.filter(z=>z!==v);ch=true;n++}});if(ch&&x!==m)croSave(x,true)});if(n&&m.lr)croSave(m,true);
   CRO.cretSig=null;toast(tt(cretSetN(k)+': '+n+' sheets updated.',cretSetN(k)+': '+n+' láminas actualizadas.'));renderCro()},true);
+/*CROJUNTA*/
+/* ---- schedules that are really buildings of a project (or the client's schedule imported again) go back inside the project, nothing is lost ---- */
+const cjN=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function cjKey(i){return i.xk?'x:'+i.xk:i.k+'|'+String(i.code||'').toUpperCase()+'|'+cjN(i.n)+(i.ep?'|'+i.ep:'')}
+function cjFind(){const T=croTop();const M=T.filter(croIsM);const out=[];
+  T.filter(d=>!croIsM(d)).forEach(d=>{const pr=cjN(d.project);let m=d.parent?null:null;
+    m=M.find(x=>pr&&(cjN(x.project)===pr||cjN(x.name)===pr))||M.find(x=>d.parent===x.id);if(!m){const pn=M.find(x=>cjN(d.name).startsWith(cjN(x.name))&&cjN(x.name).length>3);if(pn)out.push({d,m:pn,kind:'gen'});return}
+    const k=croKids(m).find(x=>cjN(x.name)===cjN(d.name));if(!k&&cjN(d.name).startsWith(cjN(m.name)))out.push({d,m,kind:'gen'});else out.push({d,m,k,kind:'bld'})});return out}
+/* put everything of `o` into `b` that `b` doesn't have yet */
+function cjMerge(b,o){let ni=0,nr=0;b.ph=b.ph||[];b.it=b.it||[];const phm={};(o.ph||[]).forEach(p=>{const q=b.ph.find(x=>cjN(x.n)===cjN(p.n));if(q)phm[p.id]=q.id;else{const np={...p};if(b.ph.some(x=>x.id===np.id))np.id='f'+uid().slice(-5);b.ph.push(np);phm[p.id]=np.id}});
+  const rm={};if(Array.isArray(o.lr)&&o.lr.length){const R=cretRows(b);o.lr.forEach(r=>{const q=R.find(x=>r.code?(x.code||'').toUpperCase()===r.code.toUpperCase():(!x.code&&cjN(x.n)===cjN(r.n)));if(q){rm[r.id]=q.id;(r.et||[]).forEach(v=>{if(!q.et.includes(v))q.et.push(v)});['pdf','pg','src','set','setM'].forEach(f=>{if(q[f]==null&&r[f]!=null)q[f]=r[f]})}else{const c=JSON.parse(JSON.stringify(r));if(R.some(x=>x.id===c.id))c.id='r'+uid().slice(-6);R.push(c);rm[r.id]=c.id;nr++}})}
+  const have=new Map(b.it.map(i=>[cjKey(i),i]));const ids=new Set(b.it.map(i=>i.id));const im={};const add=[];
+  o.it.forEach(i=>{if(i.lam==='wk')return;const q=have.get(cjKey(i));if(q){im[i.id]=q.id;if(i.st==='ok'&&q.st!=='ok')q.st='ok';return}const c=JSON.parse(JSON.stringify(i));if(ids.has(c.id))c.id='i'+uid().slice(-7);ids.add(c.id);im[i.id]=c.id;c.ph=phm[c.ph]||c.ph;add.push(c)});
+  add.forEach(c=>{if(c.dep)c.dep=c.dep.map(x=>im[x]||x).filter(x=>ids.has(x));if(c.req)c.req=c.req.map(x=>im[x]||x).filter(x=>ids.has(x));if(c.lr)c.lr=rm[c.lr]||c.lr;b.it.push(c);ni++});
+  ['et','arq','lamPpl','lamCap','lamPk','who','buf','crqBuf','etL','etS','etR'].forEach(f=>{if((b[f]==null||(Array.isArray(b[f])&&!b[f].length))&&o[f]!=null)b[f]=JSON.parse(JSON.stringify(o[f]))});
+  if(Array.isArray(o.who)&&Array.isArray(b.who))o.who.forEach(w=>{if(!b.who.some(x=>x.id===w.id))b.who.push(w)});return {ni,nr}}
+function cjRun(L){const log=[];L.forEach(x=>{const {d,m,k}=x;
+  if(x.kind==='gen'){const r=cjMerge(m,d);d.del=true;croSave(d,true);croSave(m,true);log.push(d.name+' → '+m.name+' ('+r.ni+')');return}
+  if(!k){d.parent=m.id;d.ord=croKids(m).length;if(!d.project)d.project=m.project||'';croSave(d,true);log.push(d.name+' → '+m.name);return}
+  /* two versions of the same building: the one edited last is kept, the other one's extra things are added to it */
+  const [b,o]=(d.up||0)>=(k.up||0)?[d,k]:[k,d];const r=cjMerge(b,o);b.parent=m.id;b.ord=k.ord!=null?k.ord:croKids(m).length;b.name=k.name||b.name;if(!b.project)b.project=m.project||'';o.del=true;delete o.parent;croSave(o,true);croSave(b,true);
+  log.push(b.name+': '+(r.ni+r.nr))});if(croKids(L[0].m).length&&!L[0].m.multi){L[0].m.multi=1;croSave(L[0].m,true)}return log}
+function cjBanner(){const L=cjFind();if(!L.length)return '';const by=new Map();L.forEach(x=>{if(!by.has(x.m.id))by.set(x.m.id,{m:x.m,L:[]});by.get(x.m.id).L.push(x)});
+  return [...by.values()].map(g=>`<div class="cjban"><div>${ic('bldg')} <b>${esc(tt(g.L.length+' schedules belong inside '+g.m.name,g.L.length+' cronogramas deberían ir dentro de '+g.m.name))}</b>
+    <ul class="small">${g.L.map(x=>`<li><b>${esc(x.d.name)}</b> · ${esc(x.kind==='gen'?tt('looks like the client schedule already in the general one: its dates are added to it','parece el cronograma del cliente que ya está en el general: sus fechas se suman al general'):x.k?tt('there is already a “'+x.k.name+'” inside: both are joined, keeping the one you edited last','ya hay un “'+x.k.name+'” adentro: se juntan los dos, se queda el que editaste de último y se le suma lo que tenga el otro'):tt('becomes a building of '+g.m.name,'pasa a ser un edificio de '+g.m.name))}</li>`).join('')}</ul>
+    <small class="muted">${esc(tt('Nothing is lost: everything is added to the version that stays, and the copy left over is only marked as deleted (it stays in the data).','No se pierde nada: todo se suma a la versión que queda, y la copia que sobra solo se marca como borrada (sigue guardada en los datos).'))}</small></div><button type="button" class="btn pri" data-cjgo="${esc(g.m.id)}">${esc(tt('Join inside '+g.m.name,'Juntar dentro de '+g.m.name))}</button></div>`).join('')}
+{const _l=croListHTML;croListHTML=function(){const h=_l.apply(this,arguments);let b='';try{b=cjBanner()}catch(e){console.warn(e)}if(!b)return h;const i=h.indexOf('</header>');return i<0?b+h:h.slice(0,i+9)+b+h.slice(i+9)}}
+/* the buildings under a project card open that building */
+{const _r=renderCro;renderCro=function(){const r=_r.apply(this,arguments);try{if(!V.croid&&V.view==='cro')document.querySelectorAll('#crp .crcard').forEach(a=>{const id=(a.getAttribute('href')||'').replace('#cro-','');const m=croGet(id);if(!m||!croIsM(m))return;const K=croKids(m);a.querySelectorAll('.crkc i').forEach((x,j)=>{if(K[j]){x.dataset.cjk=K[j].id;x.title=tt('Open ','Abrir ')+K[j].name}})})}catch(e){}return r}}
+document.addEventListener('click',e=>{const T=e.target;if(!T.closest)return;let b;
+  if(b=T.closest('.crkc i[data-cjk]')){e.preventDefault();e.stopPropagation();location.hash='#cro-'+b.dataset.cjk;return}
+  if(b=T.closest('[data-cjgo]')){const L=cjFind().filter(x=>x.m.id===b.dataset.cjgo);if(!L.length)return;const log=cjRun(L);toast(tt('Joined: ','Juntado: ')+log.join(' · '));renderCro()}},true);
 /*CROMOVE*/
 /* ---- picking who does a sheet in Plan semanal is a MANUAL move: only that sheet changes hands.
    The plan keeps its start; the new person's later work is pushed only if it overlaps; nobody else is touched. ---- */
