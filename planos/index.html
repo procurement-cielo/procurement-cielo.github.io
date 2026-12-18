@@ -8679,22 +8679,38 @@ document.addEventListener('change',e=>{if(e.target.id!=='dbScR'||!DBK.doc)return
 const SH={dir:'se',f:.4,st:'dot',ink:0};try{Object.assign(SH,JSON.parse(localStorage.getItem('cr-dib-sh')||'{}'))}catch(e){}
 const SHD={se:[1,1],sw:[-1,1],ne:[1,-1],nw:[-1,-1]};const FLOAT=/^(treeL|treeM|treeS|palm|umb)$/,ROUND=/^(treeL|treeM|treeS|palm|shrub|plant|tableR|round4|umb|personP|personS|child|stool)$/;
 function hull(P){P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(P.length<3)return P;const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];for(const p of P){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(let i=P.length-1;i>=0;i--){const p=P[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}up.pop();lo.pop();return lo.concat(up)}
-function shSources(){const d=DBK.doc;const out=[];(d.sym||[]).forEach(o=>{if(lvVis(o)!==1)return;if(o.v!=='p'||o.k==='_floor')return;const s=DBS.SYM[o.k];if(s&&s.c==='abe')return;const T=(lx,ly)=>toDocP(o,lx,ly);
-  if(o.k==='_wall'){const t=(o.t||15)/2;for(let i=0;i<o.p.length-1;i++){const a=o.p[i],b=o.p[i+1];const L_=Math.hypot(b[0]-a[0],b[1]-a[1])||1;const nx=-(b[1]-a[1])/L_*t,ny=(b[0]-a[0])/L_*t;out.push({poly:[T(a[0]+nx,a[1]+ny),T(b[0]+nx,b[1]+ny),T(b[0]-nx,b[1]-ny),T(a[0]-nx,a[1]-ny)],H:o.hh||250,pk:o.pk})}return}
-  if(o.k==='_sofa'||o.k==='_kit'){const F=DBS.offs(o.p,o.k==='_sofa'?90:60,o.sd||1);out.push({poly:[...o.p,...F.reverse()].map(q=>T(q[0],q[1])),H:o.k==='_sofa'?80:90,pk:o.pk,concave:1});return}
-  if(!s)return;const b=bx(o);let H=75;if(s.e){const be=DBS.box(o.k,'e',o.w,o.h,o);if(be&&be[3]>0)H=be[3]}
-  let poly;if(ROUND.test(o.k)){const cx=b[0]+b[2]/2,cy=b[1]+b[3]/2;poly=[];for(let i=0;i<20;i++){const a=i/20*Math.PI*2;poly.push(T(cx+Math.cos(a)*b[2]/2,cy+Math.sin(a)*b[3]/2))}}else poly=[[b[0],b[1]],[b[0]+b[2],b[1]],[b[0]+b[2],b[1]+b[3]],[b[0],b[1]+b[3]]].map(q=>T(q[0],q[1]));
-  out.push({poly,H,pk:o.pk,float:FLOAT.test(o.k)})});return out}
+function shSources(){const d=DBK.doc;const out=[];(d.sym||[]).forEach(o=>{if(lvVis(o)!==1)return;if(o.v!=='p'||o.k==='_floor')return;const s=DBS.SYM[o.k];const T=(lx,ly)=>toDocP(o,lx,ly);
+  if(s&&s.c==='abe'){if(o.hw){const H=o.h||15,w=o.w||90;const z0=s.sill||0,z1=z0+(s.eh||210);out.push({gap:1,poly:[T(-w/2,0),T(w/2,0),T(w/2,H),T(-w/2,H)],z0,z1,pk:o.pk})}return}
+  if(o.k==='_wall'){const t=(o.t||15)/2;for(let i=0;i<o.p.length-1;i++){const a=o.p[i],b=o.p[i+1];const L_=Math.hypot(b[0]-a[0],b[1]-a[1])||1;const nx=-(b[1]-a[1])/L_*t,ny=(b[0]-a[0])/L_*t;out.push({wall:1,poly:[T(a[0]+nx,a[1]+ny),T(b[0]+nx,b[1]+ny),T(b[0]-nx,b[1]-ny),T(a[0]-nx,a[1]-ny)],z0:0,z1:o.hh||250,pk:o.pk})}return}
+  if(o.k==='_sofa'){const sd=o.sd||1;const B=DBS.offs(o.p,22,sd),F=DBS.offs(o.p,90,sd);out.push({band:1,poly:[...o.p,...B.slice().reverse()].map(q=>T(q[0],q[1])),z0:0,z1:80,pk:o.pk});out.push({band:1,poly:[...B,...F.slice().reverse()].map(q=>T(q[0],q[1])),z0:0,z1:44,pk:o.pk});return}
+  if(o.k==='_kit'){const F=DBS.offs(o.p,60,o.sd||1);out.push({band:1,poly:[...o.p,...F.reverse()].map(q=>T(q[0],q[1])),z0:0,z1:90,pk:o.pk});return}
+  if(!s)return;let z0=0,z1=75;if(s.e){const be=DBS.box(o.k,'e',o.w,o.h,o);if(be&&be[3]>0){z1=-be[1];z0=Math.max(0,-(be[1]+be[3]))}}if(z1<=0)z1=75;if(FLOAT.test(o.k)){z0=Math.max(z0,z1*.45)}
+  out.push({sil:o,z0,z1:Math.min(z1,FLOAT.test(o.k)?650:400),pk:o.pk})});return out}
+/* the real outline of a symbol: its lines drawn thick, then everything not reachable from outside */
+function silhouette(o){const b=bx(o);const C=[[b[0],b[1]],[b[0]+b[2],b[1]],[b[0]+b[2],b[1]+b[3]],[b[0],b[1]+b[3]]].map(q=>toDocP(o,q[0],q[1]));const m=4;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;C.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1])});
+  x0=Math.floor(x0-m);y0=Math.floor(y0-m);const W=Math.ceil(x1+m)-x0,H=Math.ceil(y1+m)-y0;if(W<3||H<3||W*H>4e6)return null;const c=document.createElement('canvas');c.width=W;c.height=H;const t=c.getContext('2d');
+  DBS.draw(t,o.k,'p',dopt(o,{x:o.x-x0,y:o.y-y0,lw:Math.max(2.2,(o.lw||lw())*1.6),col:'#000',t:1}));const id=t.getImageData(0,0,W,H),px=id.data;const out=new Uint8Array(W*H);const st=[];
+  const push=i=>{if(!out[i]&&px[i*4+3]<40){out[i]=1;st.push(i)}};for(let x=0;x<W;x++){push(x);push((H-1)*W+x)}for(let y=0;y<H;y++){push(y*W);push(y*W+W-1)}
+  while(st.length){const i=st.pop(),x=i%W;if(x>0)push(i-1);if(x<W-1)push(i+1);if(i>=W)push(i-W);if(i<W*(H-1))push(i+W)}
+  for(let i=0;i<W*H;i++){const v=out[i]?0:255;px[i*4]=px[i*4+1]=px[i*4+2]=0;px[i*4+3]=v}t.putImageData(id,0,0);return {c,x:x0,y:y0}}
 function shLayer(create){const d=DBK.doc;let l=d.shLy&&dbLy(d.shLy);if(l||!create)return l;l=dbLayer(null,tt('Shadows','Sombras'),d.w,d.h);DBK.L.unshift(l);d.shLy=l.id;DBK.ai=Math.min(DBK.L.length-1,DBK.ai+1);dbStageBuild();dbLiveLys([l]);if(DBK.panel==='layers')dbPanelRef();return l}
 function shadows(clear){const d=DBK.doc;if(!d)return;if(clear&&!shLayer(false))return;const l=shLayer(true);const W_=d.w,H_=d.h;const a=document.createElement('canvas');a.width=W_;a.height=H_;a.getContext('2d').drawImage(l.cv,0,0);
   l.ctx.save();l.ctx.setTransform(1,0,0,1,0,0);l.ctx.clearRect(0,0,W_,H_);
-  if(!clear){const dv=SHD[SH.dir]||SHD.se,dn=Math.SQRT1_2;const M=document.createElement('canvas');M.width=W_;M.height=H_;const m=M.getContext('2d');m.fillStyle='#000';const src=shSources();
-    src.forEach(S=>{const L_=Math.min(S.H,S.float?260:400)*SH.f*(S.pk||1);const v=[dv[0]*dn*L_,dv[1]*dn*L_];const moved=S.poly.map(q=>[q[0]+v[0],q[1]+v[1]]);m.beginPath();
-      if(S.float){moved.forEach((q,i)=>i?m.lineTo(q[0],q[1]):m.moveTo(q[0],q[1]))}
-      else if(S.concave){const n=S.poly.length;for(let i=0;i<n;i++){const p0=S.poly[i],p1=S.poly[(i+1)%n],q0=moved[i],q1=moved[(i+1)%n];m.beginPath();m.moveTo(p0[0],p0[1]);m.lineTo(p1[0],p1[1]);m.lineTo(q1[0],q1[1]);m.lineTo(q0[0],q0[1]);m.closePath();m.fill()}m.beginPath();moved.forEach((q,i)=>i?m.lineTo(q[0],q[1]):m.moveTo(q[0],q[1]))}
-      else hull([...S.poly,...moved]).forEach((q,i)=>i?m.lineTo(q[0],q[1]):m.moveTo(q[0],q[1]));m.closePath();m.fill('nonzero')});
-    if(SH.ink){const pk=pxc()||1;const L_=60*SH.f*pk;const st=Math.max(1,Math.round(L_/3));DBK.L.forEach(q=>{if(!q.vis||q.id===d.symLy||q.id===d.shLy)return;for(let i=1;i<=st;i++)m.drawImage(q.cv,dv[0]*dn*L_*i/st,dv[1]*dn*L_*i/st)})}
-    m.globalCompositeOperation='destination-out';src.forEach(S=>{if(S.float)return;m.beginPath();S.poly.forEach((q,i)=>i?m.lineTo(q[0],q[1]):m.moveTo(q[0],q[1]));m.closePath();m.fill()});
+  if(!clear){const dv=SHD[SH.dir]||SHD.se,dn=Math.SQRT1_2;const M=document.createElement('canvas');M.width=W_;M.height=H_;let m=M.getContext('2d');m.fillStyle='#000';const src=shSources();const pkD=pxc()||1;const sweep=(poly,L0,L1)=>{const A=poly.map(q=>[q[0]+dv[0]*dn*L0,q[1]+dv[1]*dn*L0]),B=poly.map(q=>[q[0]+dv[0]*dn*L1,q[1]+dv[1]*dn*L1]);const n=poly.length;
+      if(n<=4){m.beginPath();hull([...A,...B]).forEach((q,i)=>i?m.lineTo(q[0],q[1]):m.moveTo(q[0],q[1]));m.closePath();m.fill();return}
+      for(let i=0;i<n;i++){const p0=A[i],p1=A[(i+1)%n],q0=B[i],q1=B[(i+1)%n];m.beginPath();m.moveTo(p0[0],p0[1]);m.lineTo(p1[0],p1[1]);m.lineTo(q1[0],q1[1]);m.lineTo(q0[0],q0[1]);m.closePath();m.fill()}[A,B].forEach(P=>{m.beginPath();P.forEach((q,i)=>i?m.lineTo(q[0],q[1]):m.moveTo(q[0],q[1]));m.closePath();m.fill()})};
+    const Lz=(S,z)=>z*SH.f*(S.pk||pkD);const own=document.createElement('canvas');own.width=W_;own.height=H_;const ow=own.getContext('2d');
+    /* walls first, then the light that comes through doors and windows */
+    src.forEach(S=>{if(S.wall)sweep(S.poly,0,Lz(S,S.z1))});
+    m.globalCompositeOperation='destination-out';src.forEach(S=>{if(S.gap)sweep(S.poly,Lz(S,S.z0)+.5,Lz(S,Math.min(S.z1,250)))});m.globalCompositeOperation='source-over';
+    src.forEach(S=>{if(S.wall){m.beginPath();S.poly.forEach((q,i)=>i?m.lineTo(q[0],q[1]):m.moveTo(q[0],q[1]));m.closePath();m.globalCompositeOperation='destination-out';m.fill();m.globalCompositeOperation='source-over'}});
+    /* furniture: each piece casts its real outline, from its bottom to its top, and never shades itself */
+    src.forEach(S=>{if(S.wall||S.gap)return;ow.setTransform(1,0,0,1,0,0);ow.globalCompositeOperation='source-over';ow.clearRect(0,0,W_,H_);const L0=Lz(S,S.z0),L1=Lz(S,S.z1);
+      if(S.band){const mm=m;m=ow;ow.fillStyle='#000';sweep(S.poly,L0,L1);m=mm;if(!S.z0){ow.globalCompositeOperation='destination-out';ow.beginPath();S.poly.forEach((q,i)=>i?ow.lineTo(q[0],q[1]):ow.moveTo(q[0],q[1]));ow.closePath();ow.fill()}}
+      else{const g=silhouette(S.sil);if(!g)return;const st=Math.max(1,Math.ceil((L1-L0)/1.2));for(let i=0;i<=st;i++){const L_=L0+(L1-L0)*i/st;ow.drawImage(g.c,g.x+dv[0]*dn*L_,g.y+dv[1]*dn*L_)}if(S.z0<3){ow.globalCompositeOperation='destination-out';ow.drawImage(g.c,g.x,g.y)}}
+      m.drawImage(own,0,0)});
+    if(SH.ink){const L_=60*SH.f*pkD;const st=Math.max(1,Math.round(L_/3));DBK.L.forEach(q=>{if(!q.vis||q.id===d.symLy||q.id===d.shLy)return;for(let i=1;i<=st;i++)m.drawImage(q.cv,dv[0]*dn*L_*i/st,dv[1]*dn*L_*i/st)})}
+    m.globalCompositeOperation='destination-out';
     if(SH.ink)DBK.L.forEach(q=>{if(q.vis&&q.id!==d.symLy&&q.id!==d.shLy)m.drawImage(q.cv,0,0)});
     const P_=document.createElement('canvas');P_.width=W_;P_.height=H_;const x=P_.getContext('2d');const lw_=lw();const col=DBK.col||'#1D1F1E';
     if(SH.st==='tone'){x.fillStyle=col;x.globalAlpha=.2;x.fillRect(0,0,W_,H_);x.globalAlpha=1}
@@ -8832,7 +8848,7 @@ document.addEventListener('input',e=>{if(e.target.id!=='dbLvO'||!DBK.doc)return;
 /* doc changes (undo/redo, live) */
 function onDoc(){LVSIG='';if(DBK.doc&&DBK.doc.sym)DBK.doc.sym=J(DBK.doc.sym);if(DBK.ys&&!cur())DBK.ys=null;render();bar()}
 function dropLayer(id){const d=DBK.doc;if(d&&d.symLy===id){d.sym=[];d.symLy=null;DBK.ys=null;bar()}}
-window.DBY={levelSync,dimAdd,annoDown,noteDown,snapPt,shadowPanel,renderPanel,rescale,scaleSlider,walling,wallTool,scaleRef,add,arm,disarm,render,ov,down,hover,pgUp,move,up,bar,panel,away,texHatch,pathMode,hatchPanel,onDoc,dropLayer,act};
+window.DBY={shadows,levelSync,dimAdd,annoDown,noteDown,snapPt,shadowPanel,renderPanel,rescale,scaleSlider,walling,wallTool,scaleRef,add,arm,disarm,render,ov,down,hover,pgUp,move,up,bar,panel,away,texHatch,pathMode,hatchPanel,onDoc,dropLayer,act};
 })();
 
 /*CRO*/
