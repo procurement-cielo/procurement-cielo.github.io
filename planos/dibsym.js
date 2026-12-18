@@ -186,7 +186,14 @@ function kitPar(o){const P_=o.p||[[0,0],[180,0]];if(P_.length<2)return [];const 
     else if(m.k==='dw')out.push(...tr([W(.5),R(-w/2+4,-24,w-8,48),L(-w/2+4,-24,w/2-4,24),W(1)],c[0],c[1],ang))});
   /* counter edge */out.push(W(.6),pl(offs(P_,57,o.sd||1)),W(1));return out}
 function floorPar(o){const P_=o.p||[[0,0],[600,0]];const x0=P_[0][0],x1=P_[P_.length-1][0],y=P_[0][1];return [L(x0,y,x1,y),P([x0+18,y-1,x0+28,y-13,x0+8,y-13],1),L(x0+4,y-13,x0+40,y-13),['t',x0+44,y-6,o.lab||'N.P.T. ±0.00',14]]}
-const PARAM={_sofa:{n:['Sofa (draw it)','Sofá paramétrico'],f:sofaPar},_kit:{n:['Kitchen run (draw it)','Cocina paramétrica'],f:kitPar},_floor:{n:['Floor level','Nivel de piso'],f:floorPar}};
+function offsC(P,d,sd){/* closed polyline (last point = first) */const n=P.length;const Q=[P[n-2],...P,P[1]];return offs(Q,d,sd).slice(1,-1)}
+function wallPar(o){const P_=o.p||[[0,0],[300,0]];if(P_.length<2)return [];const t=o.wt||15,n=P_.length;const cl=n>3&&Math.hypot(P_[0][0]-P_[n-1][0],P_[0][1]-P_[n-1][1])<1;
+  const A_=cl?offsC(P_,t/2,1):offs(P_,t/2,1),B_=cl?offsC(P_,t/2,-1):offs(P_,t/2,-1);const out=[pl(A_),pl(B_)];
+  if(!cl)out.push(L(A_[0][0],A_[0][1],B_[0][0],B_[0][1]),L(A_[n-1][0],A_[n-1][1],B_[n-1][0],B_[n-1][1]));
+  if(o.hx!==0){out.push(W(.42));const st=Math.max(7,t*.75);for(let i=0;i<n-1;i++){const a=P_[i],b=P_[i+1];const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1)continue;const ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len,nx=-uy,ny=ux;
+    const s0=(i>0||cl)?t/2:0,s1=len-((i<n-2||cl)?t/2:0);for(let s=s0-t;s<s1;s+=st){let u0=Math.max(0,(s0-s)/t),u1=Math.min(1,(s1-s)/t);if(u1-u0<.08)continue;const pa=s+u0*t,pb=s+u1*t,da=-t/2+u0*t,db=-t/2+u1*t;out.push(L(a[0]+ux*pa+nx*da,a[1]+uy*pa+ny*da,a[0]+ux*pb+nx*db,a[1]+uy*pb+ny*db))}}out.push(W(1))}
+  return out}
+const PARAM={_wall:{n:['Wall (draw it)','Pared (dibújala)'],f:wallPar},_sofa:{n:['Sofa (draw it)','Sofá paramétrico'],f:sofaPar},_kit:{n:['Kitchen run (draw it)','Cocina paramétrica'],f:kitPar},_floor:{n:['Floor level','Nivel de piso'],f:floorPar}};
 
 /* ---------- draw one symbol ----------
  o: {k: px per cm, x,y center (px), a rotation (rad), fx mirror, w,h (cm, resizable), lw px, ov px, col, seed, t progress} */
