@@ -248,12 +248,38 @@ function wallPar(o){const P_=o.p||[[0,0],[300,0]];if(P_.length<2)return [];const
 /* walls and slabs drawn in elevation / section (the app adds the face texture or the cut hatch) */
 SYM._ew={n:['Wall (elevation / section)','Pared en alzado / corte'],c:'arq',w:300,h:15,rs:'w',eh:250,e:(w,h)=>[R(-w/2,-h,w,h)],p:(w,h)=>[R(-w/2,-h/2,w,h)]};
 SYM._sl={n:['Slab (elevation / section)','Losa en alzado / corte'],c:'arq',w:400,h:20,rs:'w',eh:20,e:(w,h)=>[R(-w/2,-h,w,h)],p:(w,h)=>[R(-w/2,-h/2,w,h)]};
-const PARAM={_wall:{n:['Wall (draw it)','Pared (dibújala)'],f:wallPar},_sofa:{n:['Sofa (draw it)','Sofá paramétrico'],f:sofaPar},_kit:{n:['Kitchen run (draw it)','Cocina paramétrica'],f:kitPar},_floor:{n:['Floor level','Nivel de piso'],f:floorPar}};
+
+/* ---------- isometric: plan cm (X,Y) + height z → iso local units ---------- */
+const C30=Math.cos(Math.PI/6),S30=.5;
+const isoP=(X,Y,z)=>[(X-Y)*C30,(X+Y)*S30-(z||0)];
+const BILL=/^(tree|palm|shrub|plant|person|child|lampF|lampT|bike|umb|post|bollard|upl)/;
+function isoH(key,o){const s=SYM[key];if(o&&o.ih)return o.ih;if(!s||!s.e)return s&&s.c==='ilu'?10:40;const b=bbox(s.e(s.w,s.eh||0));return Math.max(4,-b[1])}
+/* primitives (plan) → iso primitives at height z, after rotating a (rad) and mirroring */
+function isoPrims(list,z,a,fx){const c=Math.cos(a||0),s=Math.sin(a||0);const P=(x,y)=>{if(fx)x=-x;return isoP(x*c-y*s,x*s+y*c,z)};const out=[];const ring=(cx,cy,rx,ry,a0,a1,n)=>{const q=[];for(let i=0;i<=n;i++){const t=a0+(a1-a0)*i/n;q.push(...P(cx+Math.cos(t)*rx,cy+Math.sin(t)*ry))}return q};
+  for(const q of list){const k=q[0];
+    if(k==='l'){out.push(['l',...P(q[1],q[2]),...P(q[3],q[4])])}
+    else if(k==='r'||k==='rr'){const [x,y,w,h]=[q[1],q[2],q[3],q[4]];out.push(['p',[...P(x,y),...P(x+w,y),...P(x+w,y+h),...P(x,y+h)],true])}
+    else if(k==='c'){const q2=ring(q[1],q[2],q[3],q[3],0,Math.PI*2,20);q2.length-=2;out.push(['s',q2,true])}
+    else if(k==='e'){const q2=ring(q[1],q[2],q[3],q[4],0,Math.PI*2,20);q2.length-=2;out.push(['s',q2,true])}
+    else if(k==='a'){out.push(['s',ring(q[1],q[2],q[3],q[3],q[4]*Math.PI/180,q[5]*Math.PI/180,10),false])}
+    else if(k==='p'||k==='s'){const pts=[];for(let i=0;i<q[1].length;i+=2)pts.push(...P(q[1][i],q[1][i+1]));out.push([k,pts,q[2]])}
+    else if(k==='d'){out.push(['d',...P(q[1],q[2]),q[3]])}
+    else if(k==='w'||k==='ds')out.push(q)}
+  return out}
+/* a piece of furniture in iso: its plan drawing on top, the visible sides of its box below */
+function isoBox(b,H,a,fx){const c=Math.cos(a||0),s=Math.sin(a||0);const R=(x,y)=>{if(fx)x=-x;return [x*c-y*s,x*s+y*c]};const C=[[b[0],b[1]],[b[0]+b[2],b[1]],[b[0]+b[2],b[1]+b[3]],[b[0],b[1]+b[3]]].map(p=>R(p[0],p[1]));
+  /* the corner nearest to the viewer has the largest X+Y */let ni=0;C.forEach((p,i)=>{if(p[0]+p[1]>C[ni][0]+C[ni][1])ni=i});const prv=C[(ni+3)%4],cur=C[ni],nxt=C[(ni+1)%4];const o=[];
+  [prv,cur,nxt].forEach(p=>o.push(['l',...isoP(p[0],p[1],0),...isoP(p[0],p[1],H)]));o.push(['l',...isoP(prv[0],prv[1],0),...isoP(cur[0],cur[1],0)],['l',...isoP(cur[0],cur[1],0),...isoP(nxt[0],nxt[1],0)]);return {lines:o,fp:C}}
+function isoFurn(key,w,h,o){const s=SYM[key];if(!s)return [];if(o&&o.fu&&s.c==='abe'){const u=o.fu,W=w||s.w,Hh=h||s.eh||120;const q=(sv,z)=>isoP(u[0]*sv,u[1]*sv,z);return [['p',[...q(-W/2,0),...q(W/2,0),...q(W/2,Hh),...q(-W/2,Hh)],true]]}if(BILL.test(key)&&s.e)return s.e(w||s.w,s.eh||0);const pr=s.p(w||s.w,h||s.h);const b=bbox(pr);const H=isoH(key,o);const bx_=isoBox(b,H,o&&o.a,o&&o.fx);return [...isoPrims(pr,H,o&&o.a,o&&o.fx),...bx_.lines]}
+/* iso wall: polyline p (plan cm), thickness t, height h. Wireframe used for size and selection; the app paints the faces. */
+function isoWallPar(o){const P_=o.p||[[0,0],[300,0]];if(P_.length<2)return [];const t=o.wt||15,H=o.h||250;const A_=offs(P_,t/2,1),B_=offs(P_,t/2,-1);const out=[];const pl3=(Q,z)=>{const q=[];Q.forEach(p=>q.push(...isoP(p[0],p[1],z)));return ['p',q,false]};
+  out.push(pl3(A_,H),pl3(B_,H),pl3(A_,0),pl3(B_,0));const n=P_.length;[0,n-1].forEach(i=>{out.push(['l',...isoP(A_[i][0],A_[i][1],H),...isoP(B_[i][0],B_[i][1],H)])});for(let i=0;i<n;i++){out.push(['l',...isoP(A_[i][0],A_[i][1],0),...isoP(A_[i][0],A_[i][1],H)],['l',...isoP(B_[i][0],B_[i][1],0),...isoP(B_[i][0],B_[i][1],H)])}return out}
+const PARAM={_iw:{n:['Wall (isometric)','Pared isométrica'],f:isoWallPar},_wall:{n:['Wall (draw it)','Pared (dibújala)'],f:wallPar},_sofa:{n:['Sofa (draw it)','Sofá paramétrico'],f:sofaPar},_kit:{n:['Kitchen run (draw it)','Cocina paramétrica'],f:kitPar},_floor:{n:['Floor level','Nivel de piso'],f:floorPar}};
 
 /* ---------- draw one symbol ----------
  o: {k: px per cm, x,y center (px), a rotation (rad), fx mirror, w,h (cm, resizable), lw px, ov px, col, seed, t progress} */
-function prims(key,view,w,h,o){if(PARAM[key])return PARAM[key].f(o||{});const s=SYM[key];if(!s)return [];const W_=w||s.w,H_=h||(view==='e'?(s.eh||0):s.h);if(view==='e'){if(!s.e)return [];const r_=s.e(W_,H_||s.eh||0);return o&&o.sl!=null&&s.sill!=null&&o.sl!==s.sill?tr(r_,0,s.sill-o.sl,0):r_}if(o&&o.cl&&s.pc)return s.pc(W_,H_);return s.p(W_,H_)}
-function draw(x,key,view,o){const pr=prims(key,view,o.w,o.h,o);const k=o.k||1;x.save();x.translate(o.x||0,o.y||0);if(o.a)x.rotate(o.a);if(o.fx)x.scale(-1,1);x.scale(k,k);x.strokeStyle=o.col||'#1D1F1E';
+function prims(key,view,w,h,o){if(PARAM[key])return PARAM[key].f(o||{});const s=SYM[key];if(!s)return [];const W_=w||s.w,H_=h||(view==='e'?(s.eh||0):s.h);if(view==='i')return isoFurn(key,w,h,o);if(view==='e'){if(!s.e)return [];const r_=s.e(W_,H_||s.eh||0);return o&&o.sl!=null&&s.sill!=null&&o.sl!==s.sill?tr(r_,0,s.sill-o.sl,0):r_}if(o&&o.cl&&s.pc)return s.pc(W_,H_);return s.p(W_,H_)}
+function draw(x,key,view,o){const pr=prims(key,view,o.w,o.h,o);const k=o.k||1;x.save();x.translate(o.x||0,o.y||0);if(view!=='i'&&key!=='_iw'){if(o.a)x.rotate(o.a);if(o.fx)x.scale(-1,1)}x.scale(k,k);x.strokeStyle=o.col||'#1D1F1E';
   sk(x,pr,{lw:(o.lw||1.5)/k,ov:(o.ov==null?(o.lw||1.5)*3.2:o.ov)/k,j:(o.lw||1.5)*.7/k,seed:o.seed||1,t:o.t});x.restore()}
 function box(key,view,w,h,o){return bbox(prims(key,view,w,h,o))}
 
@@ -301,6 +327,6 @@ function tex(x,key,clip,area,o){const T=TEX[key];if(!T)return;const r=rng(o.seed
   if(T.o){T.p(x,area,o.u,r,ln,poly,dot,arc,wave,loopy,bump)}
   else{if(clip)x.clip(clip);T.a(x,area,o.u,r,ln,poly,dot,arc,wave,loopy)}
   x.restore()}
-window.DBS={get H(){return HAND},set H(v){HAND=Math.max(0,Math.min(1,+v||0))},SYM,CAT,SPC,TEX,PARAM,draw,box,prims,sk,bbox,tex,tr,rng,kitMods,offs};
+window.DBS={isoP,isoPrims,isoBox,isoH,BILL,get H(){return HAND},set H(v){HAND=Math.max(0,Math.min(1,+v||0))},SYM,CAT,SPC,TEX,PARAM,draw,box,prims,sk,bbox,tex,tr,rng,kitMods,offs};
 })();
 
