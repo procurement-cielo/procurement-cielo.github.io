@@ -58,12 +58,13 @@ function sk(x,prims,o){const r=rng(o.seed||7);const t=o.t==null?1:o.t;const hf=H
     else if(k==='p'){const p=q[1],n=p.length/2;for(let i=0;i<n-1;i++)line(p[i*2],p[i*2+1],p[i*2+2],p[i*2+3]);if(q[2]&&n>2)line(p[n*2-2],p[n*2-1],p[0],p[1])}
     else if(k==='s')smooth(q[1],q[2]);
     else if(k==='d'){if(t>.6){x.beginPath();x.arc(q[1],q[2],q[3],0,7);x.fillStyle=x.strokeStyle;x.fill()}}
+    else if(k==='pf'){if(t>.6){const p=q[1];x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.closePath();x.fillStyle=x.strokeStyle;x.fill()}}
     else if(k==='t'){if(t>.6){x.save();x.fillStyle=x.strokeStyle;x.font=`600 ${q[4]}px Montserrat,system-ui,sans-serif`;x.textBaseline='bottom';x.fillText(q[3],q[1],q[2]);x.restore()}}}x.setLineDash([])}
 
 /* bounding box of primitives */
 function bbox(prims){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
   for(const q of prims){const k=q[0];if(k==='l'){add(q[1],q[2]);add(q[3],q[4])}else if(k==='r'||k==='rr'){add(q[1],q[2]);add(q[1]+q[3],q[2]+q[4])}else if(k==='c'||k==='d'){add(q[1]-q[3],q[2]-q[3]);add(q[1]+q[3],q[2]+q[3])}else if(k==='e'){add(q[1]-q[3],q[2]-q[4]);add(q[1]+q[3],q[2]+q[4])}
-    else if(k==='a'){const a0=q[4],a1=q[5];for(let a=a0;a<=a1+.01;a+=Math.max(1,(a1-a0)/24))add(q[1]+Math.cos(a*Math.PI/180)*q[3],q[2]+Math.sin(a*Math.PI/180)*q[3])}else if(k==='p'||k==='s'){for(let i=0;i<q[1].length;i+=2)add(q[1][i],q[1][i+1])}}
+    else if(k==='a'){const a0=q[4],a1=q[5];for(let a=a0;a<=a1+.01;a+=Math.max(1,(a1-a0)/24))add(q[1]+Math.cos(a*Math.PI/180)*q[3],q[2]+Math.sin(a*Math.PI/180)*q[3])}else if(k==='p'||k==='s'||k==='pf'){for(let i=0;i<q[1].length;i+=2)add(q[1][i],q[1][i+1])}}
   return x0>x1?[0,0,1,1]:[x0,y0,x1-x0,y1-y0]}
 
 /* ---------- reusable parts ---------- */
@@ -110,7 +111,7 @@ const treeGP=(d,seed)=>{const r=d/2;const c=canopy(0,0,r,r*.92,10,seed);const o=
 
 /* ---------- library ---------- */
 /* each: n [en,es], c category, sp spaces, w,h default plan size (cm), p(w,h) plan prims, e(w,h) elevation prims (optional, y up is negative), rs 'w'|'wh' resizable */
-const CAT=[['mob',['Furniture','Mobiliario']],['dor',['Bedroom','Dormitorio']],['coc',['Kitchen','Cocina']],['ban',['Bathroom','Baño']],['lav',['Laundry & equipment','Lavandería y equipos']],['ext',['Outdoor & planting','Exterior y vegetación']],['per',['People & cars','Personas y autos']],['abe',['Doors & windows','Puertas y ventanas']],['esc',['Stairs','Escaleras']],['ilu',['Lighting','Iluminación']]];
+const CAT=[['mob',['Furniture','Mobiliario']],['dor',['Bedroom','Dormitorio']],['coc',['Kitchen','Cocina']],['ban',['Bathroom','Baño']],['lav',['Laundry & equipment','Lavandería y equipos']],['ext',['Outdoor & planting','Exterior y vegetación']],['per',['People & cars','Personas y autos']],['abe',['Doors & windows','Puertas y ventanas']],['esc',['Stairs','Escaleras']],['not',['North','Norte']],['ilu',['Lighting','Iluminación']]];
 const SPC=[['sala',['Living room','Sala']],['com',['Dining','Comedor']],['coc',['Kitchen','Cocina']],['dor',['Bedroom','Dormitorio']],['ban',['Bathroom','Baño']],['lav',['Laundry','Lavandería']],['ofi',['Office','Oficina']],['ext',['Outdoors','Exterior']]];
 const SYM={
  sofa3:{n:['3-seat sofa','Sofá 3 plazas'],c:'mob',sp:['sala'],w:210,h:90,p:w=>sofaP(w,3),e:w=>sofaE(w)},
@@ -304,6 +305,8 @@ function stairDef(key,H,sw){const s=SYM[key]||{};H=H||280;sw=sw||100;if(s.sk==='
   if(sk==='I')return ld?[sw,(T-1)*STT+sw]:[sw,T*STT];
   if(sk==='L'){const nT=T-(ld?1:3);const k1=Math.ceil(nT/2),k2=nT-k1;return [sw+k2*STT,sw+k1*STT]}
   const nT=T-(ld?1:7);const k1=Math.ceil(nT/2);return [2*sw+20,sw+k1*STT]}
+function northP(w){const r=w/2;return [C(0,0,r*.72),P([0,-r,-r*.34,r*.5,0,r*.24],1),['pf',[0,-r,r*.34,r*.5,0,r*.24]],L(0,r*.24,0,r*.72),['t',-r*.17,-r*1.06,'N',Math.round(r*.5)],L(0,-r*1.6,0,-r*1.58)]}
+SYM.north={n:["North arrow","Norte"],c:"not",sp:["sala","ext"],w:140,h:140,p:w=>northP(w||140)};
 const STK={I0:'stI',I1:'stIL',L1:'stL',L0:'stLw',U1:'stU',U0:'stUw',S0:'stS',S1:'stS'};
 [['stI','I',0,['Straight stair','Escalera recta']],['stIL','I',1,['Straight stair, landing','Escalera recta con descanso']],['stL','L',1,['L stair, landing','Escalera en L con descanso']],['stLw','L',0,['L stair, winders','Escalera en L sin descanso']],['stU','U',1,['U stair, landing','Escalera en U con descanso']],['stUw','U',0,['U stair, winders','Escalera en U sin descanso']],['stS','S',0,['Spiral stair','Escalera de caracol']]].forEach(([k,sk,ld,n])=>{SYM[k]={n,c:'esc',sp:['sala','ext'],st:1,sk,ld,eh:280,rs:'wh',p:(w,h,o)=>stairP(w,h,o),e:(w,h,o)=>stairE(w,h,o)};const d=stairDef(k,280,100);SYM[k].w=d[0];SYM[k].h=d[1];SYM[k].ew=sk==='I'?d[1]:sk==='S'?160:Math.max(d[0],d[1])});
 
