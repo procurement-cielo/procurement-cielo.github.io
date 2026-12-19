@@ -6806,7 +6806,7 @@ window.__crdbg=()=>({setSample:f=>{sample=f;render()},dbg:(x,y)=>({q:A.rel({clie
    The add-in listens on ws://127.0.0.1 (only this computer). "⇆ Lado a lado" in Revit opens the app with ?revit=1.
    Optional: follow Revit's sheet and zoom (both ways). Always: "📍 Ver en Revit" on each comment. */
 const RVT=(()=>{
-  const OKO=/^https:\/\/(app\.cielorotocr\.com|procurement-cielo\.github\.io)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin)&&!/iPad|iPhone|Android/i.test(navigator.userAgent);
+  const OKO=/^https:\/\/(app\.cielorotocr\.com|procurement-cielo\.github\.io)$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(location.origin)&&!/iPad|iPhone|iPod|Android|Mobile/i.test(navigator.userAgent)&&!(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)&&!(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
   const PORTS=[47851,47852,47853];
   const R={ws:null,sync:false,busy:false,mute:0,t:null,pend:null,host:null,root:null};
   const flag=()=>true; /* the R button always shows on a computer, gray until Revit answers */
@@ -6849,7 +6849,7 @@ const RVT=(()=>{
     send({t:'show',id:m.id,sh,box,page:m.page||1});toast(tt('Opening in Revit…','Abriendo en Revit…'))}
   /* small round button next to the sync pill */
   function paint(){if(!OKO||!flag()||!document.body)return;
-    if(!R.host){R.host=document.createElement('div');R.host.id='rvtPill';const st=document.createElement('style');st.textContent='#rvtPill{position:fixed;left:62px;bottom:12px;z-index:9000}body:has(#qbar:not([hidden])) #rvtPill{bottom:80px}';document.head.append(st);
+    if(!R.host){R.host=document.createElement('div');R.host.id='rvtPill';const st=document.createElement('style');st.textContent='#rvtPill{position:fixed;left:62px;bottom:12px;z-index:9000}body:has(#qbar:not([hidden])) #rvtPill{bottom:80px}body.dbOn #rvtPill,body:has(#dbp:not([hidden])) #rvtPill{display:none!important}@media (max-width:820px){#rvtPill{display:none!important}}';document.head.append(st);
       R.root=R.host.attachShadow({mode:'open'});document.body.append(R.host);
       R.root.addEventListener('click',e=>{const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
         if(k==='pill'){if(!on()){connect(true);return}const m=R.root.querySelector('.menu');if(m)m.remove();else menu();return}
