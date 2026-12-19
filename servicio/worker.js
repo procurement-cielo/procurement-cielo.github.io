@@ -142,6 +142,15 @@ export default {
       let j; try { j = JSON.parse(txt); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
       return new Response(JSON.stringify(await iaEscritura(j, env)), { headers: H });
     }
+    // Dibujo tab: climate of a place (NASA POWER long-term monthly means) and place search (OpenStreetMap)
+    if (u.pathname === '/clima') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      const H = { ...cors(o), 'Content-Type': 'application/json' };
+      let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
+      try { return new Response(JSON.stringify(await clima(j)), { headers: H }); }
+      catch (e) { return new Response(JSON.stringify({ error: String(e && e.message || e).slice(0, 200) }), { status: 502, headers: H }); }
+    }
     // Dibujo tab: render a plan/elevation sketch into an image (Gemini image model)
     if (u.pathname === '/ia/render') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
@@ -956,4 +965,41 @@ export class Sala extends DurableObject {
   async webSocketClose(ws) { this.leave(ws); try { ws.close(); } catch (e) {} }
   async webSocketError(ws) { this.leave(ws); }
   leave(ws) { this.send({ t: 'peers', list: this.ctx.getWebSockets().filter(w => w !== ws).map(w => w.deserializeAttachment()).filter(Boolean) }, ws); }
+}
+
+// ---------- Dibujo: climate and place search ----------
+async function cachedJSON(url, init, days) {
+  const cache = caches.default; const key = new Request(url);
+  let r = await cache.match(key);
+  if (!r) {
+    const f = await fetch(url, init);
+    if (!f.ok) throw new Error('http ' + f.status);
+    r = new Response(await f.text(), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=' + Math.round(days * 86400) } });
+    try { await cache.put(key, r.clone()); } catch (e) {}
+  }
+  return r.json();
+}
+async function clima(j) {
+  const UA = { headers: { 'User-Agent': 'cieloroto-planos/1.0 (+https://app.cielorotocr.com)', 'Accept': 'application/json' } };
+  if (j.op === 'geo') {
+    const q = String(j.q || '').slice(0, 120).trim(); if (!q) return { list: [] };
+    const lang = j.lang === 'en' ? 'en' : 'es';
+    try {
+      const a = await cachedJSON('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=' + lang + '&q=' + encodeURIComponent(q), UA, 30);
+      return { list: (a || []).map(p => ({ n: p.display_name, lat: +p.lat, lon: +p.lon })) };
+    } catch (e) {
+      const a = await cachedJSON('https://photon.komoot.io/api/?limit=8&q=' + encodeURIComponent(q), UA, 30);
+      return { list: ((a && a.features) || []).map(f => { const p = f.properties || {}; const c = (f.geometry || {}).coordinates || [0, 0]; return { n: [p.name, p.city, p.state, p.country].filter(Boolean).join(', '), lat: +c[1], lon: +c[0] }; }) };
+    }
+  }
+  const lat = Math.round(+j.lat * 10) / 10, lon = Math.round(+j.lon * 10) / 10;
+  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Error('bad point');
+  const P = ['T2M', 'T2M_MAX', 'T2M_MIN', 'PRECTOTCORR', 'RH2M', 'WS10M', 'WD10M', 'ALLSKY_SFC_SW_DWN'];
+  const d = await cachedJSON(`https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=${P.join(',')}&community=RE&longitude=${lon}&latitude=${lat}&format=JSON`, UA, 90);
+  const p = d && d.properties && d.properties.parameter; if (!p) throw new Error('no data');
+  const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC', 'ANN'];
+  const m = {};
+  for (const k of P) { const v = p[k]; if (!v) continue; const arr = MON.map((n, i) => v[n] != null ? +v[n] : v[String(i + 1)] != null ? +v[String(i + 1)] : v[String(i + 1).padStart(2, '0')] != null ? +v[String(i + 1).padStart(2, '0')] : null); if (arr.slice(0, 12).every(x => x != null && x > -900)) m[k] = arr; }
+  if (!Object.keys(m).length) throw new Error('no data');
+  return { lat, lon, src: 'NASA POWER', m };
 }
