@@ -110,7 +110,7 @@ const treeGP=(d,seed)=>{const r=d/2;const c=canopy(0,0,r,r*.92,10,seed);const o=
 
 /* ---------- library ---------- */
 /* each: n [en,es], c category, sp spaces, w,h default plan size (cm), p(w,h) plan prims, e(w,h) elevation prims (optional, y up is negative), rs 'w'|'wh' resizable */
-const CAT=[['mob',['Furniture','Mobiliario']],['dor',['Bedroom','Dormitorio']],['coc',['Kitchen','Cocina']],['ban',['Bathroom','Baño']],['lav',['Laundry & equipment','Lavandería y equipos']],['ext',['Outdoor & planting','Exterior y vegetación']],['per',['People & cars','Personas y autos']],['abe',['Doors & windows','Puertas y ventanas']],['ilu',['Lighting','Iluminación']]];
+const CAT=[['mob',['Furniture','Mobiliario']],['dor',['Bedroom','Dormitorio']],['coc',['Kitchen','Cocina']],['ban',['Bathroom','Baño']],['lav',['Laundry & equipment','Lavandería y equipos']],['ext',['Outdoor & planting','Exterior y vegetación']],['per',['People & cars','Personas y autos']],['abe',['Doors & windows','Puertas y ventanas']],['esc',['Stairs','Escaleras']],['ilu',['Lighting','Iluminación']]];
 const SPC=[['sala',['Living room','Sala']],['com',['Dining','Comedor']],['coc',['Kitchen','Cocina']],['dor',['Bedroom','Dormitorio']],['ban',['Bathroom','Baño']],['lav',['Laundry','Lavandería']],['ofi',['Office','Oficina']],['ext',['Outdoors','Exterior']]];
 const SYM={
  sofa3:{n:['3-seat sofa','Sofá 3 plazas'],c:'mob',sp:['sala'],w:210,h:90,p:w=>sofaP(w,3),e:w=>sofaE(w)},
@@ -270,15 +270,47 @@ function isoPrims(list,z,a,fx){const c=Math.cos(a||0),s=Math.sin(a||0);const P=(
 function isoBox(b,H,a,fx){const c=Math.cos(a||0),s=Math.sin(a||0);const R=(x,y)=>{if(fx)x=-x;return [x*c-y*s,x*s+y*c]};const C=[[b[0],b[1]],[b[0]+b[2],b[1]],[b[0]+b[2],b[1]+b[3]],[b[0],b[1]+b[3]]].map(p=>R(p[0],p[1]));
   /* the corner nearest to the viewer has the largest X+Y */let ni=0;C.forEach((p,i)=>{if(p[0]+p[1]>C[ni][0]+C[ni][1])ni=i});const prv=C[(ni+3)%4],cur=C[ni],nxt=C[(ni+1)%4];const o=[];
   [prv,cur,nxt].forEach(p=>o.push(['l',...isoP(p[0],p[1],0),...isoP(p[0],p[1],H)]));o.push(['l',...isoP(prv[0],prv[1],0),...isoP(cur[0],cur[1],0)],['l',...isoP(cur[0],cur[1],0),...isoP(nxt[0],nxt[1],0)]);return {lines:o,fp:C}}
-function isoFurn(key,w,h,o){const s=SYM[key];if(!s)return [];if(o&&o.fu&&s.c==='abe'){const u=o.fu,W=w||s.w,Hh=h||s.eh||120;const q=(sv,z)=>isoP(u[0]*sv,u[1]*sv,z);return [['p',[...q(-W/2,0),...q(W/2,0),...q(W/2,Hh),...q(-W/2,Hh)],true]]}if(BILL.test(key)&&s.e)return s.e(w||s.w,s.eh||0);const pr=s.p(w||s.w,h||s.h);const b=bbox(pr);const H=isoH(key,o);const bx_=isoBox(b,H,o&&o.a,o&&o.fx);return [...isoPrims(pr,H,o&&o.a,o&&o.fx),...bx_.lines]}
+function isoFurn(key,w,h,o){const s=SYM[key];if(!s)return [];if(s.st){const b=bbox(s.p(w||s.w,h||s.h,{...(o||{}),key}));return isoBox(b,(o&&o.H)||280,o&&o.a,o&&o.fx).lines}if(o&&o.fu&&s.c==='abe'){const u=o.fu,W=w||s.w,Hh=h||s.eh||120;const q=(sv,z)=>isoP(u[0]*sv,u[1]*sv,z);return [['p',[...q(-W/2,0),...q(W/2,0),...q(W/2,Hh),...q(-W/2,Hh)],true]]}if(BILL.test(key)&&s.e)return s.e(w||s.w,s.eh||0);const pr=s.p(w||s.w,h||s.h);const b=bbox(pr);const H=isoH(key,o);const bx_=isoBox(b,H,o&&o.a,o&&o.fx);return [...isoPrims(pr,H,o&&o.a,o&&o.fx),...bx_.lines]}
 /* iso wall: polyline p (plan cm), thickness t, height h. Wireframe used for size and selection; the app paints the faces. */
 function isoWallPar(o){const P_=o.p||[[0,0],[300,0]];if(P_.length<2)return [];const t=o.wt||15,H=o.h||250;const A_=offs(P_,t/2,1),B_=offs(P_,t/2,-1);const out=[];const pl3=(Q,z)=>{const q=[];Q.forEach(p=>q.push(...isoP(p[0],p[1],z)));return ['p',q,false]};
   out.push(pl3(A_,H),pl3(B_,H),pl3(A_,0),pl3(B_,0));const n=P_.length;[0,n-1].forEach(i=>{out.push(['l',...isoP(A_[i][0],A_[i][1],H),...isoP(B_[i][0],B_[i][1],H)])});for(let i=0;i<n;i++){out.push(['l',...isoP(A_[i][0],A_[i][1],0),...isoP(A_[i][0],A_[i][1],H)],['l',...isoP(B_[i][0],B_[i][1],0),...isoP(B_[i][0],B_[i][1],H)])}return out}
+/* ---------- parametric stairs: straight (I), L and U, with landing or winders ---------- */
+const STT=28;
+function stairCfg(w,h,o){o=o||{};const s=SYM[o.key]||{};const H=o.H||280;const n=Math.max(3,Math.round(H/17.5));const sk=o.sk||s.sk||'I';const ld=o.ld!=null?!!o.ld:s.ld!=null?!!s.ld:true;const sw=Math.max(40,Math.min(o.sw||100,sk==='U'?w/2:w,h));return {H,n,rz:H/n,T:n-1,sk,ld,sw}}
+function stairSteps(w,h,o){const c=stairCfg(w,h,o);const S=[];let z=0;
+  const flight=(x0,y0,ux,uy,vx,vy,len,k,wd)=>{for(let i=0;i<k;i++){const a=len*i/k,b=len*(i+1)/k;const p=(s,t)=>[x0+ux*s+vx*t,y0+uy*s+vy*t];z+=c.rz;S.push({q:[p(a,0),p(b,0),p(b,wd),p(a,wd)],z,f:1})}};
+  const land=q=>{z+=c.rz;S.push({q,z,ld:1})};
+  const wind=(Ic,path)=>{/* 3 winders in a corner square: Ic inner corner, path = [A0,O,B0] outer boundary */const [A0,O,B0]=path;const m=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];const p1=m(A0,O,2/3),p2=m(O,B0,1/3);[[Ic,A0,p1],[Ic,p1,O,p2],[Ic,p2,B0]].forEach(q=>{z+=c.rz;S.push({q,z,w:1})})};
+  const L2=w/2,H2=h/2,sw=c.sw;
+  if(c.sk==='I'){if(c.ld&&c.T>=4){const k1=Math.ceil((c.T-1)/2),k2=c.T-1-k1;const ldD=Math.min(sw,h*.4);const run=h-ldD;const l1=run*k1/(k1+k2);flight(-L2,H2,0,-1,1,0,l1,k1,w);land([[-L2,H2-l1],[L2,H2-l1],[L2,H2-l1-ldD],[-L2,H2-l1-ldD]]);flight(-L2,H2-l1-ldD,0,-1,1,0,run-l1,k2,w)}else flight(-L2,H2,0,-1,1,0,h,c.T,w)}
+  else if(c.sk==='L'){const len1=Math.max(10,h-sw),len2=Math.max(10,w-sw);const nT=c.T-(c.ld?1:3);const k1=Math.max(1,Math.round(nT*len1/(len1+len2))),k2=Math.max(1,nT-k1);flight(-L2,H2,0,-1,1,0,len1,k1,sw);const Ic=[-L2+sw,-H2+sw];if(c.ld)land([[-L2,-H2+sw],[-L2+sw,-H2+sw],[-L2+sw,-H2],[-L2,-H2]]);else wind(Ic,[[-L2,-H2+sw],[-L2,-H2],[-L2+sw,-H2]]);flight(-L2+sw,-H2+sw,1,0,0,-1,len2,k2,sw)}
+  else{const len=Math.max(10,h-sw);const gap=Math.max(0,w-2*sw);const nT=c.T-(c.ld?1:(gap>5?7:6));const k1=Math.max(1,Math.ceil(nT/2)),k2=Math.max(1,nT-k1);flight(-L2,H2,0,-1,1,0,len,k1,sw);
+    if(c.ld)land([[-L2,-H2+sw],[L2,-H2+sw],[L2,-H2],[-L2,-H2]]);else{wind([-L2+sw,-H2+sw],[[-L2,-H2+sw],[-L2,-H2],[-L2+sw,-H2]]);if(gap>5){z+=c.rz;S.push({q:[[-L2+sw,-H2+sw],[L2-sw,-H2+sw],[L2-sw,-H2],[-L2+sw,-H2]],z,w:1})}wind([L2-sw,-H2+sw],[[L2-sw,-H2],[L2,-H2],[L2,-H2+sw]])}
+    flight(L2,-H2+sw,0,1,-1,0,len,k2,sw)}
+  return {S,c}}
+function stairP(w,h,o){const {S,c}=stairSteps(w,h,o);const out=[];S.forEach(s=>out.push(P(fl(s.q),1)));const cen=q=>[q.reduce((a,p)=>a+p[0],0)/q.length,q.reduce((a,p)=>a+p[1],0)/q.length];const path=S.map(s=>cen(s.q));if(path.length>1){const a=path[0],b=path[path.length-1];out.push(W(.6),P(fl([[a[0],a[1]+12],...path]),0),C(a[0],a[1]+12,4));const p_=path[path.length-2];const d=[b[0]-p_[0],b[1]-p_[1]];const L_=Math.hypot(...d)||1;const u=[d[0]/L_,d[1]/L_];out.push(P(fl([[b[0]-u[0]*14-u[1]*7,b[1]-u[1]*14+u[0]*7],b,[b[0]-u[0]*14+u[1]*7,b[1]-u[1]*14-u[0]*7]]),0),W(1));out.push(['t',a[0]+8,a[1]+8,'SUBE',12])}return out}
+function stairE(w,h,o){const c=stairCfg(w,h,{...(o||{}),H:h||(o&&o.H)||280});const out=[];const rz=c.rz,T=c.T,n=c.n;let x=-w/2,y=0;const pts=[[x,y]];const saw=(k,run,dir)=>{for(let i=0;i<k;i++){y-=rz;pts.push([x,y]);x+=run*dir;pts.push([x,y])}};const up=()=>{y-=rz;pts.push([x,y])};const rail=(a,b)=>out.push(W(.5),L(a[0],a[1]-90,b[0],b[1]-90),L(a[0],a[1],a[0],a[1]-90),L(b[0],b[1],b[0],b[1]-90),W(1));
+  if(c.sk==='I'&&!(c.ld&&T>=4)){const t=w/T;saw(T,t,1);up();out.push(P(fl(pts),0),L(-w/2+t,0,w/2,-c.H+rz*1.2));rail([-w/2+t*.5,-rz],[w/2-t*.5,-c.H+rz]);return out}
+  const ldW=Math.min(c.sw,w*.35);const wind=!c.ld&&c.sk!=='I';
+  if(c.sk==='I'){const k1=Math.ceil((T-1)/2),k2=T-1-k1;const t=(w-ldW)/(k1+k2);saw(k1,t,1);up();const l0=[x,y];x+=ldW;pts.push([x,y]);saw(k2,t,1);up();out.push(P(fl(pts),0),L(-w/2+t,0,l0[0],l0[1]+rz),L(l0[0],l0[1]+rz*.4,l0[0]+ldW,l0[1]+rz*.4),L(l0[0]+ldW,l0[1]+rz*.4,w/2,-c.H+rz*1.2));rail([-w/2+t*.5,-rz],[l0[0]-t*.5,l0[1]+rz]);rail([l0[0]+ldW+t*.5,l0[1]-rz],[w/2-t*.5,-c.H+rz]);return out}
+  const nT=T-(c.ld?1:3);const k1=Math.max(1,Math.ceil(nT/2));const t=(w-ldW)/k1;saw(k1,t,1);up();const l0=[x,y];
+  if(wind){for(let i=0;i<3;i++){x+=ldW/3;pts.push([x,y]);if(i<2)up()}}else{x+=ldW;pts.push([x,y])}
+  const z1=-y;const rest=Math.max(1,Math.round((c.H-z1)/rz));out.push(P(fl(pts),0),L(x,y,x,0),L(-w/2+t,0,l0[0],l0[1]+rz));rail([-w/2+t*.5,-rz],[l0[0]-t*.5,l0[1]+rz]);
+  if(c.sk==='L'){for(let i=1;i<=rest;i++)out.push(L(x-ldW,y-i*rz,x,y-i*rz));out.push(L(x-ldW,y,x-ldW,y-rest*rz),L(x,y,x,y-rest*rz))}
+  else{const q=[[x-ldW,y]];let xx=x-ldW,yy=y;for(let i=0;i<rest-1;i++){yy-=rz;q.push([xx,yy]);xx-=t;q.push([xx,yy])}yy-=rz;q.push([xx,yy]);out.push(DS(1),P(fl(q),0),DS(0))}
+  return out}
+function stairDef(key,H,sw){const s=SYM[key]||{};H=H||280;sw=sw||100;const T=Math.max(3,Math.round(H/17.5))-1;const sk=s.sk||'I',ld=!!s.ld;
+  if(sk==='I')return ld?[sw,(T-1)*STT+sw]:[sw,T*STT];
+  if(sk==='L'){const nT=T-(ld?1:3);const k1=Math.ceil(nT/2),k2=nT-k1;return [sw+k2*STT,sw+k1*STT]}
+  const nT=T-(ld?1:7);const k1=Math.ceil(nT/2);return [2*sw+20,sw+k1*STT]}
+const STK={I0:'stI',I1:'stIL',L1:'stL',L0:'stLw',U1:'stU',U0:'stUw'};
+[['stI','I',0,['Straight stair','Escalera recta']],['stIL','I',1,['Straight stair, landing','Escalera recta con descanso']],['stL','L',1,['L stair, landing','Escalera en L con descanso']],['stLw','L',0,['L stair, winders','Escalera en L sin descanso']],['stU','U',1,['U stair, landing','Escalera en U con descanso']],['stUw','U',0,['U stair, winders','Escalera en U sin descanso']]].forEach(([k,sk,ld,n])=>{SYM[k]={n,c:'esc',sp:['sala','ext'],st:1,sk,ld,eh:280,rs:'wh',p:(w,h,o)=>stairP(w,h,o),e:(w,h,o)=>stairE(w,h,o)};const d=stairDef(k,280,100);SYM[k].w=d[0];SYM[k].h=d[1];SYM[k].ew=sk==='I'?d[1]:Math.max(d[0],d[1])});
+
 const PARAM={_iw:{n:['Wall (isometric)','Pared isométrica'],f:isoWallPar},_wall:{n:['Wall (draw it)','Pared (dibújala)'],f:wallPar},_sofa:{n:['Sofa (draw it)','Sofá paramétrico'],f:sofaPar},_kit:{n:['Kitchen run (draw it)','Cocina paramétrica'],f:kitPar},_floor:{n:['Floor level','Nivel de piso'],f:floorPar}};
 
 /* ---------- draw one symbol ----------
  o: {k: px per cm, x,y center (px), a rotation (rad), fx mirror, w,h (cm, resizable), lw px, ov px, col, seed, t progress} */
-function prims(key,view,w,h,o){if(PARAM[key])return PARAM[key].f(o||{});const s=SYM[key];if(!s)return [];const W_=w||s.w,H_=h||(view==='e'?(s.eh||0):s.h);if(view==='i')return isoFurn(key,w,h,o);if(view==='e'){if(!s.e)return [];const r_=s.e(W_,H_||s.eh||0);return o&&o.sl!=null&&s.sill!=null&&o.sl!==s.sill?tr(r_,0,s.sill-o.sl,0):r_}if(o&&o.cl&&s.pc)return s.pc(W_,H_);return s.p(W_,H_)}
+function prims(key,view,w,h,o){if(PARAM[key])return PARAM[key].f(o||{});const s=SYM[key];if(!s)return [];const W_=w||s.w,H_=h||(view==='e'?(s.eh||0):s.h);if(view==='i')return isoFurn(key,w,h,o);if(view==='e'){if(!s.e)return [];const r_=s.st?s.e(W_,H_||s.eh||0,{...(o||{}),key}):s.e(W_,H_||s.eh||0);return o&&o.sl!=null&&s.sill!=null&&o.sl!==s.sill?tr(r_,0,s.sill-o.sl,0):r_}if(o&&o.cl&&s.pc)return s.pc(W_,H_);return s.st?s.p(W_,H_,{...(o||{}),key}):s.p(W_,H_)}
 function draw(x,key,view,o){const pr=prims(key,view,o.w,o.h,o);const k=o.k||1;x.save();x.translate(o.x||0,o.y||0);if(view!=='i'&&key!=='_iw'){if(o.a)x.rotate(o.a);if(o.fx)x.scale(-1,1)}x.scale(k,k);x.strokeStyle=o.col||'#1D1F1E';
   sk(x,pr,{lw:(o.lw||1.5)/k,ov:(o.ov==null?(o.lw||1.5)*3.2:o.ov)/k,j:(o.lw||1.5)*.7/k,seed:o.seed||1,t:o.t});x.restore()}
 function box(key,view,w,h,o){return bbox(prims(key,view,w,h,o))}
@@ -327,6 +359,6 @@ function tex(x,key,clip,area,o){const T=TEX[key];if(!T)return;const r=rng(o.seed
   if(T.o){T.p(x,area,o.u,r,ln,poly,dot,arc,wave,loopy,bump)}
   else{if(clip)x.clip(clip);T.a(x,area,o.u,r,ln,poly,dot,arc,wave,loopy)}
   x.restore()}
-window.DBS={isoP,isoPrims,isoBox,isoH,BILL,get H(){return HAND},set H(v){HAND=Math.max(0,Math.min(1,+v||0))},SYM,CAT,SPC,TEX,PARAM,draw,box,prims,sk,bbox,tex,tr,rng,kitMods,offs};
+window.DBS={stairSteps,stairDef,STK,isoP,isoPrims,isoBox,isoH,BILL,get H(){return HAND},set H(v){HAND=Math.max(0,Math.min(1,+v||0))},SYM,CAT,SPC,TEX,PARAM,draw,box,prims,sk,bbox,tex,tr,rng,kitMods,offs};
 })();
 
