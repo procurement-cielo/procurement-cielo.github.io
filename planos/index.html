@@ -1573,6 +1573,15 @@ h1.crname+.crarq{margin-top:2px}
 .dblvb{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:4;display:flex;gap:6px;align-items:center;background:#161a19ee;border:1px solid #ffffff22;border-radius:14px;padding:5px 10px;box-shadow:0 8px 30px #0006;animation:dbYIn .25s ease}.dblvb .dbrng{margin:0;gap:6px;font-size:12px;color:#F2EFE9aa}.dblvb .dbrng input{width:80px}
 .dbywj i{display:inline-block;width:16px;height:9px;background:currentColor;opacity:.25;position:relative;vertical-align:middle;border-radius:1px}.dbywj i::after{content:'';position:absolute;left:-2px;right:-2px;height:2px;background:#2563C9;opacity:1}.dbywj i.dbwjc::after{top:3.5px}.dbywj i.dbwjf::after{top:-1px}.dbywj .dbchip[aria-pressed=true] i{opacity:.45}
 .dbywj{display:flex;gap:6px;width:100%}.dbywj .dbchip{flex:1;white-space:nowrap;border-radius:999px;justify-content:center;gap:6px}.dbywh{opacity:.75;line-height:1.3}
+.dbyedb{margin-left:auto}.dbyed{display:grid;gap:6px;padding:8px;border:1px dashed #ffffff33;border-radius:12px;animation:dbYIn .25s ease}.dbyed .dbywm{display:flex;flex-wrap:wrap;gap:4px}
+.dbchip.off,.dbyi.off{opacity:.38;filter:grayscale(1);text-decoration:line-through}.dbchip,.dbyi{transition:opacity .25s ease,filter .25s ease,transform .25s cubic-bezier(.3,1.6,.5,1)}
+.dbyedg .dbyi{animation:dbyWig .5s ease both;animation-delay:calc(var(--i,0)*18ms)}.dbyedg .dbyi::after{content:'';position:absolute;top:4px;left:4px;width:14px;height:14px;border-radius:50%;background:#2563C9;box-shadow:inset 0 0 0 3px #161a19;transition:background .2s ease}.dbyedg .dbyi.off::after{background:#ffffff33}.dbyedg .dbyi:active{transform:scale(.94)}
+@keyframes dbyWig{0%{transform:rotate(0)}30%{transform:rotate(-2deg)}60%{transform:rotate(1.5deg)}100%{transform:rotate(0)}}
+.dbyul{display:grid;gap:4px}.dbyur{display:flex;gap:6px;align-items:center;background:#ffffff0d;border-radius:10px;padding:6px 8px;animation:dbYIn .25s ease}.dbyur span{flex:1;min-width:0}.dbyur small{display:block;color:#F2EFE9aa;font-size:11px}.dbyur .inp{flex:1;min-width:0}
+.dbyu .dbyadd{border-style:dashed;opacity:.85}.dbywn{display:flex;gap:4px;width:100%;animation:dbYIn .2s ease}.dbywn .inp{flex:1;min-width:0}
+.dbypop{animation:dbyPop .5s cubic-bezier(.3,1.6,.5,1)}@keyframes dbyPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.dbyhn{margin:4px 0 0}
+@media (prefers-reduced-motion:reduce){.dbyedg .dbyi,.dbypop,.dbyed,.dbyur,.dbywn{animation:none}}
 </style><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0D1F1C"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Cieloroto"><link rel="apple-touch-icon" href="icons/icon-180.png"><script>window.__crNoDemo=!localStorage.getItem("cr-off-demo")</script><script src="ext.js"></script><script src="shim.js"></script><script src="sync.js"></script><script src="dropbox.js"></script><script src="install.js"></script><script src="push.js"></script><script src="move.js"></script><script src="ver.js"></script><script src="act.js"></script><script src="anim.js"></script><script src="dibsym.js"></script><script src="undo.js"></script><script src="ia.js"></script><style id="icoCss">/*ICONOS-MIN*/
 .ico{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none;display:inline-block;overflow:visible}
 .ico.c-r{color:#C0392B}.ico.c-a{color:#C9A227}
@@ -8392,6 +8401,13 @@ const nm=s=>typeof tt==='function'?tt(s.n[0],s.n[1]):s.n[1];
 function pxc(){const d=DBK.doc;return d&&d.sc&&d.sc.mpp?0.01/d.sc.mpp:null}
 function lw(){const d=DBK.doc;return Math.max(1.3,Math.min(d.w,d.h)/950)}
 function cur(){return DBK.ys&&(DBK.doc.sym||[]).find(o=>o.id===DBK.ys)}
+/* per-person library: own wall types + hidden items, kept in the user's profile (D.profile.dib) */
+function UP(){try{const p=typeof D!=='undefined'&&D&&D.profile&&D.profile.dib;if(p)return p}catch(e){}try{return JSON.parse(localStorage.getItem('cr-dib-up')||'{}')}catch(e){return {}}}
+function upSet(x){x={wt:x.wt||[],hid:x.hid||[]};try{localStorage.setItem('cr-dib-up',JSON.stringify(x))}catch(e){}
+  try{if(typeof D!=='undefined'&&D&&typeof save==='function'&&typeof profPath==='function'&&ME&&ME!=='anon'&&MODE!=='connecting'){D.profile={...(D.profile||{}),dib:x};save(MODE==='local'?'data/users/local':profPath(),'perfil',{...D.profile}).catch(()=>{})}}catch(e){}}
+const myW=()=>UP().wt||[];const hidS=()=>new Set(UP().hid||[]);const isHid=k=>hidS().has(k);
+function hidTog(k){const u=UP();const h=new Set(u.hid||[]);h.has(k)?h.delete(k):h.add(k);upSet({...u,hid:[...h]})}
+const sameW=(T,w)=>T.m===w.m&&Math.abs(T.c-w.c)<.01&&Math.abs((T.a||0)-(w.a||0))<.01&&Math.abs((T.b||0)-(w.b||0))<.01;
 const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||localStorage.getItem('cr-anim')==='0';
 function layer(create){const d=DBK.doc;let l=d.symLy&&dbLy(d.symLy);if(l||!create)return l;
   l=dbLayer(null,tt('Symbols','Símbolos'),d.w,d.h);DBK.L.push(l);d.symLy=l.id;DBK.ai=Math.max(0,DBK.L.length-2);dbStageBuild();dbLiveLys([l]);if(DBK.panel==='layers')dbPanelRef();return l}
@@ -8551,7 +8567,15 @@ function up(){const D=DBK.yd;DBK.yd=null;if(D&&!D.mv&&D.m==='mv'&&D.was){const o
   if(D&&D.mv){hostFollow();render();commit(D.before)}dbOvSoon();bar()}
 function act(k){if(k==='cancel'){disarm();if(DBK.tool==='sym')dbSide();return}
   if(k.startsWith('lv:')&&!(cur()&&cur().k==='_floor'))return;
-  if(/^w[tmab]:/.test(k)){setWc(k[1],k.slice(3));return}
+  if(/^w[tmabu]:/.test(k)){setWc(k[1],k.slice(3));return}
+  if(k==='wun'){Y.wsv=1;bar();setTimeout(()=>{const i=$('#dbyWN');if(i)i.focus()},30);return}
+  if(k==='wux'){Y.wsv=0;bar();return}
+  if(k==='wus'){const i=$('#dbyWN');const o=cur();const w=wcOf(o&&o.k==='_wall'?o:null);const M=WM[w.m]||WM.blk;const n=(i&&i.value.trim())||(tt(M.n[0],M.n[1])+' '+(Math.round((w.c+w.a+w.b)*10)/10)+' cm');const u=UP();const T={id:'u'+uid(),n:n.slice(0,40),m:w.m,c:w.c,a:w.a,b:w.b};upSet({...u,wt:[...(u.wt||[]),T]});Y.wsv=0;Y.wpop=T.id;bar();if(DBK.panel==='sym')dbPanelRef();toast(tt('Saved to your profile: ','Guardado en tu perfil: ')+T.n);return}
+  if(k.startsWith('ud:')){const id=k.slice(3);const u=UP();upSet({...u,wt:(u.wt||[]).filter(q=>q.id!==id)});bar();if(DBK.panel==='sym')dbPanelRef();return}
+  if(k.startsWith('ur:')){const id=k.slice(3);const u=UP();const T=(u.wt||[]).find(q=>q.id===id);if(!T)return;Y.wren=id;dbPanelRef();setTimeout(()=>{const i=$('#dbyRN');if(i){i.focus();i.select()}},30);return}
+  if(k.startsWith('uk:')){const id=k.slice(3);const i=$('#dbyRN');const u=UP();const n=i&&i.value.trim();if(n)upSet({...u,wt:(u.wt||[]).map(q=>q.id===id?{...q,n:n.slice(0,40)}:q)});Y.wren=null;bar();dbPanelRef();return}
+  if(k.startsWith('uh:')){hidTog(k.slice(3));bar();if(DBK.panel==='sym')dbPanelRef();return}
+  if(k==='ued'){Y.ed=!Y.ed;Y.wren=null;dbPanelRef();return}
   if(k.startsWith('wk:')){Y.wm=k.slice(3);pref();bar();return}
   if(k.startsWith('wj:')){Y.wj=k.slice(3)==='f'?'f':'c';pref();bar();return}
   if(k.startsWith('rs:')){Y.rs=+k.slice(3)||5;pref();bar();if(DBK.panel==='sym')dbPanelRef();return}
@@ -8584,27 +8608,34 @@ function bar0(){let b=$('#dbYB');const ed=$('#dbEd');const o=DBK.doc&&cur();cons
 const SAMPLE={_wall:{p:[[0,0],[220,0],[220,160]],wt:20},_sofa:{p:[[0,0],[200,0],[200,150]],sd:1,f:{1:'c'}},_kit:{p:[[0,0],[240,0],[240,180]],sd:1,m:{'0:1':'sink','0:2':'range'}},_floor:{p:[[0,0],[260,0]],lab:'N.P.T.'}};
 function thumb(key,view){const id=key+view;if(Y.thumbs.has(id))return Y.thumbs.get(id);const pk=key==='_kit'&&view==='e'?'cab':key;const o=SAMPLE[key]||{};const b=DBS.box(pk,view,pk==='cab'?240:0,0,o);const W=84,H=64,dpr=2;const c=document.createElement('canvas');c.width=W*dpr;c.height=H*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);
   const k=Math.min((W-10)/b[2],(H-10)/Math.max(b[3],1));DBS.draw(x,pk,view,{...o,w:pk==='cab'?240:undefined,k,x:W/2-(b[0]+b[2]/2)*k,y:H/2-(b[1]+b[3]/2)*k,lw:1.15,col:'#F2EFE9',seed:7});const u=c.toDataURL();Y.thumbs.set(id,u);return u}
-function list(){const q=Y.q.trim().toLowerCase();return Object.entries(DBS.SYM).filter(([k,s])=>(Y.view!=='e'||s.e)&&(!Y.flt||(Y.mode==='cat'?s.c===Y.flt:(s.sp||[]).includes(Y.flt)))&&(!q||(s.n[0]+' '+s.n[1]).toLowerCase().includes(q)))}
-function gridHTML(){const L=list();const q=Y.q.trim().toLowerCase();const P=Object.entries(PM).filter(([k])=>(Y.view==='e'?k!=='_sofa'&&k!=='_wall':k!=='_floor')&&(!Y.flt||Y.flt==='abe'&&k==='_wall'||Y.flt==='mob'&&k==='_sofa'||(Y.flt==='coc')&&k==='_kit'||Y.flt==='sala'&&k==='_sofa')&&(!q||(PM[k].n[0]+' '+PM[k].n[1]).toLowerCase().includes(q)));
-  const it=(k,s,i,pm)=>`<button type="button" class="dbyi${pm?' pm':''}" data-dbyk="${k}" style="--i:${Math.min(i,24)}" title="${esc(nm(s))}"><img src="${thumb(k,Y.view==='e'&&(pm||s.e)?'e':'p')}" alt=""><span>${esc(nm(s))}</span>${pm?`<em>${esc(tt('draw it','dibújalo'))}</em>`:s.rs||s.eh?`<em>↔</em>`:''}</button>`;
+function list(){const q=Y.q.trim().toLowerCase();const H=hidS();return Object.entries(DBS.SYM).filter(([k,s])=>(Y.ed||!H.has(k))&&(Y.view!=='e'||s.e)&&(!Y.flt||(Y.mode==='cat'?s.c===Y.flt:(s.sp||[]).includes(Y.flt)))&&(!q||(s.n[0]+' '+s.n[1]).toLowerCase().includes(q)))}
+function gridHTML(){const L=list();const q=Y.q.trim().toLowerCase();const H=hidS();const P=Object.entries(PM).filter(([k])=>(Y.ed||!H.has(k))&&(Y.view==='e'?k!=='_sofa'&&k!=='_wall':k!=='_floor')&&(!Y.flt||Y.flt==='abe'&&k==='_wall'||Y.flt==='mob'&&k==='_sofa'||(Y.flt==='coc')&&k==='_kit'||Y.flt==='sala'&&k==='_sofa')&&(!q||(PM[k].n[0]+' '+PM[k].n[1]).toLowerCase().includes(q)));
+  const it=(k,s,i,pm)=>`<button type="button" class="dbyi${pm?' pm':''}${Y.ed&&H.has(k)?' off':''}" data-dbyk="${k}" style="--i:${Math.min(i,24)}" title="${esc(nm(s))}"${Y.ed?` aria-pressed="${!H.has(k)}"`:''}><img src="${thumb(k,Y.view==='e'&&(pm||s.e)?'e':'p')}" alt=""><span>${esc(nm(s))}</span>${pm?`<em>${esc(tt('draw it','dibújalo'))}</em>`:s.rs||s.eh?`<em>↔</em>`:''}</button>`;
   return P.length+L.length?P.map(([k,s],i)=>it(k,s,i,1)).join('')+L.map(([k,s],i)=>it(k,s,i+P.length,0)).join(''):`<p class="small muted">${esc(tt('Nothing matches.','No hay nada con ese nombre.'))}</p>`}
+function edHTML(){const H=hidS(),U=myW();return `<div class="dbyed"><p class="small muted">${esc(tt('Tap anything to hide it or bring it back. It is saved in your profile, on all your devices.','Toca cualquier cosa para ocultarla o volver a mostrarla. Se guarda en tu perfil, en todos tus dispositivos.'))}</p>
+   <small class="dbywl">${esc(tt('Wall materials','Materiales de pared'))}</small><span class="dbywm">${Object.entries(WM).map(([k,m])=>`<button type="button" class="dbchip sm${H.has('wm.'+k)?' off':''}" data-dbyb="uh:wm.${k}" aria-pressed="${!H.has('wm.'+k)}">${esc(tt(m.n[0],m.n[1]))}</button>`).join('')}</span>
+   <small class="dbywl">${esc(tt('My wall types','Mis tipos de pared'))}</small>${U.length?`<div class="dbyul">${U.map(T=>{const M=WM[T.m]||WM.blk;return Y.wren===T.id?`<div class="dbyur"><input class="inp" id="dbyRN" maxlength="40" value="${esc(T.n)}"><button type="button" class="btn sm pri" data-dbyb="uk:${T.id}">${esc(tt('OK','Listo'))}</button></div>`:`<div class="dbyur"><span><b>${esc(T.n)}</b><small>${esc(tt(M.n[0],M.n[1]))} ${T.c} cm${T.a||T.b?' + '+(T.a||0)+' / '+(T.b||0):''} · ${Math.round((T.c+(T.a||0)+(T.b||0))*10)/10} cm</small></span><button type="button" class="btn sm" data-dbyb="ur:${T.id}">${esc(tt('Rename','Renombrar'))}</button><button type="button" class="btn sm" data-dbyb="ud:${T.id}" aria-label="${esc(tt('Delete','Borrar'))}">✕</button></div>`}).join('')}</div>`:`<p class="small muted">${esc(tt('None yet. Set up a wall in the wall bar and tap “+ Save this one”.','Todavía no hay. Arma una pared en la barra de Pared y toca “+ Guardar esta”.'))}</p>`}
+   <small class="dbywl">${esc(tt('Furniture and symbols','Mobiliario y símbolos'))}</small></div>`}
 function panel(el){const d=DBK.doc;const sc=d.sc;const F=Y.mode==='cat'?DBS.CAT:DBS.SPC;
   el.innerHTML=`<div class="dbph">${esc(tt('Symbol library','Biblioteca de símbolos'))}</div>
+   <div class="dbysc"><button type="button" class="dbchip sm dbyedb" data-dbyb="ued" aria-pressed="${!!Y.ed}">${esc(Y.ed?tt('Done','Listo'):tt('Customize','Personalizar'))}</button></div>
    <div class="dbysc"><span class="small muted">${esc(sc?tt('Drawing at ','Dibujando a ')+sc.lab:tt('No scale yet: symbols will use 1:50','Sin escala: los símbolos usarán 1:50'))}</span><button type="button" class="dbchip sm" data-dbyscl="1">${esc(sc?tt('Change scale','Cambiar escala'):tt('Set scale','Fijar escala'))}</button></div>
    <div class="seg dbyseg"><button type="button" data-dbyv="p" aria-pressed="${Y.view!=='e'}">${esc(tt('Plan','Planta'))}</button><button type="button" data-dbyv="e" aria-pressed="${Y.view==='e'}">${esc(tt('Elevation','Elevación'))}</button></div>
    <div class="seg dbyseg"><button type="button" data-dbym="cat" aria-pressed="${Y.mode==='cat'}">${esc(tt('By category','Por categoría'))}</button><button type="button" data-dbym="sp" aria-pressed="${Y.mode==='sp'}">${esc(tt('By room','Por espacio'))}</button></div>
    <div class="dbgm dbyf"><button type="button" class="dbchip sm" data-dbyc="" aria-pressed="${!Y.flt}">${esc(tt('All','Todo'))}</button>${F.map(c=>`<button type="button" class="dbchip sm" data-dbyc="${c[0]}" aria-pressed="${Y.flt===c[0]}">${esc(tt(c[1][0],c[1][1]))}</button>`).join('')}</div>
    <input class="inp dbyq" id="dbyQ" type="search" placeholder="${esc(tt('Search: bed, toilet, tree…','Buscar: cama, inodoro, árbol…'))}" value="${esc(Y.q)}">
    <div class="dbysc">${rsChips()}</div>
-   <div class="dbyg" id="dbyG">${gridHTML()}</div>
+   ${Y.ed?edHTML():''}
+   <div class="dbyg${Y.ed?' dbyedg':''}" id="dbyG">${gridHTML()}</div>${!Y.ed&&hidS().size?`<p class="small muted dbyhn">${esc(tt(hidS().size+' hidden. ',hidS().size+' ocultos. '))}<button type="button" class="lnk" data-dbyb="ued">${esc(tt('Show / hide','Mostrar u ocultar'))}</button></p>`:''}
    <p class="small muted">${esc(tt('Pick one, bring the pen close to see it, and tap to place it at real size (or drag to size the ↔ ones). “Draw it” items follow the line you draw. In elevation, furniture sticks to the floor level line.','Elige uno, acerca el lápiz para verlo y toca para ponerlo a tamaño real (o arrastra para darle tamaño a los ↔). Los “dibújalo” siguen la línea que dibujas. En elevación los muebles se pegan al nivel de piso.'))}</p>`}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-dbyk],[data-dbyv],[data-dbym],[data-dbyc],[data-dbyb],[data-dbyscl]');if(!t||!DBK.doc)return;const ds=t.dataset;
-  if(ds.dbyk){arm(ds.dbyk);return}
+  if(ds.dbyk){if(Y.ed){hidTog(ds.dbyk);const g=$('#dbyG');if(g)g.innerHTML=gridHTML();return}arm(ds.dbyk);return}
   if(ds.dbyscl){DBK.panel='scale';dbTop();dbSide();dbPanelRef();dbOvSoon();return}
   if(ds.dbyv){Y.view=ds.dbyv;pref();dbPanelRef();return}
   if(ds.dbym){Y.mode=ds.dbym;Y.flt='';pref();dbPanelRef();return}
   if(ds.dbyc!=null){Y.flt=ds.dbyc;pref();dbPanelRef();return}
   if(ds.dbyb){act(ds.dbyb)}});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target)return;if(e.target.id==='dbyWN'){e.preventDefault();act('wus')}else if(e.target.id==='dbyRN'&&Y.wren){e.preventDefault();act('uk:'+Y.wren)}});
 document.addEventListener('input',e=>{if(e.target.id!=='dbyQ')return;Y.q=e.target.value;const g=$('#dbyG');if(g)g.innerHTML=gridHTML()});
 document.addEventListener('pointerout',e=>{if(Y.arm&&e.target&&e.target.id==='dbCan'&&!Y.pg){Y.hov=null;dbOvSoon()}});
 addEventListener('keydown',e=>{if(!DBK.doc||typeof V==='undefined'||V.view!=='draw')return;const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
@@ -8687,12 +8718,13 @@ function wallPut(o){const rm=o._rm||[];delete o._rm;const ex=o._ext;delete o._ex
 const WM={blk:{n:['Block','Bloque'],c:[10,12,15,20],d:15,f:1.5},lad:{n:['Brick','Ladrillo'],c:[10,15,20],d:15,f:1.5},con:{n:['Concrete','Concreto'],c:[10,15,20,25],d:20,f:1.5},pie:{n:['Stone','Piedra'],c:[30,40,50,60],d:40,f:0},liv:{n:['Drywall','Liviana'],c:[6,9,12,15],d:9,f:1.25}};
 function wcOf(o){if(!o)return Y.wc;const w=o.wc||{};const a=w.a||0,b=w.b||0;return {m:w.m||'blk',a,b,c:Math.max(1,(o.t||15)-a-b)}}
 function setWc(k,v){const o=cur();const w={...wcOf(o&&o.k==='_wall'?o:null)};
-  if(k==='m'){const M=WM[v]||WM.blk;w.m=v;w.c=M.d;w.a=w.b=M.f}else if(k==='t'){w.c=Math.max(3,Math.min(150,Math.round(+v*10)/10||15))}else if(k==='a')w.a=+v||0;else if(k==='b')w.b=+v||0;
+  if(k==='u'){const T=myW().find(q=>q.id===v);if(!T)return;w.m=T.m;w.c=T.c;w.a=T.a||0;w.b=T.b||0;Y.wpop=v}else if(k==='m'){const M=WM[v]||WM.blk;w.m=v;w.c=M.d;w.a=w.b=M.f}else if(k==='t'){w.c=Math.max(3,Math.min(150,Math.round(+v*10)/10||15))}else if(k==='a')w.a=+v||0;else if(k==='b')w.b=+v||0;
   const t=Math.round((w.c+w.a+w.b)*100)/100;if(o&&o.k==='_wall'){const before=J(DBK.doc.sym);o.wc={m:w.m,a:w.a,b:w.b};if(o.j&&Math.abs(t-(o.t||15))>.01)wallShift(o,o.j*(t-(o.t||15))/2);o.t=t;hostFollow();render();commit(before);dbOvSoon()}Y.wc=w;Y.wt=t;pref();bar()}
 function wallCfg(o){const w=wcOf(o&&o.k==='_wall'?o:null);const M=WM[w.m]||WM.blk;const ch=(k,v,lab,on)=>`<button type="button" class="dbchip sm" data-dbyb="w${k}:${v}" aria-pressed="${on}">${esc(lab)}</button>`;
   const fin=w.m==='liv'?[[0,tt('None','Nada')],[1.25,'Gypsum'],[2.5,tt('Double','Doble')]]:[[0,tt('None','Nada')],[1.5,tt('Plaster','Repello')],[2.5,tt('+ tiles','+ enchape')]];
   const side=(k,lab)=>`<small class="dbywl">${esc(lab)}</small><span class="dbywf">${fin.map(([v,n])=>ch(k,v,n,Math.abs((w[k]||0)-v)<.01)).join('')}</span>`;
-  return `<span class="dbywm">${Object.entries(WM).map(([k,m])=>ch('m',k,tt(m.n[0],m.n[1]),w.m===k)).join('')}</span><small class="dbywl">${esc(tt('Core','Núcleo'))}</small><span class="dbywt">${M.c.map(n=>ch('t',n,n,Math.abs(w.c-n)<.01)).join('')}<input class="inp" id="dbyWT" type="number" min="3" max="150" step="0.5" inputmode="decimal" value="${w.c}" aria-label="cm"><small>cm</small></span>${side('a',tt('Side 1','Lado 1'))}${side('b',tt('Side 2','Lado 2'))}<small class="dbywl">${esc(tt('Total','Total'))} <b>${Math.round((w.c+w.a+w.b)*100)/100} cm</b>${w.a||w.b?' · '+esc(tt('plaster includes paint','el repello incluye pintura')):''}</small>`}
+  const U=myW(),H=hidS();const mine=`<small class="dbywl">${esc(tt('My walls','Mis paredes'))}</small><span class="dbywm dbyu">${U.map(T=>`<button type="button" class="dbchip sm${Y.wpop===T.id?' dbypop':''}" data-dbyb="wu:${T.id}" aria-pressed="${sameW(T,w)}" title="${esc(T.n)}">${esc(T.n)}</button>`).join('')}${Y.wsv?`<span class="dbywn"><input class="inp" id="dbyWN" maxlength="40" placeholder="${esc(tt('Name, e.g. Block 15 + tiles','Nombre, ej. Block 15 + enchape'))}"><button type="button" class="btn sm pri" data-dbyb="wus">${esc(tt('Save','Guardar'))}</button><button type="button" class="btn sm" data-dbyb="wux" aria-label="${esc(tt('Cancel','Cancelar'))}">✕</button></span>`:`<button type="button" class="dbchip sm dbyadd" data-dbyb="wun">+ ${esc(tt('Save this one','Guardar esta'))}</button>`}</span>`;Y.wpop=null;
+  return mine+`<span class="dbywm">${Object.entries(WM).filter(([k])=>!H.has('wm.'+k)||w.m===k).map(([k,m])=>ch('m',k,tt(m.n[0],m.n[1]),w.m===k)).join('')}</span><small class="dbywl">${esc(tt('Core','Núcleo'))}</small><span class="dbywt">${M.c.map(n=>ch('t',n,n,Math.abs(w.c-n)<.01)).join('')}<input class="inp" id="dbyWT" type="number" min="3" max="150" step="0.5" inputmode="decimal" value="${w.c}" aria-label="cm"><small>cm</small></span>${side('a',tt('Side 1','Lado 1'))}${side('b',tt('Side 2','Lado 2'))}<small class="dbywl">${esc(tt('Total','Total'))} <b>${Math.round((w.c+w.a+w.b)*100)/100} cm</b>${w.a||w.b?' · '+esc(tt('plaster includes paint','el repello incluye pintura')):''}</small>`}
 document.addEventListener('change',e=>{if(e.target.id==='dbyWT'&&DBK.doc)act('wt:'+e.target.value)});
 function walling(){return !!(Y.arm&&Y.arm.k==='_wall')}
 function wallTool(){if(walling()&&Y.wbh){Y.wbh=0;bar();return}Y.wbh=0;if(walling()){disarm();dbSetTool(DBK.lastBrush||'pencil');return}arm('_wall');dbSide()}
