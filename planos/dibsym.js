@@ -543,7 +543,7 @@ const K={
  dl:()=>{Cy(0,0,255,260,6,null,12);decC('z',0,0,3.4,260.1)},
  spotA:()=>{Cy(0,0,258,260,7,null,12);Pr(circ(0,0,4,4,10),256,circ(4,4,5,5,10),244,{sm:1})},
  pend:()=>{Cy(0,0,268,270,6,null,10);Wire([[0,0,268],[0,0,200]]);Rev(0,0,[[22,170],[7,200]],16)},
- sconce:()=>{const q=[];for(let i=0;i<=8;i++){const a=Math.PI*i/8;q.push([Math.cos(a)*12,Math.sin(a)*9])}Pr(q,172,q,198,{sm:1})},
+ sconceU:()=>{B(-4,0,186,4,1,206);Cy(0,8,178,214,7,null,12)},sconceG:()=>{B(-5,0,176,5,2,190);Cy(0,5,182,184,1.5,null,6);Ball(0,15,168,11,11,11)},sconceL:()=>{B(-4,0,196,4,2,208);B(-9,4,162,9,22,190);Cn(0,13,190,197,13,4,4);B(-6,7,156,6,19,162)},sconceP:()=>{B(-4,0,204,4,3,212);Wire([[0,2,208],[0,16,226]]);CyX(-32,32,16,228,4)},sconceA:()=>{B(-5,0,144,5,3,160);Wire([[0,3,152],[10,18,160],[18,36,170]]);Rev(18,38,[[12,150],[7,170]],14)},sconce:()=>{const q=[];for(let i=0;i<=8;i++){const a=Math.PI*i/8;q.push([Math.cos(a)*12,Math.sin(a)*9])}Pr(q,172,q,198,{sm:1})},
  linL:w=>{w=w||120;B(-w/2,-3,256,w/2,3,260,{fill:'#F7F8F6'})},
  track:w=>{w=w||150;B(-w/2,-1.5,260,w/2,1.5,263);const n=Math.max(2,Math.round(w/50));for(let i=0;i<n;i++){const x=-w/2+w*(i+.5)/n;Wire([[x,0,260],[x,0,256]]);Cn(x,0,246,256,5,4,10)}},
  cove:w=>{w=w||200;B(-w/2,-1,248,w/2,1,250,{fill:'#F7F8F6'})},
@@ -670,6 +670,27 @@ SYM.grass={n:['Ornamental grass','Zacate ornamental'],c:'veg',sp:['ext'],w:80,h:
 SYM.vineW={n:['Vine on a wall (stretch)','Enredadera en pared (estírala)'],c:'veg',sp:['ext','sala'],w:200,h:12,eh:240,rs:'wh',p:(w)=>vineP(w),e:(w,h)=>vineE(w,h||240,23),veg:1};
 /* a drawn shape kept as an object: unit points o.u stretched to w × h (cm), closed; smooth when o.cv */
 const shpP=(w,h,o)=>{const u=(o&&o.u)||[[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]];return [[o&&o.cv?'s':'p',u.flatMap(q=>[q[0]*w,q[1]*h]),true]]};
+/* parametric curtain: two panels on a rod, folds as a wave; o.cop 0 closed … 1 open (gathered at the sides), o.ch height in iso */
+function curtGeo(w,H,op){const G=[];const pw=Math.max(14,(w/2)*(1-.8*op));const yR=9;G.push({l:[[-w/2-10,yR,H+4],[w/2+10,yR,H+4]],rod:1});
+  [[-w/2,-w/2+pw,1],[w/2-pw,w/2,-1]].forEach(([x0,x1,sd])=>{const fw=op>.5?7:op>.2?11:16;const wav=x=>9+4.2*Math.sin(2*Math.PI*(x-x0)/fw);const n=Math.max(6,Math.round((x1-x0)/2.5));const hem=[],top=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n;const fl=(x-(sd>0?x0:x1))*.06*op;hem.push([x+fl*0,wav(x),2+1.6*Math.sin(i*1.3)]);top.push([x,wav(x),H])}G.push({l:hem},{l:top});
+    const tb=op>.25?H*.42:null;for(let c=0;c<=Math.floor((x1-x0)/(fw/2));c++){const x=x0+c*fw/2+fw/4;if(x>x1)break;const y=wav(x);if(tb){const pinch=(sd>0?x0:x1);const xm=x+(pinch+sd*(x1-x0)*.25-x)*.55;G.push({l:[[x,y,H],[xm,y,tb],[x+(x-pinch)*.12,y,2]]})}else G.push({l:[[x,y,H],[x+(c%2?.8:-.8),y,H*.5],[x+(x-(x0+x1)/2)*.03,y,2]]})}
+    G.push({l:[[x0,wav(x0),H],[x0,wav(x0),2]]},{l:[[x1,wav(x1),H],[x1,wav(x1),2]]});if(tb){const xa=sd>0?x0:x1,xb=xa+sd*(x1-x0)*.7;G.push({l:[[xa,yR+6,tb+3],[(xa+xb)/2,yR+9,tb-2],[xb,yR+6,tb]],tie:1})}});return G}
+function curtPrims(G,map){const o=[];G.forEach(g=>{const q=g.l.map(p=>map(...p));if(g.rod)o.push(W(1.2),L(...q[0],...q[1]),W(1),C(...q[0],2.2),C(...q[1],2.2));else{if(g.tie)o.push(W(.7));o.push(S(q.flat(),0));if(g.tie)o.push(W(1))}});return o}
+const curtP=(w,h,o)=>{const G=curtGeo(w,240,(o&&o.cop)||0);const out=[W(.6),L(-w/2-10,2,w/2+10,2),W(1)];G.forEach(g=>{if(g.rod){out.push(L(-w/2-10,9,w/2+10,9));return}if(g.l.length>3&&Math.abs(g.l[0][2]-g.l[1][2])<4&&g.l[0][2]<10)out.push(S(g.l.flatMap(p=>[p[0],p[1]]),0))});return out};
+const curtE=(w,h,o)=>curtPrims(curtGeo(w,h||240,(o&&o.cop)||0),(x,y,z)=>[x,-z]);
+const curtI=(w,h,o)=>{const a=(o&&o.a)||0,c=Math.cos(a),s=Math.sin(a),fx=o&&o.fx;return curtPrims(curtGeo(w,(o&&o.ch)||240,(o&&o.cop)||0),(x,y,z)=>{if(fx)x=-x;return isoP(x*c-y*s,x*s+y*c,z)})};
+/* wall lights (apliques): back on the wall at local y=0, out toward +y */
+const scU={p:()=>[L(-10,0,10,0),C(0,8,7),W(.5),C(0,8,3.5),W(1)],e:()=>[R(-7,-212,14,34),W(.5),L(-7,-205,7,-205),L(-7,-185,7,-185),DS(1),L(-4,-212,-10,-240),L(4,-212,10,-240),L(-4,-178,-10,-150),L(4,-178,10,-150),DS(0),W(1)]};
+const scG={p:()=>[L(-8,0,8,0),L(0,0,0,6),C(0,15,10),W(.5),C(0,15,4),W(1)],e:()=>[R(-5,-190,10,14),L(0,-183,0,-178),C(0,-168,11),W(.5),A(0,-168,7,200,320),W(1)]};
+const scL={p:()=>[L(-12,0,12,0),R(-10,4,20,20),W(.5),L(-10,4,10,24),L(10,4,-10,24),W(1)],e:()=>[R(-4,-205,8,10),L(0,-200,0,-196),P([-12,-196,12,-196,9,-190,-9,-190],1),R(-9,-190,18,28),W(.5),L(0,-190,0,-162),L(-9,-176,9,-176),W(1),P([-9,-162,9,-162,6,-156,-6,-156],1)]};
+const scP={p:()=>[L(-35,0,35,0),L(0,0,0,14),RR(-30,12,60,7,3)],e:()=>[R(-4,-212,8,8),S([0,-208,0,-222,6,-228],0),RR(-32,-232,64,8,3),W(.5),DS(1),L(-28,-224,-40,-170),L(28,-224,40,-170),DS(0),W(1)]};
+const scA={p:()=>[L(-8,0,8,0),S([0,0,10,18,18,32],0),C(18,38,12),W(.5),C(18,38,5),W(1)],e:()=>[R(-5,-160,10,16),S([0,-152,22,-158,40,-170],0),P([30,-170,50,-170,56,-150,24,-150],1),W(.5),L(40,-150,40,-140),W(1)]};
+SYM.curtain={n:['Curtain','Cortina'],c:'mob',sp:['sala','dor','com','ofi'],w:200,h:20,eh:240,rs:'w',sh:1,wallI:1,p:curtP,e:curtE,iso:curtI};
+SYM.sconceU={n:['Wall light up/down','Aplique arriba y abajo'],c:'ilu',sp:['sala','dor','ofi','ext','ban'],w:20,h:14,lt:{z:195,r:170,k:'w'},...scU};
+SYM.sconceG={n:['Globe wall light','Aplique de globo'],c:'ilu',sp:['sala','dor','ban','com'],w:22,h:26,lt:{z:180,r:180,k:'w'},...scG};
+SYM.sconceL={n:['Wall lantern','Farol de pared'],c:'ilu',sp:['ext'],w:24,h:26,lt:{z:180,r:200,k:'w'},...scL};
+SYM.sconceP={n:['Picture light','Luz de cuadro'],c:'ilu',sp:['sala','com','ofi'],w:70,h:20,lt:{z:220,r:120,k:'w'},...scP};
+SYM.sconceA={n:['Swing-arm wall lamp','Aplique de brazo'],c:'ilu',sp:['dor','sala','ofi'],w:30,h:50,lt:{z:160,r:150,k:'w'},...scA};
 const inkP=(w,h,o)=>{const b=(o&&o.ib)||[-.5,-1];return [R(b[0]*w,b[1]*h,w,h)]};SYM._ink={n:['Brush stroke','Trazo de pincel'],c:'ext',hide:1,sh:1,w:100,h:100,rs:'wh',p:inkP,e:inkP,iso:inkP};
 SYM._shp={n:['Shape','Forma'],c:'shp',hide:1,sh:1,w:100,h:100,rs:'wh',p:shpP,e:shpP};
 window.DBS={M3,roofGeo,stairSteps,stairDef,STK,isoP,isoPrims,isoBox,isoH,BILL,get H(){return HAND},set H(v){HAND=Math.max(0,Math.min(1,+v||0))},SYM,CAT,SPC,TEX,PARAM,draw,box,prims,sk,bbox,tex,tr,rng,kitMods,offs};
