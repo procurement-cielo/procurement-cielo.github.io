@@ -2,6 +2,8 @@
    Pure drawing code: no app state. DBS.draw(ctx, key, view, opts) / DBS.tex(ctx, key, clipPath|null, box, opts) */
 (function(){
 /* ---------- seeded random ---------- */
+/* how hand-made the drawing looks: 0 technical (precise) … 1 free; .5 = the classic sketch */
+let HAND=.5;
 function rng(s){s=(s>>>0)||1;return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 
 /* ---------- primitives (cm) ----------
@@ -26,17 +28,17 @@ const fl=a=>a.flat();
 
 /* ---------- sketch renderer ---------- */
 /* o: {ov: overshoot (local units), lw: line width (local units), j: wobble (local units), seed, t: 0..1 progress} */
-function sk(x,prims,o){const r=rng(o.seed||7);const t=o.t==null?1:o.t;let wf=1;x.lineCap='round';x.lineJoin='round';
+function sk(x,prims,o){const r=rng(o.seed||7);const t=o.t==null?1:o.t;const hf=HAND*2;o={...o,ov:(o.ov||0)*hf*(HAND>.5?1+(HAND-.5)*.8:1),j:(o.j||0)*hf};let wf=1;x.lineCap='round';x.lineJoin='round';
   const lw=()=>{x.lineWidth=o.lw*wf};
   const line=(a,b,c,d,noOv)=>{const dx=c-a,dy=d-b,len=Math.hypot(dx,dy);if(len<1e-6)return;const ux=dx/len,uy=dy/len;
-    const ov=noOv?0:Math.min(o.ov,len*.22);const e0=ov*(.35+r()*.9),e1=ov*(.35+r()*.9);
+    const ov=noOv?0:Math.min(o.ov,len*.22);const e0=ov*(.35+r()*(.5+HAND*.8)),e1=ov*(.35+r()*(.5+HAND*.8));
     const x0=a-ux*e0,y0=b-uy*e0,x1=c+ux*e1,y1=d+uy*e1;const bow=(r()-.5)*Math.min(len*.012,o.j*2.2);const mx=(x0+x1)/2-uy*bow,my=(y0+y1)/2+ux*bow;
     const j0=(r()-.5)*o.j*.5,j1=(r()-.5)*o.j*.5;
     x.beginPath();const N=Math.max(2,Math.ceil(10*t));x.moveTo(x0-uy*j0,y0+ux*j0);
-    for(let i=1;i<=N;i++){const u=i/N*t;const ax=(1-u)*(1-u)*(x0-uy*j0)+2*(1-u)*u*mx+u*u*(x1-uy*j1),ay=(1-u)*(1-u)*(y0+ux*j0)+2*(1-u)*u*my+u*u*(y1+ux*j1);x.lineTo(ax,ay)}x.stroke()};
-  const loop=(cx,cy,rx,ry,a0,sweep,over)=>{/* hand-drawn ellipse/arc */const st=a0+(over?(r()-.5)*.6:0);const sw=sweep+(over?.18+r()*.22:0);const drift=(r()-.5)*.05;
+    for(let i=1;i<=N;i++){const u=i/N*t;const ax=(1-u)*(1-u)*(x0-uy*j0)+2*(1-u)*u*mx+u*u*(x1-uy*j1),ay=(1-u)*(1-u)*(y0+ux*j0)+2*(1-u)*u*my+u*u*(y1+ux*j1);x.lineTo(ax,ay)}x.stroke();if(HAND>.62&&!noOv&&len>o.lw*8&&r()<(HAND-.62)*1.6){const k=(r()-.5)*o.lw*1.6,s0=r()*.25,s1=.7+r()*.3;x.save();x.globalAlpha*=.55;x.lineWidth=o.lw*wf*.7;x.beginPath();x.moveTo(a+dx*s0-uy*k,b+dy*s0+ux*k);x.quadraticCurveTo(mx-uy*k*1.6,my+ux*k*1.6,a+dx*s1-uy*k,b+dy*s1+ux*k);x.stroke();x.restore()}};
+  const loop=(cx,cy,rx,ry,a0,sweep,over)=>{/* hand-drawn ellipse/arc */const hf_=HAND*2;const st=a0+(over?(r()-.5)*.6*hf_:0);const sw=sweep+(over?(.18+r()*.22)*hf_:0);const drift=(r()-.5)*.05*hf_;
     const N=Math.max(24,Math.ceil((rx+ry)/Math.max(o.lw,1e-3)*.25));const n=Math.max(2,Math.ceil(N*Math.abs(sw)/(Math.PI*2)*t));
-    x.beginPath();for(let i=0;i<=n;i++){const u=i/n;const an=st+sw*u*t;const k=1+drift*u+(over?(r()-.5)*.004:0);const px=cx+Math.cos(an)*rx*k,py=cy+Math.sin(an)*ry*k;i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke()};
+    x.beginPath();for(let i=0;i<=n;i++){const u=i/n;const an=st+sw*u*t;const k=1+drift*u+(over?(r()-.5)*.004*hf_:0);const px=cx+Math.cos(an)*rx*k,py=cy+Math.sin(an)*ry*k;i?x.lineTo(px,py):x.moveTo(px,py)}x.stroke()};
   const smooth=(pts,cl)=>{const n=pts.length/2;if(n<2)return;const P=[];for(let i=0;i<n;i++)P.push([pts[i*2]+(r()-.5)*o.j*.6,pts[i*2+1]+(r()-.5)*o.j*.6]);
     const get=i=>cl?P[(i+n)%n]:P[Math.max(0,Math.min(n-1,i))];const segs=cl?n:n-1;const lim=Math.max(1,Math.ceil(segs*t));x.beginPath();x.moveTo(P[0][0],P[0][1]);
     for(let i=0;i<lim;i++){const p0=get(i-1),p1=get(i),p2=get(i+1),p3=get(i+2);const fr=i===lim-1?(segs*t-i||1):1;const M=8;
@@ -212,7 +214,7 @@ function wallPar(o){const P_=o.p||[[0,0],[300,0]];if(P_.length<2)return [];const
   out.push(W(.42));
   for(let i=0;i<n-1;i++){const a=P_[i],b=P_[i+1];const len=Math.hypot(b[0]-a[0],b[1]-a[1]);if(len<1)continue;const ux=(b[0]-a[0])/len,uy=(b[1]-a[1])/len,nx=-uy,ny=ux;const at=(s_,d)=>[a[0]+ux*s_+nx*d,a[1]+uy*s_+ny*d];
     const s0=(i>0||cl)?t/2:0,s1=len-((i<n-2||cl)?t/2:0);if(s1-s0<2)continue;const seg=(s_,d0,s2,d1)=>{const p=at(s_,d0),q=at(s2,d1);out.push(L(p[0],p[1],q[0],q[1]))};
-    const diag=(st)=>{for(let s_=s0-ct;s_<s1;s_+=st){let u0=Math.max(0,(s0-s_)/ct),u1=Math.min(1,(s1-s_)/ct);if(u1-u0<.08)continue;seg(s_+u0*ct,c0+u0*ct,s_+u1*ct,c0+u1*ct)}};
+    const diag=(st)=>{for(let s_=s0-ct;s_<s1;s_+=st*(1+(rr()-.5)*.7*HAND)){let u0=Math.max(0,(s0-s_)/ct),u1=Math.min(1,(s1-s_)/ct);if(u1-u0<.08)continue;seg(s_+u0*ct,c0+u0*ct,s_+u1*ct,c0+u1*ct)}};
     if(m==='blk'){diag(Math.max(7,ct*.75))}
     else if(m==='lad'){diag(Math.max(4,ct*.38))}
     else if(m==='con'){diag(Math.max(9,ct*.9));for(let s_=s0+4;s_<s1-2;s_+=9){const p=at(s_+rr()*5,c0+ct*(.2+rr()*.6));out.push(['d',p[0],p[1],.9])}}
@@ -262,7 +264,7 @@ function walk(pts,step,cb,ends){let acc=ends?step:step*.5;for(let i=0;i<pts.leng
 /* tex(ctx, key, clip Path2D|null, box [x,y,w,h] or points (path mode), o {u px/cm, lw, seed, col, ov}) */
 function tex(x,key,clip,area,o){const T=TEX[key];if(!T)return;const r=rng(o.seed||3);const lw=o.lw||1.2;x.save();x.strokeStyle=o.col||'#1D1F1E';x.fillStyle=o.col||'#1D1F1E';x.lineWidth=lw;x.lineCap='round';x.lineJoin='round';
   const ov=o.ov==null?lw*2.4:o.ov;
-  const ln=(a,b,c,d,soft)=>{const dx=c-a,dy=d-b,L_=Math.hypot(dx,dy);if(L_<.3)return;const ux=dx/L_,uy=dy/L_;const e=soft?0:Math.min(ov,L_*.2)*(.3+r()*.9);const j=lw*.35;x.beginPath();x.moveTo(a-ux*e+(r()-.5)*j,b-uy*e+(r()-.5)*j);const mx=(a+c)/2+(r()-.5)*j*1.6,my=(b+d)/2+(r()-.5)*j*1.6;x.quadraticCurveTo(mx,my,c+ux*e+(r()-.5)*j,d+uy*e+(r()-.5)*j);x.stroke()};
+  const ln=(a,b,c,d,soft)=>{let dx=c-a,dy=d-b;const L_=Math.hypot(dx,dy);if(L_<.3)return;const ux=dx/L_,uy=dy/L_;const sh=(r()-.5)*lw*3.2*HAND;a+=-uy*sh;c+=-uy*sh;b+=ux*sh;d+=ux*sh;const e=soft?0:Math.min(ov,L_*.2)*(.3+r()*.9)*HAND*2;const j=lw*.35*HAND*2;x.beginPath();x.moveTo(a-ux*e+(r()-.5)*j,b-uy*e+(r()-.5)*j);const mx=(a+c)/2+(r()-.5)*j*1.6,my=(b+d)/2+(r()-.5)*j*1.6;x.quadraticCurveTo(mx,my,c+ux*e+(r()-.5)*j,d+uy*e+(r()-.5)*j);x.stroke()};
   const poly=(q,smooth)=>{if(q.length<3)return;x.beginPath();const n=q.length;const m=(i)=>[(q[i%n][0]+q[(i+1)%n][0])/2,(q[i%n][1]+q[(i+1)%n][1])/2];const s0=m(0);x.moveTo(s0[0],s0[1]);for(let i=1;i<=n;i++){const c=q[i%n],e=m(i);x.quadraticCurveTo(c[0],c[1],e[0],e[1])}const s1=m(1);x.quadraticCurveTo(q[1][0],q[1][1],(s1[0]*.3+s0[0]*.7),(s1[1]*.3+s0[1]*.7));x.stroke()};
   const dot=(cx,cy,rr)=>{x.beginPath();x.arc(cx,cy,Math.max(.4,rr),0,7);x.fill()};
   const arc=(cx,cy,rr,a0,a1)=>{x.beginPath();x.arc(cx,cy,rr,a0,a1);x.stroke()};
@@ -272,6 +274,6 @@ function tex(x,key,clip,area,o){const T=TEX[key];if(!T)return;const r=rng(o.seed
   if(T.o){T.p(x,area,o.u,r,ln,poly,dot,arc,wave,loopy,bump)}
   else{if(clip)x.clip(clip);T.a(x,area,o.u,r,ln,poly,dot,arc,wave,loopy)}
   x.restore()}
-window.DBS={SYM,CAT,SPC,TEX,PARAM,draw,box,prims,sk,bbox,tex,tr,rng,kitMods,offs};
+window.DBS={get H(){return HAND},set H(v){HAND=Math.max(0,Math.min(1,+v||0))},SYM,CAT,SPC,TEX,PARAM,draw,box,prims,sk,bbox,tex,tr,rng,kitMods,offs};
 })();
 
