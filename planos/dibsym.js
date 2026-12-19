@@ -333,13 +333,182 @@ SYM.north={n:["North arrow","Norte"],c:"not",sp:["sala","ext"],w:140,h:140,p:w=>
 const STK={I0:'stI',I1:'stIL',L1:'stL',L0:'stLw',U1:'stU',U0:'stUw',S0:'stS',S1:'stS'};
 [['stI','I',0,['Straight stair','Escalera recta']],['stIL','I',1,['Straight stair, landing','Escalera recta con descanso']],['stL','L',1,['L stair, landing','Escalera en L con descanso']],['stLw','L',0,['L stair, winders','Escalera en L sin descanso']],['stU','U',1,['U stair, landing','Escalera en U con descanso']],['stUw','U',0,['U stair, winders','Escalera en U sin descanso']],['stS','S',0,['Spiral stair','Escalera de caracol']]].forEach(([k,sk,ld,n])=>{SYM[k]={n,c:'esc',sp:['sala','ext'],st:1,sk,ld,eh:280,rs:'wh',p:(w,h,o)=>stairP(w,h,o),e:(w,h,o)=>stairE(w,h,o)};const d=stairDef(k,280,100);SYM[k].w=d[0];SYM[k].h=d[1];SYM[k].ew=sk==='I'?d[1]:sk==='S'?160:Math.max(d[0],d[1])});
 
+/* ---------- 3D iso models: every library piece as small solids (local cm: x across, y depth with the back at -y, z up) ---------- */
+const M3=(()=>{
+let SL=[];const V3=[1,1,1];
+const sol=(F,o)=>{o=o||{};const s={F,ds:o.ds,fill:o.fill,lw:o.lw,dec:[],wire:o.wire||null};SL.push(s);return s};
+const nrm=f=>{let x=0,y=0,z=0;for(let i=0;i<f.length;i++){const a=f[i],b=f[(i+1)%f.length];x+=(a[1]-b[1])*(a[2]+b[2]);y+=(a[2]-b[2])*(a[0]+b[0]);z+=(a[0]-b[0])*(a[1]+b[1])}return [x,y,z]};
+/* rings of 3D points; side faces between consecutive rings, caps at both ends */
+const RG=(rings,o)=>{o=o||{};const F=[];const n=rings[0].length;for(let r=0;r<rings.length-1;r++){const A=rings[r],B=rings[r+1];for(let i=0;i<n;i++){const j=(i+1)%n;const f=[A[i],A[j],B[j],B[i]];if(o.sm)f.sm=1;F.push(f)}}const ar=q=>Math.hypot(...nrm(q));if(!o.nc){if(ar(rings[0])>.5)F.push(rings[0].slice());const L_=rings[rings.length-1];if(ar(L_)>.5)F.push(L_.slice())}return sol(F,o)};
+const ring2=(p,z)=>p.map(q=>[q[0],q[1],z]);
+const Pr=(p0,z0,p1,z1,o)=>RG([ring2(p0,z0),ring2(p1,z1)],o);
+const rect=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+const B=(x0,y0,z0,x1,y1,z1,o)=>Pr(rect(x0,y0,x1,y1),z0,rect(x0,y0,x1,y1),z1,o);
+const circ=(cx,cy,rx,ry,n)=>{n=n||16;const q=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;q.push([cx+Math.cos(a)*rx,cy+Math.sin(a)*(ry==null?rx:ry)])}return q};
+const Cy=(cx,cy,z0,z1,rx,ry,n,o)=>Pr(circ(cx,cy,rx,ry,n),z0,circ(cx,cy,rx,ry,n),z1,{sm:1,...(o||{})});
+const Cn=(cx,cy,z0,z1,r0,r1,n,o)=>Pr(circ(cx,cy,r0,r0,n),z0,circ(cx,cy,r1,r1,n),z1,{sm:1,...(o||{})});
+/* profile of [rx,z] (or [rx,ry,z]) revolved around (cx,cy) */
+const Rev=(cx,cy,prof,n,o)=>RG(prof.map(q=>ring2(circ(cx,cy,Math.max(.01,q[0]),q.length>2?Math.max(.01,q[1]):Math.max(.01,q[0]),n||16),q[q.length-1])),{sm:1,...(o||{})});
+const Ball=(cx,cy,cz,rx,ry,rz,n)=>{const pr=[];const k=5;for(let i=0;i<=k;i++){const t=-Math.PI/2+Math.PI*i/k;pr.push([Math.cos(t)*rx,Math.cos(t)*ry,cz+Math.sin(t)*rz])}return Rev(cx,cy,pr,n||14)};
+/* cylinder along x (wheels) */
+const CyX=(x0,x1,cy,cz,r,n)=>{n=n||16;const R_=x=>{const q=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;q.push([x,cy+Math.cos(a)*r,cz+Math.sin(a)*r])}return q};return RG([R_(x0),R_(x1)],{sm:1})};
+const Flat=(pts,o)=>sol([pts],{ds:1,...(o||{})});
+const Wire=(pts,o)=>sol([],{wire:pts,...(o||{})});
+/* decal on the last solid: polyline pts (3D), drawn when normal n faces the viewer */
+const dec=(pts,n,cl,fill)=>{const s=SL[SL.length-1];s.dec.push({p:pts,n,cl:!!cl,fill})};
+const decR=(ax,x0,z0,x1,z1,v,fill)=>{/* rectangle on a face: ax 'y' = front face at y=v (x,z), 'x' = side face at x=v (y,z), 'z' = top at z=v (x,y) */const P_=ax==='y'?[[x0,v,z0],[x1,v,z0],[x1,v,z1],[x0,v,z1]]:ax==='x'?[[v,x0,z0],[v,x1,z0],[v,x1,z1],[v,x0,z1]]:[[x0,z0,v],[x1,z0,v],[x1,z1,v],[x0,z1,v]];dec(P_,ax==='y'?[0,1,0]:ax==='x'?[1,0,0]:[0,0,1],1,fill)};
+const decL=(a,b,n)=>dec([a,b],n,0);
+const decC=(ax,cx,cz,r,v,ry,fill)=>{const q=[];for(let i=0;i<20;i++){const t=i/20*Math.PI*2;const u=cx+Math.cos(t)*r,w=cz+Math.sin(t)*(ry==null?r:ry);q.push(ax==='y'?[u,v,w]:ax==='x'?[v,u,w]:[u,w,v])}dec(q,ax==='y'?[0,1,0]:ax==='x'?[1,0,0]:[0,0,1],1,fill)};
+/* map every point of solids i0.. through f(x,y) → [x,y] */
+const xf=(i0,f)=>{const seen=new Set();const mp=p=>{if(seen.has(p))return;seen.add(p);const q=f(p[0],p[1]);p[0]=q[0];p[1]=q[1]};for(let i=i0;i<SL.length;i++){const s=SL[i];s.F.forEach(fc=>fc.forEach(mp));if(s.wire)s.wire.forEach(mp);s.dec.forEach(d=>{d.p.forEach(mp);const z0=f(0,0),t=f(d.n[0],d.n[1]);d.n=[t[0]-z0[0],t[1]-z0[1],d.n[2]]})}};
+const put=(i0,dx,dy,deg)=>{const a=(deg||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);xf(i0,(x,y)=>[x*c-y*s+dx,x*s+y*c+dy])};
+const at=fn=>{const i0=SL.length;fn();return i0};
+
+/* ----- shared pieces ----- */
+const legs=(x0,y0,x1,y1,z,t,i)=>{i=i||0;t=t||4;[[x0+i,y0+i],[x1-i-t,y0+i],[x0+i,y1-i-t],[x1-i-t,y1-i-t]].forEach(([x,y])=>B(x,y,0,x+t,y+t,z))};
+const chair=()=>{legs(-22,-24,22,25,44,3);B(-22,-24,44,22,25,48);Pr(rect(-22,-24,22,-20),48,rect(-22,-28,22,-24),92)};
+const stool=H=>{H=H||75;[[1,1],[-1,1],[1,-1],[-1,-1]].forEach(([a,b])=>Pr(rect(a*16-1.5,b*16-1.5,a*16+1.5,b*16+1.5),0,rect(a*12-1.5,b*12-1.5,a*12+1.5,b*12+1.5),H-5));Cy(0,0,H-5,H,19)};
+const sofa=(w,n,D)=>{D=D||90;const a=14,y0=-D/2,y1=D/2;legs(-w/2,y0,w/2,y1,8,4,3);B(-w/2,y0,8,-w/2+a,y1,62);B(w/2-a,y0,8,w/2,y1,62);B(-w/2+a,y0,8,w/2-a,y0+18,80);B(-w/2+a,y0+18,8,w/2-a,y1,30);
+  for(let i=0;i<n;i++){const x0=-w/2+a+(w-2*a)*i/n,x1=-w/2+a+(w-2*a)*(i+1)/n;B(x0+.6,y0+18,30,x1-.6,y1-1,44);Pr(rect(x0+.6,y0+18,x1-.6,y0+34),44,rect(x0+.6,y0+18,x1-.6,y0+28),78)}};
+const bed=(w,l)=>{B(-w/2,-l/2-6,0,w/2,-l/2,105);legs(-w/2,-l/2,w/2,l/2,8,5);B(-w/2,-l/2,8,w/2,l/2,30);B(-w/2+2,-l/2,30,w/2-2,-l/2+56,52);B(-w/2,-l/2+56,30,w/2,l/2+1,55);B(-w/2,-l/2+56,55,w/2,-l/2+74,58);
+  const n=w>=120?2:1;const pw=(w-24-(n-1)*6)/n;for(let i=0;i<n;i++){const x=-w/2+12+i*(pw+6);Pr(rect(x,-l/2+6,x+pw,-l/2+42),52,rect(x+2,-l/2+8,x+pw-2,-l/2+40),64)}};
+const cabRun=(w,up)=>{B(-w/2,-30,0,w/2,24,10);B(-w/2,-30,10,w/2,30,86);const n=Math.max(1,Math.round(w/60));for(let i=1;i<n;i++){const x=-w/2+w*i/n;decL([x,30,10],[x,30,86],[0,1,0])}for(let i=0;i<n;i++){const x=-w/2+w*(i+.5)/n;decL([x-6,30,78],[x+6,30,78],[0,1,0])}B(-w/2,-30,86,w/2,31,90);
+  if(up){B(-w/2,-30,150,w/2,5,220);for(let i=1;i<n;i++){const x=-w/2+w*i/n;decL([x,5,150],[x,5,220],[0,1,0])}for(let i=0;i<n;i++){const x=-w/2+w*(i+.5)/n;decL([x-6,5,158],[x+6,5,158],[0,1,0])}}};
+const faucet=(x,y,z,r)=>{Cy(x,y,z,z+14,1.6,null,8);B(x-1,y,z+12,x+1,y+(r||9),z+14)};
+const man=(sc,pose)=>{const k=sc||1,Z=v=>v*k,X=v=>v*k;const legsW=pose==='w';
+  if(pose==='s'){/* sitting */B(X(-11),X(22),0,X(-2),X(30),Z(45));B(X(2),X(22),0,X(11),X(30),Z(45));B(X(-11),X(-20),Z(45),X(-2),X(30),Z(56));B(X(2),X(-20),Z(45),X(11),X(30),Z(56));
+    Pr(rect(X(-16),X(-30),X(16),X(-14)),Z(56),rect(X(-20),X(-32),X(20),X(-16)),Z(112));Cy(0,X(-23),Z(112),Z(118),X(5));Ball(0,X(-23),Z(129),X(9),X(10),X(12));B(X(-25),X(-28),Z(70),X(-20),X(-4),Z(76));B(X(20),X(-28),Z(70),X(25),X(-4),Z(76));return}
+  if(legsW){Pr(rect(X(-11),X(12),X(-2),X(22)),0,rect(X(-11),X(-5),X(-2),X(5)),Z(82));Pr(rect(X(2),X(-22),X(11),X(-12)),0,rect(X(2),X(-5),X(11),X(5)),Z(82))}
+  else{B(X(-11),X(-5),0,X(-2),X(5),Z(82));B(X(2),X(-5),0,X(11),X(5),Z(82))}
+  if(pose==='f'){Pr(rect(X(-19),X(-12),X(19),X(12)),Z(48),rect(X(-14),X(-8),X(14),X(8)),Z(96));Pr(rect(X(-14),X(-8),X(14),X(8)),Z(96),rect(X(-18),X(-9),X(18),X(9)),Z(138))}
+  else Pr(rect(X(-17),X(-9),X(17),X(9)),Z(82),rect(X(-21),X(-10),X(21),X(10)),Z(140));
+  Cy(0,0,Z(pose==='f'?138:140),Z(146),X(5),null,10);Ball(0,0,Z(157),X(9),X(10),X(12));if(pose==='f')Ball(0,X(-3),Z(160),X(10),X(10),X(11));
+  const ax=pose==='f'?21:24;if(legsW){Pr(rect(X(-ax-4),X(-3),X(-ax),X(3)),Z(136),rect(X(-ax-4),X(-16),X(-ax),X(-10)),Z(88));Pr(rect(X(ax),X(-3),X(ax+4),X(3)),Z(136),rect(X(ax),X(10),X(ax+4),X(16)),Z(88))}
+  else{B(X(-ax-5),X(-4),Z(86),X(-ax),X(4),Z(136));B(X(ax),X(-4),Z(86),X(ax+5),X(4),Z(136))}};
+const eH=k=>{const s=SYM[k];if(!s||!s.e)return 0;const b=bbox(s.e(s.w,s.eh||0));return -b[1]};
+const tree=(w,H,seed,kind)=>{const r=rng(seed||7);const tr_=w*.035;if(kind==='C'){Cy(0,0,0,H*.12,Math.max(6,tr_),null,10);Rev(0,0,[[w*.12,H*.08],[w*.42,H*.3],[w*.45,H*.55],[w*.3,H*.85],[w*.06,H]],14);return}
+  if(kind==='G'){Cn(0,0,0,H*.45,w*.04,w*.03,12);[[-1,0],[1,.4],[.2,-1]].forEach(([a,b])=>{const L_=w*.22;Pr(circ(0,0,w*.022,null,8),H*.42,circ(a*L_,b*L_,w*.014,null,8),H*.68)});Ball(0,0,H*.74,w*.46,w*.44,H*.14,18);for(let i=0;i<5;i++){const a=i/5*6.28+r();Ball(Math.cos(a)*w*.28,Math.sin(a)*w*.28,H*.82,w*.17,w*.17,H*.1,12)}return}
+  Cn(0,0,0,H*.45,tr_*1.2,tr_*.8,10);Ball(0,0,H*.62,w*.4,w*.4,H*.27,16);const m=3+Math.floor(r()*2);for(let i=0;i<m;i++){const a=i/m*6.28+r()*.8;Ball(Math.cos(a)*w*.24,Math.sin(a)*w*.24,H*(.62+r()*.15),w*.2,w*.2,H*.16,12)}};
+const palm=(w,H)=>{const n=7;const R_=[];for(let i=0;i<=n;i++){const t=i/n;const cx=Math.sin(t*1.3)*w*.08,r=w*.035*(1-t*.35);R_.push(ring2(circ(cx,0,r,r,10),H*.82*t))}RG(R_,{sm:1});const top=[Math.sin(1.3)*w*.08,0,H*.82];Ball(top[0],0,top[2],w*.05,w*.05,w*.05,10);
+  for(let i=0;i<9;i++){const a=i/9*6.28;const c=Math.cos(a),s=Math.sin(a);const L_=w*.48;const m=[top[0]+c*L_*.5,s*L_*.5,top[2]+w*.06],e=[top[0]+c*L_,s*L_,top[2]-w*.16];const wd=w*.07;Flat([[top[0],0,top[2]],[m[0]-s*wd,m[1]+c*wd,m[2]],e,[m[0]+s*wd,m[1]-c*wd,m[2]]],{fill:'#F3F4F2'})}};
+
+/* ----- one model per library key: (w,h,o) → builds into SL ----- */
+const K={
+ sofa3:w=>sofa(w,3),sofa2:w=>sofa(w,2),arm:w=>sofa(w,1),
+ sofaL:()=>{[[-127,-97],[122,-97],[122,-18],[-127,92],[-43,92]].forEach(([x,y])=>B(x,y,0,x+4,y+4,8));B(-130,-100,8,130,-82,80);B(-130,-82,8,-112,100,80);B(116,-82,8,130,-10,62);B(-112,-82,8,116,-10,30);B(-112,-10,8,-35,100,30);
+   [[-112,-35],[-35,40],[40,116]].forEach(([a,b])=>B(a+.6,-82,30,b-.6,-11,44));[[-10,45],[45,99]].forEach(([a,b])=>B(-112,a+.6,30,-36,b-.6,44));
+   Pr(rect(-112,-82,116,-66),44,rect(-112,-82,116,-72),78);Pr(rect(-112,-66,-96,99),44,rect(-112,-66,-102,99),78)},
+ coffee:(w,h)=>{w=w||110;h=h||60;legs(-w/2,-h/2,w/2,h/2,36,4,3);B(-w/2,-h/2,36,w/2,h/2,42)},
+ side:()=>{Cy(0,0,0,3,17);Cy(0,0,3,51,2.5,null,8);Cy(0,0,51,55,25)},
+ tv:()=>{legs(-90,-22.5,90,22.5,8,4,4);B(-90,-22.5,8,90,22.5,50);decL([-30,22.5,8],[-30,22.5,50],[0,1,0]);decL([30,22.5,8],[30,22.5,50],[0,1,0]);B(-16,-12,50,16,-2,52);B(-3,-8,52,3,-4,64);B(-70,-6,62,70,-2,142,{fill:'#DADDDB'});decR('y',-66,66,66,138,-2,'#C9CDCB')},
+ shelf:()=>K.shelfE(100,35,{h:200}),
+ shelfE:(w,h,o)=>{w=w||120;const H=(o&&o.ih)||200,d=35/2;B(-w/2,-d,0,-w/2+2,d,H);B(w/2-2,-d,0,w/2,d,H);B(-w/2+2,-d,H-2,w/2-2,d,H);B(-w/2+2,-d,0,w/2-2,d,8);B(-w/2+2,-d,8,w/2-2,-d+1.5,H-2);const m=Math.max(1,Math.ceil(w/90));for(let i=1;i<m;i++){const X=-w/2+w*i/m;B(X-1,-d+1.5,8,X+1,d,H-2)}
+   const n=Math.max(1,Math.round((H-10)/38));const r=rng(5);for(let i=1;i<n;i++){const z=8+(H-10)*i/n;B(-w/2+2,-d+1.5,z,w/2-2,d,z+2);if(i%2){let x=-w/2+5;while(x<w/2-20&&r()>.15){const bw=2+r()*3,bh=18+r()*10;B(x,-d+3,z+2,x+bw,d-6,z+2+bh);x+=bw+.4;if(r()<.12)x+=12}}}},
+ plant:()=>{Cn(0,0,0,40,15,20,14);Ball(0,0,64,22,22,24,12);Ball(-13,6,86,14,14,16,10);Ball(12,-6,94,13,13,16,10)},
+ table:(w,h)=>{w=w||180;h=h||90;legs(-w/2,-h/2,w/2,h/2,72,5,4);B(-w/2,-h/2,72,w/2,h/2,76)},
+ tableR:w=>{w=w||110;Cy(0,0,0,5,w*.27,null,16);Cy(0,0,5,71,4,null,10);Cy(0,0,71,75,w/2,null,24)},
+ dining6:(w,h)=>K.dining4(w||180,h||90),
+ dining4:(w,h)=>{w=w||120;h=h||80;K.table(w,h);const n=Math.max(1,Math.floor((w+8)/60));for(let i=0;i<n;i++){const x=-w/2+w*(i+.5)/n;put(at(chair),x,-h/2-23,0);put(at(chair),x,h/2+23,180)}},
+ round4:w=>{w=w||110;K.tableR(w);const n=Math.max(2,Math.floor(Math.PI*w/62));for(let i=0;i<n;i++){const a=i/n*Math.PI*2-Math.PI/2;put(at(chair),Math.cos(a)*(w/2+23),Math.sin(a)*(w/2+23),a*180/Math.PI+90)}},
+ chair:()=>chair(),stool:()=>stool(75),
+ desk:w=>{w=w||140;B(-w/2,-35,0,-w/2+3,35,71);B(w/2-43,-35,0,w/2,35,71);decL([w/2-43,35,48],[w/2,35,48],[0,1,0]);decL([w/2-43,35,24],[w/2,35,24],[0,1,0]);B(-w/2+3,-35,40,w/2-43,-33,71);B(-w/2,-35,71,w/2,35,75)},
+ ochair:()=>{for(let i=0;i<5;i++){put(at(()=>{B(0,-2,4,27,2,8);Cy(26,0,0,4,3,null,8)}),0,0,i*72+18)}Cy(0,0,8,42,2.5,null,8);B(-24,-22,42,24,24,50);B(-2,-28,46,2,-24,60);Pr(rect(-20,-28,20,-23),58,rect(-20,-32,20,-27),98);B(-27,-12,58,-24,14,62);B(24,-12,58,27,14,62)},
+ bedK:(w,h)=>bed(w||193,h||203),bedQ:(w,h)=>bed(w||152,h||203),bedD:(w,h)=>bed(w||137,h||190),bedS:(w,h)=>bed(w||90,h||190),
+ crib:()=>{[[-35,-65],[31,-65],[-35,61],[31,61]].forEach(([x,y])=>B(x,y,0,x+4,y+4,95));B(-31,-61,20,31,61,25);B(-31,-61,25,31,61,37);B(-35,-61,90,-31,61,95);B(31,-61,90,35,61,95);B(-31,-65,25,31,-61,95);B(-31,61,25,31,65,95);for(let y=-55;y<58;y+=11){B(-34,y,37,-32,y+2,90);B(32,y,37,34,y+2,90)}},
+ night:()=>{B(-25,-20,0,25,20,55);decL([-25,20,38],[25,20,38],[0,1,0]);decC('y',0,46,2,20)},
+ closet:w=>{w=w||180;B(-w/2,-30,0,w/2,30,240);const n=Math.max(2,Math.round(w/60));for(let i=1;i<n;i++){const x=-w/2+w*i/n;decL([x,30,0],[x,30,240],[0,1,0])}for(let i=0;i<n;i++){const x=-w/2+w*(i+.5)/n+(i%2?-w/n*.35:w/n*.35);decL([x,30,100],[x,30,130],[0,1,0])}decL([-w/2,30,8],[w/2,30,8],[0,1,0])},
+ dresser:()=>{legs(-60,-25,60,25,5,4,2);B(-60,-25,5,60,25,85);[58,31].forEach(z=>decL([-60,25,z],[60,25,z],[0,1,0]));[71,44,18].forEach(z=>{decC('y',-25,z,1.6,25);decC('y',25,z,1.6,25)})},
+ fridge:()=>{legs(-45,-37.5,45,37.5,4,4,4);B(-45,-37.5,4,45,37.5,182);decL([-45,37.5,70],[45,37.5,70],[0,1,0]);decL([0,37.5,70],[0,37.5,182],[0,1,0]);decL([-5,37.5,120],[-5,37.5,170],[0,1,0]);decL([5,37.5,120],[5,37.5,170],[0,1,0]);decL([-20,37.5,62],[20,37.5,62],[0,1,0])},
+ range:()=>{B(-38,-32.5,0,38,32.5,90);decR('y',-30,20,30,64,32.5);decL([-26,32.5,68],[26,32.5,68],[0,1,0]);[-24,-8,8,24].forEach(x=>decC('y',x,82,2.5,32.5));decL([-38,32.5,8],[38,32.5,8],[0,1,0]);[[-18,-14],[18,-14],[-18,14],[18,14]].forEach(([x,y])=>{decC('z',x,y,10,90.1);decC('z',x,y,4,90.1)});B(-38,-32.5,90,38,-29,98)},
+ hood:()=>{B(-38,-25,155,38,25,160);Pr(rect(-38,-25,38,25),160,rect(-14,-25,14,-3),185);B(-14,-25,185,14,-3,240)},
+ sink1:()=>{cabRun(60);decR('z',-23,-16,23,18,90.1,'#EEF0EE');decR('z',-19,-12,19,14,90.1);faucet(0,-21,90,9)},
+ sink2:()=>{cabRun(90);decR('z',-41,-16,-3,18,90.1,'#EEF0EE');decR('z',3,-16,41,18,90.1,'#EEF0EE');faucet(0,-21,90,9)},
+ dw:()=>{B(-30,-30,0,30,30,86);decL([-30,30,75],[30,30,75],[0,1,0]);decL([-18,30,70],[18,30,70],[0,1,0]);decL([-30,30,10],[30,30,10],[0,1,0]);B(-30,-30,86,30,31,90)},
+ cab:w=>cabRun(w||180,1),
+ island:()=>{B(-110,-50,0,110,20,10);B(-120,-50,10,120,25,90);[-60,0,60].forEach(x=>decL([x,25,10],[x,25,90],[0,1,0]));B(-120,-50,90,120,55,94);[-70,0,70].forEach(x=>put(at(()=>stool(75)),x,72,0))},
+ micro:()=>{B(-25,-19,90,25,19,120);decR('y',-21,94,11,116,19,'#E4E7E5');decL([16,19,94],[16,19,116],[0,1,0])},
+ wc:()=>{B(-20,-35,40,20,-17,78);B(-9,-17,0,9,-12,38);Rev(0,9,[[10,15,0],[15,21,22],[18,25,40]],16);Pr(circ(0,9,18,25,16),40,circ(0,9,18,25,16),43,{sm:1});decC('z',0,11,12,43.1,17)},
+ wcw:()=>{B(-20,-27.5,24,20,-21.5,44);Rev(0,4,[[11,15,24],[17,23,41]],16);decC('z',0,6,11,41.1,15);B(-12,-27.5,100,12,-26.5,116);decL([-6,-26.5,108],[6,-26.5,108],[0,1,0])},
+ bidet:()=>{Rev(0,2,[[9,14,0],[14,21,20],[17,26,40]],16);decC('z',0,4,11,40.1,17);faucet(0,-17,40,6)},
+ urinal:()=>{const p=[[-18,-16],[-17,0],[-10,13],[0,16],[10,13],[17,0],[18,-16]];const sq=(k)=>p.map(q=>[q[0]*k,-16+(q[1]+16)*k]);RG([ring2(sq(.5),55),ring2(sq(1),72),ring2(sq(1),118)],{sm:0});Cy(0,-13,118,130,1.5,null,8)},
+ basin:()=>{Cy(0,-12,44,66,2.2,null,8);Rev(0,3,[[8,6,64],[20,14,80]],16);B(-27.5,-22.5,80,27.5,22.5,86);decC('z',0,3,20,86.1,14,'#EEF0EE');faucet(0,-16,86,7);B(-25,-22.5,120,25,-21.5,190,{fill:'#EEF2F3'})},
+ vanity:w=>{w=w||100;B(-w/2,-25,42,w/2,25,84);decL([0,25,42],[0,25,84],[0,1,0]);B(-w/2,-25,84,w/2,25,88);decC('z',0,4,22,88.1,15,'#EEF0EE');faucet(0,-18,88,7);B(-w/2+10,-25,115,w/2-10,-24,195,{fill:'#EEF2F3'})},
+ shower:(w,h)=>{w=w||90;h=h||90;B(-w/2,-h/2,0,w/2,h/2,5);decC('z',0,0,4,5.1);B(-1,-h/2,203,1,-h/2+22,205);Cn(0,-h/2+24,196,203,8,3,12);B(-w/2,h/2-1,5,w/2-1,h/2,200,{fill:'rgba(205,226,233,.28)'});B(w/2-1,-h/2,5,w/2,h/2,200,{fill:'rgba(205,226,233,.28)'})},
+ tub:()=>{B(-85,-37.5,0,85,37.5,56);const q=[];for(let i=0;i<24;i++){const a=i/24*Math.PI*2;const c=Math.cos(a),s=Math.sin(a);q.push([Math.sign(c)*Math.min(78,Math.abs(c)*110),Math.sign(s)*Math.min(30,Math.abs(s)*44),56.1])}dec(q,[0,0,1],1,'#EEF0EE');faucet(-80,0,56,8)},
+ washer:()=>{B(-30,-32.5,0,30,32.5,86);decL([-30,32.5,72],[30,32.5,72],[0,1,0]);decC('y',18,79,3,32.5);decR('y',-24,76,-10,82,32.5);decC('y',0,38,21,32.5);decC('y',0,38,15,32.5,null,'#E8EBEA')},
+ dryer:()=>{K.washer()},
+ pila:()=>{B(-24,-24,0,24,22,68);B(-30,-27.5,68,30,27.5,92);decR('z',-26,-23,0,23,92.1,'#EEF0EE');for(let y=-20;y<22;y+=5)decL([4,y,92.1],[26,y,92.1],[0,0,1]);faucet(-13,-25,92,10)},
+ heater:()=>{[-18,18].forEach(x=>B(x-1,-1,22,x+1,1,30));Cy(0,0,30,150,25,null,18);Cy(-12,0,150,168,1.5,null,8);Cy(12,0,150,168,1.5,null,8)},
+ split:()=>{B(-40,-12.5,224,40,12.5,252);decL([-34,12.5,230],[34,12.5,230],[0,1,0]);decL([-30,12.5,235],[30,12.5,235],[0,1,0])},
+ cond:()=>{[-34,34].forEach(x=>B(x-3,-15,0,x+3,15,6));B(-40,-17.5,6,40,17.5,58);decC('y',-6,32,20,17.5);decC('y',-6,32,13,17.5);decC('y',-6,32,6,17.5);decR('y',22,14,36,50,17.5)},
+ treeL:()=>tree(600,eH('treeL')||800,11),treeM:()=>tree(400,eH('treeM')||560,5),treeS:()=>tree(250,eH('treeS')||380,3),treeG:()=>tree(1200,eH('treeG')||1000,31,'G'),treeC:()=>tree(160,eH('treeC')||900,8,'C'),
+ palm:()=>palm(320,eH('palm')||750),
+ shrub:()=>{Ball(0,0,50,55,55,50,14);Ball(-30,20,40,30,30,35,10);Ball(28,-18,62,28,28,30,10)},
+ bench:()=>{[-68,64].forEach(x=>{B(x,-20,0,x+4,20,42);B(x,-22.5,42,x+4,-19.5,77)});[-19.5,-6,8].forEach(y=>B(-75,y,42,75,y+10.5,45));B(-75,-22.5,62,75,-19.5,66);B(-75,-22.5,71,75,-19.5,75)},
+ umb:()=>{for(let i=0;i<4;i++)put(at(chair),Math.cos(i*Math.PI/2)*72,Math.sin(i*Math.PI/2)*72,i*90+90);Cy(0,0,0,4,25);Cy(0,0,4,70,2.5,null,8);Cy(0,0,70,74,45,null,20);Cy(0,0,74,236,1.8,null,8);Rev(0,0,[[130,200],[62,230],[3,245]],16)},
+ personP:()=>man(1),personW:()=>man(1,'f'),personK:()=>man(1,'w'),personS:()=>man(1,'s'),child:()=>man(.66),
+ car:()=>{const ch=(x,y0,y1,c)=>[[-x+c,y0],[x-c,y0],[x,y0+c],[x,y1-c],[x-c,y1],[-x+c,y1],[-x,y1-c],[-x,y0+c]];[-150,150].forEach(y=>{CyX(-92,-80,y,32,32);CyX(80,92,y,32,32)});Pr(ch(80,-225,225,30),18,ch(80,-223,223,26),78,{});Pr(ch(78,-112,150,18),78,ch(64,-60,108,14),138,{fill:'#EEF1F2'})},
+ bike:()=>{CyX(-2,2,55,34,33,18);CyX(-2,2,-55,34,33,18);Wire([[0,55,34],[0,12,34],[0,-24,70],[0,20,70],[0,12,34]]);Wire([[0,-24,70],[0,-55,34]]);Wire([[0,-24,70],[0,-20,86]]);Wire([[-28,-20,86],[28,-20,86]]);Wire([[0,20,70],[0,24,80]]);B(-5,16,80,5,32,83)},
+ dl:()=>{Cy(0,0,255,260,6,null,12);decC('z',0,0,3.4,260.1)},
+ spotA:()=>{Cy(0,0,258,260,7,null,12);Pr(circ(0,0,4,4,10),256,circ(4,4,5,5,10),244,{sm:1})},
+ pend:()=>{Cy(0,0,268,270,6,null,10);Wire([[0,0,268],[0,0,200]]);Rev(0,0,[[22,170],[7,200]],16)},
+ sconce:()=>{const q=[];for(let i=0;i<=8;i++){const a=Math.PI*i/8;q.push([Math.cos(a)*12,Math.sin(a)*9])}Pr(q,172,q,198,{sm:1})},
+ linL:w=>{w=w||120;B(-w/2,-3,256,w/2,3,260,{fill:'#F7F8F6'})},
+ track:w=>{w=w||150;B(-w/2,-1.5,260,w/2,1.5,263);const n=Math.max(2,Math.round(w/50));for(let i=0;i<n;i++){const x=-w/2+w*(i+.5)/n;Wire([[x,0,260],[x,0,256]]);Cn(x,0,246,256,5,4,10)}},
+ cove:w=>{w=w||200;B(-w/2,-1,248,w/2,1,250,{fill:'#F7F8F6'})},
+ lampF:()=>{Cy(0,0,0,3,15,null,14);Cy(0,0,3,145,1.2,null,6);Rev(0,0,[[22,145],[15,178]],16)},
+ lampT:()=>{Cy(0,0,75,78,9,null,12);Cy(0,0,78,104,1.5,null,6);Rev(0,0,[[17,104],[11,128]],16)},
+ upl:()=>{Cy(0,0,0,2,8,null,12);decC('z',0,0,4.5,2.1)},
+ bollard:()=>{B(-8,-8,0,8,8,80);[62,70].forEach(z=>decL([-8,8,z],[8,8,z],[0,1,0]))},
+ post:()=>{Cy(0,0,0,4,12,null,12);Cy(0,0,4,320,3,null,8);Rev(0,0,[[15,320],[9,345]],12);Cy(0,0,345,349,6,null,10)}
+};
+
+/* ----- render the solids: rotate, cull back faces, sort, shade, outline ----- */
+function render(a,fx){const c=Math.cos(a||0),s=Math.sin(a||0);xf(0,(x,y)=>{if(fx)x=-x;return [x*c-y*s,x*s+y*c]});
+  const info=SL.map((S,i)=>{const pts=[];const seen=new Set();S.F.forEach(f=>f.forEach(p=>{if(!seen.has(p)){seen.add(p);pts.push(p)}}));if(S.wire)S.wire.forEach(p=>pts.push(p));const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];let cx=0,cy=0,cz=0;pts.forEach(p=>{for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],p[k]);mx[k]=Math.max(mx[k],p[k])}cx+=p[0];cy+=p[1];cz+=p[2]});const n=pts.length||1;cx/=n;cy/=n;cz/=n;
+    let sx0=1e9,sx1=-1e9,sy0=1e9,sy1=-1e9;pts.forEach(p=>{const q=isoP(p[0],p[1],p[2]);sx0=Math.min(sx0,q[0]);sx1=Math.max(sx1,q[0]);sy0=Math.min(sy0,q[1]);sy1=Math.max(sy1,q[1])});return {S,i,mn,mx,c:[cx,cy,cz],d:cx+cy+cz,sb:[sx0,sx1,sy0,sy1]}});
+  /* painter order: A before B when A lies wholly on the far side of B along some axis */
+  const e=.01,N=info.length;const before=(A,B_)=>A.mx[0]<=B_.mn[0]+e||A.mx[1]<=B_.mn[1]+e||A.mx[2]<=B_.mn[2]+e;const ov=(A,B_)=>A.sb[0]<B_.sb[1]&&B_.sb[0]<A.sb[1]&&A.sb[2]<B_.sb[3]&&B_.sb[2]<A.sb[3];
+  const indeg=new Array(N).fill(0),adj=info.map(()=>[]);for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const A=info[i],B_=info[j];if(!ov(A,B_))continue;const ab=before(A,B_),ba=before(B_,A);if(ab&&!ba){adj[i].push(j);indeg[j]++}else if(ba&&!ab){adj[j].push(i);indeg[i]++}else{if(A.d<=B_.d){adj[i].push(j);indeg[j]++}else{adj[j].push(i);indeg[i]++}}}
+  const done=new Array(N).fill(0),ord=[];for(let it=0;it<N;it++){let b=-1;for(let i=0;i<N;i++)if(!done[i]&&indeg[i]===0&&(b<0||info[i].d<info[b].d))b=i;if(b<0){for(let i=0;i<N;i++)if(!done[i]&&(b<0||info[i].d<info[b].d))b=i}done[b]=1;ord.push(info[b]);adj[b].forEach(j=>indeg[j]--)}
+  const out=[];const P2=p=>isoP(p[0],p[1],p[2]);const K_=p=>Math.round(p[0]*4)+','+Math.round(p[1]*4)+','+Math.round(p[2]*4);
+  ord.forEach(I=>{const S=I.S;if(S.lw)out.push(['w',S.lw]);
+    if(S.wire){const q=[];S.wire.forEach(p=>q.push(...P2(p)));out.push(['p',q,false]);if(S.lw)out.push(['w',1]);return}
+    const E=new Map();const vis=[];S.F.forEach(f=>{let n=nrm(f);const L_=Math.hypot(...n);if(L_<1e-6)return;n=n.map(v=>v/L_);if(!S.ds){const fc=[0,0,0];f.forEach(p=>{fc[0]+=p[0];fc[1]+=p[1];fc[2]+=p[2]});const k=f.length;if((fc[0]/k-I.c[0])*n[0]+(fc[1]/k-I.c[1])*n[1]+(fc[2]/k-I.c[2])*n[2]<0)n=n.map(v=>-v)}
+      const v=S.ds?1:n[0]+n[1]+n[2]>1e-3;if(S.ds&&n[0]+n[1]+n[2]<0)n=n.map(v=>-v);if(v)vis.push([f,n]);for(let i=0;i<f.length;i++){const p=f[i],q=f[(i+1)%f.length];const k1=K_(p),k2=K_(q);if(k1===k2)continue;const key=k1<k2?k1+'|'+k2:k2+'|'+k1;let r=E.get(key);if(!r){r={p,q,v:0,t:0,sm:1};E.set(key,r)}r.t++;if(v)r.v++;if(!f.sm)r.sm=0}});
+    vis.forEach(([f,n])=>{let col=S.fill;if(!col){const g=Math.round(Math.max(214,Math.min(255,236+(n[1]-n[0])*10+n[2]*22)));col=n[2]>.92?'#FFFFFF':'rgb('+(g-1)+','+g+','+(g-2)+')'}const q=[];f.forEach(p=>q.push(...P2(p)));out.push(['pw',q,col])});
+    E.forEach(r=>{if(!r.v)return;if(r.sm&&!S.ds&&!(r.v===1&&r.t>=2))return;out.push(['l',...P2(r.p),...P2(r.q)])});
+    S.dec.forEach(d=>{const n=d.n;if(n[0]+n[1]+n[2]<=1e-3)return;const q=[];d.p.forEach(p=>q.push(...P2(p)));if(d.fill)out.push(['pw',q,d.fill]);out.push(['w',.6],['p',q,d.cl],['w',1])});if(S.lw)out.push(['w',1])});
+  return out}
+const CA=new Map();const ck=(k,o,w,h)=>k+'|'+w+'|'+h+'|'+JSON.stringify([o.a||0,o.fx||0,o.ih||0,o.p||0,o.sd||0,o.f||0,o.m||0]);
+const cached=(id,fn)=>{let r=CA.get(id);if(r)return r;r=fn();if(CA.size>400)CA.clear();CA.set(id,r);return r};
+function model(key,w,h,o){const f=K[key];if(!f)return null;o=o||{};return cached(ck(key,o,w,h),()=>{SL=[];f(w,h,o);return render(o.a,o.fx)})}
+/* drawn polylines (sofa, kitchen run) as solids along each segment */
+function sofaRun(o){const P_=o.p||[[0,0],[210,0]];if(P_.length<2)return [];SL=[];const sd=o.sd||1,D_=90,f=o.f||{};const n=P_.length;
+  for(let i=0;i<n-1;i++){const A=P_[i],Bp=P_[i+1];const len=Math.hypot(Bp[0]-A[0],Bp[1]-A[1]);if(len<1)continue;const ux=(Bp[0]-A[0])/len,uy=(Bp[1]-A[1])/len,nx=-uy*sd,ny=ux*sd;const i0=SL.length;
+    const t0=i>0?D_:0,t1=len;const cA=i===0&&f[i]!=='c',cB=i===n-2&&f[i]!=='c';const s0=t0+(cA?14:0),s1=t1-(cB?14:0);
+    if(cA)B(0,0,8,14,D_,62);if(cB)B(len-14,0,8,len,D_,62);
+    if(f[i]==='c'){B(s0,0,8,s1,D_,30);B(s0+.6,1,30,s1-.6,D_-1,44)}
+    else{B(s0,0,8,s1,18,80);B(s0,18,8,s1,D_,30);const k=Math.max(1,Math.round((s1-s0)/68));for(let c=0;c<k;c++){const a=s0+(s1-s0)*c/k,b=s0+(s1-s0)*(c+1)/k;B(a+.6,18,30,b-.6,D_-1,44);Pr(rect(a+.6,18,b-.6,34),44,rect(a+.6,18,b-.6,28),78)}}
+    xf(i0,(t,d)=>[A[0]+ux*t+nx*d,A[1]+uy*t+ny*d])}
+  return render(o.a,o.fx)}
+function kitRun(o){const P_=o.p||[[0,0],[180,0]];if(P_.length<2)return [];SL=[];const {mods}=kitMods(o);
+  mods.forEach(m=>{const i0=SL.length;const a=m.a,b=m.b,w=b-a;B(a,3,0,b,60,10);B(a,0,10,b,57,86);const fr=57;
+    if(m.k==='dw'){decL([a,fr,75],[b,fr,75],[0,1,0]);decL([a+w*.2,fr,70],[b-w*.2,fr,70],[0,1,0])}else{decL([a+w/2,fr,10],[a+w/2,fr,86],[0,1,0]);decL([a+w/2-8,fr,78],[a+w/2-2,fr,78],[0,1,0]);decL([a+w/2+2,fr,78],[a+w/2+8,fr,78],[0,1,0])}
+    B(a,0,86,b,61,90);const cx=(a+b)/2;
+    if(m.k==='sink'){decR('z',cx-Math.min(23,w/2-4),15,cx+Math.min(23,w/2-4),47,90.1,'#EEF0EE');faucet(cx,8,90,9)}
+    else if(m.k==='range'){[[-14,18],[14,18],[-14,42],[14,42]].forEach(([x,y])=>{decC('z',cx+x,y,9,90.1);decC('z',cx+x,y,3.5,90.1)})}
+    xf(i0,(t,d)=>[m.A[0]+m.ux*t+m.nx*d,m.A[1]+m.uy*t+m.ny*d])});
+  return render(o.a,o.fx)}
+return {K,model,sofaRun:o=>cached(ck('_sofa',o,0,0),()=>sofaRun(o)),kitRun:o=>cached(ck('_kit',o,0,0),()=>kitRun(o)),has:k=>!!K[k]}})();
+
 const PARAM={_iw:{n:['Wall (isometric)','Pared isométrica'],f:isoWallPar},_wall:{n:['Wall (draw it)','Pared (dibújala)'],f:wallPar},_sofa:{n:['Sofa (draw it)','Sofá paramétrico'],f:sofaPar},_kit:{n:['Kitchen run (draw it)','Cocina paramétrica'],f:kitPar},_floor:{n:['Floor level','Nivel de piso'],f:floorPar}};
 
 /* ---------- draw one symbol ----------
  o: {k: px per cm, x,y center (px), a rotation (rad), fx mirror, w,h (cm, resizable), lw px, ov px, col, seed, t progress} */
-function prims(key,view,w,h,o){if(PARAM[key])return PARAM[key].f(o||{});const s=SYM[key];if(!s)return [];const W_=w||s.w,H_=h||(view==='e'?(s.eh||0):s.h);if(view==='i')return s.rf?roofI(W_,H_,o||{}):isoFurn(key,w,h,o);if(s.rf)return view==='e'?roofE(W_,(o&&o.h)||H_,o||{}):roofP(W_,H_,o||{});if(view==='e'){if(!s.e)return [];const r_=s.st?s.e(W_,H_||s.eh||0,{...(o||{}),key}):s.e(W_,H_||s.eh||0);return o&&o.sl!=null&&s.sill!=null&&o.sl!==s.sill?tr(r_,0,s.sill-o.sl,0):r_}if(o&&o.cl&&s.pc)return s.pc(W_,H_);return s.st?s.p(W_,H_,{...(o||{}),key}):s.p(W_,H_)}
+function prims(key,view,w,h,o){if(view==='i'&&(key==='_sofa'||key==='_kit'))return key==='_sofa'?M3.sofaRun(o||{}):M3.kitRun(o||{});if(PARAM[key])return PARAM[key].f(o||{});const s=SYM[key];if(!s)return [];const W_=w||s.w,H_=h||(view==='e'?(s.eh||0):s.h);if(view==='i')return s.rf?roofI(W_,H_,o||{}):M3.has(key)&&!(o&&o.fu)?M3.model(key,W_,H_,o||{}):isoFurn(key,w,h,o);if(s.rf)return view==='e'?roofE(W_,(o&&o.h)||H_,o||{}):roofP(W_,H_,o||{});if(view==='e'){if(!s.e)return [];const r_=s.st?s.e(W_,H_||s.eh||0,{...(o||{}),key}):s.e(W_,H_||s.eh||0);return o&&o.sl!=null&&s.sill!=null&&o.sl!==s.sill?tr(r_,0,s.sill-o.sl,0):r_}if(o&&o.cl&&s.pc)return s.pc(W_,H_);return s.st?s.p(W_,H_,{...(o||{}),key}):s.p(W_,H_)}
 function draw(x,key,view,o){const pr=prims(key,view,o.w,o.h,o);const k=o.k||1;x.save();x.translate(o.x||0,o.y||0);if(view!=='i'&&key!=='_iw'){if(o.a)x.rotate(o.a);if(o.fx)x.scale(-1,1)}x.scale(k,k);x.strokeStyle=o.col||'#1D1F1E';
-  sk(x,pr,{lw:(o.lw||1.5)/k,ov:(o.ov==null?(o.lw||1.5)*3.2:o.ov)/k,j:(o.lw||1.5)*.7/k,seed:o.seed||1,t:o.t});x.restore()}
+  const m3_=view==='i'&&(M3.has(key)||key==='_sofa'||key==='_kit');sk(x,pr,{lw:(o.lw||1.5)/k,ov:(o.ov==null?(o.lw||1.5)*(m3_?1.4:3.2):o.ov)/k,j:(o.lw||1.5)*.7/k,seed:o.seed||1,t:o.t});x.restore()}
 function box(key,view,w,h,o){return bbox(prims(key,view,w,h,o))}
 
 /* ---------- textures ----------
@@ -386,6 +555,6 @@ function tex(x,key,clip,area,o){const T=TEX[key];if(!T)return;const r=rng(o.seed
   if(T.o){T.p(x,area,o.u,r,ln,poly,dot,arc,wave,loopy,bump)}
   else{if(clip)x.clip(clip);T.a(x,area,o.u,r,ln,poly,dot,arc,wave,loopy)}
   x.restore()}
-window.DBS={roofGeo,stairSteps,stairDef,STK,isoP,isoPrims,isoBox,isoH,BILL,get H(){return HAND},set H(v){HAND=Math.max(0,Math.min(1,+v||0))},SYM,CAT,SPC,TEX,PARAM,draw,box,prims,sk,bbox,tex,tr,rng,kitMods,offs};
+window.DBS={M3,roofGeo,stairSteps,stairDef,STK,isoP,isoPrims,isoBox,isoH,BILL,get H(){return HAND},set H(v){HAND=Math.max(0,Math.min(1,+v||0))},SYM,CAT,SPC,TEX,PARAM,draw,box,prims,sk,bbox,tex,tr,rng,kitMods,offs};
 })();
 
