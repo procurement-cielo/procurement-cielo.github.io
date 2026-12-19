@@ -7460,7 +7460,7 @@ async function dbOpen(id){if(DBK.sk===id&&DBK.doc)return;await dbClose();
   if(!rec){DBK.loading=id;return}DBK.loading=null;
   DBK.sk=id;DBK.doc={w:rec.w,h:rec.h,bg:rec.bg||'#FFFFFF',paper:rec.paper||'plain',g:rec.g||48,guide:JSON.parse(JSON.stringify(rec.guide||{m:'off',vp:[],axo:[30,30]}))};
   if(!DBK.doc.guide.vp||DBK.doc.guide.vp.length<3)DBK.doc.guide.vp=[[rec.w*.2,rec.h*.42],[rec.w*.8,rec.h*.42],[rec.w*.5,rec.h*1.6]];if(!DBK.doc.guide.axo)DBK.doc.guide.axo=[30,30];
-  DBK.ek=rec.ek||'eraser';DBK.doc.sc=rec.sc||null;DBK.doc.gm=rec.gm||0;DBK.doc.sym=JSON.parse(JSON.stringify(rec.sym||[]));DBK.doc.symLy=rec.symLy||null;DBK.doc.anLy=rec.anLy||null;DBK.doc.shLy=rec.shLy||null;DBK.doc.refs=rec.refs||[];DBK.doc.lvc=rec.lvc||null;DBK.doc.lvly=rec.lvly||{};DBK.doc.lvo=rec.lvo==null?.2:rec.lvo;setTimeout(()=>window.DBY&&DBY.levelSync(true),400);DBK.ys=null;DBK.yd=null;DBK.doc.dpi=rec.dpi||150;DBK.pal=rec.pal?{n:rec.pal.n||'',c:[...(rec.pal.c||[])]}:null;DBK.rul=null;DBK.name=rec.name;DBK.notes=(rec.notes||[]).map(n=>({...n}));DBK.team=!!rec.team;DBK.owner=rec.by||ME;
+  DBK.ek=rec.ek||'eraser';DBK.doc.sc=rec.sc||null;DBK.doc.gm=rec.gm||0;DBK.doc.sym=JSON.parse(JSON.stringify(rec.sym||[]));DBK.doc.symLy=rec.symLy||null;DBK.doc.anLy=rec.anLy||null;DBK.doc.shLy=rec.shLy||null;DBK.doc.shm=rec.shm||[];DBK.doc.sha=rec.sha||0;DBK.doc.refs=rec.refs||[];DBK.doc.lvc=rec.lvc||null;DBK.doc.lvly=rec.lvly||{};DBK.doc.lvo=rec.lvo==null?.2:rec.lvo;setTimeout(()=>window.DBY&&DBY.levelSync(true),400);DBK.ys=null;DBK.yd=null;DBK.doc.dpi=rec.dpi||150;DBK.pal=rec.pal?{n:rec.pal.n||'',c:[...(rec.pal.c||[])]}:null;DBK.rul=null;DBK.name=rec.name;DBK.notes=(rec.notes||[]).map(n=>({...n}));DBK.team=!!rec.team;DBK.owner=rec.by||ME;
   DBK.drew=false;dbuBanHide(id);DBK.hist=[];DBK.fut=[];DBK.hb=0;DBK.ink=[];DBK.inkDone=0;DBK.rs={};DBK.cur={};
   DBK.paper=dbCv(rec.w,rec.h);DBK.paper.className='dbpaper';DBK.wet=dbCv(rec.w,rec.h);DBK.wet.className='dbly dbwet';DBK.bak=dbCv(rec.w,rec.h);
   DBK.L=[];const fi=rec._img&&DBK.freshImg;DBK.freshImg=null;
@@ -7485,7 +7485,7 @@ async function dbSave(){if(!DBK.sk||!DBK.doc)return;if(DBK.saving)return DBK.sav
     for(const k of (DBK.stk||[])){if(k.img)continue;const b=await dbBlob(k.cv);if(b)k.img=await putAsset(b)}
     const tb=await dbBlob(dbFlat(true,420),'image/jpeg',.82);const thumb=tb?await putAsset(tb):null;
     const prev=(D.sketches||[]).find(s=>s.id===id)||{};const d=DBK.doc;
-    const rec={...strip(prev),id,name:DBK.name,w:d.w,h:d.h,bg:d.bg,paper:d.paper,g:d.g,guide:d.guide,layers:DBK.L.map(l=>({id:l.id,n:l.n,vis:l.vis,op:l.op,blend:l.blend,img:l.img})),notes:DBK.notes,ek:DBK.ek||'eraser',sc:d.sc||null,gm:d.gm||0,sym:d.sym||[],symLy:d.symLy||null,anLy:d.anLy||null,shLy:d.shLy||null,refs:d.refs||[],lvc:d.lvc||null,lvly:d.lvly||{},lvo:d.lvo==null?.2:d.lvo,dpi:d.dpi||150,pal:DBK.pal||null,stickers:(DBK.stk||[]).filter(k=>k.img).map(k=>({id:k.id,img:k.img,w:k.cv.width,h:k.cv.height})),thumb,by:prev.by||DBK.owner||ME,at:prev.at||Date.now(),up:Date.now(),upBy:ME,team:!!DBK.team};
+    const rec={...strip(prev),id,name:DBK.name,w:d.w,h:d.h,bg:d.bg,paper:d.paper,g:d.g,guide:d.guide,layers:DBK.L.map(l=>({id:l.id,n:l.n,vis:l.vis,op:l.op,blend:l.blend,img:l.img})),notes:DBK.notes,ek:DBK.ek||'eraser',sc:d.sc||null,gm:d.gm||0,sym:d.sym||[],symLy:d.symLy||null,anLy:d.anLy||null,shLy:d.shLy||null,shm:d.shm||[],sha:d.sha||0,refs:d.refs||[],lvc:d.lvc||null,lvly:d.lvly||{},lvo:d.lvo==null?.2:d.lvo,dpi:d.dpi||150,pal:DBK.pal||null,stickers:(DBK.stk||[]).filter(k=>k.img).map(k=>({id:k.id,img:k.img,w:k.cv.width,h:k.cv.height})),thumb,by:prev.by||DBK.owner||ME,at:prev.at||Date.now(),up:Date.now(),upBy:ME,team:!!DBK.team};
     delete rec._new;
     if(MODE==='local'){const i=D.sketches.findIndex(s=>s.id===id);if(i>=0)D.sketches[i]=rec;else D.sketches.push(rec)}
     else await put('sketches',id,rec)}
@@ -7558,7 +7558,7 @@ function dbTop(){const t=$('#dbTop');if(!t)return;const b=dbBrush();const isB=!!
 function dbTCur(k){const w=!!(window.DBY&&DBY.walling());return k==='wall'?DBK.tool==='sym'&&w:DBK.tool===k&&!(k==='sym'&&w)}
 function dbSide(){const s=$('#dbSz'),o=$('#dbOp');if(!s)return;const st=$('#dbSTools');if(st)st.innerHTML=[['fill',tt('Fill','Rellenar')],['pick',tt('Eyedropper','Gotero de color')],['text',tt('Text','Texto')],['meas',tt('Measure (tap again: scale)','Medir (toca otra vez: escala)')],['hatch',tt('Hatch and textures (tap again: options)','Hachurado y texturas (toca otra vez: opciones)')],['wall',tt('Walls: draw them like a pencil','Paredes: dibújalas como con lápiz')],['sym',tt('Symbol library','Biblioteca de símbolos')],['note',tt('Material notes','Notas de materiales')]].map(([k,n])=>{const on=dbTCur(k);return `<button type="button" class="dbsq${on?' cur':''}" data-dbtool="${k}" aria-pressed="${on}" title="${esc(n)}" data-tip="${esc(n)}">${dic(k)}</button>`}).join('')+`<button type="button" class="dbsq${DBK.rul?' cur':''}" data-dbrul="1" title="${esc(tt('Ruler and protractor on screen','Regla y transportador en pantalla'))}" data-tip="${esc(tt('Ruler','Regla'))}">${dic('prot')}</button>`+`<button type="button" class="dbsq${DBK.panel==='stk'||DBK.rec?' cur':''}" data-dbp="stk" title="${esc(tt('Saved stickers of this drawing','Stickers guardados de este dibujo'))}" data-tip="${esc(tt('Stickers','Stickers'))}">${dic('stk')}</button>`;const t=DBR[DBK.tool]?DBK.tool:dbBrush();const b=DBR[t],v=dbBS(t);
   s.value=Math.round(1000*Math.log(v.sz/b.min)/Math.log(b.max/b.min));o.value=Math.round(v.op*100);$('#dbSzV').textContent=Math.round(v.sz);$('#dbOpV').textContent=Math.round(v.op*100)+'%'}
-function dbSetTool(t){if(DBK.fl&&t!==DBK.tool)dbFlCommit();if(DBK.shp)dbShpDone();if(DBR[t]&&t!=='eraser')DBK.lastBrush=t;DBK.tool=t;if(t!=='sym'){if(DBK.ys&&!(t==='meas'||t==='note')){DBK.ys=null;window.DBY&&DBY.bar()}window.DBY&&DBY.disarm()}dbPref();dbTop();dbSide();dbOvSoon()}
+function dbSetTool(t){if(DBK.fl&&t!==DBK.tool)dbFlCommit();if(window.DBY&&DBY.shOff)DBY.shOff();if(DBK.shp)dbShpDone();if(DBR[t]&&t!=='eraser')DBK.lastBrush=t;DBK.tool=t;if(t!=='sym'){if(DBK.ys&&!(t==='meas'||t==='note')){DBK.ys=null;window.DBY&&DBY.bar()}window.DBY&&DBY.disarm()}dbPref();dbTop();dbSide();dbOvSoon()}
 function dbSetCol(c){DBK.col=c;DBK.recent=[c,...DBK.recent.filter(x=>x!==c)].slice(0,8);if(!DBR[DBK.tool]||DBK.tool==='eraser')dbSetTool(DBK.lastBrush||'pencil');dbPref();const b=$('.dbcol');b&&b.style.setProperty('--c',c)}
 
 /* popovers */
@@ -7696,6 +7696,7 @@ function dbDown(e){if(!DBK.doc)return;const can=$('#dbCan');try{can.setPointerCa
   if(pan){DBK.pan={id:e.pointerId,sx,sy,x:DBK.view.x,y:DBK.view.y,t0:performance.now()};
     if(e.pointerType==='touch'){clearTimeout(DBK.holdT);DBK.holdT=setTimeout(()=>{const p=DBK.ptr.get(e.pointerId);if(p&&Math.hypot(p.x-p.x0,p.y-p.y0)<8&&DBK.ptr.size===1){DBK.pan=null;dbPickAt(p.x,p.y)}},480)}return}
   const [x,y]=dbToDoc(sx,sy);
+  if(window.DBY&&DBY.shDown&&DBY.shDown(e,sx,sy,x,y))return;
   /* vanishing point drag */
   const g=DBK.doc.guide;if(/^p/.test(g.m)){const n=g.m==='p1'?1:g.m==='p2'?2:3;for(let i=0;i<n;i++){const s=dbToScr(g.vp[i][0],g.vp[i][1]);if(Math.hypot(s[0]-sx,s[1]-sy)<18){DBK.vpd={i,a:[...g.vp[i]],id:e.pointerId};return}}}
   if(DBK.tsel){DBK.tsel.b=[[x,y],[x,y]];DBK.tsel.id=e.pointerId;return}
@@ -8514,10 +8515,10 @@ function down(e,sx,sy,x,y){if(Y.arm){Y.pg={id:e.pointerId,pts:[[x,y]],sx,sy};if(
   const o=cur();if(o){for(const h of handles(o)){if(Math.hypot(h.s[0]-sx,h.s[1]-sy)<24){DBK.yd={id:e.pointerId,m:h.m,i:h.i,o:o.id,before:J(DBK.doc.sym),mv:0};dbOvSoon();return true}}}
   const g=hit(x,y);if(g){const was=DBK.ys===g.id;DBK.ys=g.id;DBK.yd={id:e.pointerId,m:'mv',o:g.id,ox:g.x-x,oy:g.y-y,x0:g.x,y0:g.y,before:J(DBK.doc.sym),mv:0,sx,sy,was,tx:x,ty:y};bar();dbOvSoon();return true}
   DBK.ys=null;bar();dbOvSoon();return true}
-function hover(e,sx,sy){if(Y.nd&&Y.nd.id===e.pointerId){Y.nd.b=dbToDoc(sx,sy);dbOvSoon();return true}if(!Y.arm||!DBK.doc||DBK.tool!=='sym')return false;const [x,y]=dbToDoc(sx,sy);
+function hover(e,sx,sy){if(Y.shs&&shMove(e,sx,sy))return true;if(Y.nd&&Y.nd.id===e.pointerId){Y.nd.b=dbToDoc(sx,sy);dbOvSoon();return true}if(!Y.arm||!DBK.doc||DBK.tool!=='sym')return false;const [x,y]=dbToDoc(sx,sy);
   if(Y.pg&&Y.pg.id===e.pointerId){const L=Y.pg.pts[Y.pg.pts.length-1];if(Math.hypot(x-L[0],y-L[1])*DBK.view.k>2)Y.pg.pts.push([x,y]);dbOvSoon();return true}
   if(e.pointerType!=='touch'){Y.hov=[x,y];dbOvSoon()}return false}
-function pgUp(e){if(Y.nd&&Y.nd.id===e.pointerId){noteUp();return true}const G=Y.pg;if(!G||G.id!==e.pointerId)return false;const A=Y.arm;const o=draft();Y.pg=null;
+function pgUp(e){if(Y.shs&&shUp(e))return true;if(Y.nd&&Y.nd.id===e.pointerId){noteUp();return true}const G=Y.pg;if(!G||G.id!==e.pointerId)return false;const A=Y.arm;const o=draft();Y.pg=null;
   if(A&&A.k==='_wall'){if(o)wallPut(o);else{const p=G.pts[0];const g=hit(p[0],p[1]);if(g){Y.arm=null;DBK.ys=g.id;dbSide()}}bar();dbOvSoon();return true}
   if(o){Y.arm=null;put(o)}else{const p=G.pts[0];place(p[0],p[1])}bar();return true}
 function move(sx,sy){const D=DBK.yd,o=(DBK.doc.sym||[]).find(q=>q.id===D.o);if(!o)return;const [x,y]=dbToDoc(sx,sy);if(ANNO(o)){annoMove(D,o,x,y,sx,sy);return}const s=DBS.SYM[o.k];
@@ -8727,7 +8728,7 @@ function silhouette(o){const b=bx(o);const C=[[b[0],b[1]],[b[0]+b[2],b[1]],[b[0]
   while(st.length){const i=st.pop(),x=i%W;if(x>0)push(i-1);if(x<W-1)push(i+1);if(i>=W)push(i-W);if(i<W*(H-1))push(i+W)}
   for(let i=0;i<W*H;i++){const v=out[i]?0:255;px[i*4]=px[i*4+1]=px[i*4+2]=0;px[i*4+3]=v}t.putImageData(id,0,0);return {c,x:x0,y:y0}}
 function shLayer(create){const d=DBK.doc;let l=d.shLy&&dbLy(d.shLy);if(l||!create)return l;l=dbLayer(null,tt('Shadows','Sombras'),d.w,d.h);DBK.L.unshift(l);d.shLy=l.id;DBK.ai=Math.min(DBK.L.length-1,DBK.ai+1);dbStageBuild();dbLiveLys([l]);if(DBK.panel==='layers')dbPanelRef();return l}
-function shadows(clear){const d=DBK.doc;if(!d)return;if(clear&&!shLayer(false))return;const l=shLayer(true);const W_=d.w,H_=d.h;const a=document.createElement('canvas');a.width=W_;a.height=H_;a.getContext('2d').drawImage(l.cv,0,0);
+function shadows(clear,quiet){const d=DBK.doc;if(!d)return;if(clear&&!shLayer(false))return;if(clear){d.shm=[];d.sha=0;Y.shAuto=null}else d.sha=1;const l=shLayer(true);const W_=d.w,H_=d.h;const a=document.createElement('canvas');a.width=W_;a.height=H_;a.getContext('2d').drawImage(l.cv,0,0);
   l.ctx.save();l.ctx.setTransform(1,0,0,1,0,0);l.ctx.clearRect(0,0,W_,H_);
   if(!clear){const dv=SHD[SH.dir]||SHD.se,dn=Math.SQRT1_2;const M=document.createElement('canvas');M.width=W_;M.height=H_;let m=M.getContext('2d');m.fillStyle='#000';const src=shSources();const pkD=pxc()||1;const sweep=(poly,L0,L1)=>{const A=poly.map(q=>[q[0]+dv[0]*dn*L0,q[1]+dv[1]*dn*L0]),B=poly.map(q=>[q[0]+dv[0]*dn*L1,q[1]+dv[1]*dn*L1]);const n=poly.length;
       if(n<=4){m.beginPath();hull([...A,...B]).forEach((q,i)=>i?m.lineTo(q[0],q[1]):m.moveTo(q[0],q[1]));m.closePath();m.fill();return}
@@ -8745,12 +8746,28 @@ function shadows(clear){const d=DBK.doc;if(!d)return;if(clear&&!shLayer(false))r
     if(SH.ink){const L_=60*SH.f*pkD;const st=Math.max(1,Math.round(L_/3));DBK.L.forEach(q=>{if(!q.vis||q.id===d.symLy||q.id===d.shLy||q.id===d.anLy)return;for(let i=1;i<=st;i++)m.drawImage(q.cv,dv[0]*dn*L_*i/st,dv[1]*dn*L_*i/st)})}
     m.globalCompositeOperation='destination-out';
     if(SH.ink)DBK.L.forEach(q=>{if(q.vis&&q.id!==d.symLy&&q.id!==d.shLy&&q.id!==d.anLy)m.drawImage(q.cv,0,0)});
-    const P_=document.createElement('canvas');P_.width=W_;P_.height=H_;const x=P_.getContext('2d');const lw_=lw();const col=DBK.col||'#1D1F1E';
+    m.globalCompositeOperation='source-over';const A_=document.createElement('canvas');A_.width=W_;A_.height=H_;A_.getContext('2d').drawImage(M,0,0);Y.shAuto=A_;Y.shDoc=d;shManual(m);shDraw(l.ctx,M)}
+  l.ctx.restore();l.dirty=true;if(quiet)return;const b=document.createElement('canvas');b.width=W_;b.height=H_;b.getContext('2d').drawImage(l.cv,0,0);dbPush({t:'px',ly:l.id,r:[0,0,W_,H_],a,b});try{dbLiveRect(l,[0,0,W_,H_])}catch(e){}dbOvSoon()}
+/* the shadow look (dots, hatch or tone) through a mask */
+function shDraw(ctx,M){const d=DBK.doc,W_=d.w,H_=d.h;const P_=document.createElement('canvas');P_.width=W_;P_.height=H_;const x=P_.getContext('2d');const lw_=lw();const col=DBK.col||'#1D1F1E';
     if(SH.st==='tone'){x.fillStyle=col;x.globalAlpha=.2;x.fillRect(0,0,W_,H_);x.globalAlpha=1}
     else{const sp=Math.max(5,lw_*(SH.st==='dot'?4.2:3.4));x.strokeStyle=col;x.lineWidth=lw_*(SH.st==='dot'?.75:.5);x.lineCap='round';if(SH.st==='dot'){x.setLineDash([.1,lw_*2.4]);x.globalAlpha=.9}else x.globalAlpha=.75;
       const ang=(SH.dir==='se'||SH.dir==='nw')?-1:1;x.beginPath();for(let c=-H_;c<W_+H_;c+=sp){if(ang<0){x.moveTo(c,0);x.lineTo(c+H_,H_)}else{x.moveTo(c,H_);x.lineTo(c+H_,0)}}x.stroke();x.setLineDash([]);x.globalAlpha=.07;x.fillStyle=col;x.fillRect(0,0,W_,H_);x.globalAlpha=1}
-    x.globalCompositeOperation='destination-in';x.drawImage(M,0,0);l.ctx.drawImage(P_,0,0)}
-  l.ctx.restore();l.dirty=true;const b=document.createElement('canvas');b.width=W_;b.height=H_;b.getContext('2d').drawImage(l.cv,0,0);dbPush({t:'px',ly:l.id,r:[0,0,W_,H_],a,b});try{dbLiveRect(l,[0,0,W_,H_])}catch(e){}dbOvSoon()}
+    x.globalCompositeOperation='destination-in';x.drawImage(M,0,0);ctx.drawImage(P_,0,0)}
+/* shadows painted or erased by hand: kept as strokes, re-applied over the automatic ones */
+function shManual(m){(DBK.doc.shm||[]).forEach(S=>{if(!S.p||!S.p.length)return;m.save();m.globalCompositeOperation=S.m==='del'?'destination-out':'source-over';m.strokeStyle='#000';m.fillStyle='#000';m.lineWidth=S.w;m.lineCap='round';m.lineJoin='round';m.beginPath();S.p.forEach((q,i)=>i?m.lineTo(q[0],q[1]):m.moveTo(q[0],q[1]));if(S.p.length===1){m.arc(S.p[0][0],S.p[0][1],S.w/2,0,7);m.fill()}else m.stroke();m.restore()})}
+function shRedraw(){const d=DBK.doc;if(!d)return;const l=shLayer(true);if(d.sha&&(!Y.shAuto||Y.shDoc!==d)){shadows(false,1);return}const W_=d.w,H_=d.h;const M=document.createElement('canvas');M.width=W_;M.height=H_;const m=M.getContext('2d');if(d.sha&&Y.shAuto)m.drawImage(Y.shAuto,0,0);shManual(m);l.ctx.save();l.ctx.setTransform(1,0,0,1,0,0);l.ctx.clearRect(0,0,W_,H_);shDraw(l.ctx,M);l.ctx.restore();l.dirty=true;dbOvSoon()}
+function shBar(){let b=$('#dbShB');const ed=$('#dbEd');if(!Y.shb){if(b)b.remove();return}if(!b&&ed){b=document.createElement('div');b.id='dbShB';b.className='dbfbar dbyb dbshb';ed.append(b)}if(!b)return;
+  const c=(v,lab)=>`<button type="button" class="dbchip sm" data-dbshb="${v}" aria-pressed="${Y.shb===v}">${esc(lab)}</button>`;
+  b.innerHTML=`<span class="dbybn">${esc(tt('Shadows by hand','Sombras a mano'))}<small>${esc(tt('Draw over the shadows','Dibuja encima de las sombras'))}</small></span>${c('add',tt('Paint shadow','Pintar sombra'))}${c('del',tt('Erase shadow','Borrar sombra'))}<label class="dbrng">${esc(tt('Size','Grosor'))} <input type="range" id="dbShW" min="6" max="90" value="${Y.shw||28}"></label><button type="button" class="btn sm pri" data-dbshb="off">${esc(tt('Done','Listo'))}</button>`}
+function shOff(){if(!Y.shb)return;Y.shb=null;shBar()}
+function shDown(e,sx,sy,x,y){if(!Y.shb||!DBK.doc)return false;const d=DBK.doc;const l=shLayer(true);const a=document.createElement('canvas');a.width=d.w;a.height=d.h;a.getContext('2d').drawImage(l.cv,0,0);
+  const S={m:Y.shb,w:Math.round((Y.shw||28)/DBK.view.k*10)/10,p:[[Math.round(x),Math.round(y)]]};Y.shs={id:e.pointerId,a,before:J(d.shm||[]),S};d.shm=[...(d.shm||[]),S];shRedraw();return true}
+function shMove(e,sx,sy){const G=Y.shs;if(!G||G.id!==e.pointerId)return false;const [x,y]=dbToDoc(sx,sy);const L=G.S.p[G.S.p.length-1];if(Math.hypot(x-L[0],y-L[1])*DBK.view.k>2){G.S.p.push([Math.round(x),Math.round(y)]);if(!Y.shr)Y.shr=requestAnimationFrame(()=>{Y.shr=0;shRedraw()})}return true}
+function shUp(e){const G=Y.shs;if(!G||G.id!==e.pointerId)return false;Y.shs=null;const d=DBK.doc;shRedraw();const l=shLayer(true);const b=document.createElement('canvas');b.width=d.w;b.height=d.h;b.getContext('2d').drawImage(l.cv,0,0);
+  dbPush({t:'multi',list:[{t:'px',ly:l.id,r:[0,0,d.w,d.h],a:G.a,b},{t:'doc',a:{shm:G.before},b:{shm:J(d.shm)}}]});try{dbLiveRect(l,[0,0,d.w,d.h])}catch(x){}dbLiveDoc();dbDirty&&dbDirty();return true}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-dbshb]');if(!t||!DBK.doc)return;const v=t.dataset.dbshb;if(v==='off'){shOff();return}Y.shb=v;if(DBK.panel){DBK.panel='';dbTop();dbSide();dbPanelRef()}shBar()});
+document.addEventListener('input',e=>{if(e.target.id==='dbShW'){Y.shw=+e.target.value}});
 function shPref(){try{localStorage.setItem('cr-dib-sh',JSON.stringify(SH))}catch(e){}}
 function shadowPanel(el){const c=(k,v,lab)=>`<button type="button" class="dbchip sm" data-dbsh="${k}:${v}" aria-pressed="${String(SH[k])===String(v)}">${esc(lab)}</button>`;const n=(DBK.doc.sym||[]).filter(o=>o.v==='p'&&o.k!=='_floor').length;
   el.innerHTML=`<div class="dbph">${esc(tt('Automatic shadows','Sombras automáticas'))}</div>
@@ -8759,7 +8776,8 @@ function shadowPanel(el){const c=(k,v,lab)=>`<button type="button" class="dbchip
    <div class="dbysc"><span class="small muted">${esc(tt('Style','Estilo'))}</span>${c('st','dot',tt('Dotted','Punteado'))}${c('st','hatch',tt('Hatched','Achurado'))}${c('st','tone',tt('Tone','Tono'))}</div>
    <label class="dbrng">${esc(tt('Length','Largo'))} <input type="range" id="dbShF" min="15" max="100" value="${Math.round(SH.f*100)}"><span>${Math.round(SH.f*100)}%</span></label>
    <label class="dbchk"><input type="checkbox" id="dbShInk" ${SH.ink?'checked':''}> ${esc(tt('Also my hand-drawn lines','También mis trazos a mano'))}</label>
-   <div class="dbla"><button type="button" class="btn sm pri" data-dbsh="go:1">${esc(tt('Add shadows','Agregar sombras'))}</button>${shLayer(false)?`<button type="button" class="btn sm" data-dbsh="clr:1">${esc(tt('Remove shadows','Quitar sombras'))}</button>`:''}</div>`}
+   <div class="dbla"><button type="button" class="btn sm pri" data-dbsh="go:1">${esc(tt('Add shadows','Agregar sombras'))}</button>${shLayer(false)?`<button type="button" class="btn sm" data-dbsh="clr:1">${esc(tt('Remove shadows','Quitar sombras'))}</button>`:''}</div>
+   <div class="dbysc"><span class="small muted">${esc(tt('By hand','A mano'))}</span><button type="button" class="dbchip sm" data-dbshb="add">${esc(tt('Paint shadow','Pintar sombra'))}</button><button type="button" class="dbchip sm" data-dbshb="del">${esc(tt('Erase shadow','Borrar sombra'))}</button></div>`}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-dbsh]');if(!t||!DBK.doc)return;const [k,v]=t.dataset.dbsh.split(':');
   if(k==='go'){shadows(false);dbPanelRef();toast(tt('Shadows added. Change direction or style and they redraw.','Listo: sombras agregadas. Cambia dirección o estilo y se vuelven a dibujar.'));return}
   if(k==='clr'){shadows(true);dbPanelRef();return}SH[k]=v;shPref();if(shLayer(false))shadows(false);dbPanelRef()});
@@ -8881,7 +8899,7 @@ document.addEventListener('input',e=>{if(e.target.id!=='dbLvO'||!DBK.doc)return;
 /* doc changes (undo/redo, live) */
 function onDoc(){LVSIG='';if(DBK.doc&&DBK.doc.sym)DBK.doc.sym=J(DBK.doc.sym);if(DBK.ys&&!cur())DBK.ys=null;render();bar()}
 function dropLayer(id){const d=DBK.doc;if(d&&d.symLy===id){d.sym=(d.sym||[]).filter(o=>ANNO(o));d.symLy=null;DBK.ys=null;bar()}if(d&&d.anLy===id){d.sym=(d.sym||[]).filter(o=>!ANNO(o));d.anLy=null;DBK.ys=null;bar()}}
-window.DBY={loupeAt,shadows,levelSync,dimAdd,annoDown,noteDown,snapPt,shadowPanel,renderPanel,rescale,scaleSlider,walling,wallTool,scaleRef,add,arm,disarm,render,ov,down,hover,pgUp,move,up,bar,panel,away,texHatch,pathMode,hatchPanel,onDoc,dropLayer,act};
+window.DBY={shDown,shOff,loupeAt,shadows,levelSync,dimAdd,annoDown,noteDown,snapPt,shadowPanel,renderPanel,rescale,scaleSlider,walling,wallTool,scaleRef,add,arm,disarm,render,ov,down,hover,pgUp,move,up,bar,panel,away,texHatch,pathMode,hatchPanel,onDoc,dropLayer,act};
 })();
 
 /*CRO*/
