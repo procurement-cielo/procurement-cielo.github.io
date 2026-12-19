@@ -7751,7 +7751,7 @@ function dbOvDraw(){const c=$('#dbOv');if(!c||!DBK.doc)return;dbGuideChips();con
   else if(g.m==='iso'||g.m==='axo'){const dirs=dbGuideDirs(g,0,0).map(o=>o.d);const sp=Math.max(DBK.doc.g||48,24)*v.k*2;x.strokeStyle=gc;x.beginPath();
     dirs.forEach(d=>{const nx=-d[1],ny=d[0];const R=Math.hypot(W,H);const c0=dbToScr(0,0);const off=((c0[0]*nx+c0[1]*ny)%sp+sp)%sp;for(let t=-R+off;t<=R*2;t+=sp){const px=nx*t,py=ny*t;x.moveTo(px-d[0]*R*2,py-d[1]*R*2);x.lineTo(px+d[0]*R*2,py+d[1]*R*2)}});x.globalAlpha=.6;x.stroke();x.globalAlpha=1}
   const s=DBK.st;if(s&&s.dir&&DBK.assist&&g.m!=='off'&&g.m!=='ruler'&&g.gl!==0&&(g.go==null||g.go>0)){const a=dbToScr(s.o[0],s.o[1]),ga=g.go==null?1:Math.max(.3,g.go);x.strokeStyle=g.gc?dbRGBA(g.gc,.75*ga):dark?`rgba(255,200,120,${.8*ga})`:`rgba(208,52,44,${.6*ga})`;x.setLineDash([6,5]);x.beginPath();x.moveTo(a[0]-s.dir[0]*3000,a[1]-s.dir[1]*3000);x.lineTo(a[0]+s.dir[0]*3000,a[1]+s.dir[1]*3000);x.stroke();x.setLineDash([])}
-  if(DBK.lasso&&DBK.lasso.length>2){x.strokeStyle='#2563C9';x.setLineDash([5,4]);x.lineWidth=1.5;x.beginPath();DBK.lasso.forEach((p,i)=>{const q=dbToScr(p[0],p[1]);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});const op=DBK.hatchOn&&window.DBY&&DBY.pathMode();if(!op)x.closePath();x.stroke();x.setLineDash([]);if(!op){x.fillStyle='rgba(37,99,201,.08)';x.fill()}}
+  if(DBK.lasso&&DBK.lasso.length>2){x.strokeStyle='#2563C9';x.setLineDash([5,4]);x.lineWidth=1.5;x.beginPath();(dbOrtoOn()?dbOrthoPoly(DBK.lasso,DBK.hatchOn&&window.DBY&&DBY.pathMode()):DBK.lasso).forEach((p,i)=>{const q=dbToScr(p[0],p[1]);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])});const op=DBK.hatchOn&&window.DBY&&DBY.pathMode();if(!op)x.closePath();x.stroke();x.setLineDash([]);if(!op){x.fillStyle='rgba(37,99,201,.08)';x.fill()}}
   if(DBK.tsel&&DBK.tsel.b){const [a,b]=DBK.tsel.b;const p=dbToScr(Math.min(a[0],b[0]),Math.min(a[1],b[1])),q=dbToScr(Math.max(a[0],b[0]),Math.max(a[1],b[1]));x.strokeStyle='#8F4F3B';x.setLineDash([6,4]);x.lineWidth=2;x.strokeRect(p[0],p[1],q[0]-p[0],q[1]-p[1]);x.setLineDash([]);x.fillStyle='rgba(143,79,59,.08)';x.fillRect(p[0],p[1],q[0]-p[0],q[1]-p[1])}
   Object.values(DBK.busy).forEach(b=>{const p=dbToScr(b[0],b[1]);const t=(performance.now()/600)%1;x.strokeStyle='#8F4F3B';x.lineWidth=2.5;x.beginPath();x.arc(p[0],p[1],9,t*6.28,t*6.28+4.2);x.stroke()});if(Object.keys(DBK.busy).length)setTimeout(dbOvSoon,40);
   if(DBK.prevUntil&&performance.now()<DBK.prevUntil){const k=DBR[DBK.tool]?DBK.tool:dbBrush();const b=DBR[k],bv=dbBS(k);const r=Math.max(1,bv.sz/2*v.k);const cx=W/2,cy=H/2;
@@ -7887,7 +7887,7 @@ function dbUp(e){const P=DBK.ptr.get(e.pointerId);DBK.ptr.delete(e.pointerId);cl
   if(DBK.pan&&DBK.pan.id===e.pointerId){const pn=DBK.pan;DBK.pan=null;if(P&&P.t==='touch'&&!DBK.ges&&performance.now()-pn.t0<380&&Math.hypot(P.x-P.x0,P.y-P.y0)<9&&window.DBY&&DBY.tapSel)DBY.tapSel(P.x,P.y);return}
   if(DBK.vpd&&DBK.vpd.id===e.pointerId){const a=DBK.vpd.a,i=DBK.vpd.i;DBK.vpd=null;dbDirty();dbLiveDoc();return}
   if(DBK.tsel&&DBK.tsel.id===e.pointerId){dbTselDone();return}
-  if(DBK.lasso&&DBK.lid===e.pointerId){const L=DBK.lasso;DBK.lasso=null;dbOvSoon();if(DBK.hatchOn){DBK.hatchOn=0;if(L.length>4)dbHatch(L);return}if(L.length>4)dbFlLasso(L);return}
+  if(DBK.lasso&&DBK.lid===e.pointerId){let L=DBK.lasso;DBK.lasso=null;dbOvSoon();const pm_=DBK.hatchOn&&window.DBY&&DBY.pathMode();let ex=0;L.forEach(p=>{ex=Math.max(ex,Math.hypot(p[0]-L[0][0],p[1]-L[0][1]))});const tap=ex*DBK.view.k<8;if(!tap&&dbOrtoOn())L=dbOrthoPoly(L,pm_);if(DBK.hatchOn){DBK.hatchOn=0;if(tap&&!pm_){dbHatchFill(L[0][0],L[0][1]);return}if(L.length>(dbOrtoOn()?2:4))dbHatch(L);return}if(L.length>(dbOrtoOn()?2:4))dbFlLasso(L);return}
   const st=DBK.st;if(!st||st.id!==e.pointerId)return;
   if(st.mode==='free'&&!st.line){const r=st.raw[st.raw.length-1];for(let i=1;i<=3;i++){const f=i/3;dbFeed(st,st.sm[0]+(r[0]-st.sm[0])*f,st.sm[1]+(r[1]-st.sm[1])*f,r[2])}}
   if(st.mode==='guide'&&!st.dir&&st.raw.length){const q=st.raw[0];dbFeed(st,q[0],q[1],q[2])}
@@ -7911,6 +7911,14 @@ function dbPickAt(sx,sy){const [x,y]=dbToDoc(sx,sy);const d=DBK.doc;if(x<0||y<0|
 
 /* ---------- fill ---------- */
 function dbFill(x,y){const d=DBK.doc,l=dbAL();x=Math.floor(x);y=Math.floor(y);if(!l||x<0||y<0||x>=d.w||y>=d.h)return;
+  const F=dbFlood(x,y);if(!F)return;const {M,r}=F;const W=d.w,H=d.h;
+  const bk=DBK.bak.getContext('2d');bk.globalCompositeOperation='copy';bk.drawImage(l.cv,0,0);bk.globalCompositeOperation='source-over';
+  const id=l.ctx.getImageData(r[0],r[1],r[2],r[3]);const D2=id.data;const m=/^#?([\da-f]{6})$/i.exec(DBK.col);const cv=parseInt(m?m[1]:'000000',16);const R=(cv>>16)&255,G=(cv>>8)&255,B=cv&255;
+  for(let j=0;j<r[3];j++)for(let i=0;i<r[2];i++){const X=r[0]+i,Y=r[1]+j;let hit=M[Y*W+X];if(!hit){/* grow 1px under antialiased edges */hit=(X>0&&M[Y*W+X-1])||(X<W-1&&M[Y*W+X+1])||(Y>0&&M[(Y-1)*W+X])||(Y<H-1&&M[(Y+1)*W+X])}
+    if(hit){const o=(j*r[2]+i)*4;D2[o]=R;D2[o+1]=G;D2[o+2]=B;D2[o+3]=255}}
+  l.ctx.putImageData(id,r[0],r[1]);l.dirty=true;dbPush(dbPx(l,r,DBK.bak));dbLiveRect(l,r)}
+/* region under a point, bounded by the ink of all visible layers */
+function dbFlood(x,y){const d=DBK.doc;x=Math.floor(x);y=Math.floor(y);if(x<0||y<0||x>=d.w||y>=d.h)return null;
   const W=d.w,H=d.h;const cc=dbCv(W,H),cx=cc.getContext('2d',{willReadFrequently:true});DBK.L.forEach(q=>{if(!q.vis||q.id===d.anLy||q.id===d.liLy)return;cx.globalAlpha=q.op;cx.drawImage(q.cv,0,0)});
   const src=cx.getImageData(0,0,W,H).data;const i0=(y*W+x)*4;const r0=src[i0],g0=src[i0+1],b0=src[i0+2],a0=src[i0+3];const tol=40;
   const same=i=>{const j=i*4;return Math.abs(src[j]-r0)+Math.abs(src[j+1]-g0)+Math.abs(src[j+2]-b0)+Math.abs(src[j+3]-a0)*1.2<=tol*3};
@@ -7918,12 +7926,19 @@ function dbFill(x,y){const d=DBK.doc,l=dbAL();x=Math.floor(x);y=Math.floor(y);if
   while(stack.length){let i=stack.pop();if(M[i])continue;const yy=(i/W)|0;let a=i,b=i;const row=yy*W;while(a>row&&!M[a-1]&&same(a-1))a--;while(b<row+W-1&&!M[b+1]&&same(b+1))b++;
     for(let k=a;k<=b;k++){M[k]=1;n++;if(yy>0&&!M[k-W]&&same(k-W))stack.push(k-W);if(yy<H-1&&!M[k+W]&&same(k+W))stack.push(k+W)}
     const ax=a-row,bx=b-row;if(ax<x0)x0=ax;if(bx>x1)x1=bx;if(yy<y0)y0=yy;if(yy>y1)y1=yy;if(n>W*H*.98)break}
-  const r=dbRect(x0-2,y0-2,x1-x0+5,y1-y0+5,W,H);if(!r)return;
-  const bk=DBK.bak.getContext('2d');bk.globalCompositeOperation='copy';bk.drawImage(l.cv,0,0);bk.globalCompositeOperation='source-over';
-  const id=l.ctx.getImageData(r[0],r[1],r[2],r[3]);const D2=id.data;const m=/^#?([\da-f]{6})$/i.exec(DBK.col);const cv=parseInt(m?m[1]:'000000',16);const R=(cv>>16)&255,G=(cv>>8)&255,B=cv&255;
-  for(let j=0;j<r[3];j++)for(let i=0;i<r[2];i++){const X=r[0]+i,Y=r[1]+j;let hit=M[Y*W+X];if(!hit){/* grow 1px under antialiased edges */hit=(X>0&&M[Y*W+X-1])||(X<W-1&&M[Y*W+X+1])||(Y>0&&M[(Y-1)*W+X])||(Y<H-1&&M[(Y+1)*W+X])}
-    if(hit){const o=(j*r[2]+i)*4;D2[o]=R;D2[o+1]=G;D2[o+2]=B;D2[o+3]=255}}
-  l.ctx.putImageData(id,r[0],r[1]);l.dirty=true;dbPush(dbPx(l,r,DBK.bak));dbLiveRect(l,r)}
+  const r=dbRect(x0-2,y0-2,x1-x0+5,y1-y0+5,W,H);if(!r)return null;return {M,r,n}}
+/* tap with the hatch tool: fill the whole enclosed area with the chosen texture or hatch lines */
+function dbHatchFill(x,y){const d=DBK.doc,l=dbAL();if(!l||!l.vis)return;const F=dbFlood(x,y);if(!F)return;const {M,r}=F;const W=d.w,H=d.h;if(F.n>W*H*.9){toast(tt('That area is open: close it with lines first.','Esa área está abierta: ciérrala con líneas primero.'));return}
+  const mk=dbCv(r[2],r[3]),mc=mk.getContext('2d');const md=mc.createImageData(r[2],r[3]);const D2=md.data;for(let j=0;j<r[3];j++)for(let i=0;i<r[2];i++){const X=r[0]+i,Y=r[1]+j;let hit=M[Y*W+X];if(!hit)hit=(X>0&&M[Y*W+X-1])||(X<W-1&&M[Y*W+X+1])||(Y>0&&M[(Y-1)*W+X])||(Y<H-1&&M[(Y+1)*W+X]);if(hit)D2[(j*r[2]+i)*4+3]=255}mc.putImageData(md,0,0);
+  const tc=dbCv(r[2],r[3]),tx=tc.getContext('2d');tx.translate(-r[0],-r[1]);const T=window.DBS&&DBS.TEX[DBK.ha];const v=dbBS(dbBrush());
+  if(T&&!T.o&&window.DBY&&DBY.texFill)DBY.texFill(tx,r);
+  else{const sp=(DBK.hs||12)*Math.max(1,v.sz/5);const angs=DBK.ha==='x'?[45,135]:[isNaN(+DBK.ha)?45:+(DBK.ha??45)];tx.strokeStyle=DBK.col;tx.lineWidth=Math.max(1,v.sz*.35);tx.lineCap='round';const cx=r[0]+r[2]/2,cy=r[1]+r[3]/2,R=Math.hypot(r[2],r[3])/2+sp;angs.forEach(a=>{const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);tx.beginPath();for(let t=-R;t<=R;t+=sp){const px=cx-s*t,py=cy+c*t;tx.moveTo(px-c*R,py-s*R);tx.lineTo(px+c*R,py+s*R)}tx.stroke()})}
+  tx.setTransform(1,0,0,1,0,0);tx.globalCompositeOperation='destination-in';tx.drawImage(mk,0,0);
+  const bk=dbCv(W,H);bk.getContext('2d').drawImage(l.cv,0,0);l.ctx.save();l.ctx.globalAlpha=v.op;l.ctx.drawImage(tc,r[0],r[1]);l.ctx.restore();l.dirty=true;dbPush(dbPx(l,r,bk));dbLiveRect(l,r)}
+/* Ortogonal guide: a lasso / hatch outline made only of horizontal and vertical sides */
+function dbOrthoPoly(L,open){if(!L||L.length<2)return L;let P=dbTrzS(L.map(p=>[p[0],p[1]]),10/Math.max(.1,DBK.view.k));const out=[P[0].slice()];for(let i=1;i<P.length;i++){const a=out[out.length-1],p=P[i];if(Math.abs(p[0]-a[0])>=Math.abs(p[1]-a[1]))out.push([p[0],a[1]]);else out.push([a[0],p[1]])}
+  if(!open&&out.length>2){const a=out[out.length-1],b=out[0];if(Math.abs(a[0]-b[0])>.5&&Math.abs(a[1]-b[1])>.5)out.push(Math.abs(a[0]-b[0])<Math.abs(a[1]-b[1])?[b[0],a[1]]:[a[0],b[1]])}return out}
+const dbOrtoOn=()=>!!(DBK.doc&&DBK.doc.guide&&DBK.doc.guide.m==='orto');
 
 /* ---------- floating selection (lasso, move layer, pasted image, text) ---------- */
 function dbFlStart(o){/* o:{cv,x,y,kind,ly,newLayer,copy,src} x,y = centre */DBK.fl={s:1,r:0,fx:1,fy:1,...o};dbFlRender();dbFbar()}
@@ -8711,7 +8726,7 @@ function act(k){if(k==='wshp'){shpStart();return}if(/^vb:/.test(k)){vbArm(k.slic
   else if(k.startsWith('op:')&&o.k==='_shp'){const f=k[3],v=Math.round((parseFloat(String(k.slice(5)).replace(',','.'))||0)*1000)/10;if(v>0){if(f==='w')o.w=v;else if(f==='h')o.h=v}}
   else if(k.startsWith('op:')&&isoV(o)&&o.hw){const f=k[3],v=Math.round((parseFloat(String(k.slice(5)).replace(',','.'))||0)*100);if(f==='w')o.w=Math.max(30,v);else if(f==='h')o.h=Math.max(30,v);else o.sl=Math.max(0,v);isoOpPos(o)}
   else if(k==='dup'){const n={...J([o])[0],id:'y'+uid(),x:o.x+(o.k==='_floor'?0:30/DBK.view.k),y:o.y+30/DBK.view.k,s:Math.floor(Math.random()*1e6)};delete n.fl;if(o.k==='_floor'){delete n.base;L.push(n);DBK.ys=n.id;setLevel(n,(Math.max(...floors().map(f=>f.lv||0)))+2.5)}else{L.push(n);DBK.ys=n.id;snapFloor(n)}}
-  else if(k==='del'){DBK.doc.sym=L.filter(q=>q!==o);setTimeout(selBack,0);if(o.k==='_floor'){DBK.doc.sym.forEach(q=>{if(q.fl===o.id)delete q.fl});if(o.base){const f=floors()[0];if(f){f.base=1}}relevel()}DBK.ys=null}
+  else if(k==='del'){DBK.doc.sym=L.filter(q=>q!==o);setTimeout(selBack,0);if(o.k==='_floor'){DBK.doc.sym.forEach(q=>{if(q.fl===o.id)delete q.fl;if(q.lvl===o.id)delete q.lvl});if(DBK.doc.lvly&&DBK.doc.lvly[o.id]){const ly=dbLy(DBK.doc.lvly[o.id]);delete DBK.doc.lvly[o.id];if(ly)ly.vis=true}if(DBK.doc.lvc===o.id)DBK.doc.lvc=null;LVSIG='';if(o.base){const f=floors()[0];if(f){f.base=1}}relevel()}DBK.ys=null}
   else if(k==='ok'){DBK.ys=null;bar();selBack();dbOvSoon();return}
   render();commit(before);dbOvSoon()}
 function bar(){bar0();const b=$('#dbYB'),ed=$('#dbEd');if(!b||!ed)return;const o=DBK.doc&&cur();const w=walling()||(o&&o.k==='_wall');b.classList.toggle('dbyside',!!w);if(!w){b.style.top='';return}const btn=$('#dbSTools [data-dbtool="wall"]');const E=ed.getBoundingClientRect();const bt=btn?btn.getBoundingClientRect().top-E.top:80;b.style.top=Math.max(8,Math.min(E.height-b.offsetHeight-12,bt-8))+'px'}
@@ -8778,9 +8793,10 @@ function texHatch(L){if(String(DBK.ha).startsWith('u_')&&!DBS.TEX[DBK.ha])matSyn
   if(T.o){let pts=[L[0]];for(const p of L){const q=pts[pts.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>3/DBK.view.k)pts.push(p)}DBS.tex(x,DBK.ha,null,pts,{u,lw:Math.max(1,lw()*.85),col:DBK.col,seed:Math.floor(Math.random()*1e6)})}
   else{const P=new Path2D();L.forEach((p,i)=>i?P.lineTo(p[0],p[1]):P.moveTo(p[0],p[1]));P.closePath();DBS.tex(x,DBK.ha,P,[x0,y0,x1-x0,y1-y0],{u,lw:Math.max(.9,lw()*.7),col:DBK.col,seed:Math.floor(Math.random()*1e6)})}
   x.restore();const r=dbRect(x0-m,y0-m,x1-x0+m*2,y1-y0+m*2,d.w,d.h);if(r){l.dirty=true;dbPush(dbPx(l,r,bk));dbLiveRect(l,r)}return true}
+function texFill(x,r){if(String(DBK.ha).startsWith('u_')&&!DBS.TEX[DBK.ha])matSync();const P=new Path2D();P.rect(r[0],r[1],r[2],r[3]);DBS.tex(x,DBK.ha,P,[r[0],r[1],r[2],r[3]],{u:texU(),lw:Math.max(.9,lw()*.7),col:DBK.col,seed:Math.floor(Math.random()*1e6)})}
 function pathMode(){const T=DBS.TEX[DBK.ha];return !!(T&&T.o)}
 function hatchPanel(el){matSync();const cur=String(DBK.ha??45);const ch=(v,n)=>`<button type="button" class="dbchip sm" data-dbha="${v}" aria-pressed="${cur===String(v)}">${esc(n)}</button>`;const TX=Object.entries(DBS.TEX);
-  el.innerHTML=`<div class="dbph">${esc(tt('Hatching and textures','Hachurado y texturas'))}</div>
+  el.innerHTML=`<div class="dbph">${esc(tt('Hatching and textures','Hachurado y texturas'))}</div><p class="small muted dbhfill">${esc(tt('Draw around an area, or just tap inside a closed area to fill all of it.','Rodea un área, o solo toca dentro de un área cerrada para rellenarla completa.'))}</p>
    <div class="dbhl">${esc(tt('Lines','Líneas'))}</div><div class="dbgm">${[[45,'45°'],[135,'135°'],[0,tt('Horizontal','Horizontal')],[90,tt('Vertical','Vertical')],['x',tt('Cross','Cruzado')]].map(([v,n])=>ch(v,n)).join('')}</div>
    <div class="dbhl">${esc(tt('Materials (draw around an area)','Materiales (rodea un área)'))}</div><div class="dbgm">${TX.filter(([k,t])=>!t.o&&!t.user).map(([k,t])=>ch(k,tt(t.n[0],t.n[1]))).join('')}</div>
    <div class="dbhl">${esc(tt('My materials','Mis materiales'))}</div><div class="dbgm dbmymat">${TX.filter(([k,t])=>t.user).map(([k,t])=>ch(k,t.n[0])).join('')}<button type="button" class="dbchip sm dbyadd" data-dbmat="new:1">+ ${esc(tt('From a photo','Desde una foto'))}</button></div>
@@ -9434,9 +9450,14 @@ function levelApply(){const d=DBK.doc;if(!lvOn())return;const L=lvList();const i
   const op=d.lvo==null?.2:d.lvo;DBK.L.forEach(l=>{if(SL(l.id)||l.id===d.shLy||l.id===d.anLy||l.id===d.liLy)return;const t=lvLayerOf(l);if(t===d.lvc){l.vis=true;l.op=1}else if(t===below){l.vis=true;l.op=op}else l.vis=false});
   const al=d.lvly[d.lvc]&&dbLy(d.lvly[d.lvc]);if(al)DBK.ai=DBK.L.indexOf(al);else{const k=DBK.L.findIndex(l=>!SL(l.id)&&l.id!==d.shLy&&l.id!==d.anLy&&lvLayerOf(l)===d.lvc);if(k>=0)DBK.ai=k}
   dbStageBuild();DBK.ys=null;bar();render();dbDirty();dbLiveDoc();dbOvSoon();if(DBK.panel==='layers')dbPanelRef()}
+/* delete a level: its floor goes, what was drawn on it stays (objects drop to the level below, its layer stays as a normal layer) */
+function lvDel(id){const d=DBK.doc;if(!d||!id)return;const F=floors();const f=F.find(q=>q.id===id);if(!f)return;if(F.length<2){toast(tt('This is the only level.','Es el único nivel.'));return}
+  if(!confirm(tt('Delete level ','¿Borrar el nivel ')+lvTxt(f.lv||0).replace('N.P.T. ','')+tt('? What you drew on it stays.','? Lo que dibujaste en él se queda.')))return;
+  const before=J(d.sym);const L=lvList();const i=L.indexOf(f);const to=(L[i-1]||L[i+1]||{}).id;d.sym=d.sym.filter(q=>q!==f);d.sym.forEach(q=>{if(q.lvl===id){if(to)q.lvl=to;else delete q.lvl}if(q.fl===id)delete q.fl});if(f.base){const nb=floors()[0];if(nb)nb.base=1}relevel();
+  if(d.lvly&&d.lvly[id]){const ly=dbLy(d.lvly[id]);delete d.lvly[id];if(ly)ly.vis=true}if(d.lvc===id)d.lvc=to||null;if(DBK.ys===id)DBK.ys=null;LVSIG='';render();commit(before);levelApply();levelSync(true);dbSide&&dbSide();toast(tt('Level deleted','Nivel borrado'))}
 function levelBar(){let b=$('#dbLvB');const ed=$('#dbEd');if(!lvOn()||!ed){b&&b.remove();return}if(!b){b=document.createElement('div');b.id='dbLvB';b.className='dblvb';ed.append(b)}const d=DBK.doc;const L=lvList().slice().reverse();const op=d.lvo==null?.2:d.lvo;
-  b.innerHTML=`<span class="small muted">${esc(tt('Level','Nivel'))}</span>${L.map(f=>`<button type="button" class="dbchip sm" data-dblv="${f.id}" aria-pressed="${f.id===d.lvc}">${esc(lvTxt(f.lv||0).replace('N.P.T. ',''))}</button>`).join('')}<button type="button" class="dbchip sm" data-dblvadd="1" title="${esc(tt('Add a level above','Agregar un nivel arriba'))}">+</button><label class="dbrng" title="${esc(tt('Level below','Nivel de abajo'))}">${esc(tt('Below','Abajo'))} <input type="range" id="dbLvO" min="0" max="60" value="${Math.round(op*100)}"><span>${Math.round(op*100)}%</span></label>`}
-document.addEventListener('click',e=>{if(e.target.closest('[data-dblvadd]')){lvAdd();return}const t=e.target.closest('[data-dblv]');if(!t||!DBK.doc)return;DBK.doc.lvc=t.dataset.dblv;LVSIG='';levelApply();levelSync();toast(tt('Drawing on level ','Dibujando en el nivel ')+t.textContent)});
+  b.innerHTML=`<span class="small muted">${esc(tt('Level','Nivel'))}</span>${L.map(f=>`<button type="button" class="dbchip sm" data-dblv="${f.id}" aria-pressed="${f.id===d.lvc}">${esc(lvTxt(f.lv||0).replace('N.P.T. ',''))}</button>`).join('')}<button type="button" class="dbchip sm" data-dblvadd="1" title="${esc(tt('Add a level above','Agregar un nivel arriba'))}">+</button>${L.length>1?`<button type="button" class="dbchip sm" data-dblvdel="1" title="${esc(tt('Delete this level','Borrar este nivel'))}" aria-label="${esc(tt('Delete this level','Borrar este nivel'))}">${dic('trash')}</button>`:''}<label class="dbrng" title="${esc(tt('Level below','Nivel de abajo'))}">${esc(tt('Below','Abajo'))} <input type="range" id="dbLvO" min="0" max="60" value="${Math.round(op*100)}"><span>${Math.round(op*100)}%</span></label>`}
+document.addEventListener('click',e=>{if(e.target.closest('[data-dblvadd]')){lvAdd();return}if(e.target.closest('[data-dblvdel]')){lvDel(DBK.doc&&DBK.doc.lvc);return}const t=e.target.closest('[data-dblv]');if(!t||!DBK.doc)return;DBK.doc.lvc=t.dataset.dblv;LVSIG='';levelApply();levelSync();toast(tt('Drawing on level ','Dibujando en el nivel ')+t.textContent)});
 document.addEventListener('input',e=>{if(e.target.id!=='dbLvO'||!DBK.doc)return;DBK.doc.lvo=+e.target.value/100;const sp=e.target.nextElementSibling;if(sp)sp.textContent=e.target.value+'%';levelApply()});
 /* doc changes (undo/redo, live) */
 function onDoc(){LVSIG='';if(DBK.doc&&DBK.doc.sym)DBK.doc.sym=J(DBK.doc.sym);if(DBK.ys&&!cur())DBK.ys=null;render();bar()}
@@ -9543,7 +9564,8 @@ function adoptLayer(o){const d=DBK.doc;const l=dbAL();if(!l||l.id===d.shLy||l.id
 function lyMove(o,dir){const before=J(DBK.doc.sym);delete o.ly;if(dir==='f')o.lk=o.lk==='b'?undefined:'f';else o.lk=o.lk==='f'?undefined:'b';if(!o.lk)delete o.lk;render();commit(before);const l=lyFor(o,false);toast(tt('Now on the layer “','Ahora en la capa “')+(l?l.n:'')+'”');dbOvSoon()}
 
 /* finger on the sheet: drag = move around, tap on a thing = select it (and its handles work with the finger too) */
-function tapSel(sx,sy){if(!DBK.doc||Y.arm)return false;const [x,y]=dbToDoc(sx,sy);let g=hit(x,y);if(!g){const r=14/DBK.view.k;for(const [dx,dy] of [[r,0],[-r,0],[0,r],[0,-r]]){g=hit(x+dx,y+dy);if(g)break}}
+function tapSel(sx,sy){if(!DBK.doc)return false;const [x,y]=dbToDoc(sx,sy);let g=hit(x,y);if(!g){const r=14/DBK.view.k;for(const [dx,dy] of [[r,0],[-r,0],[0,r],[0,-r]]){g=hit(x+dx,y+dy);if(g)break}}
+  /* a finger tap never places: with a tool armed it selects what it touches (so anything can be picked and deleted) */if(Y.arm||Y.sp){if(!g)return false;disarm()}
   if(!g){const cu=cutHit(sx,sy,26),gl=cu?null:glHit(sx,sy,22);if(cu||gl){if(DBK.tool!=='sym'){Y.selPrev=DBK.tool;dbSetTool('sym');DBK.panel='';dbTop();dbPanelRef()}DBK.ys=null;Y.ms=null;Y.cs=cu?cu.id:null;Y.gs=gl?gl.id:null;bar();dbOvSoon();try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}return true}
     {const tz=dbTrzHit(x,y,16/DBK.view.k);if(tz&&dbTrzLift(tz)){if(DBK.ys){DBK.ys=null;bar()}dbOvSoon();return true}}
     if(DBK.ys){DBK.ys=null;bar();selBack();dbOvSoon();return true}return false}
@@ -9905,7 +9927,7 @@ function iShMask(W_,H_){const d=DBK.doc;const M=document.createElement('canvas')
 
 function isoMatChips(o){const m=o?(o.em||'blk'):Y.ew.m;const c=(a,lab,on)=>`<button type="button" class="dbchip sm" data-dbyb="${a}" aria-pressed="${!!on}">${esc(lab)}</button>`;return `<div class="dbysc">${Object.keys(EWN).map(q=>c('ewm:'+q,tt(EWN[q][0],EWN[q][1]),m===q)).join('')}${mats().map(q=>c('ewm:u_'+q.id,q.n,m==='u_'+q.id)).join('')}</div>`}
 
-window.DBY={arqPanel,arqAct,shpStart,histDo,handlesOf:handles,isoSc:isoS,dxfExport,aiWalls,secAuto,isoLinkNew,isoBuild,tbPanel,tbCanvas,free,autoDims,rmStart,rmArea,schPanel,schData,northTool,northSync,secProj,paperHook,cutStart,ulToggle,secSync,glStart,modeRow:()=>modeRow(),lvTool,lvAdd,armK,slabTool,dm:()=>dm(),tapSel,selBack,fingerGrab,modeInit,eMode,matPanel,matSync,handRow,sunPanel,sunPos,lightPanel,lighting,shDown,shOff,loupeAt,shadows,levelSync,dimAdd,annoDown,noteDown,snapPt,shadowPanel,renderPanel,rescale,scaleSlider,walling,wallTool,scaleRef,add,arm,disarm,render,ov,down,hover,pgUp,move,up,bar,panel,away,texHatch,pathMode,hatchPanel,onDoc,dropLayer,act};
+window.DBY={texFill,arqPanel,arqAct,shpStart,histDo,handlesOf:handles,isoSc:isoS,dxfExport,aiWalls,secAuto,isoLinkNew,isoBuild,tbPanel,tbCanvas,free,autoDims,rmStart,rmArea,schPanel,schData,northTool,northSync,secProj,paperHook,cutStart,ulToggle,secSync,glStart,modeRow:()=>modeRow(),lvTool,lvAdd,armK,slabTool,dm:()=>dm(),tapSel,selBack,fingerGrab,modeInit,eMode,matPanel,matSync,handRow,sunPanel,sunPos,lightPanel,lighting,shDown,shOff,loupeAt,shadows,levelSync,dimAdd,annoDown,noteDown,snapPt,shadowPanel,renderPanel,rescale,scaleSlider,walling,wallTool,scaleRef,add,arm,disarm,render,ov,down,hover,pgUp,move,up,bar,panel,away,texHatch,pathMode,hatchPanel,onDoc,dropLayer,act};
 })();
 
 /*CRO*/
