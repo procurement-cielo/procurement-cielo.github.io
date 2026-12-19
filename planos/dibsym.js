@@ -58,13 +58,14 @@ function sk(x,prims,o){const r=rng(o.seed||7);const t=o.t==null?1:o.t;const hf=H
     else if(k==='p'){const p=q[1],n=p.length/2;for(let i=0;i<n-1;i++)line(p[i*2],p[i*2+1],p[i*2+2],p[i*2+3]);if(q[2]&&n>2)line(p[n*2-2],p[n*2-1],p[0],p[1])}
     else if(k==='s')smooth(q[1],q[2]);
     else if(k==='d'){if(t>.6){x.beginPath();x.arc(q[1],q[2],q[3],0,7);x.fillStyle=x.strokeStyle;x.fill()}}
+    else if(k==='pw'){const p=q[1];x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.closePath();x.save();x.fillStyle=q[2]||'#fff';x.globalAlpha=Math.min(1,t*1.4);x.fill();x.restore()}
     else if(k==='pf'){if(t>.6){const p=q[1];x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.closePath();x.fillStyle=x.strokeStyle;x.fill()}}
     else if(k==='t'){if(t>.6){x.save();x.fillStyle=x.strokeStyle;x.font=`600 ${q[4]}px Montserrat,system-ui,sans-serif`;x.textBaseline='bottom';x.fillText(q[3],q[1],q[2]);x.restore()}}}x.setLineDash([])}
 
 /* bounding box of primitives */
 function bbox(prims){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
   for(const q of prims){const k=q[0];if(k==='l'){add(q[1],q[2]);add(q[3],q[4])}else if(k==='r'||k==='rr'){add(q[1],q[2]);add(q[1]+q[3],q[2]+q[4])}else if(k==='c'||k==='d'){add(q[1]-q[3],q[2]-q[3]);add(q[1]+q[3],q[2]+q[3])}else if(k==='e'){add(q[1]-q[3],q[2]-q[4]);add(q[1]+q[3],q[2]+q[4])}
-    else if(k==='a'){const a0=q[4],a1=q[5];for(let a=a0;a<=a1+.01;a+=Math.max(1,(a1-a0)/24))add(q[1]+Math.cos(a*Math.PI/180)*q[3],q[2]+Math.sin(a*Math.PI/180)*q[3])}else if(k==='p'||k==='s'||k==='pf'){for(let i=0;i<q[1].length;i+=2)add(q[1][i],q[1][i+1])}}
+    else if(k==='a'){const a0=q[4],a1=q[5];for(let a=a0;a<=a1+.01;a+=Math.max(1,(a1-a0)/24))add(q[1]+Math.cos(a*Math.PI/180)*q[3],q[2]+Math.sin(a*Math.PI/180)*q[3])}else if(k==='p'||k==='s'||k==='pf'||k==='pw'){for(let i=0;i<q[1].length;i+=2)add(q[1][i],q[1][i+1])}}
   return x0>x1?[0,0,1,1]:[x0,y0,x1-x0,y1-y0]}
 
 /* ---------- reusable parts ---------- */
@@ -111,7 +112,7 @@ const treeGP=(d,seed)=>{const r=d/2;const c=canopy(0,0,r,r*.92,10,seed);const o=
 
 /* ---------- library ---------- */
 /* each: n [en,es], c category, sp spaces, w,h default plan size (cm), p(w,h) plan prims, e(w,h) elevation prims (optional, y up is negative), rs 'w'|'wh' resizable */
-const CAT=[['mob',['Furniture','Mobiliario']],['dor',['Bedroom','Dormitorio']],['coc',['Kitchen','Cocina']],['ban',['Bathroom','Baño']],['lav',['Laundry & equipment','Lavandería y equipos']],['ext',['Outdoor & planting','Exterior y vegetación']],['per',['People & cars','Personas y autos']],['abe',['Doors & windows','Puertas y ventanas']],['esc',['Stairs','Escaleras']],['not',['North','Norte']],['ilu',['Lighting','Iluminación']]];
+const CAT=[['mob',['Furniture','Mobiliario']],['dor',['Bedroom','Dormitorio']],['coc',['Kitchen','Cocina']],['ban',['Bathroom','Baño']],['lav',['Laundry & equipment','Lavandería y equipos']],['ext',['Outdoor & planting','Exterior y vegetación']],['per',['People & cars','Personas y autos']],['abe',['Doors & windows','Puertas y ventanas']],['esc',['Stairs','Escaleras']],['not',['North','Norte']],['tec',['Roofs','Techos']],['ilu',['Lighting','Iluminación']]];
 const SPC=[['sala',['Living room','Sala']],['com',['Dining','Comedor']],['coc',['Kitchen','Cocina']],['dor',['Bedroom','Dormitorio']],['ban',['Bathroom','Baño']],['lav',['Laundry','Lavandería']],['ofi',['Office','Oficina']],['ext',['Outdoors','Exterior']]];
 const SYM={
  sofa3:{n:['3-seat sofa','Sofá 3 plazas'],c:'mob',sp:['sala'],w:210,h:90,p:w=>sofaP(w,3),e:w=>sofaE(w)},
@@ -306,6 +307,28 @@ function stairDef(key,H,sw){const s=SYM[key]||{};H=H||280;sw=sw||100;if(s.sk==='
   if(sk==='L'){const nT=T-(ld?1:3);const k1=Math.ceil(nT/2),k2=nT-k1;return [sw+k2*STT,sw+k1*STT]}
   const nT=T-(ld?1:7);const k1=Math.ceil(nT/2);return [2*sw+20,sw+k1*STT]}
 function northP(w){const r=w/2;return [C(0,0,r*.72),P([0,-r,-r*.34,r*.5,0,r*.24],1),['pf',[0,-r,r*.34,r*.5,0,r*.24]],L(0,r*.24,0,r*.72),['t',-r*.17,-r*1.06,'N',Math.round(r*.5)],L(0,-r*1.6,0,-r*1.58)]}
+/* parametric roofs: o.rt G gable | H hip | S shed | F flat, o.rp slope %, o.rz eave height (iso). Plan: outline, ridge, hips, slope arrows. */
+function roofGeo(w,h,o){const rt=(o&&o.rt)||'G',sp=((o&&o.rp)||30)/100;const long=w>=h;const run=rt==='S'?h:(long?h:w)/2;const rise=rt==='F'?0:run*sp;return {rt,sp,long,rise}}
+function roofArrow(x0,y0,x1,y1,lab,fs){const a=Math.atan2(y1-y0,x1-x0),hd=fs*.7;return [L(x0,y0,x1,y1),L(x1,y1,x1-Math.cos(a-.45)*hd,y1-Math.sin(a-.45)*hd),L(x1,y1,x1-Math.cos(a+.45)*hd,y1-Math.sin(a+.45)*hd),['t',(x0+x1)/2+Math.cos(a+1.57)*fs*.9-fs*.9,(y0+y1)/2+Math.sin(a+1.57)*fs*.9+fs*.35,lab,Math.round(fs)]]}
+function roofP(w,h,o){const g=roofGeo(w,h,o);const W=w/2,H=h/2;const out=[R(-W,-H,w,h)];const fs=Math.max(14,Math.min(w,h)*.07);const lab=(g.rt==='F'?2:Math.round(g.sp*100))+'%';
+  if(g.rt==='G'){if(g.long){out.push(L(-W,0,W,0),...roofArrow(0,-H*.15,0,-H*.75,lab,fs),...roofArrow(0,H*.15,0,H*.75,lab,fs))}else{out.push(L(0,-H,0,H),...roofArrow(-W*.15,0,-W*.75,0,lab,fs),...roofArrow(W*.15,0,W*.75,0,lab,fs))}}
+  else if(g.rt==='H'){if(g.long){const r=W-H;out.push(L(-r,0,r,0),L(-W,-H,-r,0),L(-W,H,-r,0),L(W,-H,r,0),L(W,H,r,0),...roofArrow(0,-H*.15,0,-H*.75,lab,fs),...roofArrow(0,H*.15,0,H*.75,lab,fs))}else{const r=H-W;out.push(L(0,-r,0,r),L(-W,-H,0,-r),L(W,-H,0,-r),L(-W,H,0,r),L(W,H,0,r),...roofArrow(-W*.15,0,-W*.75,0,lab,fs),...roofArrow(W*.15,0,W*.75,0,lab,fs))}}
+  else if(g.rt==='S'){out.push(...roofArrow(0,-H*.6,0,H*.6,lab,fs))}
+  else{const i=15;out.push(R(-W+i,-H+i,w-2*i,h-2*i),...roofArrow(-W*.3,0,W*.3,0,lab,fs))}return out}
+function roofE(w,h,o){const g=roofGeo(w,h,o);const W=w/2,r=g.rise,f=15;const out=[];
+  if(g.rt==='F'){out.push(R(-W,-30,w,30))}
+  else if(g.rt==='S'){out.push(['p',[-W,0,W,0,W,-r,-W,-r],true],L(-W,-f,W,-f))}
+  else if(g.rt==='G'){if(g.long)out.push(['p',[-W,0,W,0,W,-r,-W,-r],true],L(-W,-f,W,-f));else out.push(['p',[-W,0,W,0,0,-r],true],L(-W+f/g.sp*.0,-0,-W,0))}
+  else{const tw=g.long?Math.max(0,W-(h/2)):0;out.push(['p',[-W,0,W,0,tw,-r,-tw,-r],true],L(-W,-f,W,-f))}return out}
+function roofI(w,h,o){const g=roofGeo(w,h,o);const z0=(o&&o.rz!=null)?o.rz:250;const a=(o&&o.a)||0,fx=o&&o.fx;const c=Math.cos(a),s=Math.sin(a);const Rr=(x,y)=>{if(fx)x=-x;return [x*c-y*s,x*s+y*c]};const W=w/2,H=h/2;const P3=(x,y,z)=>{const q=Rr(x,y);return [q[0],q[1],z]};
+  const C=[P3(-W,-H,z0),P3(W,-H,z0),P3(W,H,z0),P3(-W,H,z0)];const zt=z0+g.rise;let F=[];
+  if(g.rt==='F'){const T=C.map(p=>[p[0],p[1],z0+30]);F=[[C[0],C[1],T[1],T[0]],[C[1],C[2],T[2],T[1]],[C[2],C[3],T[3],T[2]],[C[3],C[0],T[0],T[3]],T]}
+  else if(g.rt==='S'){const B0=P3(-W,-H,zt),B1=P3(W,-H,zt);F=[[C[0],C[1],B1,B0],[C[1],C[2],B1],[C[3],C[0],B0],[B0,B1,C[2],C[3]]]}
+  else if(g.rt==='G'){if(g.long){const r0=P3(-W,0,zt),r1=P3(W,0,zt);F=[[C[0],C[1],r1,r0],[C[3],C[2],r1,r0],[C[0],C[3],r0],[C[1],C[2],r1]]}else{const r0=P3(0,-H,zt),r1=P3(0,H,zt);F=[[C[0],C[3],r1,r0],[C[1],C[2],r1,r0],[C[0],C[1],r0],[C[3],C[2],r1]]}}
+  else{if(g.long){const k=W-H,r0=P3(-k,0,zt),r1=P3(k,0,zt);F=[[C[0],C[1],r1,r0],[C[3],C[2],r1,r0],[C[0],C[3],r0],[C[1],C[2],r1]]}else{const k=H-W,r0=P3(0,-k,zt),r1=P3(0,k,zt);F=[[C[0],C[3],r1,r0],[C[1],C[2],r1,r0],[C[0],C[1],r0],[C[3],C[2],r1]]}}
+  F.sort((A,B)=>A.reduce((m,p)=>m+p[0]+p[1]+p[2]*.2,0)/A.length-B.reduce((m,p)=>m+p[0]+p[1]+p[2]*.2,0)/B.length);const out=[];
+  F.forEach(f=>{const pts=f.flatMap(p=>isoP(p[0],p[1],p[2]));const nz=(()=>{const u=[f[1][0]-f[0][0],f[1][1]-f[0][1],f[1][2]-f[0][2]],v=[f[2][0]-f[0][0],f[2][1]-f[0][1],f[2][2]-f[0][2]];const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const L_=Math.hypot(...n)||1;return Math.abs(n[2]/L_)})();out.push(['pw',pts,nz>.95?'#FFFFFF':nz>.5?'#F1F2F0':'#E2E4E1'],['p',pts,true])});return out}
+SYM.roof={n:['Roof','Techo'],c:'tec',sp:['ext'],w:900,h:700,rs:'wh',rf:1,eh:120,p:(w,h,o)=>roofP(w,h,o||{}),e:(w,h,o)=>roofE(w,(o&&o.h)||h,o||{})};
 SYM.north={n:["North arrow","Norte"],c:"not",sp:["sala","ext"],w:140,h:140,p:w=>northP(w||140)};
 const STK={I0:'stI',I1:'stIL',L1:'stL',L0:'stLw',U1:'stU',U0:'stUw',S0:'stS',S1:'stS'};
 [['stI','I',0,['Straight stair','Escalera recta']],['stIL','I',1,['Straight stair, landing','Escalera recta con descanso']],['stL','L',1,['L stair, landing','Escalera en L con descanso']],['stLw','L',0,['L stair, winders','Escalera en L sin descanso']],['stU','U',1,['U stair, landing','Escalera en U con descanso']],['stUw','U',0,['U stair, winders','Escalera en U sin descanso']],['stS','S',0,['Spiral stair','Escalera de caracol']]].forEach(([k,sk,ld,n])=>{SYM[k]={n,c:'esc',sp:['sala','ext'],st:1,sk,ld,eh:280,rs:'wh',p:(w,h,o)=>stairP(w,h,o),e:(w,h,o)=>stairE(w,h,o)};const d=stairDef(k,280,100);SYM[k].w=d[0];SYM[k].h=d[1];SYM[k].ew=sk==='I'?d[1]:sk==='S'?160:Math.max(d[0],d[1])});
@@ -314,7 +337,7 @@ const PARAM={_iw:{n:['Wall (isometric)','Pared isométrica'],f:isoWallPar},_wall
 
 /* ---------- draw one symbol ----------
  o: {k: px per cm, x,y center (px), a rotation (rad), fx mirror, w,h (cm, resizable), lw px, ov px, col, seed, t progress} */
-function prims(key,view,w,h,o){if(PARAM[key])return PARAM[key].f(o||{});const s=SYM[key];if(!s)return [];const W_=w||s.w,H_=h||(view==='e'?(s.eh||0):s.h);if(view==='i')return isoFurn(key,w,h,o);if(view==='e'){if(!s.e)return [];const r_=s.st?s.e(W_,H_||s.eh||0,{...(o||{}),key}):s.e(W_,H_||s.eh||0);return o&&o.sl!=null&&s.sill!=null&&o.sl!==s.sill?tr(r_,0,s.sill-o.sl,0):r_}if(o&&o.cl&&s.pc)return s.pc(W_,H_);return s.st?s.p(W_,H_,{...(o||{}),key}):s.p(W_,H_)}
+function prims(key,view,w,h,o){if(PARAM[key])return PARAM[key].f(o||{});const s=SYM[key];if(!s)return [];const W_=w||s.w,H_=h||(view==='e'?(s.eh||0):s.h);if(view==='i')return s.rf?roofI(W_,H_,o||{}):isoFurn(key,w,h,o);if(s.rf)return view==='e'?roofE(W_,(o&&o.h)||H_,o||{}):roofP(W_,H_,o||{});if(view==='e'){if(!s.e)return [];const r_=s.st?s.e(W_,H_||s.eh||0,{...(o||{}),key}):s.e(W_,H_||s.eh||0);return o&&o.sl!=null&&s.sill!=null&&o.sl!==s.sill?tr(r_,0,s.sill-o.sl,0):r_}if(o&&o.cl&&s.pc)return s.pc(W_,H_);return s.st?s.p(W_,H_,{...(o||{}),key}):s.p(W_,H_)}
 function draw(x,key,view,o){const pr=prims(key,view,o.w,o.h,o);const k=o.k||1;x.save();x.translate(o.x||0,o.y||0);if(view!=='i'&&key!=='_iw'){if(o.a)x.rotate(o.a);if(o.fx)x.scale(-1,1)}x.scale(k,k);x.strokeStyle=o.col||'#1D1F1E';
   sk(x,pr,{lw:(o.lw||1.5)/k,ov:(o.ov==null?(o.lw||1.5)*3.2:o.ov)/k,j:(o.lw||1.5)*.7/k,seed:o.seed||1,t:o.t});x.restore()}
 function box(key,view,w,h,o){return bbox(prims(key,view,w,h,o))}
@@ -363,6 +386,6 @@ function tex(x,key,clip,area,o){const T=TEX[key];if(!T)return;const r=rng(o.seed
   if(T.o){T.p(x,area,o.u,r,ln,poly,dot,arc,wave,loopy,bump)}
   else{if(clip)x.clip(clip);T.a(x,area,o.u,r,ln,poly,dot,arc,wave,loopy)}
   x.restore()}
-window.DBS={stairSteps,stairDef,STK,isoP,isoPrims,isoBox,isoH,BILL,get H(){return HAND},set H(v){HAND=Math.max(0,Math.min(1,+v||0))},SYM,CAT,SPC,TEX,PARAM,draw,box,prims,sk,bbox,tex,tr,rng,kitMods,offs};
+window.DBS={roofGeo,stairSteps,stairDef,STK,isoP,isoPrims,isoBox,isoH,BILL,get H(){return HAND},set H(v){HAND=Math.max(0,Math.min(1,+v||0))},SYM,CAT,SPC,TEX,PARAM,draw,box,prims,sk,bbox,tex,tr,rng,kitMods,offs};
 })();
 

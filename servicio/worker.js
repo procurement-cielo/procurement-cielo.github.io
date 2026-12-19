@@ -448,6 +448,7 @@ async function iaEscritura(j, env) {
   const img = String(j.img || '');
   if (!/^[A-Za-z0-9+/=]{100,}$/.test(img)) return { error: 'noimg' };
   if (j.mode === 'material') return iaMaterial(img, j, env);
+  if (j.mode === 'paredes') return iaParedes(img, j, env);
   const mate = j.mode === 'mate';
   const prompt = mate
     ? 'The image shows a handwritten arithmetic expression, usually followed by an equals sign. Transcribe ONLY the expression to the left of "=" as plain text using digits, decimal point, + - * / ^ ( ) and sqrt( ). Write × or x (multiplication) as *, ÷ or a fraction bar as / with parentheses where needed, a superscript as ^. If it is not a maths expression, return an empty string.'
@@ -1006,6 +1007,33 @@ async function clima(j) {
 }
 
 // Dibujo: a photo of a material -> a recipe for a hand-drawn hatch pattern at real size
+async function iaParedes(img, j, env) {
+  const prompt = `The image is a hand-drawn architectural floor plan sketch (pen or pencil, maybe rough). Find the WALLS and return them as polylines following the CENTRE of each wall, in image coordinates scaled 0..1000 on both axes (x to the right, y down; 0,0 is the top-left corner of the image, 1000,1000 the bottom-right).
+Rules:
+- One polyline per continuous run of wall; a closed room outline can be one polyline that ends where it starts.
+- Straighten lines: architects mean straight walls and mostly right angles, so snap nearly horizontal/vertical segments to exactly horizontal/vertical.
+- Ignore furniture, text, dimensions, hatching, arrows, grid and stray marks.
+- t: estimated wall thickness class, "ext" for thick outer walls, "int" for thin inner walls.
+- ops: door and window openings that sit in a wall: centre point (0..1000), kind "door" or "window", and width in the same 0..1000 units.
+If you see no walls, return empty lists.`;
+  const schema = { type: 'OBJECT', properties: {
+    walls: { type: 'ARRAY', items: { type: 'OBJECT', properties: { p: { type: 'ARRAY', items: { type: 'NUMBER' } }, t: { type: 'STRING', enum: ['ext', 'int'] } }, required: ['p'] } },
+    ops: { type: 'ARRAY', items: { type: 'OBJECT', properties: { x: { type: 'NUMBER' }, y: { type: 'NUMBER' }, k: { type: 'STRING', enum: ['door', 'window'] }, w: { type: 'NUMBER' } }, required: ['x', 'y', 'k'] } } }, required: ['walls'] };
+  const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/png', data: img } }, { text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.1 } }) });
+  const L = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : await geminiModels(env);
+  let r = null;
+  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404 && !env.UKEY) MODELS = null; }
+  if (!r) return { error: 'nomodel' };
+  if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
+  const g = await r.json();
+  let o; try { o = JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')); } catch (e) { return { error: 'parse' }; }
+  const n = v => Math.max(0, Math.min(1000, +v || 0));
+  const walls = (o.walls || []).slice(0, 120).map(w => ({ p: (w.p || []).slice(0, 200).map(n), t: w.t === 'int' ? 'int' : 'ext' })).filter(w => w.p.length >= 4 && w.p.length % 2 === 0);
+  const ops = (o.ops || []).slice(0, 80).map(q => ({ x: n(q.x), y: n(q.y), k: q.k === 'window' ? 'window' : 'door', w: Math.max(5, Math.min(400, +q.w || 40)) }));
+  return { walls, ops };
+}
 async function iaMaterial(img, j, env) {
   const K = ['stack', 'bond', 'third', 'herring', 'basket', 'plank', 'stone', 'pebble', 'hex', 'terrazzo', 'lines'];
   const D = ['none', 'grain', 'dots', 'speckle', 'veins'];
