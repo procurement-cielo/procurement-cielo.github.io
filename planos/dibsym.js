@@ -8,7 +8,7 @@ function rng(s){s=(s>>>0)||1;return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^
  ['l',x1,y1,x2,y2]  line           ['r',x,y,w,h]  rectangle      ['rr',x,y,w,h,rad] rounded rect
  ['c',cx,cy,r]      circle         ['e',cx,cy,rx,ry] ellipse      ['a',cx,cy,r,a0,a1] arc (deg)
  ['p',[x,y,...],closed] polyline   ['s',[x,y,...],closed] smooth curve   ['d',cx,cy,r] dot   ['w',f] line weight factor */
-const L=(a,b,c,d)=>['l',a,b,c,d],R=(x,y,w,h)=>['r',x,y,w,h],RR=(x,y,w,h,r)=>['rr',x,y,w,h,r],C=(x,y,r)=>['c',x,y,r],E=(x,y,rx,ry)=>['e',x,y,rx,ry],A=(x,y,r,a0,a1)=>['a',x,y,r,a0,a1],P=(pts,cl)=>['p',pts,!!cl],S=(pts,cl)=>['s',pts,!!cl],D=(x,y,r)=>['d',x,y,r],W=f=>['w',f];
+const L=(a,b,c,d)=>['l',a,b,c,d],R=(x,y,w,h)=>['r',x,y,w,h],RR=(x,y,w,h,r)=>['rr',x,y,w,h,r],C=(x,y,r)=>['c',x,y,r],E=(x,y,rx,ry)=>['e',x,y,rx,ry],A=(x,y,r,a0,a1)=>['a',x,y,r,a0,a1],P=(pts,cl)=>['p',pts,!!cl],S=(pts,cl)=>['s',pts,!!cl],D=(x,y,r)=>['d',x,y,r],W=f=>['w',f],DS=on=>['ds',on];
 const RC=(cx,cy,w,h)=>R(cx-w/2,cy-h/2,w,h);
 /* move/rotate primitives (deg) */
 function tr(list,dx,dy,deg){const a=(deg||0)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);const f=(x,y)=>[x*c-y*s+dx,x*s+y*c+dy];const out=[];
@@ -45,6 +45,7 @@ function sk(x,prims,o){const r=rng(o.seed||7);const t=o.t==null?1:o.t;let wf=1;x
   lw();
   for(const q of prims){const k=q[0];
     if(k==='w'){wf=q[1];lw();continue}
+    if(k==='ds'){x.setLineDash(q[1]?[o.lw*3.2,o.lw*2.6]:[]);continue}
     if(k==='l')line(q[1],q[2],q[3],q[4]);
     else if(k==='r'){const [X,Y,w,h]=[q[1],q[2],q[3],q[4]];line(X,Y,X+w,Y);line(X+w,Y,X+w,Y+h);line(X+w,Y+h,X,Y+h);line(X,Y+h,X,Y)}
     else if(k==='rr'){const [X,Y,w,h]=[q[1],q[2],q[3],q[4]];const rd=Math.min(q[5],w/2,h/2);line(X+rd,Y,X+w-rd,Y,1);line(X+w,Y+rd,X+w,Y+h-rd,1);line(X+w-rd,Y+h,X+rd,Y+h,1);line(X,Y+h-rd,X,Y+rd,1);
@@ -55,7 +56,7 @@ function sk(x,prims,o){const r=rng(o.seed||7);const t=o.t==null?1:o.t;let wf=1;x
     else if(k==='p'){const p=q[1],n=p.length/2;for(let i=0;i<n-1;i++)line(p[i*2],p[i*2+1],p[i*2+2],p[i*2+3]);if(q[2]&&n>2)line(p[n*2-2],p[n*2-1],p[0],p[1])}
     else if(k==='s')smooth(q[1],q[2]);
     else if(k==='d'){if(t>.6){x.beginPath();x.arc(q[1],q[2],q[3],0,7);x.fillStyle=x.strokeStyle;x.fill()}}
-    else if(k==='t'){if(t>.6){x.save();x.fillStyle=x.strokeStyle;x.font=`600 ${q[4]}px Montserrat,system-ui,sans-serif`;x.textBaseline='bottom';x.fillText(q[3],q[1],q[2]);x.restore()}}}}
+    else if(k==='t'){if(t>.6){x.save();x.fillStyle=x.strokeStyle;x.font=`600 ${q[4]}px Montserrat,system-ui,sans-serif`;x.textBaseline='bottom';x.fillText(q[3],q[1],q[2]);x.restore()}}}x.setLineDash([])}
 
 /* bounding box of primitives */
 function bbox(prims){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const add=(x,y)=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
@@ -152,9 +153,10 @@ const SYM={
  child:{n:['Child','Niño'],c:'per',sp:['sala','ext','dor'],w:40,h:22,p:()=>[E(0,0,18,9),C(0,0,7.5)],e:()=>[C(0,-104,9),P([-5,-95,-15,-90,-17,-62,-13,-61,-11,-79,-10,-56,-8,0,-2,0,0,-52,2,0,8,0,10,-56,11,-79,13,-61,17,-62,15,-90,5,-95],1)]},
  car:{n:['Car','Auto'],c:'per',sp:['ext'],w:180,h:450,p:()=>[RR(-90,-225,180,450,32),P([-74,-110,74,-110,64,-60,-64,-60],1),RR(-68,-60,136,170,14),P([-66,110,66,110,72,150,-72,150],1),L(-90,-95,-104,-88),L(90,-95,104,-88)],e:()=>[S([-225,-30,-226,-66,-205,-80,-130,-86,-86,-140,58,-146,118,-92,210,-82,226,-62,225,-30],0),C(-150,-33,32),C(150,-33,32),W(.6),C(-150,-33,14),C(150,-33,14),W(1),L(-118,-30,118,-30),L(-225,-30,-182,-30),L(182,-30,225,-30),P([-112,-88,-80,-132,-10,-136,-10,-88],1),P([2,-88,2,-136,52,-138,98,-90],1)]},
  bike:{n:['Bicycle','Bicicleta'],c:'per',sp:['ext'],w:60,h:175,p:()=>[L(0,-85,0,85),L(-28,-70,28,-70),W(.6),L(-4,-88,4,-88),L(-4,85,4,85),W(1)],e:()=>[C(-55,-34,33),C(55,-34,33),P([-55,-34,-12,-34,24,-70,-20,-70,-12,-34],0),L(24,-70,55,-34),L(24,-70,20,-86),L(12,-86,30,-86),L(-20,-70,-24,-80),L(-32,-80,-14,-80)]},
- door:{n:['Swing door','Puerta abatible'],c:'abe',sp:['sala','com','coc','dor','ban','lav','ofi','ext'],w:90,h:15,rs:'w',eh:210,p:(w,h=15)=>[L(-w/2,0,-w/2,h),L(w/2,0,w/2,h),L(-w/2,0,-w/2,-w),W(.6),A(-w/2,0,w,-90,0),W(1)],e:(w,h)=>[R(-w/2,-h,w,h),W(.6),R(-w/2+5,-h+5,w-10,h-5),W(1),L(w/2-14,-100,w/2-6,-100),D(w/2-8,-100,1.5)]},
- door2:{n:['Double door','Puerta doble'],c:'abe',sp:['sala','com','ext'],w:160,h:15,rs:'w',eh:210,p:(w,h=15)=>[L(-w/2,0,-w/2,h),L(w/2,0,w/2,h),L(-w/2,0,-w/2,-w/2),L(w/2,0,w/2,-w/2),W(.6),A(-w/2,0,w/2,-90,0),A(w/2,0,w/2,180,270),W(1)],e:(w,h)=>[R(-w/2,-h,w,h),L(0,-h,0,0),W(.6),R(-w/2+5,-h+5,w/2-7,h-5),R(2,-h+5,w/2-7,h-5),W(1),L(-6,-110,-6,-90),L(6,-110,6,-90)]},
- slide:{n:['Sliding door','Puerta corrediza'],c:'abe',sp:['sala','com','ext','dor'],w:180,h:15,rs:'w',eh:210,p:(w,h=15)=>[L(-w/2,0,-w/2,h),L(w/2,0,w/2,h),R(-w/2,h*.2,w/2+6,3),R(-6,h*.6,w/2+6,3),W(.6),P([w/4-14,-6,w/4+14,-6,w/4+8,-10],0),W(1)],e:(w,h)=>[R(-w/2,-h,w,h),L(0,-h,0,0),W(.6),R(-w/2+5,-h+5,w/2-7,h-10),R(2,-h+5,w/2-7,h-10),W(1),L(-12,-110,-12,-90),L(12,-110,12,-90)]},
+ door:{n:['Swing door','Puerta abatible'],c:'abe',sp:['sala','com','coc','dor','ban','lav','ofi','ext'],w:90,h:15,rs:'w',eh:210,p:(w,h=15)=>[L(-w/2,0,-w/2,h),L(w/2,0,w/2,h),L(-w/2,0,-w/2,-w),W(.45),L(-w/2,0,w/2,0),L(-w/2,h,w/2,h),W(.6),DS(1),A(-w/2,0,w,-90,0),DS(0),W(1)],e:(w,h)=>[R(-w/2,-h,w,h),W(.6),R(-w/2+5,-h+5,w-10,h-5),W(1),L(w/2-14,-100,w/2-6,-100),D(w/2-8,-100,1.5)]},
+ door2:{n:['Double door','Puerta doble'],c:'abe',sp:['sala','com','ext'],w:160,h:15,rs:'w',eh:210,p:(w,h=15)=>[L(-w/2,0,-w/2,h),L(w/2,0,w/2,h),L(-w/2,0,-w/2,-w/2),L(w/2,0,w/2,-w/2),W(.45),L(-w/2,0,w/2,0),L(-w/2,h,w/2,h),W(.6),DS(1),A(-w/2,0,w/2,-90,0),A(w/2,0,w/2,180,270),DS(0),W(1)],e:(w,h)=>[R(-w/2,-h,w,h),L(0,-h,0,0),W(.6),R(-w/2+5,-h+5,w/2-7,h-5),R(2,-h+5,w/2-7,h-5),W(1),L(-6,-110,-6,-90),L(6,-110,6,-90)]},
+ pocket:{n:['Pocket door','Puerta pocket (empotrada)'],c:'abe',sp:['sala','com','dor','ban','lav','ofi'],w:80,h:15,rs:'w',eh:210,p:(w,h=15)=>[L(-w/2,0,-w/2,h),L(w/2,0,w/2,h),W(.45),L(-w/2,0,w/2,0),L(-w/2,h,w/2,h),W(.6),DS(1),R(-w/2-w,h/2-2.5,w,5),DS(0),W(1),R(-w/2-w*.82,h/2-1.6,w*.9,3.2),L(-w/2+w*.08,h/2-4,-w/2+w*.08,h/2+4)],e:(w,h)=>[R(-w/2,-h,w,h),W(.6),R(-w/2+4,-h+4,w-8,h-4),W(1),L(w/2-10,-110,w/2-10,-90)]},
+ slide:{n:['Sliding door','Puerta corrediza'],c:'abe',sp:['sala','com','ext','dor'],w:180,h:15,rs:'w',eh:210,p:(w,h=15)=>[L(-w/2,0,-w/2,h),L(w/2,0,w/2,h),R(-w/2,h*.2,w/2+6,3),R(-6,h*.6,w/2+6,3),W(.45),L(-w/2,0,w/2,0),L(-w/2,h,w/2,h),W(.6),P([w/4-14,-6,w/4+14,-6,w/4+8,-10],0),W(1)],e:(w,h)=>[R(-w/2,-h,w,h),L(0,-h,0,0),W(.6),R(-w/2+5,-h+5,w/2-7,h-10),R(2,-h+5,w/2-7,h-10),W(1),L(-12,-110,-12,-90),L(12,-110,12,-90)]},
  win:{n:['Window','Ventana'],c:'abe',sp:['sala','com','coc','dor','ban','lav','ofi','ext'],w:120,h:15,rs:'w',eh:120,sill:90,p:(w,h=15)=>[L(-w/2,0,-w/2,h),L(w/2,0,w/2,h),L(-w/2,h/3,w/2,h/3),L(-w/2,h*2/3,w/2,h*2/3),W(.6),L(-w/2-5,h+2,w/2+5,h+2),W(1)],e:(w,h)=>{const b=-90;return [R(-w/2,b-h,w,h),W(.6),R(-w/2+5,b-h+5,w-10,h-10),L(0,b-h+5,0,b-5),W(1),L(-w/2-6,b,w/2+6,b),L(-w/2-6,b+3,w/2+6,b+3)]}},
  winH:{n:['High window','Ventana alta'],c:'abe',sp:['ban','lav','coc'],w:80,h:15,rs:'w',eh:40,sill:170,p:(w,h=15)=>[L(-w/2,0,-w/2,h),L(w/2,0,w/2,h),W(.6),L(-w/2,h/3,w/2,h/3),L(-w/2,h*2/3,w/2,h*2/3),W(1)],e:(w,h)=>{const b=-170;return [R(-w/2,b-h,w,h),W(.6),R(-w/2+4,b-h+4,w-8,h-8),W(1),L(-w/2-4,b,w/2+4,b)]}},
 };
