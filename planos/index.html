@@ -7424,7 +7424,8 @@ function dbStageBuild(){const st=DBK.stage;if(!st)return;const d=DBK.doc;
     if(i===DBK.ai){DBK.wet.style.mixBlendMode=dbCss(l.blend);st.append(DBK.wet)}
     Object.values(DBK.rs).forEach(r=>{if(r.ly===l.id&&r.cv)st.append(r.cv)})});
   keep.forEach(k=>st.append(k));dbView()}
-function dbPaper(){const d=DBK.doc,c=DBK.paper;if(c.width!==d.w||c.height!==d.h){c.width=d.w;c.height=d.h}const x=c.getContext('2d');
+function dbPaper(force){const d=DBK.doc;let c=DBK.paper;if(!c||!d)return;if(DBK.stage)DBK.stage.style.background=d.bg;if(c.width!==d.w||c.height!==d.h){c.width=d.w;c.height=d.h}let x=c.getContext('2d');
+  if(!x||force){/* iPad: Safari can drop a canvas under memory pressure; make a fresh one */const n=dbCv(d.w,d.h);n.className='dbpaper';if(c.parentNode)c.replaceWith(n);DBK.paper=c=n;x=c.getContext('2d');if(!x)return}
   x.fillStyle=d.bg;x.fillRect(0,0,d.w,d.h);const dark=dbLum(d.bg)<.5;const g=Math.max(12,d.g||48);
   const ln=dark?'rgba(255,255,255,.13)':'rgba(30,60,80,.16)',dt=dark?'rgba(255,255,255,.32)':'rgba(20,40,50,.34)';
   let t=d.paper;x.lineWidth=Math.max(1,d.w/1800);if(t==='tex'||t==='texdots'){dbTexture(x,d,dark);t=t==='texdots'?'dots':'plain'}
@@ -7444,7 +7445,7 @@ let dbRc=null,dbRcT=0;addEventListener('resize',()=>{dbRc=null});addEventListene
 function dbLocal(e){const now=performance.now();if(!dbRc||now-dbRcT>250){const c=$('#dbCan');if(!c)return [0,0];dbRc=c.getBoundingClientRect();dbRcT=now}return [e.clientX-dbRc.left,e.clientY-dbRc.top]}
 
 /* ---------- history (undo / redo) ---------- */
-const DB_HMAX=160e6;
+const DB_HMAX=/iPad|iPhone|Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>0?60e6:160e6;
 const dbBytes=h=>h.t==='px'?h.r[2]*h.r[3]*8:h.t==='multi'?h.list.reduce((s,x)=>s+dbBytes(x),0):0;
 function dbPush(h){DBK.hist.push(h);DBK.fut=[];DBK.hb+=dbBytes(h);while(DBK.hist.length>80||(DBK.hb>DB_HMAX&&DBK.hist.length>1)){DBK.hb-=dbBytes(DBK.hist.shift())}dbDirty();dbUR()}
 function dbRect(x,y,w,h,W,H){const x0=Math.max(0,Math.floor(x)),y0=Math.max(0,Math.floor(y)),x1=Math.min(W,Math.ceil(x+w)),y1=Math.min(H,Math.ceil(y+h));return x1>x0&&y1>y0?[x0,y0,x1-x0,y1-y0]:null}
@@ -7452,11 +7453,31 @@ function dbPx(l,r,before){/* r=[x,y,w,h]; before: canvas holding the old pixels.
 function dbLys(){return DBK.L.map(l=>({L:l,n:l.n,vis:l.vis,op:l.op,blend:l.blend}))}
 function dbApplyLys(list){DBK.L=list.map(o=>{Object.assign(o.L,{n:o.n,vis:o.vis,op:o.op,blend:o.blend});o.L.dirty=true;return o.L});DBK.ai=Math.min(DBK.ai,DBK.L.length-1);dbStageBuild()}
 function dbDo(h,back){if(h.t==='multi'){(back?[...h.list].reverse():h.list).forEach(x=>dbDo(x,back));return}
-  if(h.t==='px'){const l=dbLy(h.ly);if(!l)return;const im=back?h.a:h.b;l.ctx.clearRect(h.r[0],h.r[1],h.r[2],h.r[3]);if(im instanceof HTMLCanvasElement){l.ctx.save();l.ctx.globalAlpha=1;l.ctx.globalCompositeOperation='source-over';l.ctx.drawImage(im,h.r[0],h.r[1]);l.ctx.restore()}else l.ctx.putImageData(im,h.r[0],h.r[1]);l.dirty=true;dbLiveRect(l,h.r)}
+  if(h.t==='px'){const l=dbLy(h.ly);if(!l)return;const im=back?h.a:h.b;l.ctx.clearRect(h.r[0],h.r[1],h.r[2],h.r[3]);if(!im){}else if(!(im instanceof ImageData)){l.ctx.save();l.ctx.globalAlpha=1;l.ctx.globalCompositeOperation='source-over';l.ctx.drawImage(im,h.r[0],h.r[1]);l.ctx.restore()}else l.ctx.putImageData(im,h.r[0],h.r[1]);l.dirty=true;dbLiveRect(l,h.r)}
   else if(h.t==='lys'){const cur=new Set(DBK.L.map(l=>l.id));dbApplyLys(back?h.a:h.b);if(h.ai!=null)DBK.ai=Math.max(0,DBK.L.findIndex(l=>l.id===(back?h.aiA:h.ai)));dbStageBuild();dbLiveLys(DBK.L.filter(l=>!cur.has(l.id)))}
   else if(h.t==='doc'){Object.assign(DBK.doc,back?h.a:h.b);if('sc' in (back?h.a:h.b))dbGmSync();if('sym' in (back?h.a:h.b)&&window.DBY)DBY.onDoc();else dbPaper();dbOvSoon();dbLiveDoc()}}
 function dbUndo(){if(DBK.shp){dbShpX();return}const h=DBK.hist.pop();if(!h){toast(tt('Nothing to undo','Nada que deshacer'));return}dbFlCancel(true);DBK.hb-=dbBytes(h);dbDo(h,true);DBK.fut.push(h);dbDirty();dbUR();dbPanelRef()}
 function dbRedo(){const h=DBK.fut.pop();if(!h)return;dbDo(h,false);DBK.hist.push(h);DBK.hb+=dbBytes(h);dbDirty();dbUR();dbPanelRef()}
+/* undo that survives leaving the drawing: the last strokes are kept per drawing in IndexedDB */
+const dbUDB=()=>DBK.udb||(DBK.udb=new Promise((ok,no)=>{try{const r=indexedDB.open('cr-dib-undo',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}));
+async function dbUIdb(op,k,v){const db=await dbUDB();return new Promise((ok,no)=>{const t=db.transaction('h',op==='get'?'readonly':'readwrite'),s=t.objectStore('h');const r=op==='get'?s.get(k):op==='del'?s.delete(k):s.put(v,k);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+const dbUSig=()=>DBK.L.map(l=>l.id+':'+(l.img||'')).join('|');
+const dbUOk=h=>h&&(h.t==='px'||h.t==='doc'||(h.t==='multi'&&h.list.every(dbUOk)));
+async function dbUSer(h){if(h.t==='multi')return {t:'multi',list:await Promise.all(h.list.map(dbUSer))};if(h.t==='doc')return {t:'doc',a:JSON.parse(JSON.stringify(h.a)),b:JSON.parse(JSON.stringify(h.b))};
+  const bl=async c=>c instanceof Blob?c:c&&c.width?await dbBlob(c):null;if(!h._A){h._A=await bl(h.a);h._B=await bl(h.b)}return {t:'px',ly:h.ly,r:h.r,a:h._A,b:h._B}}
+async function dbUStore(id,H){try{const out=[];let by=0;for(let i=H.length-1;i>=0&&out.length<40;i--){const h=H[i];if(!dbUOk(h))break;by+=dbBytes(h);if(by>40e6)break;out.unshift(h)}
+  const sig=dbUSig();const list=[];for(const h of out)list.push(await dbUSer(h));if(DBK.sk!==id)return;if(list.length)await dbUIdb('put',id,{sig,at:Date.now(),list});else await dbUIdb('del',id)}catch(e){console.warn('undo store',e)}}
+async function dbULoad(id){try{const v=await dbUIdb('get',id);if(!v||DBK.sk!==id||v.sig!==dbUSig())return;
+  const bm=async b=>{if(!b)return null;const i=await createImageBitmap(b);const c=dbCv(i.width,i.height);c.getContext('2d').drawImage(i,0,0);i.close&&i.close();return c};
+  const de=async h=>{if(h.t==='multi')return {t:'multi',list:await Promise.all(h.list.map(de))};if(h.t==='doc')return h;const o={t:'px',ly:h.ly,r:h.r,a:await bm(h.a),b:await bm(h.b)};o._A=h.a;o._B=h.b;return o};
+  const L=[];for(const h of v.list)L.push(await de(h));if(DBK.sk!==id)return;DBK.hist=L.concat(DBK.hist);DBK.hb=DBK.hist.reduce((s,h)=>s+dbBytes(h),0);dbUR()}catch(e){console.warn('undo load',e)}}
+/* free the GPU memory of a closed drawing right away (Safari keeps it until GC and then starts dropping canvases) */
+function dbFree(){const fr=c=>{try{if(c&&c.width){c.width=0;c.height=0}}catch(e){}};const hw=h=>{if(!h)return;if(h.t==='multi')h.list.forEach(hw);else if(h.t==='px'){fr(h.a);fr(h.b)}else if(h.t==='lys'){[...(h.a||[]),...(h.b||[])].forEach(o=>fr(o&&o.L&&o.L.cv))}};
+  (DBK.L||[]).forEach(l=>fr(l.cv));[DBK.paper,DBK.wet,DBK.bak].forEach(fr);Object.values(DBK.rs||{}).forEach(r=>fr(r&&r.cv));(DBK.hist||[]).forEach(hw);(DBK.fut||[]).forEach(hw)}
+/* the sheet colour lives in the paper canvas: if Safari dropped it, paint it again */
+function dbPaperOk(){const d=DBK.doc,c=DBK.paper;if(!d||!c||!DBK.stage)return;let a=0;try{const x=c.getContext('2d');a=x?x.getImageData(1,1,1,1).data[3]:0}catch(e){}if(!a){dbPaper();try{const x=DBK.paper.getContext('2d');a=x?x.getImageData(1,1,1,1).data[3]:0}catch(e){}if(!a)dbPaper(true)}}
+setInterval(()=>{if(DBK.sk&&document.visibilityState==='visible')dbPaperOk()},4000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&DBK.sk)setTimeout(dbPaperOk,300)});
 function dbUR(){const u=$('#dbUndo'),r=$('#dbRedo');if(u)u.disabled=!DBK.hist.length;if(r)r.disabled=!DBK.fut.length}
 
 /* ---------- open / save ---------- */
@@ -7497,16 +7518,16 @@ async function dbOpen(id){if(DBK.sk===id&&DBK.doc)return;await dbClose();
   DBK.ai=Math.max(0,DBK.L.length-1);DBK.dirty=!!rec._new;if(rec._new){dbSaveSoon(400)}
   renderDib();
   await Promise.all(DBK.L.map(l=>l.img?new Promise(ok=>{const im=new Image();im.onload=()=>{try{l.ctx.drawImage(im,0,0)}catch(e){}ok()};im.onerror=()=>ok();im.src=urlOf(l.img)}):0));
-  dbLiveWant()}
-async function dbClose(){if(!DBK.sk)return;if(DBK.shp)dbShpDone();dbFlCancel(true);DBK.rec=null;clearTimeout(DBK.saveT);if(DBK.dirty)try{await dbSave()}catch(e){}DBK.ys=null;DBK.yd=null;{const yb=$('#dbYB');yb&&yb.remove();const lb=$('#dbLvB');lb&&lb.remove()}dbLiveClose();DBK.sk=null;DBK.doc=null;DBK.L=[];DBK.hist=[];DBK.fut=[];DBK.hb=0;DBK.stage=null;document.body.classList.remove('dbOn')}
+  if(!rec._new)dbULoad(id);dbLiveWant()}
+async function dbClose(){if(!DBK.sk)return;if(DBK.shp)dbShpDone();dbFlCancel(true);DBK.rec=null;clearTimeout(DBK.saveT);if(DBK.saving)try{await DBK.saving}catch(e){}if(DBK.dirty)try{await dbSave()}catch(e){}DBK.ys=null;DBK.yd=null;{const yb=$('#dbYB');yb&&yb.remove();const lb=$('#dbLvB');lb&&lb.remove()}dbLiveClose();dbFree();DBK.sk=null;DBK.doc=null;DBK.L=[];DBK.hist=[];DBK.fut=[];DBK.hb=0;DBK.stage=null;document.body.classList.remove('dbOn')}
 function dbDirty(){DBK.dirty=true;dbSaveSoon()}
 function dbSaveSoon(ms){clearTimeout(DBK.saveT);DBK.saveT=setTimeout(()=>dbSave().catch(()=>{}),ms||4000)}
 const dbBlob=(c,type,q)=>new Promise(ok=>c.toBlob(b=>ok(b),type||'image/png',q));
 function dbFlat(withPaper,maxW){const d=DBK.doc;let f=1;if(maxW&&d.w>maxW)f=maxW/d.w;const c=dbCv(d.w*f,d.h*f),x=c.getContext('2d');x.scale(f,f);
-  if(withPaper)x.drawImage(DBK.paper,0,0);else if(withPaper===false){x.fillStyle=d.bg;x.fillRect(0,0,d.w,d.h)}
+  if(withPaper){x.fillStyle=d.bg;x.fillRect(0,0,d.w,d.h);x.drawImage(DBK.paper,0,0)}else if(withPaper===false){x.fillStyle=d.bg;x.fillRect(0,0,d.w,d.h)}
   DBK.L.forEach(l=>{if(!l.vis)return;x.globalAlpha=l.op;x.globalCompositeOperation=l.blend;x.drawImage(l.cv,0,0)});return c}
 async function dbSave(){if(!DBK.sk||!DBK.doc)return;if(DBK.saving)return DBK.saving;
-  const id=DBK.sk;DBK.saving=(async()=>{try{DBK.dirty=false;
+  const id=DBK.sk;const H0=DBK.hist.slice();DBK.saving=(async()=>{try{DBK.dirty=false;
     for(const l of DBK.L){if(!l.dirty&&l.img)continue;l.dirty=false;const b=await dbBlob(l.cv);if(b)l.img=await putAsset(b)}
     for(const k of (DBK.stk||[])){if(k.img)continue;const b=await dbBlob(k.cv);if(b)k.img=await putAsset(b)}
     const tb=await dbBlob(dbFlat(true,420),'image/jpeg',.82);const thumb=tb?await putAsset(tb):null;
@@ -7514,7 +7535,8 @@ async function dbSave(){if(!DBK.sk||!DBK.doc)return;if(DBK.saving)return DBK.sav
     const rec={...strip(prev),id,name:DBK.name,w:d.w,h:d.h,bg:d.bg,paper:d.paper,g:d.g,guide:d.guide,layers:DBK.L.map(l=>({id:l.id,n:l.n,vis:l.vis,op:l.op,blend:l.blend,img:l.img})),notes:DBK.notes,ek:DBK.ek||'eraser',sc:d.sc||null,gm:d.gm||0,sym:d.sym||[],symLy:d.symLy||null,anLy:d.anLy||null,liLy:d.liLy||null,lio:d.lio||0,site:d.site||null,hand:d.hand==null?.5:d.hand,shLy:d.shLy||null,shm:d.shm||[],sha:d.sha||0,refs:d.refs||[],lvc:d.lvc||null,lvly:d.lvly||{},lvo:d.lvo==null?.2:d.lvo,dpi:d.dpi||150,pal:DBK.pal||null,stickers:(DBK.stk||[]).filter(k=>k.img).map(k=>({id:k.id,img:k.img,w:k.cv.width,h:k.cv.height})),thumb,by:prev.by||DBK.owner||ME,at:prev.at||Date.now(),up:Date.now(),upBy:ME,team:!!DBK.team};
     delete rec._new;
     if(MODE==='local'){const i=D.sketches.findIndex(s=>s.id===id);if(i>=0)D.sketches[i]=rec;else D.sketches.push(rec)}
-    else await put('sketches',id,rec)}
+    else await put('sketches',id,rec);
+    await dbUStore(id,H0)}
   catch(e){DBK.dirty=true;console.warn('dib save',e)}finally{DBK.saving=null}})();return DBK.saving}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&DBK.sk&&DBK.dirty)dbSave()});
 /*AUTO-UPDATE*/ // ver.js waits for these before switching to a new version: a drawing still saving, or a live review with other people
