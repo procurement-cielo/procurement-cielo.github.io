@@ -1,4 +1,4 @@
-self.__crVer={"v": "7.49.4", "d": "18 dic", "n": ["Dibujo › Renderizar: “Mandar a Gemini (tu plan Pro)” manda el boceto con la descripción lista a tu app de Gemini, sin costo extra. “Traer el render” pone la imagen que hizo Gemini en tu dibujo."]};
+self.__crVer={"v": "7.50", "d": "18 dic", "n": ["Dibujo: la pared que conecta dos paredes se queda recta aunque no midan igual; la otra pared se alarga para encontrarla. Si de verdad quieres conectar en ángulo a la punta, quédate quieto un momento sobre ella (la lupa te lo dice).", "Dibujo: al terminar una pared cerca de la línea de la punta abierta de otra pared, se alinea con ella y sale una guía punteada.", "Dibujo › Renderizar: “Mandar a Gemini (tu plan Pro)” manda el boceto con la descripción lista a tu app de Gemini, sin costo extra. “Traer el render” pone la imagen que hizo Gemini en tu dibujo."]};
 /* Cieloroto: version label (bottom right) and automatic updates.
    When a new version is published it installs by itself on every device (phone, iPad, PC, Android app):
    the app looks for it on open, when it comes back to the screen, when the signal returns and every 15 min,
