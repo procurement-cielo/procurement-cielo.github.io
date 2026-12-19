@@ -447,6 +447,7 @@ async function geminiJSON(env, prompt, schema, temp) {
 async function iaEscritura(j, env) {
   const img = String(j.img || '');
   if (!/^[A-Za-z0-9+/=]{100,}$/.test(img)) return { error: 'noimg' };
+  if (j.mode === 'material') return iaMaterial(img, j, env);
   const mate = j.mode === 'mate';
   const prompt = mate
     ? 'The image shows a handwritten arithmetic expression, usually followed by an equals sign. Transcribe ONLY the expression to the left of "=" as plain text using digits, decimal point, + - * / ^ ( ) and sqrt( ). Write × or x (multiplication) as *, ÷ or a fraction bar as / with parentheses where needed, a superscript as ^. If it is not a maths expression, return an empty string.'
@@ -1002,4 +1003,34 @@ async function clima(j) {
   for (const k of P) { const v = p[k]; if (!v) continue; const arr = MON.map((n, i) => v[n] != null ? +v[n] : v[String(i + 1)] != null ? +v[String(i + 1)] : v[String(i + 1).padStart(2, '0')] != null ? +v[String(i + 1).padStart(2, '0')] : null); if (arr.slice(0, 12).every(x => x != null && x > -900)) m[k] = arr; }
   if (!Object.keys(m).length) throw new Error('no data');
   return { lat, lon, src: 'NASA POWER', m };
+}
+
+// Dibujo: a photo of a material -> a recipe for a hand-drawn hatch pattern at real size
+async function iaMaterial(img, j, env) {
+  const K = ['stack', 'bond', 'third', 'herring', 'basket', 'plank', 'stone', 'pebble', 'hex', 'terrazzo', 'lines'];
+  const D = ['none', 'grain', 'dots', 'speckle', 'veins'];
+  const prompt = `You help an architect turn a photo of a building material or surface into a hand-drawn hatch pattern for plan and elevation sketches.
+Look at the photo and describe the repeating pattern of the material. Answer with:
+- n: short ${j.lang === 'en' ? 'English' : 'Spanish'} name of the material (e.g. "Ladrillo rojo", "Deck de teca", "Piedra laja", "Porcelanato 60x60").
+- k: the layout, one of: stack (pieces in a straight grid), bond (running bond, rows offset by half), third (rows offset by a third), herring (herringbone), basket (basket weave), plank (long boards with random end joints), stone (irregular stones / flagstone / rubble), pebble (round river stones / cobbles), hex (hexagonal tiles), terrazzo (chips in a matrix / granite / gravel), lines (parallel lines: siding, battens, corrugated, slats).
+- w and h: typical real size in centimetres of one piece (w the long side, h the short side). For lines, w is the typical length of a piece and h the spacing between lines.
+- j: joint or gap between pieces in centimetres (0 if none visible).
+- rot: rotation of the pattern in degrees (0, 45, 90 or 135) as it would be laid.
+- v: irregularity from 0 (perfectly regular) to 1 (very irregular).
+- d: detail drawn inside each piece: none, grain (wood grain), dots, speckle (granite/terrazzo grains), veins (marble).
+- why: one short sentence (${j.lang === 'en' ? 'English' : 'Spanish'}) about what you saw.
+Use realistic construction sizes.`;
+  const schema = { type: 'OBJECT', properties: { n: { type: 'STRING' }, k: { type: 'STRING', enum: K }, w: { type: 'NUMBER' }, h: { type: 'NUMBER' }, j: { type: 'NUMBER' }, rot: { type: 'NUMBER' }, v: { type: 'NUMBER' }, d: { type: 'STRING', enum: D }, why: { type: 'STRING' } }, required: ['n', 'k', 'w', 'h', 'j', 'rot', 'v', 'd'] };
+  const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: 'image/png', data: img } }, { text: prompt }] }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema, temperature: 0.2 } }) });
+  const L = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : await geminiModels(env);
+  let r = null;
+  for (const m of L.slice(0, 4)) { r = await call(m); if (r.ok || ![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; if (r.status === 404 && !env.UKEY) MODELS = null; }
+  if (!r) return { error: 'nomodel' };
+  if (!r.ok) return { error: 'gemini ' + r.status, detail: clip(await r.text().catch(() => ''), 300) };
+  const g = await r.json();
+  let o; try { o = JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')); } catch (e) { return { error: 'parse' }; }
+  const num = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
+  return { mat: { n: clip(o.n, 40), k: K.includes(o.k) ? o.k : 'bond', w: num(o.w, 1, 400, 30), h: num(o.h, .5, 400, 15), j: num(o.j, 0, 10, 1), rot: num(o.rot, 0, 359, 0), v: num(o.v, 0, 1, .2), d: D.includes(o.d) ? o.d : 'none', why: clip(o.why || '', 160) } };
 }
