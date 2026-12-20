@@ -1582,6 +1582,7 @@ h1.crname+.crarq{margin-top:2px}
 .dbypop{animation:dbyPop .5s cubic-bezier(.3,1.6,.5,1)}@keyframes dbyPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
 .dbyhn{margin:4px 0 0}
 .dbside .dbsl{min-height:60px}#dbyOW,#dbyOH,#dbyOS{width:68px}
+.dbcwtr2{align-self:stretch;display:flex;align-items:center;gap:8px;background:#120f10;border-radius:16px;padding:6px 8px;min-height:44px}.dbcwpin{flex:none;border:0;border-radius:999px;background:#2e2627;color:#f4efec;font-size:13px;padding:7px 11px;cursor:pointer}.dbcwpin:active{transform:scale(.95)}.dbcwtray{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center}.dbcwtray small{color:#8d8384;font-size:11.5px;line-height:1.2}.dbcwtray button{flex:none;width:28px;height:28px;border-radius:50%;border:0;background:var(--c);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3);cursor:pointer;animation:dbCwP .3s cubic-bezier(.2,1.4,.4,1)}
 .dbcpw{width:100%;border:0;background:rgba(255,255,255,.06);color:inherit;border-radius:12px;padding:8px 12px;cursor:pointer}.dbcpw .dbswc{width:32px;height:32px}
 .dbswc{display:block;width:30px;height:30px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25)}.dbwsp .dbswc{width:38px;height:38px;margin:2px 0}.dbswr{background:conic-gradient(#f55,#fd5,#5e8,#5cf,#86f,#f5c,#f55);-webkit-mask:radial-gradient(circle,transparent 40%,#000 42%);mask:radial-gradient(circle,transparent 40%,#000 42%)}.dbwsc{padding:6px 2px}
 .dbwsn{font-size:12px;font-weight:600;padding:8px 2px}.dbscb b{font-size:14px}
@@ -10093,13 +10094,14 @@ function isoMatChips(o){const m=o?(o.em||'blk'):Y.ew.m;const c=(a,lab,on)=>`<but
 // ---- Rueda de color armónica (7.83) ----
 const CWH=[['one',[0],['One colour','Un color']],['comp',[0,180],['Complementary','Complementarios']],['ana',[-30,0,30],['Analogous','Análogos']],['anw',[-50,-25,0,25,50],['Wide analogous','Análogos amplios']],['spl',[0,150,210],['Split complementary','Complementario dividido']],['tri',[0,120,240],['Triad','Tríada']],['rec',[0,60,180,240],['Rectangle','Rectángulo']],['sq',[0,90,180,270],['Square','Cuadrado']]];
 const CWT=[['full',['Full','Completa']],['pas',['Pastel','Pastel']],['ter',['Earth','Tierra']],['deep',['Deep','Profunda']]];
-const CW={h:0,hm:'one',tn:'full',pts:[],sel:0,info:0};
+const CW={tray:[],h:0,hm:'one',tn:'full',pts:[],sel:0,info:0};
 const cwHsv2=(h,s,v)=>{h=((h%360)+360)%360/60;const i=Math.floor(h),f=h-i,p=v*(1-s),q=v*(1-s*f),t_=v*(1-s*(1-f));const r=[[v,t_,p],[q,v,p],[p,v,t_],[p,q,v],[t_,p,v],[v,p,q]][i%6];return r.map(x=>Math.round(x*255))};
 const cwTone=(s,v)=>{const t=CW.tn;if(t==='pas')return[s*.42,.8+.2*v];if(t==='ter')return[s*.5,.14+.58*v];if(t==='deep')return[Math.min(1,s*1.08),.1+.5*v];return[s,v]};
 const cwRgb=(h,s,v)=>{const q=cwTone(s,v);return cwHsv2(h,q[0],q[1])};
 const cwHex=a=>'#'+a.map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
 const cwFromHex=x=>{const m=/^#?([0-9a-f]{6})$/i.exec(String(x||'').trim());if(!m)return null;const n=parseInt(m[1],16);const r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255;const M=Math.max(r,g,b),mi=Math.min(r,g,b),d=M-mi;let h=0;if(d){if(M===r)h=60*(((g-b)/d)%6);else if(M===g)h=60*((b-r)/d+2);else h=60*((r-g)/d+4)}return{h:(h+360)%360,s:M?d/M:0,v:M}};
 const cwOffs=()=>(CWH.find(x=>x[0]===CW.hm)||CWH[4])[1];
+const cwSaveList=()=>CW.tray.length?CW.tray.slice():CW.pts.map((p,i)=>cwCol(i));
 const cwCol=i=>{const p=CW.pts[i];return cwHex(cwRgb(CW.h+p.o,p.s,p.v))};
 function cwSetHm(k,keep){const o=cwOffs();const old=CW.pts;CW.hm=k;const n=cwOffs();const s0=old[0]?old[0].s:.7,v0=old[0]?old[0].v:1;CW.pts=n.map((d,i)=>({o:d,s:keep&&old[i]?old[i].s:s0,v:keep&&old[i]?old[i].v:v0}));if(CW.sel>=CW.pts.length)CW.sel=0;return o}
 function cwOpen(){const c=cwFromHex(DBK.col)||{h:20,s:.6,v:1};CW.h=c.h;CW.pts=[];cwSetHm('one');CW.pts.forEach(p=>{p.s=Math.max(.25,c.s);p.v=Math.max(.35,c.v)});CW.sel=0;CW.tn='full';
@@ -10119,7 +10121,8 @@ function cwHTML(){const el=document.getElementById('dbCw');if(!el)return;const n
    <div class="dbcwwb"><canvas id="dbCwW"></canvas><div class="dbcwd"></div></div>
    <label class="dbcwv"><span>${esc(tt('Brightness','Brillo'))}</span><input type="range" id="dbCwV" min="0" max="100" value="${Math.round((CW.pts[CW.sel]||{v:1}).v*100)}"></label>
    <div class="dbcwsw">${CW.pts.map((p,i)=>{const c=cwCol(i);return `<div class="dbcwsi${i===CW.sel?' on':''}" style="--i:${i}"><button type="button" data-cw="sel:${i}" style="--c:${c}" aria-pressed="${i===CW.sel}"></button><input class="dbcwhx" data-cwhx="${i}" value="${c}" maxlength="7" spellcheck="false" autocomplete="off"></div>`}).join('')}</div>
-   <div class="dbcwb"><button type="button" class="dbcwbt" data-cw="use">${esc(tt('Use this colour','Usar este color'))}</button><button type="button" class="dbcwbt" data-cw="save">${esc(CW.pts.length>1?tt('Save all '+CW.pts.length+' to palette','Guardar los '+CW.pts.length+' en paleta'):tt('Save to palette','Guardar en paleta'))}</button></div></div>`;
+   <div class="dbcwtr2"><button type="button" class="dbcwpin" data-cw="pin" title="${esc(tt('Pin these colours to build a palette','Fija estos colores para ir armando una paleta'))}">📌 ${esc(tt('Pin','Fijar'))}</button><span class="dbcwtray">${CW.tray.length?CW.tray.map((c,i)=>`<button type="button" style="--c:${c}" data-cw="un:${i}" title="${esc(c+' · '+tt('tap to remove','toca para quitar'))}"></button>`).join(''):`<small>${esc(tt('Pin colours here to build your palette','Fija colores aquí para armar tu paleta'))}</small>`}</span></div>
+   <div class="dbcwb"><button type="button" class="dbcwbt" data-cw="use">${esc(tt('Use this colour','Usar este color'))}</button><button type="button" class="dbcwbt" data-cw="save">${esc((()=>{const n=cwSaveList().length;return n>1?tt('Save all '+n+' to palette','Guardar los '+n+' en paleta'):tt('Save to palette','Guardar en paleta')})())}</button></div></div>`;
   const cv=el.querySelector('#dbCwW');if(cv&&!cv._cw){cv._cw=1;cv.addEventListener('pointerdown',cwDown)}}
 function cwWheel(){const cv=document.getElementById('dbCwW');if(!cv)return;const box=cv.parentNode;const S=Math.round(Math.min(box.clientWidth||300,320));const dp=Math.min(2,window.devicePixelRatio||1);const N=Math.round(S*dp);if(cv.width!==N){cv.width=N;cv.height=N}cv.style.width=S+'px';cv.style.height=S+'px';
   const x=cv.getContext('2d');const im=x.createImageData(N,N);const D=im.data;const R=N/2,v=(CW.pts[CW.sel]||{v:1}).v;
@@ -10141,7 +10144,8 @@ function cwClick(e){const el=document.getElementById('dbCw');if(e.target===el){c
   if(k.startsWith('hm:')){cwSetHm(k.slice(3));cwHTML();cwWheel();const L=el.querySelector('.dbcwd');L&&(L.innerHTML='');cwDots(1);return}
   if(k.startsWith('sel:')){CW.sel=+k.slice(4);cwHTML();cwWheel();cwDots(0);return}
   if(k==='use'){cwSet(cwCol(CW.sel));bar();dbPanelRef();cwClose();return}
-  if(k==='save'){if(!DBK.pal)DBK.pal={n:'',c:[]};CW.pts.forEach((p,i)=>{const c=cwCol(i);if(!DBK.pal.c.includes(c))DBK.pal.c.push(c)});cwSet(cwCol(CW.sel));bar();dbDirty();dbPanelRef();cwClose();toast(tt('Colours saved to the project palette.','Colores guardados en la paleta del proyecto.'));return}}
+  if(k==='pin'){CW.pts.forEach((p,i)=>{const c=cwCol(i);if(!CW.tray.includes(c))CW.tray.push(c)});cwHTML();cwWheel();cwDots(0);return}if(k.startsWith('un:')){CW.tray.splice(+k.slice(3),1);cwHTML();cwWheel();cwDots(0);return}
+  if(k==='save'){if(!DBK.pal)DBK.pal={n:'',c:[]};cwSaveList().forEach(c=>{if(!DBK.pal.c.includes(c))DBK.pal.c.push(c)});CW.tray=[];cwSet(cwCol(CW.sel));bar();dbDirty();dbPanelRef();cwClose();toast(tt('Colours saved to the project palette.','Colores guardados en la paleta del proyecto.'));return}}
 function cwInput(e){const t=e.target;if(t.id==='dbCwV'){const p=CW.pts[CW.sel];if(p){p.v=Math.max(.02,t.value/100);cwWheel();cwDots(0)}return}
   if(t.dataset&&t.dataset.cwhx!=null){const i=+t.dataset.cwhx;const c=cwFromHex(t.value);if(!c||e.type==='input'&&t.value.replace('#','').length<6)return;const p=CW.pts[i];CW.tn='full';CW.h=((c.h-p.o)%360+360)%360;p.s=Math.max(.02,c.s);p.v=Math.max(.02,c.v);CW.sel=i;if(e.type==='change'){cwHTML();cwWheel()}cwDots(1)}}
 window.addEventListener('resize',()=>{if(document.getElementById('dbCw')){cwWheel();cwDots(0)}});
