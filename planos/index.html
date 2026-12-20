@@ -8942,13 +8942,15 @@ function wallSnapPt(pt,prev,tol,tNew,skip){let best={p:pt,hit:0,d:tol};const zc=
   walls().forEach(w=>{if(skip&&skip.includes(w.id))return;const D=wDoc(w),n=D.length,T=(w.t||15)*w.pk;const cl=wallClosed(w);const h=Math.max(T/4,5/DBK.view.k);
     const zone=(a,b)=>{const L_=Math.hypot(b[0]-a[0],b[1]-a[1])||1;const nx=-(b[1]-a[1])/L_,ny=(b[0]-a[0])/L_;const u=(pt[0]-a[0])*nx+(pt[1]-a[1])*ny;return {nx,ny,u,z:Math.abs(u)<h?0:(u>0?1:-1)}};
     if(!cl)[[0,0,1],[1,n-1,n-2]].forEach(([e,i,j])=>{const q=D[i];const Z=zone(D[i],D[j]);const dd=Math.hypot(q[0]-pt[0],q[1]-pt[1]);const c=[q[0]+Z.nx*Z.z*T/2,q[1]+Z.ny*Z.z*T/2];
-      if(dd<Math.max(tol,T/2+zc)&&(!best.end||dd<best.d))best={p:c,hit:1,end:1,ei:e,d:dd,z:Z.z,w,a:D[i],b:D[j],T,mg:Z.z===0&&Y.wj!=='f'&&Math.abs(T-tNew)<1.5&&!w.a&&!w.fx?{id:w.id,end:e}:null}});
-    if(best.end)return;
+      if(dd<Math.max(tol,T/2+zc)&&(!best.end||dd<best.d))best={p:c,hit:1,end:1,ei:e,d:dd,z:Z.z,w,a:D[i],b:D[j],T,mg:Z.z===0&&Y.wj!=='f'&&Math.abs(T-tNew)<1.5&&!w.a&&!w.fx?{id:w.id,end:e}:null};
+      /* 7.90: second magnet set back from the end by the NEW wall's thickness (face mode) or half of it (centre), so the new wall ends flush whichever side it grows to */
+      const ins=Y.wj==='f'?tNew:tNew/2,Lw=Math.hypot(D[j][0]-q[0],D[j][1]-q[1]);if(tNew&&ins<Lw*.9){const ux=(D[j][0]-q[0])/Lw,uy=(D[j][1]-q[1])/Lw;[-1,0,1].forEach(z=>{const c2=[q[0]+Z.nx*z*T/2+ux*ins,q[1]+Z.ny*z*T/2+uy*ins];const d2=Math.hypot(c2[0]-pt[0],c2[1]-pt[1]);if(d2<Math.min(tol,ins*.45)&&d2<(best.hit?best.d:tol)&&(!best.end||Math.hypot(best.p[0]-pt[0],best.p[1]-pt[1])>d2))best={p:c2,hit:1,ins:1,d:d2,z,w,a:D[i],b:D[j],T}})}});
+    if(best.end||best.ins)return;
     for(let i=0;i<n-1;i++){const a=D[i],b=D[i+1];const Z=zone(a,b);const dz=Math.max(0,Math.abs(Z.u)-T/2);if(dz>=best.d)continue;const o_=Z.z*T/2;const fa=[a[0]+Z.nx*o_,a[1]+Z.ny*o_],fb=[b[0]+Z.nx*o_,b[1]+Z.ny*o_];
       const dx=fb[0]-fa[0],dy=fb[1]-fa[1],L2=dx*dx+dy*dy||1;const t=((pt[0]-fa[0])*dx+(pt[1]-fa[1])*dy)/L2;if(t<-.02||t>1.02)continue;let q=null;
       if(prev){q=lineX(prev,[pt[0]-prev[0],pt[1]-prev[1]],fa,fb);if(q&&Math.hypot(q[0]-pt[0],q[1]-pt[1])>Math.max(tol,T)*2)q=null}
       if(!q){const tc=Math.max(0,Math.min(1,t));q=[fa[0]+dx*tc,fa[1]+dy*tc]}
-      if(best.end)continue;best={p:q,hit:1,d:dz,z:Z.z,w,a,b,T}}});
+      if(best.end||best.ins)continue;best={p:q,hit:1,d:dz,z:Z.z,w,a,b,T}}});
   return best}
 /* walls drawn by their face: offset a polyline (miter joins) */
 /* a line that is almost straight keeps straight: it meets the wall it points at (extending it if needed) instead of tilting to its corner; touch the corner itself to connect at an angle */
