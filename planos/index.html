@@ -10091,9 +10091,9 @@ function isoMatChips(o){const m=o?(o.em||'blk'):Y.ew.m;const c=(a,lab,on)=>`<but
 
 
 // ---- Rueda de color armónica (7.83) ----
-const CWH=[['comp',[0,180],['Complementary','Complementarios']],['ana',[-30,0,30],['Analogous','Análogos']],['anw',[-50,-25,0,25,50],['Wide analogous','Análogos amplios']],['spl',[0,150,210],['Split complementary','Complementario dividido']],['tri',[0,120,240],['Triad','Tríada']],['rec',[0,60,180,240],['Rectangle','Rectángulo']],['sq',[0,90,180,270],['Square','Cuadrado']]];
+const CWH=[['one',[0],['One colour','Un color']],['comp',[0,180],['Complementary','Complementarios']],['ana',[-30,0,30],['Analogous','Análogos']],['anw',[-50,-25,0,25,50],['Wide analogous','Análogos amplios']],['spl',[0,150,210],['Split complementary','Complementario dividido']],['tri',[0,120,240],['Triad','Tríada']],['rec',[0,60,180,240],['Rectangle','Rectángulo']],['sq',[0,90,180,270],['Square','Cuadrado']]];
 const CWT=[['full',['Full','Completa']],['pas',['Pastel','Pastel']],['ter',['Earth','Tierra']],['deep',['Deep','Profunda']]];
-const CW={h:0,hm:'tri',tn:'full',pts:[],sel:0,info:0};
+const CW={h:0,hm:'one',tn:'full',pts:[],sel:0,info:0};
 const cwHsv2=(h,s,v)=>{h=((h%360)+360)%360/60;const i=Math.floor(h),f=h-i,p=v*(1-s),q=v*(1-s*f),t_=v*(1-s*(1-f));const r=[[v,t_,p],[q,v,p],[p,v,t_],[p,q,v],[t_,p,v],[v,p,q]][i%6];return r.map(x=>Math.round(x*255))};
 const cwTone=(s,v)=>{const t=CW.tn;if(t==='pas')return[s*.42,.8+.2*v];if(t==='ter')return[s*.5,.14+.58*v];if(t==='deep')return[Math.min(1,s*1.08),.1+.5*v];return[s,v]};
 const cwRgb=(h,s,v)=>{const q=cwTone(s,v);return cwHsv2(h,q[0],q[1])};
@@ -10102,7 +10102,7 @@ const cwFromHex=x=>{const m=/^#?([0-9a-f]{6})$/i.exec(String(x||'').trim());if(!
 const cwOffs=()=>(CWH.find(x=>x[0]===CW.hm)||CWH[4])[1];
 const cwCol=i=>{const p=CW.pts[i];return cwHex(cwRgb(CW.h+p.o,p.s,p.v))};
 function cwSetHm(k,keep){const o=cwOffs();const old=CW.pts;CW.hm=k;const n=cwOffs();const s0=old[0]?old[0].s:.7,v0=old[0]?old[0].v:1;CW.pts=n.map((d,i)=>({o:d,s:keep&&old[i]?old[i].s:s0,v:keep&&old[i]?old[i].v:v0}));if(CW.sel>=CW.pts.length)CW.sel=0;return o}
-function cwOpen(){const c=cwFromHex(DBK.col)||{h:20,s:.6,v:1};CW.h=c.h;CW.pts=[];cwSetHm(CW.hm);CW.pts.forEach(p=>{p.s=Math.max(.25,c.s);p.v=Math.max(.35,c.v)});CW.sel=0;CW.tn='full';
+function cwOpen(){const c=cwFromHex(DBK.col)||{h:20,s:.6,v:1};CW.h=c.h;CW.pts=[];cwSetHm('one');CW.pts.forEach(p=>{p.s=Math.max(.25,c.s);p.v=Math.max(.35,c.v)});CW.sel=0;CW.tn='full';
   let el=document.getElementById('dbCw');if(el)el.remove();el=document.createElement('div');el.id='dbCw';el.className='dbcw';document.body.appendChild(el);cwHTML();cwWheel();cwDots(0);
   el.addEventListener('click',cwClick);el.addEventListener('input',cwInput);el.addEventListener('change',cwInput);}
 const cwSet=c=>/^(fill|text|pick|note|hatch)$/.test(DBK.tool)?colQuiet(c):dbSetCol(c);
@@ -10119,7 +10119,7 @@ function cwHTML(){const el=document.getElementById('dbCw');if(!el)return;const n
    <div class="dbcwwb"><canvas id="dbCwW"></canvas><div class="dbcwd"></div></div>
    <label class="dbcwv"><span>${esc(tt('Brightness','Brillo'))}</span><input type="range" id="dbCwV" min="0" max="100" value="${Math.round((CW.pts[CW.sel]||{v:1}).v*100)}"></label>
    <div class="dbcwsw">${CW.pts.map((p,i)=>{const c=cwCol(i);return `<div class="dbcwsi${i===CW.sel?' on':''}" style="--i:${i}"><button type="button" data-cw="sel:${i}" style="--c:${c}" aria-pressed="${i===CW.sel}"></button><input class="dbcwhx" data-cwhx="${i}" value="${c}" maxlength="7" spellcheck="false" autocomplete="off"></div>`}).join('')}</div>
-   <div class="dbcwb"><button type="button" class="dbcwbt" data-cw="use">${esc(tt('Use this colour','Usar este color'))}</button><button type="button" class="dbcwbt" data-cw="save">${esc(tt('Save all '+CW.pts.length+' to palette','Guardar los '+CW.pts.length+' en paleta'))}</button></div></div>`;
+   <div class="dbcwb"><button type="button" class="dbcwbt" data-cw="use">${esc(tt('Use this colour','Usar este color'))}</button><button type="button" class="dbcwbt" data-cw="save">${esc(CW.pts.length>1?tt('Save all '+CW.pts.length+' to palette','Guardar los '+CW.pts.length+' en paleta'):tt('Save to palette','Guardar en paleta'))}</button></div></div>`;
   const cv=el.querySelector('#dbCwW');if(cv&&!cv._cw){cv._cw=1;cv.addEventListener('pointerdown',cwDown)}}
 function cwWheel(){const cv=document.getElementById('dbCwW');if(!cv)return;const box=cv.parentNode;const S=Math.round(Math.min(box.clientWidth||300,320));const dp=Math.min(2,window.devicePixelRatio||1);const N=Math.round(S*dp);if(cv.width!==N){cv.width=N;cv.height=N}cv.style.width=S+'px';cv.style.height=S+'px';
   const x=cv.getContext('2d');const im=x.createImageData(N,N);const D=im.data;const R=N/2,v=(CW.pts[CW.sel]||{v:1}).v;
