@@ -91,13 +91,18 @@ async function upload(name,parent,blob,type){
   const r=await g(`${UP}/files?${qs({uploadType:'multipart',fields:'id'})}`,{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});return (await r.json()).id;
 }
 
+/* run fn over items, n at a time */
+async function pool(items,n,fn){let i=0;const run=async()=>{while(i<items.length){const it=items[i++];await fn(it)}};await Promise.all(Array.from({length:Math.min(n,items.length)},run))}
 /* ---------- push: local outbox -> one change file per batch ---------- */
 async function push(f){
   const {getAll,tx,who}=O();
   // files first, so a change never points at a missing photo or PDF
-  const blobs=(await getAll('blobs')).filter(([,v])=>v&&!v.synced);
-  for(const [id,v] of blobs){await upload(id,f.bl,v.b,v.type||'application/octet-stream');await tx('blobs','readwrite',s=>s.put({...v,synced:true},id))}
-  const ob=await getAll('outbox');if(!ob.length)return 0;
+  // only files something still points at go up (a drawing autosaves new layer/thumbnail files every few seconds; the old ones are garbage), 4 at a time
+  const ob=await getAll('outbox');const ref=new Set();const scan=v=>JSON.stringify(v).replace(/"(off-[a-z0-9]+)"/g,(_,id)=>{ref.add(id)});for(const v of O().DOCS.values())scan(v);for(const [,v] of ob)scan(v);
+  const blobs=(await getAll('blobs')).filter(([,v])=>v&&!v.synced);const now=Date.now();const up=[];
+  for(const [id,v] of blobs){if(ref.has(id))up.push([id,v]);else if(now-(v.at||now)>600000)await tx('blobs','readwrite',s=>s.put({...v,synced:true,skip:1},id))}
+  await pool(up,4,async([id,v])=>{await upload(id,f.bl,v.b,v.type||'application/octet-stream');await tx('blobs','readwrite',s=>s.put({...v,synced:true},id))});
+  if(!ob.length)return 0;
   const ch=ob.map(([,v])=>v);
   const name=`${new Date().toISOString().replace(/[:.]/g,'-')}_${who()}_${Math.random().toString(36).slice(2,6)}.json`;
   await upload(name,f.ch,new Blob([JSON.stringify({v:1,by:who(),ch})]),'application/json');
@@ -137,7 +142,9 @@ async function pull(f){
   // download photos and PDFs other people added
   const have=new Set((await getAll('blobs')).map(([k])=>k));
   const want=new Set();for(const v of DOCS.values())JSON.stringify(v).replace(/"(off-[a-z0-9]+)"/g,(_,id)=>{if(!have.has(id))want.add(id)});
-  if(want.size){const rem=await list(`'${f.bl}' in parents and trashed=false`,'files(id,name)');for(const r of rem){if(!want.has(r.name))continue;const b=await (await g(`${API}/files/${r.id}?${qs({alt:'media'})}`)).blob();await putRemoteBlob(r.name,b)}if(rem.some(r=>want.has(r.name)))dispatchEvent(new HashChangeEvent('hashchange'))}
+  // ask Drive only for the files we miss (by name, 25 per query) instead of listing the whole folder, then download 4 at a time
+  if(want.size){const W=[...want],rem=[];for(let i=0;i<W.length;i+=25){const part=W.slice(i,i+25);rem.push(...await list(`'${f.bl}' in parents and trashed=false and (${part.map(n=>`name='${n}'`).join(' or ')})`,'files(id,name)'))}
+    let got=0;await pool(rem.filter(r=>want.has(r.name)),4,async r=>{const b=await (await g(`${API}/files/${r.id}?${qs({alt:'media'})}`)).blob();await putRemoteBlob(r.name,b);want.delete(r.name);if(++got%8===0)dispatchEvent(new HashChangeEvent('hashchange'))});if(got)dispatchEvent(new HashChangeEvent('hashchange'))}
   return n;
 }
 
