@@ -10033,7 +10033,7 @@ function iwDraw(x,o,S,ops,ex){const d=DBK.doc;const pk=o.pk,H=o.h||250;const lw_
     if(dv&&nn[0]*dv[0]+nn[1]*dv[1]>0){x.save();x.fillStyle='rgba(40,45,44,.16)';x.fill(path);x.restore()}
     holes.forEach(h=>{x.save();poly(x,h.P);x.fillStyle='rgba(60,75,80,.22)';x.fill();x.restore();if(h.arch){const P_=h.P;for(let i=0;i<P_.length;i++){const a_=P_[i],b_=P_[(i+1)%P_.length];E.push([...a_,...b_])}const dd=[-nn[0]*S.t,-nn[1]*S.t];const bk=h.arch.map(a=>isoS(o,P0[0]+u[0]*a[0]+dd[0],P0[1]+u[1]*a[0]+dd[1],a[1]));for(let i=2;i<bk.length-1;i++){if(inPoly(bk[i],P_)&&inPoly(bk[i+1],P_))E.push([...bk[i],...bk[i+1]])}return}const P_=h.P;E.push([...P_[0],...P_[1]],[...P_[1],...P_[2]],[...P_[2],...P_[3]],[...P_[3],...P_[0]]);
       /* reveal: the opening goes through the wall */const dd=[-nn[0]*S.t,-nn[1]*S.t];const bk=P_.map((q,i)=>{const s=i===0||i===3?h.sa:h.sb,z=i<2?h.z0:h.z1;return isoS(o,P0[0]+u[0]*s+dd[0],P0[1]+u[1]*s+dd[1],z)});E.push([...P_[3],...bk[3]],[...bk[3],...bk[2]]);
-      const m0=isoS(o,P0[0]+u[0]*(h.sa+h.sb)/2,P0[1]+u[1]*(h.sa+h.sb)/2,h.z0),m1=isoS(o,P0[0]+u[0]*(h.sa+h.sb)/2,P0[1]+u[1]*(h.sa+h.sb)/2,h.z1);if(h.q.k!=='door')E.push([...m0,...m1])});
+      const m0=isoS(o,P0[0]+u[0]*(h.sa+h.sb)/2,P0[1]+u[1]*(h.sa+h.sb)/2,h.z0),m1=isoS(o,P0[0]+u[0]*(h.sa+h.sb)/2,P0[1]+u[1]*(h.sa+h.sb)/2,h.z1);if(!/^(door|pivot)$/.test(h.q.k))E.push([...m0,...m1])});
     E.push([...B[0],...B[1]],[...B[1],...B[2]],[...B[3],...B[0]])};
   const fa=faceOf(o,S,1),fb=faceOf(o,S,-1);face(fa.F0,S.u,fa.nn,S.L);face(fb.F0,S.u,fb.nn,S.L);
   /* end caps */if(S.first)face(fb.F0,S.n,[-S.u[0],-S.u[1]],S.t,1);if(S.last){const e0=[S.B[0]-S.n[0]*S.t/2,S.B[1]-S.n[1]*S.t/2];face(e0,S.n,S.u,S.t,1)}
