@@ -7847,7 +7847,7 @@ function dbBind(){const can=$('#dbCan');if(!can||can._b)return;can._b=1;
   if(!DBK._ro){DBK._ro=new ResizeObserver(()=>{dbOvSize();dbPanelRef()});}DBK._ro.disconnect();DBK._ro.observe(can)}
 function dbZoomAt(sx,sy,f){const v=DBK.view;const k=Math.max(.03,Math.min(12,v.k*f));const [dx,dy]=dbToDoc(sx,sy);v.k=k;v.x=sx-dx*k;v.y=sy-dy*k;dbView()}
 let DB_SPACE=false;
-function dbPalm(e){/* palm rejection: while the pen is in use, touches don't count */const now=performance.now();if(e.pointerType==='pen'){DBK.penT=now;return false}if(e.pointerType!=='touch')return false;const penOn=[...DBK.ptr.values()].some(p=>p.t==='pen');if(penOn||now-(DBK.penT||0)<900){(DBK.palm=DBK.palm||new Set()).add(e.pointerId);return true}return false}
+function dbPalm(e){/* palm rejection: while the pen is in use, touches don't count */const now=performance.now();if(e.pointerType==='pen'){DBK.penT=now;return false}if(e.pointerType!=='touch')return false;/* 7.88.2: a pen that lost its pointerup (or hover only) must not block touches forever */for(const [i,p] of [...DBK.ptr.entries()])if(p.t==='pen'&&now-(p.lt||p.at||0)>2500)DBK.ptr.delete(i);const penOn=[...DBK.ptr.values()].some(p=>p.t==='pen');if(penOn||now-(DBK.penT||0)<900){(DBK.palm=DBK.palm||new Set()).add(e.pointerId);return true}return false}
 function dbDown(e){if(!DBK.doc)return;if(dbPalm(e))return;if(e.pointerType==='pen'&&(DBK.pan||DBK.ges)){const tp=[...DBK.ptr.entries()].filter(([i,p])=>p.t==='touch');tp.forEach(([i])=>{(DBK.palm=DBK.palm||new Set()).add(i);DBK.ptr.delete(i)});if(DBK.pan&&tp.some(([i])=>i===DBK.pan.id))DBK.pan=null;DBK.ges=null}if(e.pointerType!=='touch'){const t_=$('#toast');if(t_)t_.hidden=true;if(DBK.panel){DBK.panel='';dbPanelRef()}}const can=$('#dbCan');try{can.setPointerCapture(e.pointerId)}catch(x){}
   if(DBK.panel){DBK.panel='';dbTop();dbSide();dbPanelRef()}
   if(e.pointerType==='pen'&&!DBK.pen){DBK.pen=true}
@@ -7924,7 +7924,7 @@ function dbHoldArm(st){clearTimeout(DBK.holdT);if(st.mode!=='free')return;DBK.ho
   else{st.line='ln';st.pm=pm;dbRedraw(st,[a[0],a[1],pm,b[0],b[1],pm])}
   if(navigator.vibrate)try{navigator.vibrate(12)}catch(e){}},560)}
 function dbSnapAng(dx,dy,step,tol){const a=Math.atan2(dy,dx),s=step*Math.PI/180;const r=Math.round(a/s)*s;if(Math.abs(r-a)<tol*Math.PI/180){const L=Math.hypot(dx,dy);return [Math.cos(r)*L,Math.sin(r)*L]}return [dx,dy]}
-function dbMove(e){if(DBK.palm&&DBK.palm.has(e.pointerId))return;if(e.pointerType==='pen')DBK.penT=performance.now();const [sx,sy]=dbLocal(e);const P=DBK.ptr.get(e.pointerId);if(P){P.x=sx;P.y=sy}
+function dbMove(e){if(DBK.palm&&DBK.palm.has(e.pointerId))return;const P=DBK.ptr.get(e.pointerId);if(e.pointerType==='pen'){if(e.buttons||P)DBK.penT=performance.now()}const [sx,sy]=dbLocal(e);if(P){P.x=sx;P.y=sy;P.lt=performance.now()}
   if(window.DBY&&DBY.hover(e,sx,sy))return;
   if(DBK.shp&&DBK.shp.drag&&DBK.shp.drag.id===e.pointerId){dbShpMove(sx,sy);return}
   if(DBK.yd&&DBK.yd.id===e.pointerId){DBY.move(sx,sy);return}
