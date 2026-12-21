@@ -300,6 +300,24 @@ export default {
       const r = await cuentas(env).fetch(new Request('https://x/cu/tok', { method: 'POST', body: await req.text() }));
       return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
+    // "Enviar problema a Claude" (solo el dueño): la app manda el reporte y aquí se despierta la tarea de Claude
+    if (u.pathname.startsWith('/claude/')) {
+      const H = { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : 'null', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key, Authorization', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
+      if (!ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('{"error":"no"}', { status: 403, headers: H });
+      try {
+        if (!(await usoOwner(req.headers.get('Authorization') || '', env))) return new Response('{"error":"owner"}', { status: 403, headers: H });
+        const S = env.SALAS.get(env.SALAS.idFromName('claude-v1'));
+        const body = req.method === 'POST' ? await req.text() : '';
+        if (body.length > 12e6) return new Response('{"error":"big"}', { status: 413, headers: H });
+        if (u.pathname === '/claude/st') return new Response((await S.fetch(new Request('https://x/cl/st'))).body, { headers: H });
+        if (u.pathname === '/claude/cfg' && req.method === 'POST') { const r = await S.fetch(new Request('https://x/cl/cfg', { method: 'POST', body })); return new Response(r.body, { status: r.status, headers: H }); }
+        if (u.pathname === '/claude/send' && req.method === 'POST') return new Response(JSON.stringify(await clSend(S, body, env)), { headers: H });
+        if (u.pathname === '/claude/flush' && req.method === 'POST') return new Response(JSON.stringify(await clFlush(S)), { headers: H });
+        if (u.pathname === '/claude/drop' && req.method === 'POST') { const r = await S.fetch(new Request('https://x/cl/drop', { method: 'POST', body })); return new Response(r.body, { status: r.status, headers: H }); }
+        return new Response('{"error":"404"}', { status: 404, headers: H });
+      } catch (e) { return new Response(JSON.stringify({ error: String(e && e.stack || e).slice(0, 500) }), { status: 500, headers: H }); }
+    }
     // Uso de la app por persona: cada app manda sus totales; solo la cuenta de Google del dueño los puede leer
     if (u.pathname === '/uso/put' || u.pathname === '/uso/ver') {
       const H = { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : 'null', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key, Authorization', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store' };
@@ -797,6 +815,76 @@ async function extFetch(so, u, req) {
 
 // ---------- Revisión en vivo: una sala por revisión ----------
 const clip = (s, n) => String(s || '').slice(0, n);
+// ---------- Enviar problema a Claude (solo el dueño) ----------
+// Durable Object "claude-v1": cfg = {url, tok} of the Claude Code scheduled task (API trigger), r:<ts> = last reports (text only)
+const CL_URL = /^https:\/\/api\.anthropic\.com\/v1\/claude_code\/routines\/trig_[A-Za-z0-9]{10,60}\/fire$/;
+async function clFetch(S, u, req) {
+  const st = S.ctx.storage;
+  if (u.pathname === '/cl/st') { const c = await st.get('cfg'); const last = await st.list({ prefix: 'r:', reverse: true, limit: 5 });
+    const q = await st.list({ prefix: 'q:' });
+    return Response.json({ on: !!(c && c.tok), hint: c && c.tok ? '…' + c.tok.slice(-4) : '', last: [...last.values()].map(x => ({ at: x.at, ok: x.ok, t: clip(x.t, 120) })),
+      pend: [...q].map(([k, x]) => ({ id: k.slice(2), at: x.at, t: clip(x.title, 120) })) }); }
+  if (u.pathname === '/cl/q') { const j = await req.json(); const q = await st.list({ prefix: 'q:' }); if (q.size >= 40) return new Response('{"error":"full"}', { status: 400 });
+    await st.put('q:' + String(Date.now()).padStart(15, '0'), { at: Date.now(), title: clip(j.title, 300), text: clip(j.text, 64000) }); return Response.json({ ok: true, n: q.size + 1 }); }
+  if (u.pathname === '/cl/qall') return Response.json([...(await st.list({ prefix: 'q:' }))].map(([k, x]) => ({ id: k.slice(2), ...x })));
+  if (u.pathname === '/cl/drop') { let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400 }); }
+    const ids = (Array.isArray(j.ids) ? j.ids : []).filter(x => /^\d{15}$/.test(x)).slice(0, 60); if (ids.length) await st.delete(ids.map(x => 'q:' + x)); return Response.json({ ok: true }); }
+  if (u.pathname === '/cl/cfg') { let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400 }); }
+    if (j.off) { await st.delete('cfg'); return Response.json({ ok: true }); }
+    const url = String(j.url || '').trim(), tok = String(j.tok || '').trim();
+    if (!CL_URL.test(url)) return new Response('{"error":"url"}', { status: 400 });
+    if (!/^sk-ant-oat01-[A-Za-z0-9_-]{20,300}$/.test(tok)) return new Response('{"error":"tok"}', { status: 400 });
+    await st.put('cfg', { url, tok, at: Date.now() }); return Response.json({ ok: true }); }
+  if (u.pathname === '/cl/get') return Response.json((await st.get('cfg')) || {});
+  if (u.pathname === '/cl/log') { const j = await req.json(); await st.put('r:' + String(Date.now()).padStart(15, '0'), j);
+    const all = await st.list({ prefix: 'r:' }); if (all.size > 60) await st.delete([...all.keys()].slice(0, all.size - 60)); return new Response('ok'); }
+  return new Response('no', { status: 404 });
+}
+async function clVoz(env, b64, mime) {
+  if (!env.GEMINI_KEY || !/^[A-Za-z0-9+/=]{100,}$/.test(b64)) return '';
+  const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
+    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data: b64 } }, { text: 'Transcribe this voice note exactly as spoken (usually Costa Rican Spanish, sometimes English; it describes a problem found in an architecture review app). Keep the speaker\'s words, no summary, no additions. If nothing is audible return an empty string.' }] }],
+      generationConfig: { responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { texto: { type: 'STRING' } }, required: ['texto'] }, temperature: 0, thinkingConfig: /^gemini-[3-9]/.test(model) ? { thinkingLevel: 'low' } : /^gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : undefined } }) });
+  const L = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : await geminiModels(env);
+  for (const m of L.slice(0, 4)) { const r = await call(m); if (r.ok) { try { const g = await r.json(); return clip(JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')).texto, 8000); } catch (e) { return ''; } }
+    if (![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; }
+  return '';
+}
+async function clSend(S, body, env) {
+  let j; try { j = JSON.parse(body); } catch (e) { return { error: 'bad' }; }
+  const cfg = await (await S.fetch(new Request('https://x/cl/get'))).json();
+  if (!cfg.tok) return { error: 'nocfg' };
+  let voz = '';
+  if (j.audio) { const mime = /^audio\/[a-z0-9.+-]{2,30}$/.test(j.amime || '') ? j.amime.split(';')[0] : 'audio/webm'; voz = await clVoz(env, String(j.audio), mime).catch(() => ''); }
+  let text = String(j.text || '');
+  if (voz) text = text.replace('{{VOZ}}', voz); else text = text.replace('{{VOZ}}', j.audio ? '(no se pudo transcribir; escuchar el audio en Drive)' : '(sin nota de voz)');
+  text = text.slice(0, 64000);
+  if (j.later) { const r = await S.fetch(new Request('https://x/cl/q', { method: 'POST', body: JSON.stringify({ title: j.title || '', text }) })); const o = await r.json(); return o.error ? o : { ok: true, queued: o.n, voz }; }
+  const f = await clFire(S, cfg, text, j.title || text);
+  return f.ok ? { ...f, voz } : f;
+}
+async function clFlush(S) {
+  const cfg = await (await S.fetch(new Request('https://x/cl/get'))).json();
+  if (!cfg.tok) return { error: 'nocfg' };
+  const q = await (await S.fetch(new Request('https://x/cl/qall'))).json();
+  if (!q.length) return { error: 'empty' };
+  let text = `APLICAR PENDIENTES: Stephan guardó ${q.length} reporte(s) para aplicar con confirmación y ahora pide aplicarlos todos juntos. Trabájalos en una sola tanda y publica una sola versión.\n\n`;
+  const per = Math.floor(62000 / q.length);
+  q.forEach((x, i) => { text += `==================== REPORTE ${i + 1} de ${q.length} ====================\n` + clip(x.text, per) + '\n\n'; });
+  const f = await clFire(S, cfg, text.slice(0, 64000), `Aplicar ${q.length} pendientes`);
+  if (f.ok) await S.fetch(new Request('https://x/cl/drop', { method: 'POST', body: JSON.stringify({ ids: q.map(x => x.id) }) }));
+  return f.ok ? { ...f, n: q.length } : f;
+}
+async function clFire(S, cfg, text, title) {
+  const r = await fetch(cfg.url, { method: 'POST', headers: { Authorization: 'Bearer ' + cfg.tok, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'experimental-cc-routine-2026-04-01', 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+  const out = await r.json().catch(() => ({}));
+  const ok = r.ok && !!out.claude_code_session_id;
+  await S.fetch(new Request('https://x/cl/log', { method: 'POST', body: JSON.stringify({ at: Date.now(), ok, st: r.status, t: clip(title, 300) }) }));
+  if (!ok) return { error: 'fire ' + r.status, detail: clip(((out.error || {}).message) || '', 300), retry: r.headers.get('Retry-After') || '' };
+  return { ok: true, url: out.claude_code_session_url || '' };
+}
+
 // ---------- Uso de la app ----------
 // SHA-256 of the owner's Google email (lowercase); env.USO_OWNERS can add more hashes, comma separated
 const USO_OWNER_H = 'ee775b56d13d86b68d784fa190ebb2deefedc316221b48cfc229661767f42137';
@@ -936,6 +1024,7 @@ export class Sala extends DurableObject {
     if (u.pathname.startsWith('/cu/')) return cuentasFetch(this, u, req);
     if (u.pathname.startsWith('/ext/')) return extFetch(this, u, req);
     if (u.pathname.startsWith('/uso/')) return usoFetch(this, u, req);
+    if (u.pathname.startsWith('/cl/')) return clFetch(this, u, req);
     if (u.pathname.startsWith('/rm/')) return rmFetch(this, u, req);
     if (u.pathname === '/wg/put') { const t = await req.text(); await this.ctx.storage.put('d', t);
       try { const d = JSON.parse(t); if (d.u) await this.ctx.storage.put('m', { u: clip(d.u, 40), ch: clip(d.ch, 80), cal0: clip(d.cal0, 9) }); } catch (e) {}
