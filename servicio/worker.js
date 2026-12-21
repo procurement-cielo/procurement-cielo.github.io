@@ -842,12 +842,13 @@ async function clFetch(S, u, req) {
 }
 async function clVoz(env, b64, mime) {
   if (!env.GEMINI_KEY || !/^[A-Za-z0-9+/=]{100,}$/.test(b64)) return '';
-  const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST',
+  const call = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', signal: AbortSignal.timeout(40000),
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
     body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data: b64 } }, { text: 'Transcribe this voice note exactly as spoken (usually Costa Rican Spanish, sometimes English; it describes a problem found in an architecture review app). Keep the speaker\'s words, no summary, no additions. If nothing is audible return an empty string.' }] }],
       generationConfig: { responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { texto: { type: 'STRING' } }, required: ['texto'] }, temperature: 0, thinkingConfig: /^gemini-[3-9]/.test(model) ? { thinkingLevel: 'low' } : /^gemini-2\.5/.test(model) ? { thinkingBudget: 0 } : undefined } }) });
   const L = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : await geminiModels(env);
-  for (const m of L.slice(0, 4)) { const r = await call(m); if (r.ok) { try { const g = await r.json(); return clip(JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')).texto, 8000); } catch (e) { return ''; } }
+  const t0 = Date.now();
+  for (const m of L.slice(0, 3)) { if (Date.now() - t0 > 50000) break; let r; try { r = await call(m); } catch (e) { continue; } if (r.ok) { try { const g = await r.json(); return clip(JSON.parse(((((g.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('')).texto, 8000); } catch (e) { return ''; } }
     if (![404, 429, 500, 502, 503, 504, 524].includes(r.status)) break; }
   return '';
 }

@@ -105,6 +105,10 @@ const ICPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const css=`#crBug{position:fixed;right:0;z-index:2147481500;width:30px;height:40px;border-radius:12px 0 0 12px;border:1px solid var(--line,#28433d);border-right:0;background:color-mix(in srgb,var(--card,#15302b) 88%,transparent);color:var(--ink,#F2EFE9);display:grid;place-items:center;padding:0;cursor:pointer;opacity:.5;touch-action:none;box-shadow:-2px 2px 10px #0003;transition:opacity .2s,width .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
 #crBug:hover,#crBug.rp-on{opacity:1;width:36px}#crBug svg{width:19px;height:19px}#crBug .rp-n{position:absolute;top:-5px;left:-6px;min-width:16px;height:16px;border-radius:8px;background:var(--terra,#8F4F3B);color:#F2EFE9;font:700 10px/16px Montserrat,system-ui,sans-serif;text-align:center;padding:0 4px}
 #crBug.rp-wig svg{animation:crBugW .55s ease}@keyframes crBugW{20%{transform:rotate(-16deg)}45%{transform:rotate(13deg)}70%{transform:rotate(-7deg)}100%{transform:none}}
+#crBug.rp-walk{opacity:1;width:36px;animation:crBugTrek 2.4s ease-in-out infinite}#crBug.rp-walk svg{animation:crBugStep .36s steps(2) infinite}
+@keyframes crBugTrek{0%,100%{margin-top:0}50%{margin-top:-26px}}@keyframes crBugStep{0%{transform:rotate(-9deg) translateY(1px)}100%{transform:rotate(9deg) translateY(-1px)}}
+#crBug.rp-err{opacity:1;color:#ff8a80;border-color:#d9534f}#crBug.rp-err::after{content:'';position:absolute;top:4px;left:4px;width:7px;height:7px;border-radius:50%;background:#d9534f}
+#crBug.rp-ok{opacity:1;color:#7fd99a;animation:crBugOk 1.2s ease}@keyframes crBugOk{0%{transform:translateX(0)}20%{transform:translateX(-6px) scale(1.12)}45%{transform:none}}
 #crBug .rp-n.rp-pop{animation:crRepPop .5s cubic-bezier(.3,1.8,.5,1)}@keyframes crRepPop{0%{transform:scale(.2)}100%{transform:none}}
 #crRepFx{position:fixed;inset:0;z-index:2147481900;pointer-events:none;background:#fff;opacity:0;animation:crRepFl .45s ease-out}@keyframes crRepFl{0%{opacity:.7}100%{opacity:0}}
 #crRep{position:fixed;inset:0;z-index:2147482000;background:#0D1F1C88;display:flex;align-items:center;justify-content:center;padding:12px;font:14px/1.45 Montserrat,system-ui,sans-serif;color:var(--ink,#F2EFE9);animation:crRepBg .25s ease}
@@ -210,36 +214,57 @@ function panel(R){cssOnce();const o=document.createElement('div');o.id='crRep';
       ST.on=true;$('.rp-cfg').remove();stt('Conectado. Ya puedes enviar.');refresh()}catch(e){stt(e.message,true)}}
   async function send(later){const txt=$('textarea').value.trim();if(mr){stt('Detené la grabación de voz primero',true);return}
     if(!txt&&!audio){stt('Escribí o grabá qué pasó',true);$('textarea').focus();return}
-    o.querySelectorAll('.rp-acts button,.rp-pend button').forEach(b=>b.disabled=true);
+    o.querySelectorAll('.rp-acts button,.rp-pend button').forEach(b=>b.disabled=true);stt('Preparando…');
     const id=new Date(R.at).toLocaleString('sv-SE',{timeZone:'America/Costa_Rica'}).replace(/[-: ]/g,'').slice(0,12)+'_'+Math.random().toString(36).slice(2,5);
-    try{stt('Subiendo a tu Drive…',false,true);const t=await tok();const d=await dir(t);const F={};
-      if(cv){const png=await new Promise(ok=>cv.toBlob(ok,'image/png'));if(png)F.captura=await up(t,d,id+'_captura.png',png)}
-      if($('[data-a=rr]')&&$('[data-a=rr]').checked&&R.snap.length){stt('Subiendo la repetición…',false,true);
-        const g=await gz(JSON.stringify({v:1,at:R.at,w:innerWidth,h:innerHeight,events:R.snap}));if(g)F.repeticion=await up(t,d,id+'_repeticion.json.gz',g)}
-      let a64='';if(audio){F.voz=await up(t,d,id+'_voz.'+(/mp4/.test(audio.type)?'m4a':/ogg/.test(audio.type)?'ogg':'webm'),audio);
-        a64=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.readAsDataURL(audio)})}
-      const secs=R.snap.length?Math.round((R.snap[R.snap.length-1].timestamp-R.snap[0].timestamp)/1000):0;
-      const text=[`REPORTE ${id} · ${later?'GUARDADO PARA APLICAR CON CONFIRMACIÓN':'APLICAR YA'} · ${new Date(R.at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica'})}`,'',
-        'Lo que escribió Stephan:',txt||'(nada escrito)','','Nota de voz (transcrita):','{{VOZ}}','',
-        'Dónde estaba:',R.where,'',
-        `Archivos en Google Drive de Stephan › "Reportes para Claude" (carpeta ${d}): `+Object.entries(F).map(([k,v])=>`${k}=${v}`).join(' · ')+(F.repeticion?` (repetición rrweb de ~${secs}s, json gzip)`:''),'',
-        'Últimos toques y teclas (hora CR, más reciente al final):',...R.logs.slice(-50).map(x=>`${hm(x.at)} ${x.k}: ${x.d}`),'',
-        'Errores recientes:',...(R.errs.length?R.errs.slice(-25).map(x=>`${hm(x.at)} ${x.k}: ${x.d}`):['(ninguno)'])].join('\n');
-      stt(later?'Guardando…':(audio?'Transcribiendo tu voz y despertando a Claude…':'Despertando a Claude…'),false,true);
-      const j=await svc('send',{text,title:clip(txt,140)||'(nota de voz)',later,audio:a64||undefined,amime:audio?audio.type:undefined});
-      if(j.error)throw new Error(j.error==='nocfg'?'Falta conectar el token (arriba)':j.error==='full'?'Hay 40 guardados; aplicá los pendientes primero':j.error+(j.detail?' · '+j.detail:''));
-      up(t,d,id+'_reporte.txt',new Blob([text.replace('{{VOZ}}',j.voz||(audio?'(ver audio)':'(sin nota de voz)'))],{type:'text/plain'})).catch(()=>{});
-      if(later){ST.pend.push({id:'',at:R.at,t:clip(txt,120)});badge();toast(`Guardado (${j.queued} para aplicar)`);close('keep');setTimeout(refreshBadge,900)}
-      else{toast('Enviado a Claude. Te responde en el hilo del proyecto.');close('fly')}}
-    catch(e){stt('No se pudo enviar: '+(e&&e.message||e),true);o.querySelectorAll('.rp-acts button,.rp-pend button').forEach(b=>b.disabled=false)}}
+    try{const it={id,later:!!later,txt,at:R.at,where:R.where,logs:R.logs.slice(-50),errs:R.errs.slice(-25),F:{},tries:0};
+      if(cv)it.png=await new Promise(ok=>cv.toBlob(ok,'image/png'));
+      if($('[data-a=rr]')&&$('[data-a=rr]').checked&&R.snap.length){it.secs=Math.round((R.snap[R.snap.length-1].timestamp-R.snap[0].timestamp)/1000);it.rr=await gz(JSON.stringify({v:1,at:R.at,w:innerWidth,h:innerHeight,events:R.snap}))}
+      if(audio)it.audio=audio;
+      await qPut(it);close(later?'keep':'fly');toast(later?'Guardando en segundo plano…':'Enviando a Claude en segundo plano…');pump()}
+    catch(e){stt('No se pudo preparar: '+(e&&e.message||e),true);o.querySelectorAll('.rp-acts button,.rp-pend button').forEach(b=>b.disabled=false)}}
 }
+/* ---------- background sending: reports wait in IndexedDB until they are fully sent ---------- */
+const QDB='cr-rep-q';let qdb=null;
+function qOpen(){return qdb||(qdb=new Promise((ok,no)=>{const r=indexedDB.open(QDB,1);r.onupgradeneeded=()=>r.result.createObjectStore('out',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+async function qTx(mode,fn){const db=await qOpen();return new Promise((ok,no)=>{const t=db.transaction('out',mode);const st=t.objectStore('out');let out;const r=fn(st);if(r)r.onsuccess=()=>{out=r.result};t.oncomplete=()=>ok(out);t.onerror=()=>no(t.error)})}
+const qPut=it=>qTx('readwrite',st=>st.put(it)),qDel=id=>qTx('readwrite',st=>st.delete(id)),qAll=()=>qTx('readonly',st=>st.getAll());
+const b64=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.readAsDataURL(blob)});
+let pumping=false,lastErr='';
+function walk(on,err){if(!bug)return;bug.classList.toggle('rp-walk',!!on);bug.classList.toggle('rp-err',!!err);bug.title=err?'No se pudo enviar: '+err+' (se reintenta solo; tocá para abrir)':on?'Enviando reporte en segundo plano…':'Enviar problema a Claude (Ctrl+Shift+E)'}
+function done(){if(!bug||calm())return;bug.classList.remove('rp-ok');void bug.offsetWidth;bug.classList.add('rp-ok');setTimeout(()=>bug&&bug.classList.remove('rp-ok'),1300)}
+async function sendOne(it){const t=await tok();const d=await dir(t);const F=it.F||(it.F={});const ext=b=>/mp4/.test(b.type)?'m4a':/ogg/.test(b.type)?'ogg':'webm';
+  if(it.png&&!F.captura){F.captura=await up(t,d,it.id+'_captura.png',it.png);await qPut(it)}
+  if(it.rr&&!F.repeticion){F.repeticion=await up(t,d,it.id+'_repeticion.json.gz',it.rr);await qPut(it)}
+  if(it.audio&&!F.voz){F.voz=await up(t,d,it.id+'_voz.'+ext(it.audio),it.audio);await qPut(it)}
+  const text=[`REPORTE ${it.id} · ${it.later?'GUARDADO PARA APLICAR CON CONFIRMACIÓN':'APLICAR YA'} · ${new Date(it.at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica'})}`,'',
+    'Lo que escribió Stephan:',it.txt||'(nada escrito)','','Nota de voz (transcrita):','{{VOZ}}','','Dónde estaba:',it.where,'',
+    `Archivos en Google Drive de Stephan › "Reportes para Claude" (carpeta ${d}): `+Object.entries(F).map(([k,v])=>`${k}=${v}`).join(' · ')+(F.repeticion?` (repetición rrweb de ~${it.secs||0}s, json gzip)`:''),'',
+    'Últimos toques y teclas (hora CR, más reciente al final):',...it.logs.map(x=>`${hm(x.at)} ${x.k}: ${x.d}`),'',
+    'Errores recientes:',...(it.errs.length?it.errs.map(x=>`${hm(x.at)} ${x.k}: ${x.d}`):['(ninguno)'])].join('\n');
+  if(!it.sent){const j=await svc('send',{text,title:clip(it.txt,140)||'(nota de voz)',later:it.later,audio:it.audio?await b64(it.audio):undefined,amime:it.audio?it.audio.type:undefined});
+    if(j.error)throw new Error(j.error==='nocfg'?'falta conectar el token':j.error==='full'?'hay 40 guardados; aplicá los pendientes':j.error+(j.detail?' · '+j.detail:''));
+    it.sent=1;it.voz=j.voz||'';it.queued=j.queued||0;await qPut(it)}
+  await up(t,d,it.id+'_reporte.txt',new Blob([text.replace('{{VOZ}}',it.voz||(it.audio?'(ver audio)':'(sin nota de voz)'))],{type:'text/plain'})).catch(()=>{});
+  return it}
+async function pump(){if(pumping||!own)return;pumping=true;let L=[];
+  try{L=(await qAll()).sort((a,b)=>a.at-b.at);if(L.length)walk(true);
+    for(const it of L){if(!navigator.onLine)throw new Error('sin señal');
+      try{const r=await sendOne(it);await qDel(it.id);lastErr='';done();
+        if(r.later){toast(`Guardado para después (${r.queued||'+1'})`);refreshBadge()}else toast('Enviado a Claude. Te responde en el hilo del proyecto.')}
+      catch(e){it.tries=(it.tries||0)+1;it.err=String(e&&e.message||e);await qPut(it).catch(()=>{});throw e}}
+    walk(false)}
+  catch(e){lastErr=String(e&&e.message||e);walk(false,lastErr)}
+  pumping=false}
+setInterval(()=>{if(own&&navigator.onLine)qAll().then(L=>{if(L.length)pump()}).catch(()=>{})},60000);
+addEventListener('online',()=>{if(own)pump()});
+document.addEventListener('visibilitychange',()=>{if(own&&document.visibilityState==='visible')setTimeout(pump,800)});
 function toast(t){const s=document.createElement('div');s.textContent=t;s.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147482100;background:var(--card,#15302b);color:var(--ink,#F2EFE9);border:1px solid var(--line,#28433d);border-radius:12px;padding:10px 16px;font:14px Montserrat,system-ui,sans-serif;box-shadow:0 10px 30px #0006;transition:opacity .3s,transform .3s';
   document.body.append(s);if(!calm())s.animate([{transform:'translate(-50%,20px)',opacity:0},{transform:'translate(-50%,0)',opacity:1}],{duration:320,easing:'cubic-bezier(.3,1.5,.5,1)'});setTimeout(()=>{s.style.opacity='0';setTimeout(()=>s.remove(),350)},3800)}
 async function refreshBadge(){try{const j=await svc('st');if(!j.error){ST={on:j.on,pend:j.pend||[],hint:j.hint};badge()}}catch(e){}}
 
 addEventListener('keydown',e=>{if(own&&e.ctrlKey&&e.shiftKey&&!e.altKey&&(e.key==='E'||e.key==='e')){e.preventDefault();open()}},true);
 async function boot(){if(!(await chkOwn())){if(bug){bug.remove();bug=null}stopRec();return}
-  mkBug();startRec();setTimeout(refreshBadge,4000)}
+  mkBug();startRec();setTimeout(refreshBadge,4000);setTimeout(pump,6000)}
 hook();
 addEventListener('load',()=>setTimeout(boot,1200));
 addEventListener('storage',e=>{if(e.key==='cr-off-auth'||e.key==='cr-off-me')boot()});
