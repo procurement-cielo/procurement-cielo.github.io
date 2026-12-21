@@ -16,6 +16,9 @@ const P=()=>self.__crPush||{};
 const calm=()=>LS('cr-anim')==='0'||matchMedia('(prefers-reduced-motion: reduce)').matches;
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 let own=false;
+/* testers (probadores): a code from the owner's link (?probador=CODE) or set by the host app (self.__crTester) */
+const tcode=()=>(self.__crTester||LS('cr-rep-code')||'').trim();const tester=()=>!own&&/^[a-z0-9]{8,40}$/.test(tcode());
+{const q=new URLSearchParams(location.search).get('probador');if(q&&/^[a-z0-9]{8,40}$/.test(q)){LS('cr-rep-code',q);const u=new URL(location.href);u.searchParams.delete('probador');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}
 async function chkOwn(){const m=(LS('cr-off-auth')||LS('cr-off-mail')||'').trim().toLowerCase();own=!!m&&me()===(self.__crBoss||'stephan')&&await sha(m).catch(()=>'')===OWN_H;return own}
 
 /* ---------- what happened lately (cheap, always on for the owner) ---------- */
@@ -161,13 +164,13 @@ async function open(){if(busy||document.getElementById('crRep'))return;busy=true
 
 function panel(R){cssOnce();const o=document.createElement('div');o.id='crRep';
   const br=bug&&bug.getBoundingClientRect();
-  o.innerHTML=`<div class="rp-bx" role="dialog" aria-label="Enviar problema a Claude"><div class="rp-hd"><h2>${ICB}Enviar problema a Claude</h2><span class="rp-sp"></span><button class="rp-x" data-a="x" aria-label="Cerrar">✕</button></div>
+  o.innerHTML=`<div class="rp-bx" role="dialog" aria-label="Enviar problema a Claude"><div class="rp-hd"><h2>${ICB}${tester()?'Reportar un problema':'Enviar problema a Claude'}</h2><span class="rp-sp"></span><button class="rp-x" data-a="x" aria-label="Cerrar">✕</button></div>
   <div class="rp-main">${R.c?`<div class="rp-shot"><canvas></canvas><span class="rp-tip">${ICPEN}Marca el problema con el dedo</span><button class="rp-clr" data-a="clr" hidden>Borrar marcas</button></div>`:'<p class="rp-m">No se pudo tomar la captura; igual se manda lo demás.</p>'}
   <textarea inputmode="text" enterkeyhint="enter" autocapitalize="sentences" placeholder="¿Qué intentabas hacer y qué pasó? (o grábalo con voz)"></textarea>
   <div class="rp-row"><button class="rp-mic" data-a="mic">${ICM}<span>Grabar voz</span></button><span class="rp-aud"></span><span class="rp-sp"></span>
   <label class="rp-ck"><input type="checkbox" data-a="rr" ${SEG.flat().length?'checked':''} ${R.snap.length?'':'disabled'}> Repetición de los últimos segundos${R.snap.length?'':' (no disponible)'}</label></div>
   <div class="rp-st" aria-live="polite"></div>
-  <div class="rp-acts"><button data-a="later">${ICS}Guardar para después</button><button class="rp-pri" data-a="now">${ICP}Aplicar ya</button></div>
+  <div class="rp-acts">${tester()?`<button data-a="mine">Mis reportes</button><button class="rp-pri" data-a="now">${ICP}Enviar</button>`:`<button data-a="prv">Probadores</button><button data-a="later">${ICS}Guardar para después</button><button class="rp-pri" data-a="now">${ICP}Aplicar ya</button>`}</div>
   <div class="rp-pend"></div></div></div>`;
   if(br){o.style.setProperty('--ox','100%');o.style.setProperty('--oy',Math.round(br.top+20)+'px')}
   document.body.append(o);
@@ -190,11 +193,11 @@ function panel(R){cssOnce();const o=document.createElement('div');o.id='crRep';
   const close=(how)=>{if(mr)try{mr.stop()}catch(e){}if(calm()||!how){o.remove();return}o.classList.add('rp-'+how);setTimeout(()=>o.remove(),how==='out'?300:720)};
   o.onclick=async e=>{const a=e.target.closest('[data-a]');if(e.target===o){close('out');return}if(!a)return;const k=a.dataset.a;
     if(k==='x')close('out');else if(k==='mic')mic();else if(k==='clr'){cx.drawImage(R.c,0,0);$('.rp-clr').hidden=true}
-    else if(k==='now'||k==='later')send(k==='later');else if(k==='flush')flush();else if(k==='drop')drop(a.dataset.id);else if(k==='cfg')cfgView();else if(k==='savecfg')saveCfg()};
+    else if(k==='now'||k==='later')send(k==='later');else if(k==='flush')flush();else if(k==='drop')drop(a.dataset.id);else if(k==='cfg')cfgView();else if(k==='mine')mineView();else if(k==='prv')prView();else if(k==='tadd')tAdd();else if(k==='toff'||k==='ton')tSet(k,a.dataset.c);else if(k==='tcp')tCopy(a.dataset.c);else if(k==='lote')lote();else if(k==='savecfgp')saveCfgp();else if(k==='savecfg')saveCfg()};
   o.addEventListener('keydown',e=>{if(e.key==='Escape')close('out')});
   if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>$('textarea')&&$('textarea').focus({preventScroll:true}),150);
   /* state from the service: connected? pending list */
-  refresh();
+  if(!tester())refresh();
   async function refresh(){try{const j=await svc('st');if(j.error)throw new Error(j.error);ST={on:j.on,pend:j.pend||[],hint:j.hint};badge();pend();if(!j.on)cfgView()}catch(e){stt('No se pudo hablar con el servicio: '+e.message+'. Igual puedes intentar enviar.',true)}}
   function pend(){const p=$('.rp-pend');if(!p)return;const L=ST.pend;
     p.innerHTML=L.length?`<b>Guardados para aplicar (${L.length})</b><ul>${L.map(x=>`<li><span>${esc(new Date(x.at).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))} · ${esc(x.t||'(sin texto)')}</span><button data-a="drop" data-id="${esc(x.id)}" aria-label="Quitar">✕</button></li>`).join('')}</ul><button class="rp-pri" data-a="flush">${ICP}Aplicar pendientes (${L.length})</button>`
@@ -212,11 +215,28 @@ function panel(R){cssOnce();const o=document.createElement('div');o.id='crRep';
   async function saveCfg(){const url=$('.rp-cfg [data-k=url]').value.trim(),tk=$('.rp-cfg [data-k=tok]').value.trim();stt('Conectando…',false,true);
     try{const j=await svc('cfg',{url,tok:tk});if(j.error)throw new Error(j.error==='url'?'La URL no se ve bien (debe terminar en /fire)':j.error==='tok'?'El token debe empezar con sk-ant-oat01-':j.error);
       ST.on=true;$('.rp-cfg').remove();stt('Conectado. Ya puedes enviar.');refresh()}catch(e){stt(e.message,true)}}
+  const stN={nuevo:'Recibido','en lote':'En revisión',corregido:'Corregido',sugerencia:'Sugerencia (lo decide el dueño)','no es error':'No era un error',duplicado:'Ya reportado','no se pudo':'No se pudo corregir aún'};
+  const stRow=x=>`<li><span><b>${esc(stN[x.st]||x.st)}</b>${x.v?' · v'+esc(x.v):''} · ${esc(new Date(x.at).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}${x.who?' · '+esc(x.who):''}<br><small>${esc(x.title||'')}${x.nota?' — '+esc(x.nota):''}</small></span></li>`;
+  async function mineView(){const p=$('.rp-pend');p.innerHTML='<span class="rp-m">Cargando…</span>';
+    try{const P_=P();const r=await fetch(P_.base.replace(/\/?$/,'/')+'claude/mine?c='+encodeURIComponent(tcode()),{headers:{'X-CR-Key':P_.key}});const j=await r.json();if(j.error)throw new Error(j.error==='code'?'tu enlace de probador ya no está activo':j.error);
+      p.innerHTML=`<b>Mis reportes (${j.reg.length})</b><ul>${j.reg.map(stRow).join('')||'<li class="rp-m">Todavía no enviaste ninguno.</li>'}</ul>`}catch(e){p.innerHTML='<span class="rp-m">'+esc(e.message)+'</span>'}}
+  async function prView(){const p=$('.rp-pend');p.innerHTML='<span class="rp-m">Cargando…</span>';
+    try{const [t,r]=await Promise.all([svc('tst',{}),svc('reg')]);if(t.error)throw new Error(t.error);const base=location.origin+location.pathname;
+      p.innerHTML=`<b>Probadores</b><ul>${t.testers.map(x=>`<li><span>${esc(x.n)}${x.on?'':' (apagado)'}</span>${x.on?`<button data-a="tcp" data-c="${esc(x.c)}">Copiar enlace</button><button data-a="toff" data-c="${esc(x.c)}">Apagar</button>`:`<button data-a="ton" data-c="${esc(x.c)}">Prender</button>`}</li>`).join('')||'<li class="rp-m">Ninguno todavía.</li>'}</ul>
+      <div class="rp-row"><input class="rp-tn" placeholder="Nombre y oficina del probador" style="flex:1;font:inherit;padding:7px 10px;border-radius:9px;border:1px solid var(--line,#28433d);background:var(--bg,#0f2420);color:inherit"><button data-a="tadd">Agregar</button></div>
+      <p class="rp-m">Cada probador usa su enlace (${esc(base)}?probador=…). Sus reportes se juntan y se aplican en un lote cada 3 horas, solo en horario de trabajo y solo si hay algo nuevo. Ideas y cambios de diseño quedan como sugerencia para vos.</p>
+      ${t.lote?`<p class="rp-m">Lote conectado${t.last?' · último: '+esc(new Date(t.last).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):''} · <a href="#" data-a="lote">Correr lote ahora</a></p>`:`<div class="rp-cfg"><p class="rp-m">Para los lotes hace falta el token de la tarea de lotes (otra tarea programada, distinta de la tuya).</p><input data-k="purl" placeholder="URL …/fire"><input data-k="ptok" type="password" placeholder="sk-ant-oat01-…"><div class="rp-row"><span class="rp-sp"></span><button class="rp-pri" data-a="savecfgp">Conectar lotes</button></div></div>`}
+      <b>Registro (${(r.reg||[]).length})</b><ul>${(r.reg||[]).slice(0,60).map(stRow).join('')||'<li class="rp-m">Sin reportes de probadores.</li>'}</ul>`}catch(e){p.innerHTML='<span class="rp-m">'+esc(e.message)+'</span>'}}
+  async function tAdd(){const n=($('.rp-tn')||{}).value||'';if(!n.trim())return;await svc('tst',{add:n.trim()});prView()}
+  async function tSet(k,c){await svc('tst',k==='toff'?{off:c}:{on:c});prView()}
+  function tCopy(c){const l=location.origin+location.pathname+'?probador='+c;(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('Enlace copiado'),()=>prompt('Enlace del probador',l))}
+  async function lote(){stt('Corriendo lote…',false,true);const j=await svc('lote',{});stt(j.ok?`Lote enviado (${j.n})`:j.skip==='vacio'?'No hay reportes nuevos':(j.error||j.skip||'?'),!j.ok&&!j.skip)}
+  async function saveCfgp(){const j=await svc('cfgp',{url:($('[data-k=purl]')||{}).value||'',tok:($('[data-k=ptok]')||{}).value||''});if(j.error)stt(j.error==='url'?'La URL debe terminar en /fire':j.error==='tok'?'El token empieza con sk-ant-oat01-':j.error,true);else prView()}
   async function send(later){const txt=$('textarea').value.trim();if(mr){stt('Detené la grabación de voz primero',true);return}
     if(!txt&&!audio){stt('Escribí o grabá qué pasó',true);$('textarea').focus();return}
     o.querySelectorAll('.rp-acts button,.rp-pend button').forEach(b=>b.disabled=true);stt('Preparando…');
     const id=new Date(R.at).toLocaleString('sv-SE',{timeZone:'America/Costa_Rica'}).replace(/[-: ]/g,'').slice(0,12)+'_'+Math.random().toString(36).slice(2,5);
-    try{const it={id,later:!!later,txt,at:R.at,where:R.where,logs:R.logs.slice(-50),errs:R.errs.slice(-25),F:{},tries:0};
+    try{const it={id,tester:tester()?tcode():'',later:!!later,txt,at:R.at,where:R.where,logs:R.logs.slice(-50),errs:R.errs.slice(-25),F:{},tries:0};
       if(cv)it.png=await new Promise(ok=>cv.toBlob(ok,'image/png'));
       if($('[data-a=rr]')&&$('[data-a=rr]').checked&&R.snap.length){it.secs=Math.round((R.snap[R.snap.length-1].timestamp-R.snap[0].timestamp)/1000);it.rr=await gz(JSON.stringify({v:1,at:R.at,w:innerWidth,h:innerHeight,events:R.snap}))}
       if(audio)it.audio=audio;
@@ -232,7 +252,7 @@ const b64=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(String
 let pumping=false,lastErr='';
 function walk(on,err){if(!bug)return;bug.classList.toggle('rp-walk',!!on);bug.classList.toggle('rp-err',!!err);bug.title=err?'No se pudo enviar: '+err+' (se reintenta solo; tocá para abrir)':on?'Enviando reporte en segundo plano…':'Enviar problema a Claude (Ctrl+Shift+E)'}
 function done(){if(!bug||calm())return;bug.classList.remove('rp-ok');void bug.offsetWidth;bug.classList.add('rp-ok');setTimeout(()=>bug&&bug.classList.remove('rp-ok'),1300)}
-async function sendOne(it){const t=await tok();const d=await dir(t);const F=it.F||(it.F={});const ext=b=>/mp4/.test(b.type)?'m4a':/ogg/.test(b.type)?'ogg':'webm';
+async function sendOne(it){if(it.tester)return sendTester(it);const t=await tok();const d=await dir(t);const F=it.F||(it.F={});const ext=b=>/mp4/.test(b.type)?'m4a':/ogg/.test(b.type)?'ogg':'webm';
   if(it.png&&!F.captura){F.captura=await up(t,d,it.id+'_captura.png',it.png);await qPut(it)}
   if(it.rr&&!F.repeticion){F.repeticion=await up(t,d,it.id+'_repeticion.json.gz',it.rr);await qPut(it)}
   if(it.audio&&!F.voz){F.voz=await up(t,d,it.id+'_voz.'+ext(it.audio),it.audio);await qPut(it)}
@@ -246,24 +266,29 @@ async function sendOne(it){const t=await tok();const d=await dir(t);const F=it.F
     it.sent=1;it.voz=j.voz||'';it.queued=j.queued||0;await qPut(it)}
   await up(t,d,it.id+'_reporte.txt',new Blob([text.replace('{{VOZ}}',it.voz||(it.audio?'(ver audio)':'(sin nota de voz)'))],{type:'text/plain'})).catch(()=>{});
   return it}
-async function pump(){if(pumping||!own)return;pumping=true;let L=[];
+async function sendTester(it){const P_=P();if(!P_.base)throw new Error('sin servicio');
+  const text=[`REPORTE ${it.id} · PROBADOR · ${new Date(it.at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica'})}`,'','Lo que escribió:',it.txt||'(nada escrito)','','Nota de voz (transcrita):','{{VOZ}}','','Dónde estaba:',it.where,'',
+    'Archivos en Drive › "Reportes de probadores" ({{ARCHIVOS}})'+(it.rr?` (repetición rrweb de ~${it.secs||0}s, json gzip)`:''),'','Últimos toques y teclas:',...it.logs.map(x=>`${hm(x.at)} ${x.k}: ${x.d}`),'','Errores recientes:',...(it.errs.length?it.errs.map(x=>`${hm(x.at)} ${x.k}: ${x.d}`):['(ninguno)'])].join('\n');
+  const r=await fetch(P_.base.replace(/\/?$/,'/')+'claude/pr',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':P_.key},body:JSON.stringify({code:it.tester,id:it.id,title:clip(it.txt,140),text,png:it.png?await b64(it.png):undefined,rr:it.rr?await b64(it.rr):undefined,audio:it.audio?await b64(it.audio):undefined,amime:it.audio?it.audio.type:undefined})});
+  const j=await r.json().catch(()=>({error:'servicio '+r.status}));if(j.error)throw new Error(j.error==='code'?'tu enlace de probador ya no está activo':j.error==='drive'?'el servicio no puede guardar ahora':j.error);it.tested=1;return it}
+async function pump(){if(pumping||!(own||tester()))return;pumping=true;let L=[];
   try{L=(await qAll()).sort((a,b)=>a.at-b.at);if(L.length)walk(true);
     for(const it of L){if(!navigator.onLine)throw new Error('sin señal');
       try{const r=await sendOne(it);await qDel(it.id);lastErr='';done();
-        if(r.later){toast(`Guardado para después (${r.queued||'+1'})`);refreshBadge()}else toast('Enviado a Claude. Te responde en el hilo del proyecto.')}
+        if(r.tested)toast('Reporte enviado. Gracias: lo vas a ver en "Mis reportes".');else if(r.later){toast(`Guardado para después (${r.queued||'+1'})`);refreshBadge()}else toast('Enviado a Claude. Te responde en el hilo del proyecto.')}
       catch(e){it.tries=(it.tries||0)+1;it.err=String(e&&e.message||e);await qPut(it).catch(()=>{});throw e}}
     walk(false)}
   catch(e){lastErr=String(e&&e.message||e);walk(false,lastErr)}
   pumping=false}
-setInterval(()=>{if(own&&navigator.onLine)qAll().then(L=>{if(L.length)pump()}).catch(()=>{})},60000);
-addEventListener('online',()=>{if(own)pump()});
-document.addEventListener('visibilitychange',()=>{if(own&&document.visibilityState==='visible')setTimeout(pump,800)});
+setInterval(()=>{if((own||tester())&&navigator.onLine)qAll().then(L=>{if(L.length)pump()}).catch(()=>{})},60000);
+addEventListener('online',()=>{if(own||tester())pump()});
+document.addEventListener('visibilitychange',()=>{if((own||tester())&&document.visibilityState==='visible')setTimeout(pump,800)});
 function toast(t){const s=document.createElement('div');s.textContent=t;s.style.cssText='position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:2147482100;background:var(--card,#15302b);color:var(--ink,#F2EFE9);border:1px solid var(--line,#28433d);border-radius:12px;padding:10px 16px;font:14px Montserrat,system-ui,sans-serif;box-shadow:0 10px 30px #0006;transition:opacity .3s,transform .3s';
   document.body.append(s);if(!calm())s.animate([{transform:'translate(-50%,20px)',opacity:0},{transform:'translate(-50%,0)',opacity:1}],{duration:320,easing:'cubic-bezier(.3,1.5,.5,1)'});setTimeout(()=>{s.style.opacity='0';setTimeout(()=>s.remove(),350)},3800)}
 async function refreshBadge(){try{const j=await svc('st');if(!j.error){ST={on:j.on,pend:j.pend||[],hint:j.hint};badge()}}catch(e){}}
 
-addEventListener('keydown',e=>{if(own&&e.ctrlKey&&e.shiftKey&&!e.altKey&&(e.key==='E'||e.key==='e')){e.preventDefault();open()}},true);
-async function boot(){if(!(await chkOwn())){if(bug){bug.remove();bug=null}stopRec();return}
+addEventListener('keydown',e=>{if((own||tester())&&e.ctrlKey&&e.shiftKey&&!e.altKey&&(e.key==='E'||e.key==='e')){e.preventDefault();open()}},true);
+async function boot(){if(!(await chkOwn())&&!tester()){if(bug){bug.remove();bug=null}stopRec();return}if(tester()){mkBug();startRec();setTimeout(pump,6000);return}
   mkBug();startRec();setTimeout(refreshBadge,4000);setTimeout(pump,6000)}
 hook();
 addEventListener('load',()=>setTimeout(boot,1200));

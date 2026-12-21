@@ -67,7 +67,7 @@ const OAUTH_PAGE = `<!doctype html><html lang="es"><meta charset="utf-8"><meta n
  catch(e){m.textContent='No se pudo pasar la conexión a la app. Vuelve a la app e inténtalo de nuevo.'}})();
 </script></body></html>`;
 export default {
-  async scheduled(ev, env, ctx) { if (env.GOOGLE_CLIENT_SECRET) ctx.waitUntil(cuentas(env).fetch(new Request('https://x/cu/cron', { method: 'POST', body: '{}' }))); },
+  async scheduled(ev, env, ctx) { if (env.GOOGLE_CLIENT_SECRET) ctx.waitUntil(cuentas(env).fetch(new Request('https://x/cu/cron', { method: 'POST', body: '{}' }))); ctx.waitUntil(prBatch(env.SALAS.get(env.SALAS.idFromName('claude-v1')), env, false).catch(() => {})); },
   async fetch(req, env) {
     ENV = env;
     const u = new URL(req.url), o = req.headers.get('Origin') || '';
@@ -306,13 +306,20 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
       if (!ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('{"error":"no"}', { status: 403, headers: H });
       try {
-        if (!(await usoOwner(req.headers.get('Authorization') || '', env))) return new Response('{"error":"owner"}', { status: 403, headers: H });
         const S = env.SALAS.get(env.SALAS.idFromName('claude-v1'));
+        // testers (probadores): their own code instead of the owner's Google account
+        if (u.pathname === '/claude/pr' && req.method === 'POST') { const t = await req.text(); if (t.length > 12e6) return new Response('{"error":"big"}', { status: 413, headers: H }); return new Response(JSON.stringify(await prSend(S, t, env)), { headers: H }); }
+        if (u.pathname === '/claude/mine') { const r = await S.fetch(new Request('https://x/cl/mine?c=' + encodeURIComponent(u.searchParams.get('c') || ''))); return new Response(r.body, { status: r.status, headers: H }); }
+        if (!(await usoOwner(req.headers.get('Authorization') || '', env))) return new Response('{"error":"owner"}', { status: 403, headers: H });
         const body = req.method === 'POST' ? await req.text() : '';
         if (body.length > 12e6) return new Response('{"error":"big"}', { status: 413, headers: H });
         if (u.pathname === '/claude/st') return new Response((await S.fetch(new Request('https://x/cl/st'))).body, { headers: H });
         if (u.pathname === '/claude/cfg' && req.method === 'POST') { const r = await S.fetch(new Request('https://x/cl/cfg', { method: 'POST', body })); return new Response(r.body, { status: r.status, headers: H }); }
         if (u.pathname === '/claude/send' && req.method === 'POST') return new Response(JSON.stringify(await clSend(S, body, env)), { headers: H });
+        if (u.pathname === '/claude/tst' && req.method === 'POST') { const r = await S.fetch(new Request('https://x/cl/tst', { method: 'POST', body })); return new Response(r.body, { status: r.status, headers: H }); }
+        if (u.pathname === '/claude/reg') { await prSync(S, env).catch(() => {}); return new Response((await S.fetch(new Request('https://x/cl/reg'))).body, { headers: H }); }
+        if (u.pathname === '/claude/cfgp' && req.method === 'POST') { const r = await S.fetch(new Request('https://x/cl/cfgp', { method: 'POST', body })); return new Response(r.body, { status: r.status, headers: H }); }
+        if (u.pathname === '/claude/lote' && req.method === 'POST') return new Response(JSON.stringify(await prBatch(S, env, true)), { headers: H });
         if (u.pathname === '/claude/flush' && req.method === 'POST') return new Response(JSON.stringify(await clFlush(S)), { headers: H });
         if (u.pathname === '/claude/drop' && req.method === 'POST') { const r = await S.fetch(new Request('https://x/cl/drop', { method: 'POST', body })); return new Response(r.body, { status: r.status, headers: H }); }
         return new Response('{"error":"404"}', { status: 404, headers: H });
@@ -836,9 +843,99 @@ async function clFetch(S, u, req) {
     if (!/^sk-ant-oat01-[A-Za-z0-9_-]{20,300}$/.test(tok)) return new Response('{"error":"tok"}', { status: 400 });
     await st.put('cfg', { url, tok, at: Date.now() }); return Response.json({ ok: true }); }
   if (u.pathname === '/cl/get') return Response.json((await st.get('cfg')) || {});
+  if (u.pathname === '/cl/getp') return Response.json((await st.get('cfgp')) || {});
+  if (u.pathname === '/cl/cfgp') { let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400 }); }
+    if (j.off) { await st.delete('cfgp'); return Response.json({ ok: true }); }
+    const url = String(j.url || '').trim(), tok = String(j.tok || '').trim();
+    if (!CL_URL.test(url)) return new Response('{"error":"url"}', { status: 400 });
+    if (!/^sk-ant-oat01-[A-Za-z0-9_-]{20,300}$/.test(tok)) return new Response('{"error":"tok"}', { status: 400 });
+    await st.put('cfgp', { url, tok, at: Date.now() }); return Response.json({ ok: true }); }
+  // testers: t:<code> = {n, on, at}
+  if (u.pathname === '/cl/tst') { let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400 }); }
+    if (j.add) { const code = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(36).padStart(2, '0')).join('').slice(0, 20); await st.put('t:' + code, { n: clip(j.add, 60), on: true, at: Date.now() }); }
+    if (j.off && /^[a-z0-9]{8,40}$/.test(j.off)) { const t = await st.get('t:' + j.off); if (t) { t.on = false; await st.put('t:' + j.off, t); } }
+    if (j.on && /^[a-z0-9]{8,40}$/.test(j.on)) { const t = await st.get('t:' + j.on); if (t) { t.on = true; await st.put('t:' + j.on, t); } }
+    const L = []; for (const [k, v] of await st.list({ prefix: 't:' })) L.push({ c: k.slice(2), ...v });
+    const cp = await st.get('cfgp'); return Response.json({ testers: L, lote: !!(cp && cp.tok), last: (await st.get('lastBatch')) || 0 }); }
+  if (u.pathname === '/cl/who') { const c = u.searchParams.get('c') || ''; const t = /^[a-z0-9]{8,40}$/.test(c) ? await st.get('t:' + c) : null; return Response.json(t && t.on ? t : {}); }
+  // registry: g:<id> = {id, c, who, at, title, st, v, nota, files}
+  if (u.pathname === '/cl/regput') { const j = await req.json(); await st.put('g:' + j.id, j); return new Response('ok'); }
+  if (u.pathname === '/cl/reg') { const L = []; for (const [, v] of await st.list({ prefix: 'g:', reverse: true, limit: 500 })) L.push(v); return Response.json({ reg: L, last: (await st.get('lastBatch')) || 0 }); }
+  if (u.pathname === '/cl/mine') { const c = u.searchParams.get('c') || ''; if (!/^[a-z0-9]{8,40}$/.test(c)) return Response.json({ error: 'code' }, { status: 403 });
+    const t = await st.get('t:' + c); if (!t || !t.on) return Response.json({ error: 'code' }, { status: 403 });
+    const L = []; for (const [, v] of await st.list({ prefix: 'g:', reverse: true, limit: 500 })) if (v.c === c) L.push({ id: v.id, at: v.at, title: v.title, st: v.st, v: v.v || '', nota: v.nota || '' });
+    return Response.json({ n: t.n, reg: L }); }
+  if (u.pathname === '/cl/kv') { const j = await req.json(); if (j.set) { await st.put(j.k, j.v); return new Response('ok'); } return Response.json({ v: (await st.get(j.k)) ?? null }); }
   if (u.pathname === '/cl/log') { const j = await req.json(); await st.put('r:' + String(Date.now()).padStart(15, '0'), j);
     const all = await st.list({ prefix: 'r:' }); if (all.size > 60) await st.delete([...all.keys()].slice(0, all.size - 60)); return new Response('ok'); }
   return new Response('no', { status: 404 });
+}
+// ---------- Probadores: reports from testers, kept in the owner's Drive, applied in batches every 3 h ----------
+const PR_DIR = 'Reportes de probadores', PR_STATE = 'estado_reportes.json', PR_EVERY = 3 * 3600e3;
+async function prTok(env) { if (!env.GOOGLE_CLIENT_SECRET) return ''; const r = await cuentas(env).fetch(new Request('https://x/cu/tokfor', { method: 'POST', body: JSON.stringify({ u: env.CL_OWNER_U || 'stephan' }) })); const j = await r.json().catch(() => ({})); return j.t || ''; }
+async function prDir(S, t) {
+  let id = (await (await S.fetch(new Request('https://x/cl/kv', { method: 'POST', body: JSON.stringify({ k: 'prDir' }) }))).json()).v;
+  if (id) { const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}?fields=id,trashed`, { headers: { Authorization: 'Bearer ' + t } }); const f = r.ok ? await r.json() : null; if (f && !f.trashed) return id; }
+  const q = encodeURIComponent(`name='${PR_DIR}' and mimeType='application/vnd.google-apps.folder' and 'root' in parents and trashed=false`);
+  const l = await (await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id)`, { headers: { Authorization: 'Bearer ' + t } })).json();
+  id = l.files && l.files[0] && l.files[0].id;
+  if (!id) id = (await (await fetch('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: PR_DIR, mimeType: 'application/vnd.google-apps.folder', parents: ['root'] }) })).json()).id;
+  await S.fetch(new Request('https://x/cl/kv', { method: 'POST', body: JSON.stringify({ set: 1, k: 'prDir', v: id }) })); return id;
+}
+async function prUp(t, parent, name, mime, data) {
+  const b = 'crp' + Math.random().toString(36).slice(2);
+  const head = enc.encode(`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [parent] })}\r\n--${b}\r\nContent-Type: ${mime}\r\n\r\n`), tail = enc.encode(`\r\n--${b}--`);
+  const bytes = typeof data === 'string' ? enc.encode(data) : data; const body = new Uint8Array(head.length + bytes.length + tail.length); body.set(head, 0); body.set(bytes, head.length); body.set(tail, head.length + bytes.length);
+  const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'multipart/related; boundary=' + b }, body });
+  if (!r.ok) throw new Error('drive ' + r.status); return (await r.json()).id;
+}
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function prSend(S, body, env) {
+  let j; try { j = JSON.parse(body); } catch (e) { return { error: 'bad' }; }
+  const who = await (await S.fetch(new Request('https://x/cl/who?c=' + encodeURIComponent(j.code || '')))).json();
+  if (!who.n) return { error: 'code' };
+  const t = await prTok(env); if (!t) return { error: 'drive' };
+  const d = await prDir(S, t); const id = clip(String(j.id || ''), 30).replace(/[^A-Za-z0-9_]/g, '') || String(Date.now());
+  const F = {}; const ok64 = x => typeof x === 'string' && /^[A-Za-z0-9+/=]{50,}$/.test(x);
+  if (ok64(j.png)) F.captura = await prUp(t, d, id + '_captura.png', 'image/png', unb64(j.png));
+  if (ok64(j.rr)) F.repeticion = await prUp(t, d, id + '_repeticion.json.gz', 'application/gzip', unb64(j.rr));
+  let voz = '';
+  if (ok64(j.audio)) { const mime = /^audio\/[a-z0-9.+-]{2,30}/.test(j.amime || '') ? j.amime.split(';')[0] : 'audio/webm'; F.voz = await prUp(t, d, id + '_voz.' + (/mp4/.test(mime) ? 'm4a' : /ogg/.test(mime) ? 'ogg' : 'webm'), mime, unb64(j.audio)); voz = await clVoz(env, j.audio, mime).catch(() => ''); }
+  const text = String(j.text || '').replace('{{VOZ}}', voz || (j.audio ? '(no se pudo transcribir)' : '(sin nota de voz)')).replace('{{ARCHIVOS}}', `carpeta ${d}: ` + Object.entries(F).map(([k, v]) => `${k}=${v}`).join(' · ')).slice(0, 20000);
+  const txt = await prUp(t, d, id + '_reporte.txt', 'text/plain', `PROBADOR: ${who.n}\n` + text);
+  await S.fetch(new Request('https://x/cl/regput', { method: 'POST', body: JSON.stringify({ id, c: j.code, who: who.n, at: Date.now(), title: clip(j.title, 160) || '(nota de voz)', st: 'nuevo', files: { ...F, reporte: txt }, text }) }));
+  return { ok: true, id, voz };
+}
+// the Claude batch session writes estado_reportes.json ([{id, st, v, nota}]) in the folder; read it back into the registry
+async function prSync(S, env) {
+  const t = await prTok(env); if (!t) return; const d = await prDir(S, t);
+  const q = encodeURIComponent(`name='${PR_STATE}' and '${d}' in parents and trashed=false`);
+  const l = await (await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,modifiedTime)&orderBy=modifiedTime desc`, { headers: { Authorization: 'Bearer ' + t } })).json();
+  const f = l.files && l.files[0]; if (!f) return;
+  const seen = (await (await S.fetch(new Request('https://x/cl/kv', { method: 'POST', body: JSON.stringify({ k: 'prStateAt' }) }))).json()).v;
+  if (seen === f.modifiedTime) return;
+  let arr = []; try { arr = await (await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`, { headers: { Authorization: 'Bearer ' + t } })).json(); } catch (e) { return; }
+  const reg = (await (await S.fetch(new Request('https://x/cl/reg'))).json()).reg || []; const by = Object.fromEntries(reg.map(x => [x.id, x]));
+  for (const x of Array.isArray(arr) ? arr : []) { const r = by[x.id]; if (!r) continue; const st = ['nuevo', 'en lote', 'corregido', 'sugerencia', 'no es error', 'duplicado', 'no se pudo'].includes(x.st) ? x.st : r.st;
+    if (st !== r.st || (x.v || '') !== (r.v || '') || (x.nota || '') !== (r.nota || '')) await S.fetch(new Request('https://x/cl/regput', { method: 'POST', body: JSON.stringify({ ...r, st, v: clip(x.v, 20), nota: clip(x.nota, 400) }) })); }
+  await S.fetch(new Request('https://x/cl/kv', { method: 'POST', body: JSON.stringify({ set: 1, k: 'prStateAt', v: f.modifiedTime }) }));
+}
+async function prBatch(S, env, force) {
+  await prSync(S, env).catch(() => {});
+  const cfg = await (await S.fetch(new Request('https://x/cl/getp'))).json(); if (!cfg.tok) return { error: 'nocfg' };
+  const last = (await (await S.fetch(new Request('https://x/cl/kv', { method: 'POST', body: JSON.stringify({ k: 'lastBatch' }) }))).json()).v || 0;
+  if (!force && Date.now() - last < PR_EVERY - 5 * 60e3) return { skip: 'pronto' };
+  const reg = (await (await S.fetch(new Request('https://x/cl/reg'))).json()).reg || []; const L = reg.filter(x => x.st === 'nuevo').reverse().slice(0, 25);
+  if (!L.length) return { skip: 'vacio' };
+  const d = (await (await S.fetch(new Request('https://x/cl/kv', { method: 'POST', body: JSON.stringify({ k: 'prDir' }) }))).json()).v || '';
+  let text = `LOTE DE PROBADORES: ${L.length} reporte(s) nuevos. Carpeta de Drive "${PR_DIR}" (id ${d}). Al terminar, escribe/actualiza ${PR_STATE} en esa carpeta con [{"id","st","v","nota"}] para cada reporte (st: corregido | sugerencia | no es error | duplicado | no se pudo).\n\n`;
+  const per = Math.floor(60000 / L.length);
+  L.forEach((x, i) => { text += `==================== ${i + 1}/${L.length} · id ${x.id} · ${x.who} ====================\n` + clip(x.text, per) + '\n\n'; });
+  const f = await clFire(S, cfg, text.slice(0, 64000), `Lote probadores (${L.length})`);
+  if (!f.ok) return f;
+  await S.fetch(new Request('https://x/cl/kv', { method: 'POST', body: JSON.stringify({ set: 1, k: 'lastBatch', v: Date.now() }) }));
+  for (const x of L) await S.fetch(new Request('https://x/cl/regput', { method: 'POST', body: JSON.stringify({ ...x, st: 'en lote' }) }));
+  return { ok: true, n: L.length };
 }
 async function clVoz(env, b64, mime) {
   if (!env.GEMINI_KEY || !/^[A-Za-z0-9+/=]{100,}$/.test(b64)) return '';
