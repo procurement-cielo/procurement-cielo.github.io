@@ -1,0 +1,67 @@
+/* Cieloroto: number pad for measurements on phone/iPad.
+   Number fields (type=number or inputmode decimal/numeric) open this pad instead of the system keyboard on touch
+   screens: digits, point, minus, erase and, when the field has a unit (aria-label or the <small> after it is
+   mm / cm / m), unit keys to type in another unit and convert. A hardware keyboard still types as usual.
+   The field gets 'input' while typing and 'change' on Listo, like a normal edit. */
+(function(){
+const coarse=()=>matchMedia('(pointer:coarse)').matches;
+const calm=()=>{try{return localStorage.getItem('cr-anim')==='0'||matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+const SEL='input[type=number],input[inputmode=decimal],input[inputmode=numeric]';
+const U={mm:.1,cm:1,m:100};
+const isNum=el=>el&&el.matches&&el.matches(SEL)&&!el.readOnly&&!el.disabled&&!el.closest('[data-nopad]')&&el.dataset.nopad==null;
+function unitOf(el){const a=(el.getAttribute('aria-label')||'').trim().toLowerCase();if(U[a])return a;
+  const n=el.nextElementSibling;const t=n&&/^(SMALL|SPAN|B)$/.test(n.tagName)?n.textContent.trim().toLowerCase():'';if(U[t])return t;
+  if(el.name==='mm')return 'mm';return ''}
+function labelOf(el){const a=el.getAttribute('aria-label')||'';if(a&&!U[a.trim().toLowerCase()])return a;
+  const l=el.closest('label');if(l){const t=[...l.childNodes].filter(n=>n!==el&&!(n.nodeType===1&&n.matches(SEL))).map(n=>n.textContent).join(' ').replace(/\s+/g,' ').trim();if(t)return t.slice(0,40)}
+  const p=el.previousElementSibling;if(p&&/^(SMALL|SPAN|B|LABEL)$/.test(p.tagName)&&p.textContent.trim().length<30)return p.textContent.trim();
+  return el.placeholder||''}
+const css=`#crPad{position:fixed;left:0;right:0;bottom:0;z-index:2147481800;background:var(--card,#15302b);color:var(--ink,#F2EFE9);border-top:1px solid var(--line,#28433d);box-shadow:0 -10px 30px #0006;padding:10px 10px calc(10px + env(safe-area-inset-bottom));font:16px Montserrat,system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none;animation:crPadIn .32s cubic-bezier(.2,1.25,.4,1)}
+@keyframes crPadIn{from{transform:translateY(100%)}}#crPad.out{animation:crPadOut .2s ease-in forwards}@keyframes crPadOut{to{transform:translateY(100%)}}
+#crPad .pw{max-width:460px;margin:0 auto}#crPad .pd{display:flex;align-items:baseline;gap:8px;padding:2px 4px 8px}#crPad .pl{flex:1;font-size:13px;opacity:.7;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#crPad .pv{font:600 26px/1.1 Montserrat,system-ui,sans-serif;min-width:40px;text-align:right}#crPad .pv.fresh{background:color-mix(in srgb,var(--terra,#8F4F3B) 45%,transparent);border-radius:6px;padding:0 4px}#crPad .pu{font-size:15px;opacity:.75;min-width:22px}
+#crPad .pc{font-size:12px;opacity:.65;text-align:right;padding:0 4px 6px;min-height:14px}
+#crPad .pun{display:flex;gap:6px;margin-bottom:8px}#crPad .pun button{flex:1;height:36px;border-radius:10px;border:1px solid var(--line,#28433d);background:transparent;color:inherit;font:600 14px Montserrat,system-ui,sans-serif}
+#crPad .pun button[aria-pressed=true]{background:var(--terra,#8F4F3B);border-color:var(--terra,#8F4F3B);color:#F2EFE9}
+#crPad .pk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#crPad .pk button{height:50px;border-radius:12px;border:0;background:color-mix(in srgb,var(--ink,#F2EFE9) 9%,transparent);color:inherit;font:500 22px Montserrat,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;transition:transform .08s}
+#crPad .pk button:active,#crPad .pk button.hit{transform:scale(.92);background:color-mix(in srgb,var(--ink,#F2EFE9) 20%,transparent)}#crPad .pk .ok{background:var(--terra,#8F4F3B);color:#F2EFE9;font-size:17px;font-weight:600}#crPad .pk .z,#crPad .pk .ok{grid-column:span 2}#crPad .pk svg{width:24px;height:24px}
+@media (min-width:700px){#crPad{left:50%;right:auto;width:420px;transform:translateX(-50%);border:1px solid var(--line,#28433d);border-radius:16px 16px 0 0;animation:crPadInW .32s cubic-bezier(.2,1.25,.4,1)}@keyframes crPadInW{from{transform:translate(-50%,100%)}}#crPad.out{animation:crPadOutW .2s ease-in forwards}@keyframes crPadOutW{to{transform:translate(-50%,100%)}}}
+@media (prefers-reduced-motion:reduce){#crPad,#crPad *{animation:none!important;transition:none!important}}`;
+let P=null,el=null,s='',fresh=true,fu='',tu='',orig='';
+const fmt=v=>{if(!isFinite(v))return '';const r=Math.round(v*10000)/10000;return String(r)};
+function val(){if(s===''||s==='-'||s==='.')return null;const v=parseFloat(s);if(!isFinite(v))return null;return fu&&tu&&fu!==tu?v*U[tu]/U[fu]:v}
+function push(){if(!el)return;const v=val();const nv=v==null?'':fmt(v);if(el.value!==nv){el.value=nv;el.dispatchEvent(new Event('input',{bubbles:true}))}paint()}
+function paint(){if(!P)return;const pv=P.querySelector('.pv');pv.textContent=s===''?'0':s.replace('.',',');pv.classList.toggle('fresh',fresh&&s!=='');P.querySelector('.pu').textContent=tu||'';
+  const v=val();P.querySelector('.pc').textContent=fu&&tu!==fu&&v!=null?'= '+fmt(v).replace('.',',')+' '+fu:'';
+  P.querySelectorAll('.pun [data-u]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.u===tu)))}
+const BS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11v14H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>';
+function open(t){if(P&&el===t)return;close(false);el=t;fu=unitOf(t);tu=fu;s=String(t.value||'');orig=s;fresh=true;
+  if(!document.getElementById('crPadCss')){const st=document.createElement('style');st.id='crPadCss';st.textContent=css;document.head.append(st)}
+  const neg=!(t.min!==''&&+t.min>=0);const dec=!(t.inputMode==='numeric'||(t.step&&/^\d+$/.test(t.step)&&t.type==='number'&&t.step!=='any'&&+t.step>=1));
+  P=document.createElement('div');P.id='crPad';P.setAttribute('role','dialog');P.setAttribute('aria-label','Teclado de números');
+  P.innerHTML=`<div class="pw"><div class="pd"><span class="pl"></span><span class="pv"></span><span class="pu"></span></div><div class="pc"></div>
+   ${fu?`<div class="pun">${['mm','cm','m'].map(u=>`<button type="button" data-u="${u}">${u}</button>`).join('')}</div>`:''}
+   <div class="pk">${['7','8','9','bs','4','5','6',neg?'-':'','1','2','3',dec?'.':'','0z','ok'].map(k=>k==='bs'?`<button type="button" data-k="bs" aria-label="Borrar">${BS}</button>`:k==='ok'?`<button type="button" class="ok" data-k="ok">Listo</button>`:k==='0z'?`<button type="button" class="z" data-k="0">0</button>`:k===''?'<span></span>':`<button type="button" data-k="${k}">${k==='.'?',':k==='-'?'−':k}</button>`).join('')}</div></div>`;
+  P.querySelector('.pl').textContent=labelOf(t);document.body.append(P);paint();
+  P.addEventListener('pointerdown',e=>{e.preventDefault();const b=e.target.closest('button');if(!b)return;if(!calm()){b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),120)}
+    if(b.dataset.u){tu=b.dataset.u;push();return}const k=b.dataset.k;
+    if(k==='ok'){close(true);return}
+    if(k==='bs'){s=fresh?'':s.slice(0,-1);fresh=false;push();return}
+    if(fresh){s='';fresh=false}
+    if(k==='-'){s=s.startsWith('-')?s.slice(1):'-'+s}else if(k==='.'){if(!s.includes('.'))s=(s===''||s==='-'?s+'0':s)+'.'}else{if(s.replace(/[-.]/g,'').length<10)s=(s==='0'?'':s==='-0'?'-':s)+k}
+    push()})}
+function close(commit){if(!P)return;const p=P,t=el;P=null;el=null;
+  if(t&&commit!==null&&t.value!==orig)t.dispatchEvent(new Event('change',{bubbles:true}));
+  if(t&&document.activeElement===t)t.blur();
+  if(calm()){p.remove()}else{p.classList.add('out');setTimeout(()=>p.remove(),210)}}
+/* before focus: no system keyboard for number fields on touch screens */
+document.addEventListener('pointerdown',e=>{const t=e.target;if(P&&!P.contains(t)&&t!==el){close(true)}
+  if(!coarse()||!isNum(t))return;if(t.dataset.crIm==null)t.dataset.crIm=t.getAttribute('inputmode')||'';t.setAttribute('inputmode','none')},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(!coarse()||!isNum(t))return;if(t.getAttribute('inputmode')!=='none'){if(t.dataset.crIm==null)t.dataset.crIm=t.getAttribute('inputmode')||'';t.setAttribute('inputmode','none')}open(t)});
+/* typing on a hardware keyboard: keep the pad in step, Enter = Listo */
+document.addEventListener('input',e=>{if(P&&e.target===el&&e.isTrusted){s=el.value;fresh=false;paint()}},true);
+document.addEventListener('keydown',e=>{if(P&&e.target===el){if(e.key==='Enter'){e.preventDefault();close(true)}else if(e.key==='Escape'){el.value=orig;el.dispatchEvent(new Event('input',{bubbles:true}));close(null)}}},true);
+/* the field went away (its bar re-rendered) */
+setInterval(()=>{if(P&&el&&!el.isConnected)close(null)},400);
+self.__crPad={open,close};
+})();

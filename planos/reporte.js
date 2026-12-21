@@ -163,7 +163,7 @@ function panel(R){cssOnce();const o=document.createElement('div');o.id='crRep';
   const br=bug&&bug.getBoundingClientRect();
   o.innerHTML=`<div class="rp-bx" role="dialog" aria-label="Enviar problema a Claude"><div class="rp-hd"><h2>${ICB}Enviar problema a Claude</h2><span class="rp-sp"></span><button class="rp-x" data-a="x" aria-label="Cerrar">✕</button></div>
   <div class="rp-main">${R.c?`<div class="rp-shot"><canvas></canvas><span class="rp-tip">${ICPEN}Marca el problema con el dedo</span><button class="rp-clr" data-a="clr" hidden>Borrar marcas</button></div>`:'<p class="rp-m">No se pudo tomar la captura; igual se manda lo demás.</p>'}
-  <textarea placeholder="¿Qué intentabas hacer y qué pasó? (o grábalo con voz)"></textarea>
+  <textarea inputmode="text" enterkeyhint="enter" autocapitalize="sentences" placeholder="¿Qué intentabas hacer y qué pasó? (o grábalo con voz)"></textarea>
   <div class="rp-row"><button class="rp-mic" data-a="mic">${ICM}<span>Grabar voz</span></button><span class="rp-aud"></span><span class="rp-sp"></span>
   <label class="rp-ck"><input type="checkbox" data-a="rr" ${SEG.flat().length?'checked':''} ${R.snap.length?'':'disabled'}> Repetición de los últimos segundos${R.snap.length?'':' (no disponible)'}</label></div>
   <div class="rp-st" aria-live="polite"></div>
@@ -192,7 +192,7 @@ function panel(R){cssOnce();const o=document.createElement('div');o.id='crRep';
     if(k==='x')close('out');else if(k==='mic')mic();else if(k==='clr'){cx.drawImage(R.c,0,0);$('.rp-clr').hidden=true}
     else if(k==='now'||k==='later')send(k==='later');else if(k==='flush')flush();else if(k==='drop')drop(a.dataset.id);else if(k==='cfg')cfgView();else if(k==='savecfg')saveCfg()};
   o.addEventListener('keydown',e=>{if(e.key==='Escape')close('out')});
-  setTimeout(()=>$('textarea')&&$('textarea').focus({preventScroll:true}),150);
+  if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>$('textarea')&&$('textarea').focus({preventScroll:true}),150);
   /* state from the service: connected? pending list */
   refresh();
   async function refresh(){try{const j=await svc('st');if(j.error)throw new Error(j.error);ST={on:j.on,pend:j.pend||[],hint:j.hint};badge();pend();if(!j.on)cfgView()}catch(e){stt('No se pudo hablar con el servicio: '+e.message+'. Igual puedes intentar enviar.',true)}}
