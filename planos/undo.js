@@ -13,7 +13,7 @@ const APPLY=new Set();           // paths we are restoring right now (not record
 let act=0,lastIn=0,inTyp=false,gid=0;
 
 /* what not to record: presence/live sessions, Dibujo (own undo), clipboard and private bookkeeping */
-const SKIP=p=>/^(live|sketches)\//.test(p)||/\/(clip|rvstate)$/.test(p)||/^_/.test(p);
+const SKIP=p=>/^(live|sketches|brushes)\//.test(p)||/\/(clip|rvstate)$/.test(p)||/^_/.test(p);
 const LAB={marks:'Comentario',reviews:'Revisión',items:'Pendiente',notes:'Nota',suggestions:'Sugerencia',tasks:'Tarea de Gotero',events:'Calendario',
   crono:'Cronograma',obj:'Objetivos semanales',sheets:'Hoja',shr:'Hoja',mtx:'Matriz',mxv:'Matriz',mxp:'Matriz',handoffs:'Entrega',insp:'Inspección',obs:'Inspección',
   dec:'Decisión',ccli:'Cambio del cliente',cobros:'Cobro',crit:'Crit',cierre:'Cierre',chk:'Checklist',config:'Ajustes del equipo',data:'Tu perfil'};
