@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bodega Winmovers · Rancho Cielo</title><meta name="theme-color" content="#0D1F1C"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>Bodega Winmovers · Rancho Cielo</title><meta name="theme-color" content="#0D1F1C"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer"><link rel="manifest" href="/bodega.webmanifest"><link rel="apple-touch-icon" href="/bodega-icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Bodega">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--g:#0D1F1C;--c:#F2EFE9;--a:#8F4F3B;--s:#4A5D66;--l:#DDD7CC;--m:#5F6B6E;--ok:#2F6B45;--okb:#E3EFE6;--w:#9A6200;--wb:#FBF0DC}
@@ -140,6 +140,7 @@ function homeHtml(){
   var h='<div class="big2"><button class="bigb in" data-act="in"><span>&#128229;</span>Recibir paquete</button><button class="bigb out" data-act="out"><span>&#128228;</span>Sacar paquete</button></div>';
   if(n.length) h+='<div class="banner">&#128276; <b>'+n.length+' aviso(s) nuevo(s)</b> de llegadas: '+n.slice(0,3).map(function(a){ return esc(a.what||a.desc||'paquete')+' ('+dLabel(a.date)+')'; }).join(', ')+(n.length>3?'...':'')+'<div class="acts"><button class="btn sm" data-go="arr">Ver llegadas</button><button class="btn sm ghost" data-act="seen">Ya lo vi</button></div></div>';
   h+='<div class="card" style="display:flex;justify-content:space-around;text-align:center"><div><b style="font-size:24px">'+D.inside.length+'</b><div class="sub">cajas en bodega</div></div><div><b style="font-size:24px">'+arr.filter(function(a){ return a.date&&a.date>=t&&a.date<=addDays(t,6); }).length+'</b><div class="sub">llegan esta semana</div></div></div>';
+  if(OS_APP&&ls('wmPush')!=='on') h+='<div class="card" style="display:flex;align-items:center;gap:10px"><div style="flex:1"><b>&#128276; Avisos al celular</b><div class="sub">Le avisa 3 días antes, el día antes y el día que llega un paquete.</div></div><button class="btn ok" data-act="push" style="flex:none;padding:10px 14px">Activar</button></div>';
   h+='<h3>Llega hoy y mañana</h3>'+(soon.length?soon.map(arrCard).join(''):'<div class="card sub">Nada anunciado para hoy ni mañana.</div>');
   if(late.length) h+='<h3>Debía llegar (aún no registrado)</h3>'+late.map(arrCard).join('');
   return h;
@@ -211,7 +212,7 @@ function logHtml(){
 function bind(){
   [].forEach.call(document.querySelectorAll('[data-act]'),function(e){ e.onclick=function(ev){ ev.preventDefault(); var a=e.dataset.act;
     if(a==='in') startIn(); else if(a==='out') startOut(); else if(a==='seen'){ markSeen(); render(); } else if(a==='print') window.print();
-    else if(a==='copyics'){ copy(D.ics); e.textContent='Copiado'; } }; });
+    else if(a==='push') pushOn(); else if(a==='copyics'){ copy(D.ics); e.textContent='Copiado'; } }; });
   [].forEach.call(document.querySelectorAll('[data-go]'),function(e){ e.onclick=function(){ go(e.dataset.go); }; });
   [].forEach.call(document.querySelectorAll('[data-am]'),function(e){ e.onclick=function(){ ARRMODE=e.dataset.am; render(); }; });
   [].forEach.call(document.querySelectorAll('[data-cm]'),function(e){ e.onclick=function(){ var d=new Date(CALM+'T12:00:00'); d.setMonth(d.getMonth()+Number(e.dataset.cm)); CALM=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-01'; render(); }; });
@@ -380,12 +381,31 @@ function plain(x){ return String(x||'').normalize('NFD').replace(/[\u0300-\u036f
 function codesRefresh(){ return callBox('apiBoxList',365,'').then(function(l){ var mx={},who={};
   (l||[]).forEach(function(b){ var m=/^([A-Z]{1,3})-(\d+)\b/.exec(String(b.name||'')); if(!m) return; var n=+m[2]; if(n>(mx[m[1]]||0)) mx[m[1]]=n;
     var w=plain(String(b.who||'').replace(/^.*·\s*/,'')); if(w){ (who[m[1]]=who[m[1]]||{})[w]=1; } });
-  CODES={max:mx,who:who,t:Date.now()}; }).catch(function(){}); }
+  CODES={max:mx,who:who,t:Date.now()}; poolFill(); }).catch(function(){}); }
 function myPrefix(){ var me=plain(WHO), saved=ls('wmPfx'); if(saved&&ls('wmPfxWho')===me) return saved; if(!me) return 'W';
   var w=me.split(/\s+/), opts=[w[0][0]]; if(w[1]) opts.push(w[0][0]+w[1][0]); opts.push(w[0].slice(0,2),w[0].slice(0,3));
   var p=opts.filter(function(o){ var u=CODES.who[o]; return !u||Object.keys(u).every(function(k){ return k===me; }); })[0]||opts[opts.length-1];
-  ls('wmPfx',p); ls('wmPfxWho',me); return p; }
-function nextCode(){ var p=myPrefix(), n=Math.max(CODES.max[p]||0,+ls('wmN_'+p)||0)+1; ls('wmN_'+p,String(n)); CODES.max[p]=n; return p+'-'+(n<10?'0':'')+n; }
+  if(CODES.t){ ls('wmPfx',p); ls('wmPfxWho',me); } return p; }
+// Numbers reserved by the server (never repeated across phones); kept on the phone so one is ready at once, even without signal.
+function poolGet(){ try{ var o=JSON.parse(ls('wmPool')||'{}'); return o.p===myPrefix()&&o.w===plain(WHO)?o.l||[]:[]; }catch(e){ return []; } }
+function poolSet(l){ ls('wmPool',JSON.stringify({p:myPrefix(),w:plain(WHO),l:l})); }
+var POOLBUSY=false;
+function poolFill(){ if(POOLBUSY||!WHO||!CODES.t||poolGet().length>=4) return; POOLBUSY=true; var p=myPrefix();
+  call('apiWmCodes',p,6).then(function(l){ l=(Array.isArray(l)?l:[]).filter(function(c){ return typeof c==='string'&&c.indexOf(p+'-')===0; }); if(myPrefix()===p&&l.length) poolSet(poolGet().concat(l)); }).catch(function(){}).then(function(){ POOLBUSY=false; }); }
+function nextCode(){ var l=poolGet(), c; if(l.length){ c=l.shift(); poolSet(l); poolFill(); var m=/-(\d+)$/.exec(c); if(m) CODES.max[myPrefix()]=Math.max(CODES.max[myPrefix()]||0,+m[1]); return c; }
+  poolFill(); var p=myPrefix(), n=Math.max(CODES.max[p]||0,+ls('wmN_'+p)||0)+1; ls('wmN_'+p,String(n)); CODES.max[p]=n; return p+'-'+(n<10?'0':'')+n; }
+// ---------- phone notifications (OneSignal web push; Stephan 22 Dec 2026) ----------
+var OS_APP='';
+function isIOS(){ return /iPhone|iPad|iPod/.test(navigator.userAgent); }
+function standalone(){ return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone; }
+function osLoad(){ if(!OS_APP||window.OneSignalDeferred) return; window.OneSignalDeferred=[]; var sc=document.createElement('script'); sc.src='https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js'; sc.defer=true; document.head.appendChild(sc);
+  OneSignalDeferred.push(function(OS){ return OS.init({appId:OS_APP,serviceWorkerPath:'OneSignalSDKWorker.js'}); }); }
+function pushOn(){
+  if(isIOS()&&!standalone()){ sheet('<h2>Primero: app en la pantalla de inicio</h2><p>En iPhone los avisos solo funcionan desde el ícono de la app.</p><ol><li>Abra esta página en <b>Safari</b>.</li><li>Toque el botón <b>Compartir</b> (cuadro con flecha).</li><li>Toque <b>Agregar a inicio</b>.</li><li>Abra la app desde el ícono nuevo "Bodega" y toque <b>Activar</b> otra vez.</li></ol>'); return; }
+  if(!('Notification' in window)){ sheet('<h2>Este celular no permite avisos</h2><p>Actualice el navegador o use Chrome.</p>'); return; }
+  osLoad(); OneSignalDeferred.push(function(OS){ return OS.Notifications.requestPermission().then(function(){ if(Notification.permission!=='granted'){ sheet('<h2>Avisos bloqueados</h2><p>Permita las notificaciones para esta página en los ajustes del celular y toque Activar otra vez.</p>'); return; }
+    OS.User.addTag('app','bodega'); if(WHO) OS.User.addTag('who',WHO); ls('wmPush','on'); render(); sheet('<h2>&#9989; Avisos activados</h2><p>Le llegará un aviso 3 días antes, el día antes y el día que llega un paquete a la bodega.</p>'); }); }); }
+if(OS_APP&&ls('wmPush')==='on') osLoad();
 function upSame(j,r){ if(!j.same||!j.same.ticket) return; (r&&r.boxes&&r.boxes.length?r.boxes:[r&&r.box]).filter(Boolean).forEach(function(x){ callBox('apiBoxSave',x.id,{ticket:j.same.ticket}).catch(function(){}); }); }
 function upName(j,r){ var bs=(r&&r.boxes&&r.boxes.length?r.boxes:[r&&r.box]).filter(Boolean), cs=j.codes||[];
   bs.forEach(function(x,i){ var base=j.name||String(x.name||'Caja').replace(/ \(caja \d+ de \d+\)$/,''), nm=(cs[i]?cs[i]+' · ':'')+base+(bs.length>1?' (caja '+(i+1)+' de '+bs.length+')':''); if(!cs[i]&&!j.name) return;
@@ -395,7 +415,7 @@ function upRetryAll(){ UQ.forEach(function(j){ if(j.st==='err'){ j.st='wait'; j.
 function upSheetHtml(){ var ne=UQ.filter(function(j){ return j.st==='err'; }).length; return '<h2>Entradas de hoy</h2><p class="sub">El número grande es el que se escribe en la caja. Si cierra la app, todo queda guardado y sigue subiendo cuando la vuelva a abrir.</p>'+(ne?'<button class="btn ok" id="uqAll" style="width:100%;margin:6px 0 10px">&#8635; Reintentar todas ('+ne+')</button>':'')+UQ.slice().reverse().map(function(j){
     var r=j.res, b=r&&r.box;
     return '<div class="qrow">'+(j.thumb?'<img src="'+img(j.thumb)+'" alt="">':'<div style="width:56px"></div>')+'<div style="flex:1"><b>'+esc(j.name||(b&&String(b.name||'').replace(/ \(caja \d+ de \d+\)$/,''))||'Caja')+'</b>'+(j.count>1?' <span class="sub">('+j.count+' cajas)</span>':'')+'<br>'+
-      (j.codes&&j.codes.length?'<span class="bigc">'+esc(j.codes.join(', '))+'</span><br>':'')+(j.st==='ok'?'<span class="sub">'+upCodes(r)+'</span> '+(r.sure?'<span class="chip ok">Orden encontrada</span>':'<span class="chip warn">Stephan confirma</span>'):j.st==='err'?'<span class="sub" style="color:#9B2C2C">'+esc(j.err||'Error')+'</span> <button class="btn ghost" data-uqr="'+j.n+'" style="padding:6px 10px">Reintentar</button>':'<span class="sub"><span class="spin"></span> '+(j.st==='up'?'Subiendo...':'En espera')+'</span>')+'</div></div>'; }).join('');
+      (j.codes&&j.codes.length?'<span class="bigc">'+esc(j.codes.join(', '))+'</span><br>':'')+(j.st==='ok'?'<span class="sub">'+upCodes(r)+'</span> '+(r.pending?'<span class="chip">Buscando el pedido...</span>':r.sure?'<span class="chip ok">Orden encontrada</span>':'<span class="chip warn">Stephan confirma</span>'):j.st==='err'?'<span class="sub" style="color:#9B2C2C">'+esc(j.err||'Error')+'</span> <button class="btn ghost" data-uqr="'+j.n+'" style="padding:6px 10px">Reintentar</button>':'<span class="sub"><span class="spin"></span> '+(j.st==='up'?'Subiendo...':'En espera')+'</span>')+'</div></div>'; }).join('');
 }
 function upSheet(){ UQ.forEach(function(j){ if(j.st==='ok') j.seen=true; }); upSave(); sheet(upSheetHtml()); upBind(); upBar(); }
 function upBind(){ if($('uqAll')) $('uqAll').onclick=upRetryAll; [].forEach.call(document.querySelectorAll('[data-uqr]'),function(e){ e.onclick=function(){ var j=UQ.filter(function(x){ return String(x.n)===e.dataset.uqr; })[0]; if(j){ j.st='wait'; upSave(); upRun(); upSheetRefresh(); } }; }); }
