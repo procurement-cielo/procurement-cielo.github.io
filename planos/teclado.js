@@ -98,6 +98,25 @@ HTMLElement.prototype.focus=function(o){
     const a=document.activeElement,up=isTxt(a)||Date.now()-kbAt<1500,ua=navigator.userActivation?navigator.userActivation.isActive:Date.now()-tapAt<800;
     if(!up&&!ua&&!this.dataset.crForce)return}
   return F.call(this,o)};
+/* iPad/phone keyboard covering the field (Stephan 22 dic, iPad landscape: the report box sat under the keyboard): the
+   panel or bar holding the field moves up until the field shows above the keyboard, and comes back when it closes */
+let KL=null,kbR=0;
+function kbDrop(){if(!KL)return;const L=KL;KL=null;L.h.style.translate=L.tr;setTimeout(()=>{if(!KL||KL.h!==L.h)L.h.style.transition=L.tn},260)}
+function kbFix(){const vv=window.visualViewport;if(!vv)return;const a=document.activeElement;
+  if(!touch()||!isTxt(a)||innerHeight-vv.height<120){kbDrop();return}
+  if(KL&&KL.el!==a)kbDrop();
+  const top=vv.offsetTop+8,bottom=vv.offsetTop+vv.height-10,r=a.getBoundingClientRect();
+  const need=r.bottom-bottom;if(need<=0&&r.top>=top)return;
+  let h=a.parentElement;while(h&&h!==document.body){const ps=getComputedStyle(h).position;if(ps==='fixed'||ps==='absolute')break;h=h.parentElement}
+  if(!h||h===document.body){try{a.scrollIntoView({block:'center'})}catch(e){}return}
+  if(!KL)KL={h,el:a,tr:h.style.translate,tn:h.style.transition,d:0};
+  const d=Math.max(0,KL.d+Math.min(need,r.top-top));if(Math.abs(d-KL.d)<2)return;KL.d=d;
+  h.style.transition=(KL.tn?KL.tn+',':'')+'translate .22s ease-out';h.style.translate='0 '+(-d)+'px'}
+const kbSoon=()=>{cancelAnimationFrame(kbR);kbR=requestAnimationFrame(kbFix)};
+if(window.visualViewport){visualViewport.addEventListener('resize',kbSoon);visualViewport.addEventListener('scroll',kbSoon)}
+document.addEventListener('focusin',e=>{if(isTxt(e.target)){setTimeout(kbFix,320);setTimeout(kbFix,700)}},true);
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!isTxt(document.activeElement))kbDrop()},120),true);
+document.addEventListener('input',e=>{if(KL&&e.target===KL.el)kbSoon()},true);
 /* focused by the app with no keyboard: the next finger tap on it blurs and re-focuses inside the tap, which iOS honours */
 let downOn=null,dT=0;document.addEventListener('pointerdown',e=>{downOn=e.target;clearTimeout(dT);dT=setTimeout(()=>downOn=null,1500)},true);
 document.addEventListener('focusin',e=>{const t=e.target;if(isTxt(t))t.__crProg=touch()&&downOn!==t&&!(downOn&&downOn.closest&&downOn.closest('label')&&downOn.closest('label').contains(t))&&Date.now()-kbAt>=1500},true);
