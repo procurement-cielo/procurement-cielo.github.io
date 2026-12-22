@@ -361,7 +361,7 @@ function upBar(){ var w=UQ.filter(function(x){ return x.st==='wait'||x.st==='up'
   if(!w&&!er&&!ok){ b.hidden=true; return; } b.hidden=false; b.className=er?'err':(w?'':'ok');
   b.innerHTML=(w?'<span class="spin"></span> Subiendo '+w+(w>1?' entradas':' entrada')+'... ':'')+(er?'&#9888; '+er+' no se pudo subir. ':'')+(ok?'&#9989; '+ok+' lista'+(ok>1?'s':'')+'. ':'')+'<u>Ver números</u>'; }
 function upCodes(r){ var bs=(r&&r.boxes&&r.boxes.length?r.boxes:[r&&r.box]).filter(Boolean); return bs.length?bs.map(function(x){ return esc(x.id); }).join(', '):'(ver En bodega)'; }
-function upSheetHtml(){ return '<h2>Entradas de hoy</h2><p class="sub">Escriba el número B- en cada caja con marcador. No cierre la app mientras se suben.</p>'+UQ.slice().reverse().map(function(j){
+function upSheetHtml(){ return '<h2>Entradas de hoy</h2><p class="sub">Escriba el número B- en cada caja con marcador. Si cierra la app, todo queda guardado y sigue subiendo cuando la vuelva a abrir.</p>'+UQ.slice().reverse().map(function(j){
     var r=j.res, b=r&&r.box;
     return '<div class="qrow">'+(j.thumb?'<img src="'+img(j.thumb)+'" alt="">':'<div style="width:56px"></div>')+'<div style="flex:1"><b>'+esc(j.name||(b&&String(b.name||'').replace(/ \(caja \d+ de \d+\)$/,''))||'Caja')+'</b>'+(j.count>1?' <span class="sub">('+j.count+' cajas)</span>':'')+'<br>'+
       (j.st==='ok'?'<span class="bigc">'+upCodes(r)+'</span> '+(r.sure?'<span class="chip ok">Orden encontrada</span>':'<span class="chip warn">Stephan confirma</span>'):j.st==='err'?'<span class="sub" style="color:#9B2C2C">'+esc(j.err||'Error')+'</span> <button class="btn ghost" data-uqr="'+j.n+'" style="padding:6px 10px">Reintentar</button>':'<span class="sub"><span class="spin"></span> '+(j.st==='up'?'Subiendo...':'En espera')+'</span>')+'</div></div>'; }).join('');
@@ -372,7 +372,7 @@ function upSheetRefresh(){ if(!$('sheet').hidden&&$('sheetB').innerHTML.indexOf(
 $('upq').onclick=upSheet;
 window.addEventListener('beforeunload',function(e){ if(UQ.some(function(x){ return x.st==='wait'||x.st==='up'; })){ e.preventDefault(); e.returnValue=''; } });
 function queuedIn(nm){ $('wzS').innerHTML='';
-  $('wzB').innerHTML='<div class="card" style="text-align:center"><div style="font-size:40px">&#128228;</div><h2>Entrada guardada</h2><p>'+(nm?'<b>'+esc(nm)+'</b><br>':'')+'Se está subiendo sola. Puede recibir la siguiente caja ya.</p><p class="sub">El número B- de cada caja aparece en la barra de abajo ("Ver números") cuando termine. No cierre la app mientras se sube.</p></div>';
+  $('wzB').innerHTML='<div class="card" style="text-align:center"><div style="font-size:40px">&#128228;</div><h2>Entrada guardada</h2><p>'+(nm?'<b>'+esc(nm)+'</b><br>':'')+'Se está subiendo sola. Puede recibir la siguiente caja ya.</p><p class="sub">El número B- de cada caja aparece en la barra de abajo ("Ver números") cuando termine. Si cierra la app, todo queda guardado en el celular y sigue subiendo al volver a abrirla.</p></div>';
   $('wzF').innerHTML='<button class="btn ghost" id="wzEnd">Listo</button><button class="btn ok" id="wzAgain">Recibir otra caja</button>';
   $('wzEnd').onclick=function(){ wzClose(); }; $('wzAgain').onclick=startIn; }
 function doneIn(r){
