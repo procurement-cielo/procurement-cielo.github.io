@@ -655,7 +655,7 @@ function render(){
       '<div><div class="id">'+esc(t['ID'])+'</div><div class="sub">'+esc(t['AWB / BL']||'')+'</div></div>'+
       '<div><div class="title">'+wchip(t)+esc(t['Vendor'])+' · '+esc(t['Description'])+'</div>'+
       '<div class="sub">'+(t['Next action']&&S.data.user.role!=='admin'?'<b>Next step:</b> ':'')+esc(t['Next action']||'')+(t['Next action date']?' · '+esc(t['Next action date']):'')+'</div>'+
-      (t['AWB / BL']?'<div class="sub">AWB / BL: '+esc(t['AWB / BL'])+'</div>':'')+
+      (t['AWB / BL']?'<div class="sub">AWB / BL: '+esc(t['AWB / BL'])+trackA(t)+'</div>':'')+
       (ball?'<span class="ball'+(myBall(t)?' me':'')+'">Ball: '+esc(ball)+'</span>':'')+
       (t['Building / area']?' <span class="ball bld">'+esc(t['Building / area'])+'</span>':'')+(S.view!=='all'&&t._team&&S.data.user.role!=='logistics'?' <span class="ball team">'+esc(t._team)+'</span>':'')+'</div>'+
       '<div><div class="stage">'+esc(t['Stage'])+'</div><div class="bar">'+bar+'</div>'+((t._upd&&t._upd._any)||t['Last update']?'<div class="sub upd">Last updated '+esc(fmtUpd((t._upd&&t._upd._any)||t['Last update']))+'</div>':'')+(t._when&&S.data.user.role==='receiver'?'<div class="sub">Arrives '+esc(fmtUpd(t._when))+'</div>':'')+'</div>'+
@@ -832,7 +832,7 @@ function openTicket(id){
   var other=t._mine===false, ed=other?[]:S.data.editable, cols=S.data.cols, h='';
   if(other) h+='<div class="group"><p class="sub" style="margin:0">This order belongs to another team ('+esc(t._team||'')+'). You can see it and ask about it, but not change it.</p></div>';
   if(t._alerts.length) h+='<div class="group"><h3>Alerts</h3>'+t._alerts.map(function(a){var go=alertField(a.code)&&ed.indexOf(alertField(a.code))>=0; return '<div class="al '+a.level+(go?' go':'')+'" data-al="'+esc(a.code)+'" style="margin:4px 0;display:block">'+esc(a.text)+(go?' <b>&#8250; Fill it in</b>':'')+'</div>';}).join('')+'</div>';
-  h+=itemsGroup(t);
+  h+=trackBlock(t)+itemsGroup(t);
   if(S.data.user.role!=='admin') h+=askBlock();
   if(S.data.user.role==='admin') h+=deliveredBlock(t)+suggestBlock(t)+waBlock(t)+docBlock(t);
   if(S.data.user.role==='admin' || (!other && ed.indexOf('Invoice(s)')>=0)) h+=uploadBlock(true);
@@ -1486,7 +1486,7 @@ function payNaNums(t){ return payNamed(t) ? (String(t['Next action']||'').match(
 function payTaxRow(t){ return !!payNamed(t) || (stageN(t)===6 && t['Tax proforma'] && !t['DUA']) || (stageN(t)>=5 && /\b(proforma|tax|taxes|duties|impuesto|aduana|customs)\b/i.test(t['Next action']||'')); }
 function payAsked(t){ return !/^(y|s)/i.test(t['Cancelled']||'') && /noelia|yoselin/i.test(t['Ball in court']||'') && !t['Payment proof'] && (stageN(t)===2 || /\b(pay|pays|paying|payment|pago|pagar|transfer|transferencia)\b/i.test(t['Next action']||'')); }
 function payLists(all){
-  var T=((S.data&&S.data.tickets)||[]).filter(function(t){ return all || payOk(t); });
+  var T=((S.data&&S.data.tickets)||[]).filter(function(t){ return !isDual(t) && (all || payOk(t)); });
   var notPaid=function(t){ return !/\b(paid|pagad[oa])\b/i.test(t['Tax proforma']||''); };
   return {
     toPay: T.filter(function(t){ return payAsked(t) && !payTaxRow(t) && payAmt(t); }),
@@ -1496,7 +1496,7 @@ function payLists(all){
   };
 }
 /* v1.26 (Stephan 15 Dec 2026): Noelia makes the national payments (colones, Costa Rican vendors, customs taxes), Yoselin the international ones. */
-function payPerson(t){ if(payNamed(t) || /^CRC/.test(payNA(t))) return 'Noelia'; return (/crc|col|₡/i.test(t['Currency']||'') || /costa rica/i.test(t['Origin (country)']||'') || stageN(t)===6) ? 'Noelia' : 'Yoselin'; }
+function payPerson(t){ if(isDual(t)) return 'Noelia'; if(payNamed(t) || /^CRC/.test(payNA(t))) return 'Noelia'; return (/crc|col|₡/i.test(t['Currency']||'') || /costa rica/i.test(t['Origin (country)']||'') || stageN(t)===6) ? 'Noelia' : 'Yoselin'; }
 function payWho(t){ return payPerson(t)==='Noelia' ? 'Noelia (national payment)' : 'Yoselin (international transfer)'; }
 function payMe(){ var p=window.RC_PERSON||''; return (p==='Noelia'||p==='Yoselin')?p:''; }
 function payFor(){ if(S.payFor===undefined) S.payFor=payMe(); return S.payFor; }
@@ -1678,6 +1678,7 @@ function renderPay(){
   var gtx=Object.keys(gt).map(function(c){ return '<span style="margin-right:18px;white-space:nowrap">'+esc(c)+' '+gt[c].toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' <button class="btn ghost" data-copy="'+gt[c].toFixed(2)+'">'+PL('Copy','Copiar')+'</button></span>'; }).join('');
   if(L.toPay.length||L.taxes.length) h+='<div class="cu" style="margin-top:14px;border:2px solid var(--green)"><h2 style="margin-bottom:6px">'+PL('Total still to pay','Total pendiente por pagar')+(f?' · '+esc(f):'')+'</h2><div style="font-size:18px;font-weight:700">'+(gtx||'-')+'</div>'+
     '<div class="sub" style="margin-top:6px">'+(L.toPay.length+L.taxes.length)+PL(' payments requested by Stephan (vendors + customs taxes).',' pagos solicitados por Stephan (proveedores + impuestos).')+(nos?' '+nos+PL(' without amount: not in the total.',' sin monto: no están en el total.'):'')+'</div></div>';
+  h+=dualSection(f);
   $('list').innerHTML=h;
   payDocs(); payBank();
 }
@@ -2104,6 +2105,65 @@ $('scanBody').addEventListener('click', function(e){
 });
 
 function showPanel(on){ $('panel').classList.toggle('on',on); $('shade').classList.toggle('on',on); }
+/* ===== v1.37 (Stephan 18 Dec 2026): Dual orders. Noelia brings marketing / operations items directly from the US with Dual
+   (not through LaLogistika). She creates them here (or an email with "Dual" in the subject creates them), sees them under
+   "Paquetes por Dual" in Payments and taps "Ya lo recibí" when they arrive. Tracking links for courier numbers. ===== */
+function isDual(t){ return /^\s*E\b/i.test(String(t['Route']||'')) || /\bdual\b/i.test(String(t['Carrier']||'')); }
+function trackUrl(num, carrier){
+  var n=String(num||'').replace(/(\d)\s+(?=\d)/g,'$1').match(/\b(1Z[0-9A-Z]{16}|TBA\d{9,}|\d{10,34})\b/i); if(!n) return '';
+  n=n[1].toUpperCase(); var c=String(carrier||'').toLowerCase();
+  var k=/^1Z/.test(n)?'ups':/^TBA/.test(n)?'amazon':/\bups\b/.test(c)?'ups':/fedex/.test(c)?'fedex':/usps/.test(c)?'usps':/dhl/.test(c)?'dhl':/amazon/.test(c)?'amazon':(n.length===12||n.length===15)?'fedex':(n.length>=20&&n.length<=22)?'usps':'';
+  var U={ups:'https://www.ups.com/track?tracknum=',fedex:'https://www.fedex.com/fedextrack/?trknbr=',usps:'https://tools.usps.com/go/TrackConfirmAction?tLabels=',dhl:'https://www.dhl.com/cr-es/home/rastreo.html?submit=1&tracking-id=',amazon:'https://track.amazon.com/tracking/'};
+  return (U[k]||'https://t.17track.net/es#nums=')+encodeURIComponent(n);
+}
+function trackFor(t){ var c=String(t['Carrier']||''), r=String(t['Route']||'').trim();
+  if(/lalog|tical|avianca|ocean|mar[ií]timo/i.test(c)) return '';
+  if(!(isDual(t) || /^A/i.test(r) || /fedex|dhl|ups|usps|amazon/i.test(c))) return '';
+  return trackUrl(t['AWB / BL'], c); }
+function trackA(t){ var u=trackFor(t); return u?' <a class="trk" href="'+esc(u)+'" target="_blank" rel="noopener">'+PL('Track','Rastrear')+' &#8599;</a>':''; }
+function trackBlock(t){ var u=trackFor(t); if(!u) return '';
+  return '<div class="group"><h3>'+PL('Tracking','Rastreo')+'</h3><p class="sub" style="margin:0 0 6px">'+esc(t['Carrier']||'')+' · '+esc(t['AWB / BL'])+'</p><a class="btn ghost trk" href="'+esc(u)+'" target="_blank" rel="noopener">'+PL('Open the carrier tracking page','Abrir el rastreo del transportista')+' &#8599;</a></div>'; }
+function dualSection(f){
+  if(f==='Yoselin') return '';
+  var D=(S.data.tickets||[]).filter(isDual), today=S.data.today;
+  var open=D.filter(isOpen).sort(function(a,b){ return String(a['ETA']||'9999').localeCompare(String(b['ETA']||'9999')); });
+  var done=D.filter(function(t){ return !isOpen(t) && !/^(y|s)/i.test(t['Cancelled']||''); }).slice(-8).reverse();
+  var h='<div class="cu" style="margin-top:18px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px;margin:0"><h2 style="margin:0">'+PL('Dual packages','Paquetes por Dual')+' ('+open.length+')</h2><button class="btn" data-dualnew="1">+ '+PL('Create order via Dual','Crear pedido vía Dual')+'</button></div>'+
+    '<div class="sub" style="margin-top:4px">'+PL('What Noelia brings directly from the US with Dual (not through LaLogistika). An email with "Dual" in the subject also creates the order. When it arrives, tap "I received it".','Lo que Noelia trae directo de EE.UU. con Dual (no pasa por LaLogistika). Un correo con "Dual" en el asunto también crea el pedido. Cuando llegue, toque "Ya lo recibí".')+'</div><div id="dualForm"></div>';
+  if(open.length) h+='<div class="ptw"><table class="ptab"><thead><tr><th>'+PL('What it is','Qué es')+'</th><th>'+PL('Store / vendor','Tienda / proveedor')+'</th><th>Tracking</th><th>'+PL('Arrives','Llega')+'</th><th></th></tr></thead><tbody>'+open.map(function(t){
+      var eta=String(t['ETA']||'').slice(0,10), late=eta&&eta<today, u=trackFor(t);
+      return '<tr data-open="'+esc(t['ID'])+'"><td><div class="pto">'+esc(t['Description']||'')+'</div><div class="sub">'+esc(t['ID'])+(t['Building / area']?' · '+esc(t['Building / area']):'')+'</div></td><td>'+esc(t['Vendor']||'')+'</td>'+
+        '<td>'+(t['AWB / BL']?esc(t['AWB / BL'])+'<div class="sub">'+esc(t['Carrier']||'')+'</div>'+(u?'<a class="trk" href="'+esc(u)+'" target="_blank" rel="noopener">'+PL('Track','Rastrear')+' &#8599;</a>':''):'<span class="sub">'+PL('No tracking yet','Sin tracking todavía')+'</span>')+'</td>'+
+        '<td>'+(eta?'<span class="'+(late?'late':'')+'">'+esc(fmtUpd(eta))+(late?PL(' (late)',' (atrasado)'):'')+'</span>':'<span class="sub">-</span>')+'</td>'+
+        '<td><button class="btn" data-dualgot="'+esc(t['ID'])+'">&#10003; '+PL('I received it','Ya lo recibí')+'</button></td></tr>'; }).join('')+'</tbody></table></div>';
+  else h+='<div class="sub" style="margin-top:10px">'+PL('No Dual packages on the way.','No hay paquetes por Dual en camino.')+'</div>';
+  if(done.length) h+='<div class="sub" style="margin-top:10px"><b>'+PL('Received recently','Recibidos recientemente')+':</b> '+done.map(function(t){ return esc(t['Description']||t['Vendor'])+' ('+esc(fmtUpd(String(t['Confirmed delivery date']||t['Location since']||'').slice(0,10)))+')'; }).join(' · ')+'</div>';
+  return h+'</div>';
+}
+function dualForm(){
+  var B=S.data.buildings||[];
+  return '<div class="q sg" style="margin-top:10px"><div class="f"><label>'+PL('What it is *','Qué es *')+'</label><input id="dqDesc" placeholder="'+PL('e.g. 40 slippers for the rooms','ej. 40 pantuflas para las habitaciones')+'"></div>'+
+   '<div class="f"><label>'+PL('Store / vendor','Tienda / proveedor')+'</label><input id="dqVend" placeholder="Amazon..."></div>'+
+   '<div class="f"><label>'+PL('Tracking number (if you have it)','Número de tracking (si lo tiene)')+'</label><input id="dqTrk" autocapitalize="characters"></div>'+
+   '<div class="f"><label>'+PL('Carrier in the US','Transportista en EE.UU.')+'</label><select id="dqCar"><option value="">'+PL('Not sure','No sé')+'</option>'+['UPS','FedEx','USPS','DHL','Amazon'].map(function(c){ return '<option>'+c+'</option>'; }).join('')+'</select></div>'+
+   '<div class="f"><label>'+PL('Arrives approx.','Llega aprox.')+'</label><input type="date" id="dqEta"></div>'+
+   '<div class="f"><label>'+PL('Building / area','Edificio / área')+'</label><select id="dqBld"><option value="">'+PL('Not sure','No sé')+'</option>'+B.map(function(b){ return '<option>'+esc(b)+'</option>'; }).join('')+'</select></div>'+
+   '<div class="f"><label>'+PL('Notes','Notas')+'</label><input id="dqNote"></div>'+
+   '<div class="row"><button class="btn" data-dualsave="1">'+PL('Create order','Crear pedido')+'</button><button class="btn ghost" data-dualnew="0">'+PL('Cancel','Cancelar')+'</button><span class="sub" id="dqMsg"></span></div>'+
+   '<div class="sub" style="margin-top:6px">'+PL('An email goes to Noelia and Stephan.','Se envía un correo a Noelia y a Stephan.')+'</div></div>';
+}
+document.addEventListener('click', function(e){
+  var x=e.target.closest('[data-dualnew],[data-dualsave],[data-dualgot],a.trk'); if(!x) return;
+  e.stopPropagation(); if(x.matches('a.trk')) return; e.preventDefault();
+  if(x.dataset.dualnew!==undefined){ var fb=$('dualForm'); if(!fb) return; fb.innerHTML=(x.dataset.dualnew==='1'&&!fb.innerHTML)?dualForm():''; if($('dqDesc')) $('dqDesc').focus(); return; }
+  if(x.dataset.dualsave){ var d=$('dqDesc').value.trim(); if(!d){ $('dqMsg').textContent=PL('Write what it is.','Escriba qué es.'); return; }
+    x.disabled=true; $('dqMsg').textContent=PL('Creating...','Creando...');
+    call('apiDualCreate',{description:d,vendor:$('dqVend').value,tracking:$('dqTrk').value,carrier:$('dqCar').value,eta:$('dqEta').value,building:$('dqBld').value,notes:$('dqNote').value})
+      .then(function(id){ toast(PL('Order '+id+' created. Email sent to Noelia and Stephan.','Pedido '+id+' creado. Se envió el correo a Noelia y a Stephan.')); load(); })
+      .catch(function(er){ x.disabled=false; $('dqMsg').textContent=er.message||er; }); return; }
+  if(x.dataset.dualgot){ if(!x.dataset.sure){ x.dataset.sure='1'; x.innerHTML=PL('Tap again to confirm','Toque otra vez para confirmar'); return; }
+    x.disabled=true; call('apiDualReceived',x.dataset.dualgot,S.data.today).then(function(){ toast(PL('Marked as received. Thank you!','Marcado como recibido. ¡Gracias!')); load(); }).catch(function(er){ x.disabled=false; toast(er.message||er); }); }
+}, true);
 
 document.addEventListener('click', function(e){
   var pf=e.target.closest('[data-payfor]'); if(pf){ S.payFor=pf.dataset.payfor; render(); return; }
