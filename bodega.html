@@ -258,13 +258,13 @@ function showFull(fileId,thumb){
 $('fullX').onclick=function(){ $('full').hidden=true; };
 
 // ---------- camera ----------
-var CAM={stream:null,shots:[],done:null};
+var CAM={stream:null,shots:[],done:null,max:1280,q:0.7};
 function shrink(file,max,q){ return new Promise(function(ok,ko){ var im=new Image(); im.onload=function(){ var s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement('canvas');
   c.width=Math.round(im.naturalWidth*s); c.height=Math.round(im.naturalHeight*s); c.getContext('2d').drawImage(im,0,0,c.width,c.height); ok(c.toDataURL('image/jpeg',q).split(',')[1]); };
   im.onerror=function(){ ko(new Error('No se pudo leer la foto.')); }; im.src=URL.createObjectURL(file); }); }
 function grab(src,w,h,max,q){ var s=Math.min(1,max/Math.max(w,h)), c=document.createElement('canvas'); c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext('2d').drawImage(src,0,0,c.width,c.height); return c.toDataURL('image/jpeg',q).split(',')[1]; }
 function camStrip(){ $('camOk').textContent='Listo ('+CAM.shots.length+')'; $('strip').innerHTML=CAM.shots.map(function(s){ return '<img src="data:image/jpeg;base64,'+s.thumb+'">'; }).join(''); }
-function openCam(hint,done){
+function openCam(hint,done){ var kk=W&&W.steps&&W.steps[W.step]?W.steps[W.step].k:''; CAM.max=kk==='label'?2048:1280; CAM.q=kk==='label'?0.8:0.7; // labels sharp enough to zoom, box/inside photos light (Stephan 22 Dec: uploads too slow)
   CAM.shots=[]; CAM.done=done; $('camHint').textContent=hint; camStrip();
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ $('pick').click(); return; }
   navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}},audio:false}).then(function(st){
@@ -273,15 +273,15 @@ function openCam(hint,done){
 }
 function closeCam(){ if(CAM.stream) CAM.stream.getTracks().forEach(function(t){ t.stop(); }); CAM.stream=null; $('camv').hidden=true; }
 $('camShot').onclick=function(){ var v=$('vid'); if(!v.videoWidth||CAM.busy) return; if(CAM.shots.length>=6) return;
-  var tr=CAM.stream&&CAM.stream.getVideoTracks()[0], th=grab(v,v.videoWidth,v.videoHeight,160,0.55), fb=function(){ CAM.shots.push({full:grab(v,v.videoWidth,v.videoHeight,2400,0.85),thumb:th}); camStrip(); };
-  if(window.ImageCapture&&tr){ CAM.busy=true; try{ new ImageCapture(tr).takePhoto().then(function(bl){ return shrink(bl,2400,0.85); }).then(function(f){ CAM.shots.push({full:f,thumb:th}); camStrip(); }).catch(fb).then(function(){ CAM.busy=false; }); }catch(e){ CAM.busy=false; fb(); } }
+  var tr=CAM.stream&&CAM.stream.getVideoTracks()[0], th=grab(v,v.videoWidth,v.videoHeight,160,0.55), fb=function(){ CAM.shots.push({full:grab(v,v.videoWidth,v.videoHeight,CAM.max,CAM.q),thumb:th}); camStrip(); };
+  if(window.ImageCapture&&tr){ CAM.busy=true; try{ new ImageCapture(tr).takePhoto().then(function(bl){ return shrink(bl,CAM.max,CAM.q); }).then(function(f){ CAM.shots.push({full:f,thumb:th}); camStrip(); }).catch(fb).then(function(){ CAM.busy=false; }); }catch(e){ CAM.busy=false; fb(); } }
   else fb();
   var f=$('flash'); f.style.opacity=.7; setTimeout(function(){ f.style.opacity=0; },120); camStrip(); };
 $('camOk').onclick=function camOkGo(){ if(CAM.busy){ setTimeout(camOkGo,250); return; } var s=CAM.shots; closeCam(); if(CAM.done) CAM.done(s); };
 $('camX').onclick=function(){ closeCam(); };
 $('camGal').onclick=function(){ $('pick').click(); };
 $('pick').onchange=function(){ var fs=[].slice.call(this.files||[]).slice(0,6); this.value=''; if(!fs.length) return;
-  Promise.all(fs.map(function(f){ return Promise.all([shrink(f,2400,0.85),shrink(f,160,0.55)]).then(function(r){ return {full:r[0],thumb:r[1]}; }); }))
+  Promise.all(fs.map(function(f){ return Promise.all([shrink(f,CAM.max,CAM.q),shrink(f,160,0.55)]).then(function(r){ return {full:r[0],thumb:r[1]}; }); }))
     .then(function(sh){ var all=CAM.shots.concat(sh); closeCam(); if(CAM.done) CAM.done(all); }); };
 
 // ---------- wizard ----------
