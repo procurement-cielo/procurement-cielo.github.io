@@ -237,7 +237,7 @@ function panel(R){cssOnce();const o=document.createElement('div');o.id='crRep';
   function tCopy(c){const l=location.origin+location.pathname+'?probador='+c;(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('Enlace copiado'),()=>prompt('Enlace del probador',l))}
   async function lote(){stt('Corriendo lote…',false,true);const j=await svc('lote',{});stt(j.ok?`Lote enviado (${j.n})`:j.skip==='vacio'?'No hay reportes nuevos':(j.error||j.skip||'?'),!j.ok&&!j.skip)}
   async function saveCfgp(){const j=await svc('cfgp',{url:($('[data-k=purl]')||{}).value||'',tok:($('[data-k=ptok]')||{}).value||''});if(j.error)stt(j.error==='url'?'La URL debe terminar en /fire':j.error==='tok'?'El token empieza con sk-ant-oat01-':j.error,true);else prView()}
-  async function send(later){const txt=$('textarea').value.trim();if(mr){stt('Detené la grabación de voz primero',true);return}
+  async function send(later){/* still recording: stop it and send with the audio (Stephan 22 dic) */if(mr){const r=mr;await new Promise(ok=>{const prev=r.onstop;r.onstop=ev=>{try{prev&&prev.call(r,ev)}finally{ok()}};try{r.stop()}catch(e){ok()}});await new Promise(ok=>setTimeout(ok,0))}const txt=$('textarea').value.trim();
     if(!txt&&!audio&&!att.length){stt('Escribí o grabá qué pasó',true);$('textarea').focus();return}
     o.querySelectorAll('.rp-acts button,.rp-pend button').forEach(b=>b.disabled=true);stt('Preparando…');
     const id=new Date(R.at).toLocaleString('sv-SE',{timeZone:'America/Costa_Rica'}).replace(/[-: ]/g,'').slice(0,12)+'_'+Math.random().toString(36).slice(2,5);
