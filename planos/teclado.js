@@ -65,3 +65,31 @@ document.addEventListener('keydown',e=>{if(P&&e.target===el){if(e.key==='Enter')
 setInterval(()=>{if(P&&el&&!el.isConnected)close(null)},400);
 self.__crPad={open,close};
 })();
+
+/* Text fields on iPad/phone (Stephan 22 dic: "tengo que hacer varios pasos para ver el teclado"): iOS only opens the
+   keyboard when a field gets focus from a real tap. When the app focused a field by itself (a window opening, a list
+   re-drawing), the field sat focused with no keyboard, and tapping it again did nothing until you tapped away first.
+   On touch screens the app now leaves a field alone unless the keyboard is already up (typing in a box that
+   re-draws keeps working) or the focus comes straight from a tap; and a tap on a field that is already focused
+   without a keyboard re-focuses it so the keyboard opens. */
+(function(){
+const touch=()=>matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1;
+const TXT=/^(text|search|email|url|tel|password|)$/i;
+const isTxt=el=>el&&((el.tagName==='TEXTAREA')||(el.tagName==='INPUT'&&TXT.test(el.getAttribute('type')||'')&&!/^(none|decimal|numeric)$/.test(el.getAttribute('inputmode')||''))||el.isContentEditable)&&!el.readOnly&&!el.disabled;
+let kbAt=0,tapAt=0;
+document.addEventListener('focusout',e=>{if(isTxt(e.target))kbAt=Date.now()},true);
+['input','keydown'].forEach(k=>document.addEventListener(k,e=>{if(isTxt(e.target))kbAt=Date.now()},true));
+document.addEventListener('pointerup',()=>{tapAt=Date.now()},true);
+const F=HTMLElement.prototype.focus;
+HTMLElement.prototype.focus=function(o){
+  if(touch()&&isTxt(this)&&document.activeElement!==this){
+    const a=document.activeElement,up=isTxt(a)||Date.now()-kbAt<1500,ua=navigator.userActivation?navigator.userActivation.isActive:Date.now()-tapAt<800;
+    if(!up&&!ua&&!this.dataset.crForce)return}
+  return F.call(this,o)};
+/* focused by the app with no keyboard: the next finger tap on it blurs and re-focuses inside the tap, which iOS honours */
+let downOn=null,dT=0;document.addEventListener('pointerdown',e=>{downOn=e.target;clearTimeout(dT);dT=setTimeout(()=>downOn=null,1500)},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(isTxt(t))t.__crProg=touch()&&downOn!==t&&!(downOn&&downOn.closest&&downOn.closest('label')&&downOn.closest('label').contains(t))&&Date.now()-kbAt>=1500},true);
+document.addEventListener('touchend',e=>{const t=e.target;if(!touch()||!isTxt(t)||document.activeElement!==t||!t.__crProg)return;
+  t.__crProg=false;if(e.changedTouches&&e.changedTouches[0]&&e.changedTouches[0].touchType==='stylus')return;
+  try{t.blur();F.call(t)}catch(err){}},true);
+})();
