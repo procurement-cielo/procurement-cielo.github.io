@@ -1,8 +1,8 @@
 /* Cieloroto offline service worker. Precaches the whole app; fonts are cached on first use. */
-const VER='cr-7962dibredondeo01';
-const FILES=["./", "act.js", "reporte.js", "teclado.js", "anim.js", "dibsym.js", "dropbox.js", "fonts/hamburg-hand-bold.otf", "fonts/architects-daughter.woff2", "ext.js", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/badge-96.png", "icons/notif/n-gotero.png", "icons/notif/b-gotero.png", "icons/notif/n-hecha.png", "icons/notif/b-hecha.png", "icons/notif/n-comentario.png", "icons/notif/b-comentario.png", "icons/notif/n-revision.png", "icons/notif/b-revision.png", "icons/notif/n-envivo.png", "icons/notif/b-envivo.png", "icons/notif/n-calendario.png", "icons/notif/b-calendario.png", "icons/notif/n-correo.png", "icons/notif/b-correo.png", "icons/notif/n-dibujo.png", "icons/notif/b-dibujo.png", "icons/notif/n-aviso.png", "icons/notif/b-aviso.png", "ia.js", "index.html", "install.js", "lib/fontkit.umd.min.js", "lib/pdf-lib.min.js", "lib/pdfjs/pdf.min.js", "lib/pdfjs/pdf.worker.min.js", "manifest.webmanifest", "move.js", "push.js", "shim.js", "undo.js", "sync.js", "ver.js"];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(VER).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:'reload'})).then(r=>{if(!r.ok)throw new Error(f);return c.put(f,r)})))).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('cr-')&&k!==VER&&k!=='cr-runtime').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+const VER='cr-797revision01';
+const FILES=["act.js", "reporte.js", "teclado.js", "anim.js", "dibsym.js", "dropbox.js", "fonts/hamburg-hand-bold.otf", "fonts/architects-daughter.woff2", "ext.js", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/badge-96.png", "icons/notif/n-gotero.png", "icons/notif/b-gotero.png", "icons/notif/n-hecha.png", "icons/notif/b-hecha.png", "icons/notif/n-comentario.png", "icons/notif/b-comentario.png", "icons/notif/n-revision.png", "icons/notif/b-revision.png", "icons/notif/n-envivo.png", "icons/notif/b-envivo.png", "icons/notif/n-calendario.png", "icons/notif/b-calendario.png", "icons/notif/n-correo.png", "icons/notif/b-correo.png", "icons/notif/n-dibujo.png", "icons/notif/b-dibujo.png", "icons/notif/n-aviso.png", "icons/notif/b-aviso.png", "ia.js", "index.html", "install.js", "lib/fontkit.umd.min.js", "lib/pdf-lib.min.js", "lib/pdfjs/pdf.min.js", "lib/pdfjs/pdf.worker.min.js", "manifest.webmanifest", "merge.js", "move.js", "push.js", "shim.js", "undo.js", "sync.js", "ver.js"];
+self.addEventListener('install',e=>{e.waitUntil(caches.open(VER).then(c=>Promise.all(FILES.map(f=>fetch(new Request(f,{cache:'no-cache'})).then(r=>{if(!r.ok)throw new Error(f);return Promise.all([f==='index.html'&&c.put('./',r.clone()),c.put(f,r)])})))).then(()=>self.skipWaiting()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('cr-')&&k!==VER&&k!=='cr-runtime'&&k!=='cr-share').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
   const r=e.request;
   // files shared into the app (Android share sheet): keep them for the page, then open it
@@ -16,7 +16,7 @@ self.addEventListener('fetch',e=>{
   if(u.origin===location.origin){
     // app files: cache first, refresh the copy in the background
     e.respondWith(caches.match(r,{ignoreSearch:true}).then(hit=>{
-      const net=fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(VER).then(x=>x.put(r,c))}return res}).catch(()=>hit||caches.match('./'));
+      const net=fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(VER).then(x=>x.put(r,c))}return res}).catch(()=>hit||(r.mode==='navigate'?caches.match('./'):Response.error()));
       return hit||net}));
     return;
   }

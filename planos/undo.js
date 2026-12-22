@@ -42,13 +42,22 @@ self.__crHist=(p,b,a)=>{
   R.length=0;pill('did',U[U.length-1]);
 };
 
-async function apply(g,dir){  // dir 'u' writes the "before" state, 'r' the "after" state
+async function apply(g,dir){  // dir 'u' goes back to the "before" values, 'r' to the "after" ones. Only the pieces this step changed are touched
+  const M=self.__crMerge,O=self.__crOffline,cl=o=>JSON.parse(JSON.stringify(o));
   const L=dir==='u'?[...g.e].reverse():g.e;let skipped=0;
   for(const x of L){const want=dir==='u'?x.b:x.a,expect=dir==='u'?x.a:x.b;
-    const cur=self.__crDocR?self.__crDocR(x.p):undefined;
-    // a teammate changed it after you: leave their work alone
-    if(!same(cur===undefined?null:cur,expect)&&cur&&cur.upBy&&cur.upBy!==(localStorage.getItem('cr-off-me')||'')){skipped++;continue}
-    APPLY.add(x.p);try{await self.__crDocW(x.p,want==null?null:JSON.parse(JSON.stringify(want)))}catch(e){console.error(e);skipped++}finally{APPLY.delete(x.p)}}
+    let cur=self.__crDocR?self.__crDocR(x.p):undefined;if(cur===undefined)cur=null;
+    let next;
+    if(want==null){                                        // take back something that was created: not if somebody else already worked on it
+      if(cur==null)continue;if(!same(cur,expect)&&((O&&O.REM&&O.REM.get(x.p))||0)>g.t){skipped++;continue}next=null}
+    else if(cur==null){if(expect!=null){skipped++;continue}next=cl(want)}   // somebody deleted it: leave it deleted
+    else if(expect==null||same(cur,expect))next=cl(want);
+    else{const W=M.flat(want),E=M.flat(expect),C=M.flat(cur);let miss=0,n=0;
+      for(const p of M.diff(expect,want)){const f=M.field(p);const now=C.has(p)===E.has(p)&&M.cj(C.get(p))===M.cj(E.get(p));
+        if(!now&&!/^(up|upBy)$/.test(f)&&!p.endsWith('[]')){miss++;continue}
+        M.put(C,p,W.get(p),W.has(p));if(!/^(up|upBy)$/.test(f))n++}
+      if(miss)skipped++;if(!n)continue;next=cl(M.build(C))}
+    APPLY.add(x.p);try{await self.__crDocW(x.p,next)}catch(e){console.error(e);skipped++}finally{APPLY.delete(x.p)}}
   return skipped;
 }
 let busy=false;

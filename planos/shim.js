@@ -22,24 +22,68 @@ const bc=('BroadcastChannel' in self)?new BroadcastChannel('cieloroto-db'):null;
 function notify(paths){for(const l of [...L])try{l(paths)}catch(e){console.error(e)}}
 if(bc)bc.onmessage=e=>{const m=e.data||{};if(m.t==='put'){for(const [p,v] of m.ch){v==null?DOCS.delete(p):DOCS.set(p,v)}notify(m.ch.map(x=>x[0]))}};
 
-async function load(){const rows=await getAll('docs');rows.forEach(([k,v])=>DOCS.set(k,v.d));await loadBlobs()}
+async function load(){const rows=await getAll('docs');rows.forEach(([k,v])=>{if(v&&v.d!=null)DOCS.set(k,v.d)});await loadBlobs()} // rows without d are deleted documents (kept as a mark so an old edit can't bring them back)
 
-/* write: local store + outbox + listeners + other windows */
+/* the studio's clock: OFF corrects a device whose clock is wrong (sync.js measures it against the service) */
+let OFF=0;try{OFF=+localStorage.getItem('cr-clk')||0}catch(e){}
+const nowT=()=>Date.now()+OFF;
+const MG=self.__crMerge;
+const REM=new Map();           // path -> when somebody else's change last arrived (undo.js)
+
+/* write: local store + outbox + listeners + other windows. The stored row also keeps when each field changed and by whom (merge.js) */
 async function write(path,data,opts={}){
-  const now=Date.now(),was=DOCS.has(path);
+  const was=DOCS.has(path);
   const before=(!opts.remote&&self.__crHist)?clone(DOCS.get(path)):undefined; // undo.js: state before this change
-  const rec=data==null?null:clone(data);
-  const d=await idb();
-  await new Promise((ok,no)=>{const t=d.transaction(['docs','outbox'],'readwrite');
-    if(rec==null)t.objectStore('docs').delete(path);else t.objectStore('docs').put({d:rec,at:now},path);
-    if(!opts.remote)t.objectStore('outbox').put({p:path,d:rec,at:now,by:WHO()},path);
-    t.oncomplete=ok;t.onerror=()=>no(t.error)});
+  const rec=data==null?null:clone(data),me=opts.remote?(opts.by||'~'):WHO();
+  const d=await idb();let same=false;
+  await new Promise((ok,no)=>{const t=d.transaction(['docs','outbox'],'readwrite'),sd=t.objectStore('docs'),so=t.objectStore('outbox');
+    const r1=sd.get(path),r2=so.get(path);
+    r2.onsuccess=()=>{try{const row=r1.result,ob=r2.result;const L=MG.local(row,rec,nowT(),me);
+      if(L.k&&!L.k.length){same=true;return}                                     // nothing really changed
+      if(opts.remote){if(ob){ob.d=rec;if(ob.k)ob.k=ob.k.filter(p=>L.k==null||!L.k.includes(p));(ob.k&&!ob.k.length)||rec==null?so.delete(path):so.put(ob,path)}}
+      else{let k=L.k,o=L.o;if(ob){if(ob.k&&k){for(const p of ob.k)L.row.f[p]=[L.row.at,me];o={...o,...(ob.o||{})};k=[...new Set([...ob.k,...k])]}else{k=null;o=null}}
+        so.put({p:path,d:rec,at:L.row.at,by:me,z:OFF,...(k?{k,o}:{})},path)}
+      sd.put(L.row,path)}catch(e){no(e);try{t.abort()}catch(x){}}};
+    t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error||new Error('abort'))});
   rec==null?DOCS.delete(path):DOCS.set(path,rec);
+  if(opts.remote)REM.set(path,Date.now());
   const ch=[[path,rec]];
   notify([path]);if(bc)bc.postMessage({t:'put',ch});
+  if(same)return;
   if(!opts.remote&&self.__crHist)try{self.__crHist(path,before===undefined?null:before,rec)}catch(e){console.error(e)}
   if(!opts.remote){self.dispatchEvent(new CustomEvent('cr-dirty'));self.dispatchEvent(new CustomEvent('cr-w',{detail:{p:path,k:rec==null?'d':was?'e':'n'}}))}
 }
+
+/* changes made by other people: L=[{p,d,at,by,k?,o?}] in order. Each one is combined with what is here, in one go.
+   out: they came straight from a guest link, so they also have to go up to the team folder. Returns {ch:[paths],lost:[...]} */
+async function applyRemote(LS,{out}={}){
+  if(!LS.length)return {ch:[],lost:[]};const me=WHO(),d=await idb(),ch=new Set(),lost=[],end=new Map();
+  await new Promise((ok,no)=>{const t=d.transaction(['docs','outbox'],'readwrite'),sd=t.objectStore('docs'),so=t.objectStore('outbox');
+    const ps=[...new Set(LS.map(c=>c.p))],R=new Map(),B=new Map();let left=ps.length*2;
+    const go=()=>{try{const dr=new Set(),db_=new Set();
+      for(const c of LS){const x=MG.apply(R.get(c.p),c,me);if(!x)continue;R.set(c.p,x.row);dr.add(c.p);
+        const ob=B.get(c.p);
+        if(ob){if(x.row.d==null)B.set(c.p,null);
+          else if(ob.d==null)B.set(c.p,null);
+          else{const f=x.row.f||{};const k=ob.k?ob.k.filter(p=>!f[p]||f[p][1]===me):null;B.set(c.p,k&&!k.length?null:{...ob,d:x.row.d,...(k?{k}:{})})}db_.add(c.p)}
+        if(!x.ch)continue;ch.add(c.p);end.set(c.p,x.row.d);if(x.lost&&x.lost.length)lost.push({p:c.p,by:c.by,d:x.row.d,L:x.lost});
+        if(out){const o2=B.get(c.p);B.set(c.p,x.row.d==null?{p:c.p,d:null,at:c.at,by:c.by,z:OFF}:o2?{...o2,d:x.row.d,at:Math.max(o2.at,c.at),...(o2.k?{k:[...new Set([...o2.k,...(x.kp||[])])]}:{})}:{p:c.p,d:x.row.d,at:c.at,by:c.by,z:OFF,...(x.kp?{k:x.kp}:{})});db_.add(c.p)}}
+      for(const p of dr)sd.put(R.get(p),p);for(const p of db_){const v=B.get(p);v?so.put(v,p):so.delete(p)}
+      if(!dr.size)t.commit&&t.commit()}catch(e){no(e);try{t.abort()}catch(x){}}};
+    for(const p of ps){const a=sd.get(p),b=so.get(p);a.onsuccess=()=>{if(a.result)R.set(p,a.result);if(!--left)go()};b.onsuccess=()=>{if(b.result)B.set(p,b.result);if(!--left)go()}}
+    t.oncomplete=ok;t.onerror=()=>no(t.error);t.onabort=()=>no(t.error||new Error('abort'))});
+  const L2=[...ch];const n=Date.now();for(const p of L2){const v=end.get(p);v==null?DOCS.delete(p):DOCS.set(p,v);REM.set(p,n)}
+  if(L2.length){notify(L2);if(bc)bc.postMessage({t:'put',ch:L2.map(p=>[p,end.get(p)??null])});if(out)self.dispatchEvent(new CustomEvent('cr-dirty'))}
+  return {ch:L2,lost}
+}
+/* the clock correction changed: move what is still waiting to go up to the right time */
+async function reclock(off){if(Math.abs(off-OFF)<30000)return;OFF=off;try{off?localStorage.setItem('cr-clk',String(off)):localStorage.removeItem('cr-clk')}catch(e){}
+  const d=await idb(),lim=nowT()+60000;await new Promise((ok,no)=>{const t=d.transaction(['docs','outbox'],'readwrite'),sd=t.objectStore('docs'),so=t.objectStore('outbox');
+    const a=so.getAll();a.onsuccess=()=>{for(const ob of a.result){const dl=off-(ob.z||0);if(Math.abs(dl)<30000)continue;const old=ob.at;ob.at=old+dl;ob.z=off;so.put(ob,ob.p);
+        const g=sd.get(ob.p);g.onsuccess=()=>{const r=g.result;if(!r)return;const k=new Set(ob.k||[]);for(const p in r.f||{})if(k.has(p)||r.f[p][0]===old)r.f[p]=[ob.at,r.f[p][1]];if(!ob.k){r.at=ob.at;r.a0=ob.at}else r.at=Math.max(r.a0||0,...Object.values(r.f||{}).map(x=>x[0]));sd.put(r,ob.p)}}
+      // rows stamped in the future by a fast clock would ignore everybody else's changes
+      const c=sd.openCursor();c.onsuccess=()=>{const u=c.result;if(!u)return;const r=u.value;let x=false;if(r.at>lim){r.at=lim;x=true}if(r.a0>lim){r.a0=lim;x=true}for(const p in r.f||{})if(r.f[p][0]>lim){r.f[p]=[lim,r.f[p][1]];x=true}if(x)u.update(r);u.continue()}};
+    t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 
 /* ---------- Firestore-like API used by the app ---------- */
 function snapColl(coll,wh){const docs=[];for(const [p,v] of DOCS){if(parent(p)!==coll)continue;if(wh.some(([f,,val])=>v[f]!==val))continue;docs.push({id:leaf(p),data:()=>clone(v)})}return {docs,metadata:{fromCache:false},size:docs.length,empty:!docs.length}}
@@ -63,14 +107,17 @@ self.__crDocR=p=>clone(DOCS.get(p));self.__crDocW=(p,d)=>ready.then(()=>write(p,
 
 /* ---------- assets: blobs in IndexedDB, object URLs in memory ---------- */
 const URLS=new Map();
-async function loadBlobs(){const rows=await getAll('blobs');rows.forEach(([k,v])=>{if(v&&v.b)URLS.set(k,URL.createObjectURL(v.b))})}
+const BL=new Map();              // file id -> {s: already in Drive, at}
+async function loadBlobs(){const rows=await getAll('blobs');rows.forEach(([k,v])=>{if(v&&v.b){URLS.set(k,URL.createObjectURL(v.b));BL.set(k,{s:!!v.synced&&!v.skip,at:v.at||0})}})}
+async function putBlob(id,blob,synced){await tx('blobs','readwrite',s=>s.put({b:blob,type:blob.type,name:'',at:Date.now(),synced:!!synced},id));BL.set(id,{s:!!synced,at:Date.now()});if(!URLS.has(id))URLS.set(id,URL.createObjectURL(blob))}
+async function dropBlobs(ids){if(!ids.length)return;await tx('blobs','readwrite',s=>{ids.forEach(i=>s.delete(i))});ids.forEach(i=>{BL.delete(i);const u=URLS.get(i);if(u){URLS.delete(i);URL.revokeObjectURL(u)}})}
 const assets={
   upload:async(blob,o={})=>{await ready;const id='off-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
     await tx('blobs','readwrite',s=>s.put({b:blob,type:blob.type,name:o.name||blob.name||'',at:Date.now(),synced:false},id));
-    URLS.set(id,URL.createObjectURL(blob));self.dispatchEvent(new CustomEvent('cr-dirty'));return {id}},
+    URLS.set(id,URL.createObjectURL(blob));BL.set(id,{s:false,at:Date.now()});return {id}},
   url:id=>URLS.get(id)||''
 };
-async function putRemoteBlob(id,blob){await tx('blobs','readwrite',s=>s.put({b:blob,type:blob.type,at:Date.now(),synced:true},id));if(!URLS.has(id))URLS.set(id,URL.createObjectURL(blob))}
+const putRemoteBlob=(id,blob)=>putBlob(id,blob,true);
 self.__crTeam=[{id:'stephan',name:'Stephan',role:'admin'},{id:'ricardo',name:'Ricardo',role:'admin'},{id:'mariana',name:'Mariana',role:'rev'}];self.__crBoss='stephan';
 self.__crURL=id=>URLS.get(id)||'';
 
@@ -104,7 +151,9 @@ const user={
   can:async()=>true,
   profiles:async ids=>profiles(ids),
   search:async q=>{const s=new Set(TEAM.map(t=>t.id));for(const p of DOCS.keys()){const m=p.match(/^data\/users\/([^/]+)\/perfil$/);if(m)s.add(m[1])}const pr=profiles([...s]);q=String(q||'').toLowerCase();return [...s].filter(i=>!q||(pr[i]&&pr[i].name||i).toLowerCase().includes(q)).map(i=>({id:i,name:pr[i]&&pr[i].name||i}))},
-  switchTo:id=>{try{localStorage.removeItem('cr-off-me');localStorage.removeItem('cr-off-auth');self.__crSync&&self.__crSync.signOut()}catch(e){}MEID=null;location.reload()}
+  switchTo:id=>{try{localStorage.removeItem('cr-off-me');localStorage.removeItem('cr-off-auth');}catch(e){}
+    // wait for the service to forget this device's Google session (4 s at most) before reloading
+    let w=null;try{w=self.__crSync&&self.__crSync.signOut()}catch(e){}MEID=null;Promise.race([Promise.resolve(w).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]).then(()=>location.reload())}
 };
 
 /* ---------- downloads: share sheet on iPad/Android, plain download elsewhere ---------- */
@@ -124,5 +173,5 @@ const downloads={save:async({filename,data})=>{
 ready=load();
 const caps={db,assets,user,downloads};
 self.claude={offline:true,use:async name=>{await ready;if(caps[name])return caps[name];const e=new Error('not available offline');e.code='not_granted';throw e}};
-self.__crOffline={idb,tx,getAll,write,DOCS,putRemoteBlob,ready:()=>ready,who:WHO,switchUser:user.switchTo};
+self.__crOffline={told:notify,idb,tx,getAll,write,applyRemote,reclock,now:nowT,REM,DOCS,BL,putRemoteBlob,putBlob,dropBlobs,ready:()=>ready,who:WHO,switchUser:user.switchTo};
 })();

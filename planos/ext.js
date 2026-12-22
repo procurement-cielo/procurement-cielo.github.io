@@ -49,11 +49,11 @@ setInterval(poll,5000);document.addEventListener('visibilitychange',()=>{if(docu
 /* ---------- what the guest writes: sent to the service, retried until it arrives ---------- */
 let flushing=false,flushT=null;
 async function flush(){
-  if(flushing||!PEND.size||!X.me)return;flushing=true;clearTimeout(flushT);
-  const ch=[...PEND.entries()].slice(0,40).map(([p,d])=>({p,d}));
+  if(flushing||!PEND.size||!X.me)return;flushing=true;clearTimeout(flushT);flushT=null;
+  const E=[...PEND.entries()].slice(0,40),ch=E.map(([p,e])=>({p,d:e.d,...(e.k?{k:e.k}:{})}));
   try{const r=await fetch(XU('put'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({by:X.me,ch})});
     if(r.status===410){gone();return}if(!r.ok)throw new Error('put '+r.status);const j=await r.json();
-    for(const c of ch)if(PEND.get(c.p)===c.d)PEND.delete(c.p);
+    for(const [p,e] of E)if(PEND.get(p)===e)PEND.delete(p);
     const ok=new Set(j.ok||[]);const bad=ch.filter(c=>!ok.has(c.p)&&/^(marks|items)\//.test(c.p));
     if(bad.length){try{self.toast&&toast('Ese cambio no se puede guardar: solo puedes responder en los comentarios de otros.')}catch(e){}setTimeout(()=>getJ('s?since=0').then(a=>{for(const c of bad){const v=(a.docs||{})[c.p];v==null?DOCS.delete(c.p):DOCS.set(c.p,v)}notify(bad.map(c=>c.p))}).catch(()=>{}),300)}
   }catch(e){flushT=setTimeout(flush,4000)}
@@ -63,9 +63,11 @@ addEventListener('online',flush);
 addEventListener('beforeunload',e=>{if(PEND.size){e.preventDefault();e.returnValue=''}});self.__crExtBusy=()=>PEND.size>0;
 const SENDS=/^(marks|items)\/[A-Za-z0-9_-]+$|^data\/users\/ext-[a-z0-9-]+\/perfil$/;
 async function write(path,data,opts={}){
-  const rec=data==null?null:clone(data);
+  const rec=data==null?null:clone(data),old=DOCS.get(path),pd=PEND.get(path);
+  // only what this person changed travels, so a reply written by the team at the same time is not lost
+  const k=rec&&old&&!(pd&&!pd.k)?[...new Set([...((pd&&pd.k)||[]),...self.__crMerge.diff(old,rec)])]:null;
   rec==null?DOCS.delete(path):DOCS.set(path,rec);notify([path]);
-  if(!opts.remote&&SENDS.test(path)){PEND.set(path,rec);flushT=null;setTimeout(flush,250)}
+  if(!opts.remote&&SENDS.test(path)){PEND.set(path,{d:rec,k});setTimeout(flush,250)}
 }
 
 /* ---------- Firestore-like API, same shape as shim.js ---------- */

@@ -93,60 +93,105 @@ async function upload(name,parent,blob,type){
 
 /* run fn over items, n at a time */
 async function pool(items,n,fn){let i=0;const run=async()=>{while(i<items.length){const it=items[i++];await fn(it)}};await Promise.all(Array.from({length:Math.min(n,items.length)},run))}
+/* the service's clock: a device with the wrong time would lose or hide changes. off = how far this device is */
+let clkAt=0,clkD=0;
+async function clock(){const dr=Date.now()-performance.now();if(Math.abs(dr-clkD)>30000)clkAt=0;clkD=dr; // somebody moved the clock: measure again
+  if(Date.now()-clkAt<30*60000||!keepBase())return;const a=Date.now();
+  try{const c=new AbortController();const t=setTimeout(()=>c.abort(),4000);const r=await fetch(keepBase()+'hora',{cache:'no-store',signal:c.signal});clearTimeout(t);if(!r.ok)return;const j=await r.json(),b=Date.now();
+    if(!(+j.t>1.7e12)||b-a>4000)return;const off=Math.round(+j.t-(a+b)/2);clkAt=b;await O().reclock(Math.abs(off)>30000?off:0)}catch(e){}}
+
 /* ---------- push: local outbox -> one change file per batch ---------- */
+const REF=/off-[a-z0-9]{10,}/g;
+const refs=(v,set)=>{const m=JSON.stringify(v).match(REF);if(m)for(const id of m)set.add(id);return set};
+let rescued=false;
 async function push(f){
-  const {getAll,tx,who}=O();
-  // files first, so a change never points at a missing photo or PDF
-  // only files something still points at go up (a drawing autosaves new layer/thumbnail files every few seconds; the old ones are garbage), 4 at a time
-  const ob=await getAll('outbox');const ref=new Set();const scan=v=>JSON.stringify(v).replace(/"(off-[a-z0-9]+)"/g,(_,id)=>{ref.add(id)});for(const v of O().DOCS.values())scan(v);for(const [,v] of ob)scan(v);
-  const blobs=(await getAll('blobs')).filter(([,v])=>v&&!v.synced);const now=Date.now();const up=[];
-  for(const [id,v] of blobs){if(ref.has(id))up.push([id,v]);else if(now-(v.at||now)>600000)await tx('blobs','readwrite',s=>s.put({...v,synced:true,skip:1},id))}
-  await pool(up,4,async([id,v])=>{await upload(id,f.bl,v.b,v.type||'application/octet-stream');await tx('blobs','readwrite',s=>s.put({...v,synced:true},id))});
+  const {getAll,tx,who,DOCS,BL}=O();
+  // files first, so a change never points at a missing photo or PDF. Only files a change points at go up (a drawing autosaves
+  // new layer files every few seconds; the old ones are garbage). The first time after opening, every document is checked, so
+  // a photo that was left behind on this device goes up too.
+  const ob=await getAll('outbox');const ref=new Set();for(const [,v] of ob)refs(v.d,ref);if(!rescued)for(const v of DOCS.values())refs(v,ref);
+  const up=[...ref].filter(id=>BL.has(id)&&!BL.get(id).s);
+  await pool(up,4,async id=>{const v=await tx('blobs','readonly',s=>new Promise((ok,no)=>{const r=s.get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));if(!v||!v.b)return;
+    await upload(id,f.bl,v.b,v.type||'application/octet-stream');const {skip,...w}=v;await tx('blobs','readwrite',s=>s.put({...w,synced:true},id));BL.set(id,{...BL.get(id),s:true})});
+  rescued=true;
   if(!ob.length)return 0;
-  const ch=ob.map(([,v])=>v);
-  const name=`${new Date().toISOString().replace(/[:.]/g,'-')}_${who()}_${Math.random().toString(36).slice(2,6)}.json`;
-  await upload(name,f.ch,new Blob([JSON.stringify({v:1,by:who(),ch})]),'application/json');
+  const ch=ob.map(([,v])=>{const {z,...c}=v;return c});
+  const name=`${new Date(O().now()).toISOString().replace(/[:.]/g,'-')}_${who()}_${Math.random().toString(36).slice(2,6)}.json`;
+  await upload(name,f.ch,new Blob([JSON.stringify({v:2,by:who(),ch})]),'application/json');
   await tx('outbox','readwrite',s=>{for(const [k,v] of ob){const r=s.get(k);r.onsuccess=()=>{if(r.result&&r.result.at===v.at)s.delete(k)}}});
   await meta('seen:'+name,1);
   return ch.length;
 }
 
-/* ---------- pull: apply everyone else's change files, last edit wins ---------- */
+/* ---------- pull: combine everyone else's change files with what is here, field by field (merge.js) ---------- */
+const WANT=new Set();let wantAll=true,wantAt=0,skipN=0;
+async function readCh(fl){ // one change file; a damaged one is skipped so it can't stop everybody
+  for(let k=0;k<2;k++){let r;try{r=await g(`${API}/files/${fl.id}?${qs({alt:'media'})}`)}catch(e){if(/drive 404/.test(e.message))return [];throw e}
+    const t=await r.text();try{const j=JSON.parse(t);const mx=(Date.parse(fl.createdTime)||Infinity)+30000; // nothing can have been changed after its file was created
+      return (Array.isArray(j.ch)?j.ch:[]).filter(c=>c&&typeof c.p==='string'&&/^[^/]+\/.+/.test(c.p)&&+c.at>0&&(c.d==null||typeof c.d==='object')).map(c=>({...c,at:Math.min(+c.at,mx),by:c.by||j.by||''}))}catch(e){}}
+  return null}
 async function pull(f){
-  const {getAll,write,tx,DOCS,putRemoteBlob}=O();
-  const since=(await meta('pulledUntil'))||'1970-01-01T00:00:00Z';
+  const {tx,DOCS,BL,putRemoteBlob,applyRemote}=O();
+  let since=await meta('pulledUntil');if(!since)since=await fromCopy(f)||'1970-01-01T00:00:00Z';
+  const seenK=new Set(await tx('meta','readonly',s=>new Promise(ok=>{const r=s.getAllKeys(IDBKeyRange.bound('seen:','seen:\uffff'));r.onsuccess=()=>ok(r.result)})));
   const files=await list(`'${f.ch}' in parents and trashed=false and createdTime > '${since}'`);
-  const times=new Map((await getAll('docs')).map(([k,v])=>[k,v.at||0]));
-  const pending=new Map((await getAll('outbox')).map(([k,v])=>[k,v]));
-  let n=0,maxT=since;
-  for(const fl of files){
-    if(fl.createdTime>maxT)maxT=fl.createdTime;
-    if(await meta('seen:'+fl.name))continue;
-    const j=await (await g(`${API}/files/${fl.id}?${qs({alt:'media'})}`)).json();
-    for(const c of j.ch||[]){
-      const mine=pending.get(c.p);
-      if(mine&&mine.at>=c.at)continue;                                   // my unsent edit is newer
-      if(!mine&&(times.get(c.p)||0)>=c.at)continue;                      // already have something newer
-      if(mine&&mine.d&&c.d&&JSON.stringify(mine.d)!==JSON.stringify(c.d)){ // both edited offline: keep mine as a copy
-        const i=c.p.lastIndexOf('/');await write(c.p.slice(0,i)+'/'+c.p.slice(i+1)+'-copia-'+Date.now().toString(36),{...mine.d,conflictOf:c.p.slice(i+1)});
-        await tx('outbox','readwrite',s=>s.delete(c.p));
-      }
-      await write(c.p,c.d,{remote:true});
-      await tx('docs','readwrite',s=>{if(c.d!=null)s.put({d:c.d,at:c.at},c.p)});
-      times.set(c.p,c.at);n++;
-    }
-    await meta('seen:'+fl.name,1);
-  }
-  // 5 min overlap so files created during a slow upload are not skipped (seen: guards repeats)
-  if(maxT>since)await meta('pulledUntil',new Date(Date.parse(maxT)-300000).toISOString());
+  const nw=files.filter(x=>!seenK.has('seen:'+x.name));let n=0,maxT=since;const lost=[];
+  const until=t=>new Date(Date.parse(t)-300000).toISOString();     // 5 min overlap so files created during a slow upload are not skipped (seen: guards repeats)
+  for(let i=0;i<nw.length;i+=60){const part=nw.slice(i,i+60),got=new Map();
+    await pool(part,6,async fl=>{got.set(fl,await readCh(fl))});
+    const L=[];for(const fl of part){const c=got.get(fl);if(c)L.push(...c);else{skipN++;console.warn('archivo dañado, se salta',fl.name)}}
+    const r=await applyRemote(L);n+=r.ch.length;lost.push(...r.lost);
+    if(!wantAll)for(const p of r.ch){const v=DOCS.get(p);if(v)for(const id of refs(v,new Set()))if(!BL.has(id))WANT.add(id),wantAt=0}
+    await tx('meta','readwrite',s=>{for(const fl of part)s.put(got.get(fl)?1:'roto','seen:'+fl.name)});
+    const t=part[part.length-1].createdTime;if(t>maxT){maxT=t;if(nw.length>60)await meta('pulledUntil',until(t))}}
+  for(const fl of files)if(fl.createdTime>maxT)maxT=fl.createdTime;
+  if(maxT>since)await meta('pulledUntil',until(maxT));
+  const old=[...seenK].filter(k=>k.slice(5,15)<new Date(Date.parse(maxT)-3*864e5).toISOString().slice(0,10));if(old.length&&maxT>'2000')await tx('meta','readwrite',s=>{old.slice(0,2000).forEach(k=>s.delete(k))});
+  if(lost.length)clash(lost);
   // download photos and PDFs other people added
-  const have=new Set((await getAll('blobs')).map(([k])=>k));
-  const want=new Set();for(const v of DOCS.values())JSON.stringify(v).replace(/"(off-[a-z0-9]+)"/g,(_,id)=>{if(!have.has(id))want.add(id)});
-  // ask Drive only for the files we miss (by name, 25 per query) instead of listing the whole folder, then download 4 at a time
-  if(want.size){const W=[...want],rem=[];for(let i=0;i<W.length;i+=25){const part=W.slice(i,i+25);rem.push(...await list(`'${f.bl}' in parents and trashed=false and (${part.map(n=>`name='${n}'`).join(' or ')})`,'files(id,name)'))}
-    let got=0;await pool(rem.filter(r=>want.has(r.name)),4,async r=>{const b=await (await g(`${API}/files/${r.id}?${qs({alt:'media'})}`)).blob();await putRemoteBlob(r.name,b);want.delete(r.name);if(++got%8===0)dispatchEvent(new HashChangeEvent('hashchange'))});if(got)dispatchEvent(new HashChangeEvent('hashchange'))}
+  if(wantAll){for(const v of DOCS.values())for(const id of refs(v,new Set()))if(!BL.has(id))WANT.add(id);wantAll=false}
+  for(const id of [...WANT])if(BL.has(id))WANT.delete(id);
+  // ask Drive only for the files we miss (by name, 25 per query) instead of listing the whole folder, then download 4 at a time. The ones that are not there yet are asked for again every 10 min
+  if(WANT.size&&Date.now()-wantAt>600000){wantAt=Date.now();const W=[...WANT],rem=[];for(let i=0;i<W.length;i+=25){const part=W.slice(i,i+25);rem.push(...await list(`'${f.bl}' in parents and trashed=false and (${part.map(n=>`name='${n}'`).join(' or ')})`,'files(id,name)'))}
+    let got=0;await pool(rem.filter(r=>WANT.has(r.name)),4,async r=>{if(!WANT.delete(r.name))return;try{const b=await (await g(`${API}/files/${r.id}?${qs({alt:'media'})}`)).blob();await putRemoteBlob(r.name,b)}catch(e){WANT.add(r.name);if(/drive 404/.test(e.message))return;throw e}if(++got%8===0)dispatchEvent(new HashChangeEvent('hashchange'))});if(got)dispatchEvent(new HashChangeEvent('hashchange'))}
   return n;
 }
+/* two people changed the same thing at almost the same time: the later one stays, and the other person is told what theirs was */
+const FL={title:'el título',name:'el nombre',text:'el texto',notes:'las notas',due:'la fecha',day:'la fecha',time:'la hora',to:'el responsable',done:'si está hecha',prio:'la prioridad',status:'el estado',project:'el proyecto',loc:'el lugar'};
+async function clash(L){const out=[];for(const x of L){const d=x.d||{},w=(self.__crTeam||[]).find(t=>t.id===x.by);
+    for(const y of x.L){const k=__crMerge.field(y.p);if(!FL[k])continue;out.push({at:Date.now(),by:w?w.name:x.by,q:String(d.title||d.name||d.text||'').slice(0,60),k:FL[k],v:typeof y.v==='string'?y.v.slice(0,300):y.v===true?'sí':y.v===false?'no':''})}}
+  if(!out.length)return;const old=(await meta('choques'))||[];await meta('choques',[...out,...old].slice(0,30));
+  const o=out[0];try{self.toast&&toast(`${o.by} y tú cambiaron ${o.k}${o.q?' de «'+o.q+'»':''} casi a la vez. Quedó lo de ${o.by}. Lo tuyo está en la nube › Cambios que chocaron.`)}catch(e){}}
+
+/* ---------- full copy: a new device starts from the latest copy instead of replaying every change since day one.
+   Any device that is up to date makes one (once a day at most, when there are enough new changes). The change files stay. ---------- */
+const gz=async(b,un)=>new Response(b.stream().pipeThrough(un?new DecompressionStream('gzip'):new CompressionStream('gzip'))).blob();
+async function copyDir(f,mk){let id=await meta('copias');if(id)return id;const x=(await list(`name='copias' and mimeType='application/vnd.google-apps.folder' and trashed=false and '${f.root}' in parents`))[0];
+  id=x?x.id:mk?await mkdir('copias',f.root):null;if(id)await meta('copias',id);return id}
+const copies=async id=>(await list(`'${id}' in parents and trashed=false`)).filter(x=>/^copia_.*\.json\.gz$/.test(x.name)).sort((a,b)=>a.createdTime<b.createdTime?1:-1);
+async function fromCopy(f){if(!('DecompressionStream' in self))return '';
+  try{const id=await copyDir(f);if(!id)return '';for(const c of (await copies(id)).slice(0,2)){try{
+      const j=JSON.parse(await (await gz(await (await g(`${API}/files/${c.id}?${qs({alt:'media'})}`)).blob(),true)).text());if(j.v!==1||!j.until||!Array.isArray(j.rows))continue;
+      const {tx,DOCS,applyRemote}=O();const mine=new Set(await tx('docs','readonly',s=>new Promise(ok=>{const r=s.getAllKeys();r.onsuccess=()=>ok(r.result)})));
+      const put=j.rows.filter(([p,r])=>typeof p==='string'&&r&&!mine.has(p)),mix=j.rows.filter(([p,r])=>r&&mine.has(p));
+      await tx('docs','readwrite',s=>{for(const [p,r] of put)s.put(r,p)});for(const [p,r] of put)if(r.d!=null)DOCS.set(p,r.d);
+      await applyRemote(mix.map(([p,r])=>({p,d:r.d??null,at:r.at,by:r.ab||''})));O().told(put.map(x=>x[0]));wantAll=true;
+      await meta('pulledUntil',j.until);return j.until}catch(e){if(/auth|needtap|Failed to fetch/.test(e.message))throw e;console.warn('copia',e)}}}
+  catch(e){if(/auth|needtap|Failed to fetch/.test(e.message))throw e;console.warn('copia',e)}return ''}
+async function makeCopy(f){if(!('CompressionStream' in self))return;const last=(await meta('copiaChk'))||0;if(Date.now()-last<6*36e5)return;
+  const {getAll,tx}=O();if((await getAll('outbox')).length)return;const until=await meta('pulledUntil');if(!until)return;await meta('copiaChk',Date.now());
+  const id=await copyDir(f,true),C=await copies(id);
+  const c0=C[0]?C[0].createdTime:'1970-01-01T00:00:00Z';if(Date.now()-Date.parse(c0)<20*36e5||(await list(`'${f.ch}' in parents and trashed=false and createdTime > '${c0}'`,'files(id)')).length<(self.__crCopiaMin||60))return;
+  const lim=Date.now()-60*864e5;const rows=(await getAll('docs')).filter(([,r])=>r&&(r.d!=null||r.at>lim));
+  await upload(`copia_${new Date().toISOString().replace(/[:.]/g,'-')}_${O().who()}.json.gz`,id,await gz(new Blob([JSON.stringify({v:1,until,rows})])),'application/gzip');
+  for(const c of C.slice(6))try{await g(`${API}/files/${c.id}?${qs({})}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{"trashed":true}'})}catch(e){break}}
+
+/* ---------- once a day: photos and drawing layers nothing points at for 5 days leave this device ---------- */
+async function tidy(){const last=(await meta('tidyAt'))||0;if(Date.now()-last<864e5)return;const {DOCS,BL,getAll,dropBlobs}=O();
+  const ref=new Set();for(const v of DOCS.values())refs(v,ref);for(const [,v] of await getAll('outbox'))refs(v.d,ref);
+  for(let i=0;i<localStorage.length;i++){const m=(localStorage.getItem(localStorage.key(i))||'').match(REF);if(m)m.forEach(x=>ref.add(x))}
+  const old=(await meta('sinuso'))||{},now=Date.now(),nx={},gone=[];for(const id of BL.keys()){if(ref.has(id))continue;const t=old[id]||now;if(now-t>5*864e5)gone.push(id);else nx[id]=t}
+  await dropBlobs(gone);await meta('sinuso',nx);await meta('tidyAt',now)}
 
 /* ---------- private resources (example sheets, licensed font) from the shared drive, cached for offline ---------- */
 const RES={'ours.pdf':'demo/','sj.pdf':'demo/','onp.pdf':'demo/','sjorig.pdf':'demo/','hamburg-hand-bold.otf':'fonts/'};
@@ -168,7 +213,11 @@ async function sync(interactive){
   if(!configured()){err='nocfg';paint();return}
   if(busy)return;if(!navigator.onLine){paint();return}
   busy=true;err='';paint();
-  try{if(interactive)await getToken(true);const f=await folders();await push(f);await pull(f);try{await resources(f)}catch(e){console.warn('recursos',e)}last=Date.now()}
+  try{if(interactive)await getToken(true);const f=await folders();
+    const go=async()=>{await clock();await push(f);await pull(f);pase();try{await resources(f)}catch(e){console.warn('recursos',e)}
+      try{await makeCopy(f);if(!pend)await tidy()}catch(e){console.warn('copia',e)}};
+    // two open windows of the app never upload the same changes at the same time
+    if(navigator.locks)await navigator.locks.request('cr-sync',{ifAvailable:true},l=>l?go():null);else await go();last=Date.now()}
   catch(e){err=String(e&&e.message||e);if(/auth|popup|access_denied/.test(err))token=null}
   busy=false;paint();
 }
@@ -185,7 +234,7 @@ const CSS=`:host{all:initial}
 .menu button{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px;border-radius:8px;cursor:pointer;color:#0D1F1C;font:500 14px Montserrat,system-ui,sans-serif}
 .menu button:hover{background:#0D1F1C12}
 .menu p{margin:6px 10px;color:#555;font-size:12px}`;
-async function count(){try{pend=(await O().getAll('outbox')).length+(await O().getAll('blobs')).filter(([,v])=>v&&!v.synced).length}catch(e){}}
+async function count(){try{pend=await O().tx('outbox','readonly',s=>new Promise(ok=>{const r=s.count();r.onsuccess=()=>ok(r.result)}))}catch(e){}}
 async function paint(){
   if(!host){host=document.createElement('div');host.id='syncPill';
     const st=document.createElement('style');st.textContent='#syncPill{position:fixed;left:12px;bottom:12px;z-index:9000}body:has(#qbar:not([hidden])) #syncPill{bottom:80px}';document.head.append(st);
@@ -222,10 +271,14 @@ function menu(){
   <hr>${configured()?`<button data-a="sync">☁︎ Sincronizar ahora</button>`:''}
   ${configured()&&keepBase()?(keepState()==='on'?`<button data-a="keepoff">🔓 Ya no mantener la sesión de Google</button>`:`<button data-a="keep">🔒 Mantener la sesión de Google iniciada</button>`):''}
   <button data-a="user">👤 Cerrar sesión (${(localStorage.getItem('cr-off-auth')||who).replace(/[<>&]/g,'')})</button>
-  <p>${last?'Última sincronización: '+new Date(last).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'}):''}${err&&err!=='nocfg'?'<br>Error: '+err.replace(/[<>&]/g,''):''}</p>`;
-  root.append(m);
-  m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;m.remove();if(a.dataset.a==='sync'||a.dataset.a==='g')sync(true);if(a.dataset.a==='user')O().switchUser();if(a.dataset.a==='dbx')self.__crDbx.connect();if(a.dataset.a==='keep')keepStart();if(a.dataset.a==='keepoff')keepStop().then(paint)};
+  <button data-a="cl" hidden>⚖ Cambios que chocaron</button>
+  <p>${skipN?`Se saltó ${skipN===1?'un archivo dañado':skipN+' archivos dañados'}; lo demás está al día.<br>`:''}${last?'Última sincronización: '+new Date(last).toLocaleTimeString('es-CR',{hour:'numeric',minute:'2-digit'}):''}${err&&err!=='nocfg'?'<br>Error: '+err.replace(/[<>&]/g,''):''}</p>`;
+  root.append(m);meta('choques').then(L=>{const b=m.querySelector('[data-a=cl]');if(b&&L&&L.length)b.hidden=false});
+  m.onclick=e=>{const a=e.target.closest('[data-a]');if(!a)return;if(a.dataset.a==='cl'){clashes(m);return}m.remove();if(a.dataset.a==='sync'||a.dataset.a==='g')sync(true);if(a.dataset.a==='user')O().switchUser();if(a.dataset.a==='dbx')self.__crDbx.connect();if(a.dataset.a==='keep')keepStart();if(a.dataset.a==='keepoff')keepStop().then(paint)};
 }
+
+async function clashes(m){const L=(await meta('choques'))||[];const x=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  m.innerHTML=`<div class="st">Cambios que chocaron</div><p>Dos personas cambiaron lo mismo casi a la vez y quedó lo más reciente. Aquí está lo que tú habías puesto.</p><div style="max-height:44vh;overflow:auto">${L.map(o=>`<p><b>${x(o.q||'Sin título')}</b><br>${x(o.by)} cambió ${x(o.k)}${o.v?`. Lo tuyo: “${x(o.v)}”`:''}<br><small>${new Date(o.at).toLocaleString('es-CR',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}</small></p>`).join('')}</div>`}
 
 addEventListener('cr-dirty',()=>{paint();clearTimeout(self.__crSyncT);self.__crSyncT=setTimeout(()=>{if(localStorage.getItem('cr-off-google'))sync(false)},4000)});
 addEventListener('online',()=>{paint();if(localStorage.getItem('cr-off-google'))sync(false)});
@@ -285,7 +338,7 @@ const hdr=(m,n)=>((m.payload&&m.payload.headers)||[]).find(h=>h.name.toLowerCase
 const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 // one Google consent for everything (Drive + Gmail read/send + Calendar): used to sign in and by Settings › Permisos
 const ALLSC=()=>[CFG.scope,SC.read,SC.send,SC.cal,SC.calw].join(' ');
-function storeAll(t,ex,sc){token=t;tokenExp=Date.now()+ex*1000;TKset('cr-off-tok',t,ex);localStorage.setItem('cr-off-google','1');
+function storeAll(t,ex,sc){setTimeout(()=>pase(),0);token=t;tokenExp=Date.now()+ex*1000;TKset('cr-off-tok',t,ex);localStorage.setItem('cr-off-google','1');
   gtok=t;gexp=tokenExp;gsc=sc||'';TKset('cr-off-gtok',t,ex);try{localStorage.setItem('cr-off-gsc',gsc)}catch(e){}}
 async function grantAll(hint){if(!configured())throw new Error('nocfg');
   if(IOSPWA){if(hint)localStorage.setItem('cr-off-mail',hint);return relayAuth(ALLSC(),'all',hint?undefined:'select_account')}
@@ -293,6 +346,17 @@ async function grantAll(hint){if(!configured())throw new Error('nocfg');
   return new Promise((ok,no)=>{const c=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:ALLSC(),include_granted_scopes:true,hint,login_hint:hint,
     callback:r=>{if(r.error)return no(new Error(r.error));storeAll(r.access_token,r.expires_in,r.scope||'');ok(r.access_token)},
     error_callback:e=>no(new Error(e&&e.type||'auth'))});c.requestAccessToken({prompt:hint?'':'select_account'})})}
+/* ---------- the team pass: proves to the Cieloroto service who this device belongs to. The service checks the Google sign-in once
+   and signs a pass for 7 days; it is renewed by itself. push.js sends it with every request. ---------- */
+const paseJ=()=>{try{return JSON.parse(localStorage.getItem('cr-pase')||'null')}catch(e){return null}};
+let paseP=null,paseF=0;
+function pase(force){const j=paseJ();if(j&&j.u===O().who()&&j.e-Date.now()>5*864e5&&!force)return Promise.resolve(true);
+  const ok=!!(j&&j.u===O().who()&&j.e>Date.now()+60000);
+  const t=token&&Date.now()<tokenExp-30000?token:gtok&&Date.now()<gexp-30000?gtok:null;if(!t||!keepBase()||!navigator.onLine||(!force&&Date.now()-paseF<60000))return Promise.resolve(ok);
+  if(paseP)return paseP;
+  return paseP=(async()=>{try{const r=await fetch(keepBase()+'pase',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gt:t})});const k=await r.json().catch(()=>({}));
+      if(k.p){localStorage.setItem('cr-pase',JSON.stringify({p:k.p,e:k.e,u:k.u}));return k.u===O().who()}paseF=Date.now();return ok}
+    catch(e){paseF=Date.now();return ok}finally{paseP=null}})()}
 /*KEEP*/
 /* ---------- "Mantener la sesión iniciada": one Google sign-in on the service (refresh token kept there, sealed); after that this device gets
    fresh tokens for Drive, Gmail and Calendar with no tap and no popup. localStorage cr-keep: '1' on, 'p<time>' waiting for the Google page. ---------- */
@@ -306,17 +370,21 @@ function keepTok(){if(!keepState()||!keepBase()||!navigator.onLine)return Promis
       const j=await r.json().catch(()=>({}));
       if(j.t){storeAll(j.t,j.ex||3600,j.sc||'');if(localStorage.getItem('cr-keep')!=='1'){localStorage.setItem('cr-keep','1');try{self.toast&&toast('🔒 Listo: tu sesión de Google queda iniciada en este aparato.')}catch(e){}}
         if(j.email&&!localStorage.getItem('cr-off-mail'))localStorage.setItem('cr-off-mail',j.email);if(err==='needtap'||err==='auth')err='';return j.t}
+      if(j.pase){KEEP.fail=Date.now();return null} // the next Google tap confirms this device
       if(j.on===false&&keepState()==='on'){localStorage.removeItem('cr-keep');try{self.toast&&toast('Google cerró la sesión guardada. Toca la nube › Mantener la sesión iniciada para activarla otra vez.')}catch(e){}}
       KEEP.fail=Date.now();return null}
     catch(e){KEEP.fail=Date.now();return null}finally{setTimeout(()=>{KEEP.p=null},0)}})();
   return KEEP.p}
-function keepStart(){if(!keepBase())return;localStorage.setItem('cr-keep','p'+Date.now());KEEP.fail=0;
+async function keepStart(){if(!keepBase())return;
+  // the service only links this device to the person who is signed in here
+  if(!await pase()){try{await getToken(true)}catch(e){}if(!await pase(true)){try{self.toast&&toast('No se pudo confirmar tu cuenta de Google. Revisa tu conexión e intenta de nuevo.')}catch(e){}return}}
+  localStorage.setItem('cr-keep','p'+Date.now());KEEP.fail=0;
   const q=new URLSearchParams({u:O().who(),ds:keepDs(),n:O().who(),k:__crPush.key,keep:'1'});const m=localStorage.getItem('cr-off-mail');if(m)q.set('mail',m);
-  const url=keepBase()+'gauth/start?'+q;if(IOSPWA)location.href='x-safari-'+url;else window.open(url,'_blank');
+  const url=keepBase()+'gauth/start?'+q;if(IOSPWA)location.href='x-safari-'+url;else if(!window.open(url,'_blank')){localStorage.removeItem('cr-keep');try{self.toast&&toast('Listo, tu cuenta está confirmada. Toca otra vez “Mantener la sesión” para terminar.')}catch(e){}return}
   try{self.toast&&toast('Entra a Google, deja marcadas todas las casillas y toca Continuar. Luego vuelve aquí.')}catch(e){}
   let n=0;const t=setInterval(async()=>{n++;if(keepState()!=='wait'||n>60){clearInterval(t);return}KEEP.fail=0;if(await keepTok()){clearInterval(t);paint();sync(false)}},5000)}
 async function keepStop(){const ds=localStorage.getItem('cr-keep-ds');localStorage.removeItem('cr-keep');
-  if(ds&&keepBase())try{await fetch(keepBase()+'gauth/tok',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},body:JSON.stringify({u:O().who(),ds,off:1})})}catch(e){}}
+  if(ds&&keepBase())try{await fetch(keepBase()+'gauth/tok',{method:'POST',headers:{'Content-Type':'application/json','X-CR-Key':__crPush.key},keepalive:true,body:JSON.stringify({u:O().who(),ds,off:1})})}catch(e){}}
 addEventListener('focus',()=>{if(keepState()==='wait'){KEEP.fail=0;keepTok().then(t=>{if(t){paint();sync(false)}})}});
 /* the first time this device would have to ask for Google again, offer to keep the session (once a day at most) */
 function keepOffer(){try{if(keepState()||!keepBase()||!localStorage.getItem('cr-off-google'))return;const k='cr-keep-ask',d=new Date().toDateString();if(localStorage.getItem(k)===d||document.getElementById('keepAsk'))return;localStorage.setItem(k,d);
@@ -379,10 +447,10 @@ const gmail={
 const gcal={
   ready:()=>gHas('cal')||keepState()==='on',
   events:async(from,to)=>{const q=new URLSearchParams({timeMin:new Date(from).toISOString(),timeMax:new Date(to).toISOString(),singleEvents:'true',orderBy:'startTime',maxResults:'250'});
-    try{const j=await gm('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+q,{},'cal');return j.items||[]}catch(e){if(e.code==='gmail_off')e.code='cal_off';throw e}},
+    try{let out=[],pt='',n=0;do{if(pt)q.set('pageToken',pt);const j=await gm('https://www.googleapis.com/calendar/v3/calendars/primary/events?'+q,{},'cal');out=out.concat(j.items||[]);pt=j.nextPageToken||''}while(pt&&++n<8);return out}catch(e){if(e.code==='gmail_off')e.code='cal_off';throw e}},
   /*MEET*/ save:async(body,id)=>{const q=new URLSearchParams({conferenceDataVersion:'1',sendUpdates:'all'});
     try{return await gm('https://www.googleapis.com/calendar/v3/calendars/primary/events'+(id?'/'+encodeURIComponent(id):'')+'?'+q,{method:id?'PATCH':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},'calw')}catch(e){if(e.code==='gmail_off')e.code='cal_off';throw e}},
   del:async id=>{try{return await gm('https://www.googleapis.com/calendar/v3/calendars/primary/events/'+encodeURIComponent(id)+'?sendUpdates=all',{method:'DELETE'},'calw')}catch(e){if(e instanceof SyntaxError)return {};if(e.code==='gmail_off')e.code='cal_off';throw e}}
 };
-self.__crSync={sync,CFG,drv,gmail,gcal,signIn,grantAll:()=>grantAll(localStorage.getItem('cr-off-mail')||undefined).then(()=>{sync(false)}),perms,keep:{on:()=>keepState()==='on',start:keepStart,stop:keepStop,tok:keepTok},signOut:()=>{keepStop();['cr-off-tok','cr-off-gtok','cr-off-gsc','cr-off-mail','cr-off-google'].forEach(k=>localStorage.removeItem(k));token=null;gtok=null;gsc=''}};
+self.__crSync={sync,CFG,drv,gmail,gcal,signIn,grantAll:()=>grantAll(localStorage.getItem('cr-off-mail')||undefined).then(()=>{sync(false)}),perms,keep:{on:()=>keepState()==='on',start:keepStart,stop:keepStop,tok:keepTok},pase,signOut:()=>{const w=keepStop();['cr-pase','cr-off-tok','cr-off-gtok','cr-off-gsc','cr-off-mail','cr-off-google'].forEach(k=>localStorage.removeItem(k));token=null;gtok=null;gsc='';return w}};
 })();

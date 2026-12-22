@@ -11,6 +11,8 @@ const OLD_ORIGIN = 'https://procurement-cielo.github.io'; // dirección anterior
 const APP_KEY = 'YuDIqZktTUJGRe7gPGg8BZQf';
 const SUBJECT = 'https://app.cielorotocr.com/';
 
+const GRACIA = Date.parse('2026-12-24T18:00:00Z'); // hasta aquí la app vieja (sin pase) sigue pudiendo usar la IA, la revisión en vivo y los avisos
+
 const enc = new TextEncoder();
 const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
@@ -53,6 +55,31 @@ async function sendOne(sub, payload) {
     Authorization: `vapid t=${jwt}, k=${VAPID_PUBLIC}` } });
   return r.status;
 }
+// ---------- Pase del equipo ----------
+// La clave de la app (APP_KEY) está a la vista en el repositorio: sirve de filtro, no de identidad. Cada aparato cambia su sesión de
+// Google por un pase firmado de 7 días (/pase) que dice de quién es, y lo manda en X-CR-Key (o ?k= en las salas y al abrir Google).
+const slugOf = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'usuario';
+const STUDIO = /^([^@\s]+)@cielorotocr\.com$/;
+const uOf = mail => { const m = String(mail || '').trim().toLowerCase().match(STUDIO); return m ? slugOf(m[1].split(/[._+]/)[0]) : ''; }; // la misma regla que usa la app para saber quién es
+let PK = null, PKS = '';
+async function paseKey(env) { if (!PK || PKS !== env.GOOGLE_CLIENT_SECRET) { PKS = env.GOOGLE_CLIENT_SECRET; PK = await crypto.subtle.importKey('raw', enc.encode('cr-pase|' + PKS), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']); } return PK; }
+async function paseMake(env, u) { const e = Date.now() + 7 * 864e5, b = b64u(enc.encode(JSON.stringify({ u, e }))); return { p: 'cr1.' + b + '.' + b64u(await crypto.subtle.sign('HMAC', await paseKey(env), enc.encode('cr1.' + b))), e, u }; }
+async function paseRead(env, k) {
+  const m = String(k || '').match(/^cr1\.([A-Za-z0-9_-]{10,300})\.([A-Za-z0-9_-]{43})$/); if (!m || !env.GOOGLE_CLIENT_SECRET) return null;
+  try { if (!(await crypto.subtle.verify('HMAC', await paseKey(env), unb64u(m[2]), enc.encode('cr1.' + m[1])))) return null; const j = JSON.parse(new TextDecoder().decode(unb64u(m[1]))); return j.u && j.e > Date.now() ? j : null; } catch (e) { return null; }
+}
+// a Google access token given to THIS app -> the studio email it belongs to, or ''
+async function gMail(env, t) {
+  if (typeof t !== 'string' || t.length < 20 || t.length > 4096) return '';
+  const cid = env.GOOGLE_CLIENT_ID || '310535897145-8mmr8gu88rsfo6en4g60pbplrmfekagp.apps.googleusercontent.com';
+  try {
+    const ti = await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(t)).then(r => r.ok ? r.json() : null);
+    if (!ti || (ti.azp !== cid && ti.aud !== cid)) return '';
+    if (ti.email && String(ti.email_verified) === 'true') return String(ti.email).toLowerCase();
+    const r = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', { headers: { Authorization: 'Bearer ' + t } }); // tokens without the email permission
+    return r.ok ? String(((await r.json()).user || {}).emailAddress || '').toLowerCase() : '';
+  } catch (e) { return ''; }
+}
 const cors = o => ({ 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : 'null', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key, X-CR-UKey', 'Access-Control-Max-Age': '86400' });
 
 const ORIGINS = [APP_ORIGIN, OLD_ORIGIN];
@@ -75,6 +102,20 @@ export default {
     // studio key, never stored or logged here.
     const ukey = req.headers.get('X-CR-UKey') || '';
     if (u.pathname.startsWith('/ia/') && /^[A-Za-z0-9_-]{30,80}$/.test(ukey)) env = { ...env, GEMINI_KEY: ukey, UKEY: 1 };
+    if (u.pathname === '/hora') return new Response(JSON.stringify({ t: Date.now() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
+    if (u.pathname === '/pase') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
+      const H = { ...cors(o), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+      if (req.method !== 'POST' || !ORIGINS.includes(o)) return new Response('{"error":"no"}', { status: 403, headers: H });
+      if (!env.GOOGLE_CLIENT_SECRET) return new Response('{"error":"nosecret"}', { status: 503, headers: H });
+      const j = await req.json().catch(() => ({})); const w = uOf(await gMail(env, j.gt));
+      if (!w) return new Response('{"error":"auth"}', { status: 401, headers: H });
+      return new Response(JSON.stringify(await paseMake(env, w)), { headers: H });
+    }
+    // who is asking. WHO.u = person of the pass; '' = the old app during the change-over (only for what doesn't touch anybody's data)
+    const kk = req.headers.get('X-CR-Key') || (/^\/(sala\/|gauth\/start|oauth\/get)/.test(u.pathname) ? u.searchParams.get('k') : '') || '';
+    const PS = kk.startsWith('cr1.') ? await paseRead(env, kk) : null;
+    const team = !!PS || (kk === APP_KEY && Date.now() < GRACIA), WHO = PS ? PS.u : '';
     // Google sign-in hand-off for iPad/iPhone home-screen apps: Safari signs in, the app picks the token up here
     if (u.pathname === '/oauth' && req.method === 'GET') return new Response(OAUTH_PAGE, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
     if (u.pathname === '/oauth/put' && req.method === 'POST') {
@@ -85,7 +126,7 @@ export default {
     if (u.pathname === '/oauth/get') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
       const st = u.searchParams.get('state') || '';
-      if (!ORIGINS.includes(o) || u.searchParams.get('k') !== APP_KEY || !/^[A-Za-z0-9]{20,80}$/.test(st)) return new Response('no', { status: 403, headers: cors(o) });
+      if (!ORIGINS.includes(o) || (!PS && kk !== APP_KEY) || !/^[A-Za-z0-9]{20,80}$/.test(st)) return new Response('no', { status: 403, headers: cors(o) });
       const r = await env.SALAS.get(env.SALAS.idFromName('oa-' + st)).fetch(new Request('https://x/oauth/get'));
       return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
@@ -94,7 +135,7 @@ export default {
     if (u.pathname === '/ia/mia') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
       const H = { ...cors(o), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || (!PS && kk !== APP_KEY)) return new Response('no', { status: 403, headers: cors(o) });
       if (!env.GOOGLE_CLIENT_SECRET) return new Response('{"error":"nosecret"}', { status: 503, headers: H });
       let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
       if (typeof j.gt !== 'string' || j.gt.length > 4000) return new Response('{"error":"auth"}', { status: 401, headers: H });
@@ -116,7 +157,7 @@ export default {
     // Gmail → Gotero: Gemini reads the emails a person sends from their own inbox and proposes tasks
     if (u.pathname === '/ia/correos') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || !team) return new Response('no', { status: 403, headers: cors(o) });
       const H = { ...cors(o), 'Content-Type': 'application/json' };
       if (!env.GEMINI_KEY) return new Response(JSON.stringify({ error: 'nokey' }), { status: 503, headers: H });
       let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
@@ -125,7 +166,7 @@ export default {
     // Mail tab "Para ti": Gemini ranks how urgent each email is for this person and finds a deadline
     if (u.pathname === '/ia/prioridad') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || !team) return new Response('no', { status: 403, headers: cors(o) });
       const H = { ...cors(o), 'Content-Type': 'application/json' };
       if (!env.GEMINI_KEY) return new Response(JSON.stringify({ error: 'nokey' }), { status: 503, headers: H });
       let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
@@ -135,7 +176,7 @@ export default {
     // Dibujo tab: handwriting → typed text, and handwritten sums ("25 + 5 =") → the expression (the app does the maths)
     if (u.pathname === '/ia/escritura') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || !team) return new Response('no', { status: 403, headers: cors(o) });
       const H = { ...cors(o), 'Content-Type': 'application/json' };
       if (!env.GEMINI_KEY) return new Response(JSON.stringify({ error: 'nokey' }), { status: 503, headers: H });
       const txt = await req.text(); if (txt.length > 6e6) return new Response('{"error":"big"}', { status: 413, headers: H });
@@ -145,7 +186,7 @@ export default {
     // Dibujo tab: climate of a place (NASA POWER long-term monthly means) and place search (OpenStreetMap)
     if (u.pathname === '/clima') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || !team) return new Response('no', { status: 403, headers: cors(o) });
       const H = { ...cors(o), 'Content-Type': 'application/json' };
       let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
       try { return new Response(JSON.stringify(await clima(j)), { headers: H }); }
@@ -154,7 +195,7 @@ export default {
     // Dibujo tab: render a plan/elevation sketch into an image (Gemini image model)
     if (u.pathname === '/ia/render') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || !team) return new Response('no', { status: 403, headers: cors(o) });
       const H = { ...cors(o), 'Content-Type': 'application/json' };
       if (!env.GEMINI_KEY) return new Response(JSON.stringify({ error: 'nokey' }), { status: 503, headers: H });
       const txt = await req.text(); if (txt.length > 9e6) return new Response('{"error":"big"}', { status: 413, headers: H });
@@ -164,7 +205,7 @@ export default {
     // Equipo › Dirección: short weekly summary for the owner, written from the app's own facts
     if (u.pathname === '/ia/resumen') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || !team) return new Response('no', { status: 403, headers: cors(o) });
       const H = { ...cors(o), 'Content-Type': 'application/json' };
       if (!env.GEMINI_KEY) return new Response(JSON.stringify({ error: 'nokey' }), { status: 503, headers: H });
       const txt = await req.text(); if (txt.length > 200000) return new Response('{"error":"big"}', { status: 413, headers: H });
@@ -173,7 +214,7 @@ export default {
     }
     if (u.pathname === '/ia/respuesta') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || !team) return new Response('no', { status: 403, headers: cors(o) });
       const H = { ...cors(o), 'Content-Type': 'application/json' };
       if (!env.GEMINI_KEY) return new Response(JSON.stringify({ error: 'nokey' }), { status: 503, headers: H });
       let j; try { j = await req.json(); } catch (e) { return new Response('{"error":"bad"}', { status: 400, headers: H }); }
@@ -185,19 +226,19 @@ export default {
     // guardada también relee su Google Calendar cada 15 min, para reuniones nuevas creadas fuera de la app.
     if (u.pathname === '/rm/put') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || !PS) return new Response('no', { status: 403, headers: cors(o) });
       const txt = await req.text(); if (txt.length > 80000) return new Response('big', { status: 413, headers: cors(o) });
       let j; try { j = JSON.parse(txt); } catch (e) { return new Response('bad', { status: 400, headers: cors(o) }); }
-      if (!/^[A-Za-z0-9_.@-]{1,60}$/.test(j.u || '')) return new Response('bad', { status: 400, headers: cors(o) });
+      if (j.u !== WHO) return new Response('bad', { status: 400, headers: cors(o) });
       const r = await env.SALAS.get(env.SALAS.idFromName('rm-' + j.u)).fetch(new Request('https://x/rm/put', { method: 'POST', body: txt }));
       return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json' } });
     }
     if (u.pathname === '/wg/put') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || !PS) return new Response('no', { status: 403, headers: cors(o) });
       const txt = await req.text(); if (txt.length > 60000) return new Response('big', { status: 413, headers: cors(o) });
       let j; try { j = JSON.parse(txt); } catch (e) { return new Response('bad', { status: 400, headers: cors(o) }); }
-      if (!/^[A-Za-z0-9]{24,64}$/.test(j.t || '') || !j.d || typeof j.d !== 'object') return new Response('bad', { status: 400, headers: cors(o) });
+      if (!/^[A-Za-z0-9]{24,64}$/.test(j.t || '') || !j.d || typeof j.d !== 'object' || (j.d.u && j.d.u !== WHO)) return new Response('bad', { status: 400, headers: cors(o) });
       const r = await env.SALAS.get(env.SALAS.idFromName('wg-' + j.t)).fetch(new Request('https://x/wg/put', { method: 'POST', body: JSON.stringify(j.d) }));
       return new Response(r.body, { status: r.status, headers: cors(o) });
     }
@@ -229,9 +270,9 @@ export default {
     }
     if (u.pathname === '/wg/take') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || !PS) return new Response('no', { status: 403, headers: cors(o) });
       let j; try { j = await req.json(); } catch (e) { return new Response('bad', { status: 400, headers: cors(o) }); }
-      if (!/^[a-z0-9._-]{1,40}$/i.test(j.u || '')) return new Response('bad', { status: 400, headers: cors(o) });
+      if (j.u !== WHO) return new Response('bad', { status: 400, headers: cors(o) });
       const r = await env.SALAS.get(env.SALAS.idFromName('wgq-' + j.u)).fetch(new Request('https://x/wg/take'));
       return new Response(r.body, { headers: { ...cors(o), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
@@ -242,7 +283,9 @@ export default {
     }
     if (u.pathname === '/gauth/start' && req.method === 'GET') {
       const q = u.searchParams; const uid = q.get('u') || '', ds = q.get('ds') || '';
-      if (q.get('k') !== APP_KEY || !/^[a-z0-9-]{1,40}$/.test(uid) || !/^[A-Za-z0-9]{24,80}$/.test(ds)) return page('Enlace no válido. Vuelve a la app e inténtalo de nuevo.');
+      if (!PS) return page('Actualiza la app Cieloroto (ciérrala y vuelve a abrirla) e inténtalo de nuevo.');
+      // solo se vincula el aparato de la persona que ya entró en la app; al volver de Google se comprueba que la cuenta sea la suya
+      if (uid !== WHO || !/^[a-z0-9-]{1,40}$/.test(uid) || !/^[A-Za-z0-9]{24,80}$/.test(ds)) return page('Enlace no válido. Vuelve a la app e inténtalo de nuevo.');
       if (!env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_CLIENT_ID) return page('Falta configurar el servicio (GOOGLE_CLIENT_SECRET).');
       const st = b64u(crypto.getRandomValues(new Uint8Array(24)));
       const keep = q.get('keep') === '1';
@@ -268,7 +311,7 @@ export default {
     }
     if (u.pathname === '/ia/enlace') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || !team) return new Response('no', { status: 403, headers: cors(o) });
       const j = await req.json().catch(() => ({})); let t; try { t = new URL(String(j.url || '')); } catch (e) { return new Response('url', { status: 400, headers: cors(o) }); }
       if (t.protocol !== 'https:' || !/^(www\.)?dropbox\.com$/.test(t.hostname)) return new Response('host', { status: 400, headers: cors(o) });
       t.searchParams.set('dl', '1');
@@ -281,30 +324,30 @@ export default {
     }
     if (u.pathname === '/ia/adjunto') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
-      const r = await cuentas(env).fetch(new Request('https://x/cu/att', { method: 'POST', body: await req.text() }));
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || !PS) return new Response('no', { status: 403, headers: cors(o) });
+      const r = await cuentas(env).fetch(new Request('https://x/cu/att', { method: 'POST', headers: { 'X-Who': WHO }, body: await req.text() }));
       return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json' } });
     }
     if (u.pathname === '/ia/cuenta') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || !PS) return new Response('no', { status: 403, headers: cors(o) });
       if (!env.GOOGLE_CLIENT_SECRET) return new Response(JSON.stringify({ on: false, nocfg: true }), { headers: { ...cors(o), 'Content-Type': 'application/json' } });
-      const r = await cuentas(env).fetch(new Request('https://x/cu/app', { method: 'POST', body: await req.text() }));
+      const r = await cuentas(env).fetch(new Request('https://x/cu/app', { method: 'POST', headers: { 'X-Who': WHO }, body: await req.text() }));
       return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json' } });
     }
     // "Mantener la sesión iniciada": a fresh Google token for this person on this device (no tap, no popup)
     if (u.pathname === '/gauth/tok') {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
-      if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+      if (req.method !== 'POST' || !ORIGINS.includes(o) || (!PS && kk !== APP_KEY)) return new Response('no', { status: 403, headers: cors(o) });
       if (!env.GOOGLE_CLIENT_SECRET) return new Response('{"on":false}', { headers: { ...cors(o), 'Content-Type': 'application/json' } });
-      const r = await cuentas(env).fetch(new Request('https://x/cu/tok', { method: 'POST', body: await req.text() }));
+      const r = await cuentas(env).fetch(new Request('https://x/cu/tok', { method: 'POST', headers: { 'X-Who': WHO }, body: await req.text() }));
       return new Response(r.body, { status: r.status, headers: { ...cors(o), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
     // "Enviar problema a Claude" (solo el dueño): la app manda el reporte y aquí se despierta la tarea de Claude
     if (u.pathname.startsWith('/claude/')) {
       const H = { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : 'null', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key, Authorization', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store', 'Content-Type': 'application/json' };
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
-      if (!ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('{"error":"no"}', { status: 403, headers: H });
+      if (!ORIGINS.includes(o) || (!PS && kk !== APP_KEY)) return new Response('{"error":"no"}', { status: 403, headers: H });
       try {
         const S = env.SALAS.get(env.SALAS.idFromName('claude-v1'));
         // testers (probadores): their own code instead of the owner's Google account
@@ -329,12 +372,13 @@ export default {
     if (u.pathname === '/uso/put' || u.pathname === '/uso/ver') {
       const H = { 'Access-Control-Allow-Origin': ORIGINS.includes(o) ? o : 'null', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-CR-Key, Authorization', 'Access-Control-Max-Age': '86400', 'Cache-Control': 'no-store' };
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: H });
-      if (!ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: H });
+      if (!ORIGINS.includes(o) || !team) return new Response('no', { status: 403, headers: H });
       try {
         const S = env.SALAS.get(env.SALAS.idFromName('uso-v1'));
         if (u.pathname === '/uso/put') {
           if (req.method !== 'POST') return new Response('no', { status: 405, headers: H });
-          const t = await req.text(); if (t.length > 200000) return new Response('big', { status: 413, headers: H });
+          let t = await req.text(); if (t.length > 200000) return new Response('big', { status: 413, headers: H });
+          if (PS) try { t = JSON.stringify({ ...JSON.parse(t), u: WHO }); } catch (e) {}
           const r = await S.fetch(new Request('https://x/uso/put', { method: 'POST', body: t }));
           return new Response(r.body, { status: r.status, headers: { ...H, 'Content-Type': 'application/json' } });
         }
@@ -350,22 +394,24 @@ export default {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: xh });
       const getA = req.method === 'GET' && xm[2] === 'a';
       if (!getA && !ORIGINS.includes(o)) return new Response('no', { status: 403, headers: xh });
-      const team = req.headers.get('X-CR-Key') === APP_KEY;
-      if ((xm[2] === 'init' || xm[2] === 'off') && !team) return new Response('no', { status: 403, headers: xh });
+      const tm = !!PS;
+      if ((xm[2] === 'init' || xm[2] === 'off') && !tm) return new Response('no', { status: 403, headers: xh });
       const r = await env.SALAS.get(env.SALAS.idFromName('ext-' + xm[1])).fetch(new Request('https://x/ext/' + xm[2] + (xm[3] ? '/' + xm[3] : '') + u.search, {
-        method: req.method, headers: { 'X-Team': team ? '1' : '0' }, body: req.method === 'GET' ? null : req.body }));
+        method: req.method, headers: { 'X-Team': tm ? '1' : '0', 'X-Who': WHO }, body: req.method === 'GET' ? null : req.body }));
       const h = { ...xh }; for (const k of ['Content-Type', 'Content-Length', 'Cache-Control']) if (r.headers.get(k)) h[k] = r.headers.get(k);
       return new Response(r.body, { status: r.status, headers: h });
     }
     const m = u.pathname.match(/^\/sala\/([A-Za-z0-9_-]{1,80})$/);
     if (m) {
       if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
-      if (!ORIGINS.includes(o) || u.searchParams.get('k') !== APP_KEY) return new Response('no', { status: 403 });
+      if (!ORIGINS.includes(o) || !team) return new Response('no', { status: 403 });
+      if (PS && m[1].startsWith('dibu-') && m[1] !== 'dibu-' + WHO) return new Response('no', { status: 403 }); // la sala de los aparatos de una persona es solo suya
+      if (PS) { const v = new URL(req.url); v.searchParams.set('u', WHO); v.searchParams.delete('k'); return env.SALAS.get(env.SALAS.idFromName(m[1])).fetch(new Request(v, req)); }
       return env.SALAS.get(env.SALAS.idFromName(m[1])).fetch(req);
     }
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(o) });
     if (req.method === 'GET') return new Response('Cieloroto avisos: OK' + (env.VAPID_PRIVATE_JWK ? '' : ' (falta el Secret VAPID_PRIVATE_JWK)'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-    if (req.method !== 'POST' || !ORIGINS.includes(o) || req.headers.get('X-CR-Key') !== APP_KEY) return new Response('no', { status: 403, headers: cors(o) });
+    if (req.method !== 'POST' || !ORIGINS.includes(o) || !team) return new Response('no', { status: 403, headers: cors(o) });
     if (!env.VAPID_PRIVATE_JWK) return new Response('falta VAPID_PRIVATE_JWK', { status: 500, headers: cors(o) });
     let j; try { j = await req.json(); } catch (e) { return new Response('bad json', { status: 400, headers: cors(o) }); }
     const subs = (j.subs || []).filter(s => s && /^https:\/\//.test(s.endpoint) && s.keys && s.keys.p256dh && s.keys.auth).slice(0, 20);
@@ -675,14 +721,15 @@ async function cuentasFetch(obj, u, req) {
   if (u.pathname === '/cu/cb') {
     const j = await req.json(); const p = await S.get('p:' + j.st); if (!p || Date.now() - p.at > 15 * 60000) return Response.json({ error: 'caducó' });
     await S.delete('p:' + j.st);
+    if (uOf(j.email) !== p.u) return Response.json({ error: 'Esa cuenta de Google no es la tuya en la app Cieloroto. Vuelve a la app e inténtalo con tu cuenta del estudio.' });
     const k = 'u:' + p.u; const rec = (await S.get(k)) || { u: p.u, ds: [] };
     if (p.keep) { if (!j.rt) return Response.json({ error: 'Google no dio permiso permanente. Inténtalo otra vez.' }); rec.krt = await seal(env, j.rt); rec.kemail = j.email || rec.kemail; }
     else if (j.rt) rec.rt = await seal(env, j.rt); else if (!rec.rt) return Response.json({ error: 'Google no dio permiso permanente. Inténtalo otra vez.' });
-    rec.email = j.email || rec.email; rec.name = p.n || rec.name; const h = await sha(p.ds); if (!rec.ds.includes(h)) rec.ds = [...rec.ds, h].slice(-8);
+    rec.email = j.email || rec.email; rec.name = p.n || rec.name; const h = await sha(p.ds); if (!rec.ds.includes(h)) rec.ds = [...rec.ds, h].slice(-8); if (!(rec.dv || []).includes(h)) rec.dv = [...(rec.dv || []), h].slice(-12);
     if (!p.keep) rec.err = ''; await S.put(k, rec); return Response.json({ ok: true, email: p.keep ? rec.kemail : rec.email, keep: !!p.keep });
   }
   if (u.pathname === '/cu/app') {
-    const j = await req.json(); const k = 'u:' + j.u; const rec = await S.get(k);
+    const j = await req.json(); if (j.u !== req.headers.get('X-Who')) return Response.json({ on: false }); const k = 'u:' + j.u; const rec = await S.get(k);
     if (!rec || !rec.rt || !rec.ds.includes(await sha(j.ds || ''))) return Response.json({ on: false });
     if (j.team) rec.team = j.team.slice(0, 12).map(t => ({ id: clip(t.id, 40), name: clip(t.name, 60) }));
     if (j.projects) rec.projects = j.projects.slice(0, 40).map(p => clip(p, 60));
@@ -698,7 +745,9 @@ async function cuentasFetch(obj, u, req) {
   }
   if (u.pathname === '/cu/tok') {
     const j = await req.json(); const k = 'u:' + j.u; const rec = await S.get(k);
-    if (!rec || !rec.krt || !rec.ds.includes(await sha(j.ds || ''))) return Response.json({ on: false });
+    const h = await sha(j.ds || ''); if (!rec || !rec.krt || !rec.ds.includes(h) || (rec.kemail && uOf(rec.kemail) !== rec.u)) return Response.json({ on: false });
+    // dv = aparatos comprobados. Uno vinculado antes de esa comprobación tiene que mostrar una vez el pase de esa misma persona
+    if (!(rec.dv || []).includes(h)) { if (j.off) { rec.ds = rec.ds.filter(x => x !== h); await S.put(k, rec); return Response.json({ on: false }); } if (req.headers.get('X-Who') !== rec.u) return Response.json({ on: true, pase: true }); rec.dv = [...(rec.dv || []), h].slice(-12); await S.put(k, rec); }
     if (j.off) { try { await fetch('https://oauth2.googleapis.com/revoke?token=' + encodeURIComponent(await unseal(env, rec.krt)), { method: 'POST' }); } catch (e) {} delete rec.krt; await S.put(k, rec); return Response.json({ on: false }); }
     const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: await unseal(env, rec.krt), grant_type: 'refresh_token' }) });
@@ -707,13 +756,13 @@ async function cuentasFetch(obj, u, req) {
     return Response.json({ on: true, t: t.access_token, ex: +t.expires_in || 3600, sc: t.scope || '', email: rec.kemail || '' });
   }
   if (u.pathname === '/cu/tokfor') { // internal only (widget "+"): token from the kept session, no device check
-    const j = await req.json(); const k = 'u:' + j.u; const rec = await S.get(k); if (!rec || !rec.krt) return Response.json({});
+    const j = await req.json(); const k = 'u:' + j.u; const rec = await S.get(k); if (!rec || !rec.krt || (rec.kemail && uOf(rec.kemail) !== rec.u)) return Response.json({});
     const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: await unseal(env, rec.krt), grant_type: 'refresh_token' }) });
     const t = await r.json().catch(() => ({})); return Response.json(t.access_token ? { t: t.access_token } : {});
   }
   if (u.pathname === '/cu/att') {
-    const j = await req.json(); const me = await S.get('u:' + j.u);
+    const j = await req.json(); if (j.u !== req.headers.get('X-Who')) return Response.json({ error: 'activar' }, { status: 403 }); const me = await S.get('u:' + j.u);
     if (!me || !me.ds.includes(await sha(j.ds || ''))) return Response.json({ error: 'activar' }, { status: 403 });
     const own = await S.get('u:' + clip(j.owner, 40)); if (!own || !own.rt) return Response.json({ error: 'dueño' }, { status: 404 });
     if (!(own.shared || []).includes(j.mid) && !(own.sug || []).some(x => x.id === j.mid)) return Response.json({ error: 'no' }, { status: 403 });
@@ -744,8 +793,42 @@ async function cuentasFetch(obj, u, req) {
 const EXT_DAYS = 90, EXT_CHUNK = 1600000, XK = ['rep', 'up', 'upBy', 'sh']; // XK: lo único que un externo puede cambiar en un comentario ajeno (sus respuestas)
 const pad9 = n => String(n).padStart(9, '0');
 const sinKeys = (o, ks) => { const c = { ...(o || {}) }; for (const k of ks) delete c[k]; return JSON.stringify(c, Object.keys(c).sort()); };
+// Combinar campo por campo: copia de planos/merge.js (mantener iguales)
+const SP = '\u0001';                                        // separates levels inside a path
+const isO=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+const keyOf=x=>!isO(x)?null:(typeof x.id==='string'||typeof x.id==='number')&&x.id!==''?'i'+x.id:x.by&&typeof x.at==='number'?'a'+String(x.at).padStart(15,'0')+'_'+x.by:null;
+function keysOf(a){if(!a.length)return [];const K=[];const s=new Set();for(const x of a){const k=keyOf(x);if(k==null||s.has(k))return null;s.add(k);K.push(k)}return K}
+const cj=v=>isO(v)?'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+cj(v[k])).join(',')+'}':Array.isArray(v)?'['+v.map(x=>x===undefined?'null':cj(x)).join(',')+']':JSON.stringify(v===undefined?null:v);
+/* document -> Map(path -> value). '{}' marks "this is an object", '[]' "this is a list with ids" (its value is the order) */
+function flat(d){const m=new Map();
+  const go=(p,v,lv)=>{
+    if(isO(v)&&lv<4){m.set(p+SP+'{}',1);for(const k of Object.keys(v))if(v[k]!==undefined)go(p+SP+'k'+k,v[k],lv+1);return}
+    if(Array.isArray(v)&&lv<4){const K=keysOf(v);if(K){m.set(p+SP+'[]',K);v.forEach((x,i)=>m.set(p+SP+'e'+K[i],x));return}}
+    m.set(p,v)};
+  if(isO(d))for(const k of Object.keys(d))if(d[k]!==undefined)go('k'+k,d[k],1);
+  return m}
+/* paths that are different between two documents */
+function diff(a,b){const A=flat(a),B=flat(b),out=[];for(const [p,v] of B)if(!A.has(p)||(A.get(p)!==v&&cj(A.get(p))!==cj(v)))out.push(p);for(const p of A.keys())if(!B.has(p)&&!B.has(p+SP+'{}')&&!B.has(p+SP+'[]'))out.push(p);return out}
+/* Map(path -> value) -> document */
+function build(m){const root={n:null,ch:new Map()};
+  for(const [p,v] of m){let t=root;for(const s of p.split(SP)){let c=t.ch.get(s);if(!c)t.ch.set(s,c={ch:new Map()});t=c}t.v=v;t.has=1}
+  const val=t=>{const ks=[...t.ch.keys()];const obj=ks.filter(k=>k[0]==='k'),el=ks.filter(k=>k[0]==='e');
+    if(el.length){const M=new Map(el.map(k=>[k.slice(1),t.ch.get(k).v]));const or=t.ch.get('[]');const ord=(or&&Array.isArray(or.v)?or.v:[]).filter(k=>M.has(k));const inn=new Set(ord);
+      const ex=[...M.keys()].filter(k=>!inn.has(k)).sort();const all=ord.concat(ex);
+      if(ex.length&&all.every(k=>k[0]==='a'))all.sort();                       // comments and replies: by time
+      return all.map(k=>M.get(k))}
+    if(obj.length){const o={};for(const k of obj){const x=val(t.ch.get(k));if(x!==undefined)o[k.slice(1)]=x}return o}
+    if(t.ch.has('[]'))return [];if(t.has)return t.v;if(t.ch.has('{}'))return {};return undefined};
+  const o={};for(const [k,t] of root.ch){const x=val(t);if(x!==undefined)o[k.slice(1)]=x}return o}
+/* puts value v (undefined = removed) at path p; a plain value and pieces below it can't live together */
+function put(m,p,v,has){if(has===undefined?v===undefined:!has){m.delete(p);return}
+  const i=p.lastIndexOf(SP);if(i>0){let q=p;while((q=q.slice(0,Math.max(0,q.lastIndexOf(SP)))))m.delete(q)}
+  const l=p.slice(i+1);if(l!=='[]'&&l!=='{}'){for(const k of [...m.keys()])if(k.startsWith(p+SP))m.delete(k)}
+  m.set(p,v)}
+// lo que escribe un externo: texto solo donde va texto; en lo demás (colores, tipos, claves) nada que parezca código
+const limpio = (o, k) => typeof o === 'string' ? (/^(text|t|title|name|label)$/.test(k || '') ? o : o.replace(/[<>"'`&]/g, '')) : Array.isArray(o) ? o.map(x => limpio(x, k === 'rep' ? '' : k)) : o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).filter(([q]) => /^[\w$.-]{1,60}$/.test(q)).map(([q, v]) => [q, limpio(v, q)])) : o;
 async function extFetch(so, u, req) {
-  const S = so.ctx.storage, team = req.headers.get('X-Team') === '1';
+  const S = so.ctx.storage, team = req.headers.get('X-Team') === '1', who = req.headers.get('X-Who') || '';
   const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   const op = u.pathname.split('/')[2], arg = u.pathname.split('/')[3] || '';
   const keep = () => S.setAlarm(Date.now() + EXT_DAYS * 864e5);
@@ -790,14 +873,20 @@ async function extFetch(so, u, req) {
     const t = await req.text(); if (t.length > 2e6) return J({ error: 'big' }, 413);
     let j; try { j = JSON.parse(t); } catch (e) { return J({ error: 'bad' }, 400); }
     const by = String(j.by || ''), ch = Array.isArray(j.ch) ? j.ch.slice(0, 60) : [];
-    if (team ? !/^[A-Za-z0-9_-]{1,60}$/.test(by) : !/^ext-[a-z0-9-]{1,60}$/.test(by)) return J({ error: 'who' }, 403);
+    if (team ? by !== who : !/^ext-[a-z0-9-]{1,60}$/.test(by)) return J({ error: 'who' }, 403);
     let seq = (await S.get('seq')) || 0; const ok = [], at = Date.now();
     for (const c of ch) {
-      const p = String(c && c.p || ''), d = c && c.d != null && typeof c.d === 'object' ? c.d : null;
+      const p = String(c && c.p || ''); let d = c && c.d != null && typeof c.d === 'object' ? c.d : null; if (d && !team) d = limpio(d);
       if (d && JSON.stringify(d).length > 400000) continue;
       const pf = p.match(/^data\/users\/([A-Za-z0-9_-]{1,64})\/perfil$/), dm = p.match(/^(marks|items|reviews)\/[A-Za-z0-9_-]{1,100}$/);
       if (!pf && !dm) continue;
       const old = await S.get('d:' + p);
+      // k = lo que cambió esa persona: se pone sobre lo que hay ahora, para no borrar una respuesta que llegó mientras tanto
+      let k = d && old && dm && Array.isArray(c.k) ? c.k.filter(x => typeof x === 'string' && x[0] === 'k').slice(0, 2000) : null;
+      if (d && old && !k && dm) k = diff(old, d);
+      if (k) { const M = flat(old), N = flat(d);
+        if (!team && old.by !== by) k = k.filter(x => XK.includes(x.split(SP)[0].slice(1))).filter(x => { const f = x.split(SP); if (f[0] !== 'krep') return true; if (f.length < 2 || f[1] === '[]') return true; const e = N.get(x) || M.get(x); return !!e && e.by === by; }); // de las respuestas, solo las suyas
+        if (!k.length) continue; for (const x of k) put(M, x, N.get(x), N.has(x)); d = build(M); }
       if (!team) {
         if (pf) { if (pf[1] !== by || !d) continue; }
         else if (dm[1] === 'reviews') continue;
@@ -811,7 +900,7 @@ async function extFetch(so, u, req) {
       const doc = pf && !team ? { name: clip(d.name, 60) } : d;
       seq++;
       if (doc) await S.put('d:' + p, doc); else await S.delete('d:' + p);
-      await S.put('l:' + pad9(seq), { s: seq, p, d: doc, by, at });
+      await S.put('l:' + pad9(seq), { s: seq, p, d: doc, by, at, ...(k ? { k } : {}) });
       ok.push(p);
     }
     if (ok.length) { await S.put('seq', seq); await keep(); }
