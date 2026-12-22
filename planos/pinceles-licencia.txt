@@ -1,0 +1,18 @@
+PINCELES INCLUIDOS EN DIBUJO / BRUSHES INCLUDED IN THE DRAWING TOOL
+
+Las formas y papeles de pinceles.png salen del paquete "Krita 4 Default Resources",
+publicado por sus autores bajo CC0 1.0 (dominio publico): se pueden usar, modificar y
+redistribuir, tambien en productos comerciales, sin pago ni permiso.
+Las imagenes fueron recortadas, giradas y pasadas a escala de grises para esta app.
+
+The shapes and papers in pinceles.png come from the "Krita 4 Default Resources" bundle,
+released by its authors under CC0 1.0 (public domain). They were cropped, rotated and
+converted to greyscale for this app.
+
+Autores / Authors: David Revoy (Deevad), Ramon Miranda, Razvanc, Radian, Wolthera, Storm,
+Scottyp and others. Krita Foundation, https://krita.org
+Fuente / Source: https://github.com/KDE/krita/tree/master/krita/data/bundles
+Licencia / License: https://creativecommons.org/publicdomain/zero/1.0/
+
+Los ajustes de cada pincel (presion, inclinacion, puntas, textura) son propios de esta app.
+The settings of every brush (pressure, tilt, taper, texture) are this app's own.
