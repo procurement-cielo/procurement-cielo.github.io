@@ -129,7 +129,7 @@ const css=`#crBug{position:fixed;right:0;z-index:2147481500;width:30px;height:40
 #crRep .rp-shot canvas{display:block;width:100%;height:auto;max-height:42vh;object-fit:contain;touch-action:none;cursor:crosshair}#crRep .rp-shot .rp-tip{position:absolute;left:8px;bottom:8px;background:#0D1F1Ccc;border-radius:8px;padding:3px 8px;font-size:12px;display:flex;gap:5px;align-items:center;pointer-events:none}#crRep .rp-shot .rp-tip svg{width:14px;height:14px}
 #crRep .rp-shot .rp-clr{position:absolute;right:8px;bottom:8px;font-size:12px;padding:3px 8px;background:#0D1F1Ccc}
 #crRep textarea{width:100%;box-sizing:border-box;min-height:86px;margin:10px 0 8px;font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line,#28433d);background:var(--bg,#0f2420);color:inherit;padding:9px 11px;resize:vertical}
-#crRep .rp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#crRep .rp-mic.rp-rec{border-color:#d9534f;color:#ff8a80;position:relative}#crRep .rp-mic.rp-rec::after{content:'';position:absolute;inset:-4px;border-radius:13px;border:2px solid #d9534f;animation:crRepPu 1.2s infinite}
+#crRep textarea.rp-live{border-color:#d9534f;box-shadow:0 0 0 3px #d9534f33;transition:box-shadow .3s,border-color .3s}#crRep .rp-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#crRep .rp-mic.rp-rec{border-color:#d9534f;color:#ff8a80;position:relative}#crRep .rp-mic.rp-rec::after{content:'';position:absolute;inset:-4px;border-radius:13px;border:2px solid #d9534f;animation:crRepPu 1.2s infinite}
 @keyframes crRepPu{0%{opacity:.9;transform:scale(.95)}100%{opacity:0;transform:scale(1.12)}}#crRep audio{height:34px;max-width:220px}
 #crRep .rp-m{color:#8a8f8c;font-size:12px}#crRep label.rp-ck{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
 #crRep .rp-acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--line,#28433d)}
@@ -169,8 +169,8 @@ function panel(R){cssOnce();const o=document.createElement('div');o.id='crRep';
   const br=bug&&bug.getBoundingClientRect();
   o.innerHTML=`<div class="rp-bx" role="dialog" aria-label="Enviar problema a Claude"><div class="rp-hd"><h2>${ICB}${tester()?'Reportar un problema':'Enviar problema a Claude'}</h2><span class="rp-sp"></span><button class="rp-x" data-a="x" aria-label="Cerrar">✕</button></div>
   <div class="rp-main">${R.c?`<div class="rp-shot"><canvas></canvas><span class="rp-tip">${ICPEN}Marca el problema con el dedo</span><button class="rp-clr" data-a="clr" hidden>Borrar marcas</button></div>`:'<p class="rp-m">No se pudo tomar la captura; igual se manda lo demás.</p>'}
-  <textarea inputmode="text" enterkeyhint="enter" autocapitalize="sentences" placeholder="¿Qué intentabas hacer y qué pasó? (o grábalo con voz)"></textarea>
-  <div class="rp-row"><button class="rp-mic" data-a="mic">${ICM}<span>Grabar voz</span></button><span class="rp-aud"></span>${tester()?'':`<button class="rp-mic" data-a="att">${ICA}<span>Adjuntar foto o video</span></button><input type="file" class="rp-file" accept="image/*,video/*" multiple hidden><span class="rp-atl rp-m"></span>`}<span class="rp-sp"></span>
+  <textarea inputmode="text" enterkeyhint="enter" autocapitalize="sentences" placeholder="¿Qué intentabas hacer y qué pasó? (o díctalo con el micrófono)"></textarea>
+  <div class="rp-row"><button class="rp-mic" data-a="mic">${ICM}<span>${(self.SpeechRecognition||self.webkitSpeechRecognition)?'Dictar':'Grabar voz'}</span></button><span class="rp-aud"></span>${tester()?'':`<button class="rp-mic" data-a="att">${ICA}<span>Adjuntar foto o video</span></button><input type="file" class="rp-file" accept="image/*,video/*" multiple hidden><span class="rp-atl rp-m"></span>`}<span class="rp-sp"></span>
   <label class="rp-ck"><input type="checkbox" data-a="rr" ${SEG.flat().length?'checked':''} ${R.snap.length?'':'disabled'}> Repetición de los últimos segundos${R.snap.length?'':' (no disponible)'}</label></div>
   <div class="rp-st" aria-live="polite"></div>
   <div class="rp-acts">${tester()?`<button data-a="mine">Mis reportes</button><button class="rp-pri" data-a="now">${ICP}Enviar</button>`:`<button data-a="prv">Probadores</button><button data-a="later">${ICS}Guardar para después</button><button class="rp-pri" data-a="now">${ICP}Aplicar ya</button>`}</div>
@@ -186,17 +186,35 @@ function panel(R){cssOnce();const o=document.createElement('div');o.id='crRep';
     cv.onpointerup=cv.onpointercancel=()=>{dn=false}}
   /* voice */
   let mr=null,chunks=[],audio=null,amime='',t0=0,tick=null;
-  async function mic(){const b=$('.rp-mic');if(mr){mr.stop();return}
+  /* live dictation (Stephan 22 dic): with the system speech recognizer (Chrome on Android, Safari on iPad) the words appear in the box while he talks,
+     so he can fix them before sending. If the recognizer is missing or fails, it falls back to the audio recording and keeps what was already written. */
+  const SR=self.SpeechRecognition||self.webkitSpeechRecognition;let sr=null;
+  function dictStop(){const d=sr;if(!d)return;sr=null;d.on=false;try{d.rec.stop()}catch(e){}dictEnd(d)}
+  function dictEnd(d){const b=$('.rp-mic');clearInterval(d.tick);b.classList.remove('rp-rec');b.querySelector('span').textContent='Dictar de nuevo';const ta=$('textarea');ta.value=(d.base+d.fin+d.mid).replace(/\s+$/,'')+(d.fin||d.mid?' ':'');d.fin=d.mid='';ta.classList.remove('rp-live')}
+  function dictate(){const b=$('.rp-mic'),ta=$('textarea');const d={on:true,base:ta.value?ta.value.replace(/\s*$/,' '):'',fin:'',mid:'',got:false,t0:Date.now(),fails:0};
+    const show=()=>{ta.value=d.base+d.fin+d.mid;ta.scrollTop=ta.scrollHeight};
+    const go=()=>{const r=new SR();d.rec=r;r.lang=(navigator.language||'').toLowerCase().startsWith('es')?navigator.language:'es-CR';r.continuous=!/Android/i.test(navigator.userAgent);r.interimResults=true;
+      r.onresult=e=>{let f='',m='';for(let i=0;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)f+=t;else m+=t}d.got=true;d.fails=0;d.fin=f?f.replace(/\s*$/,' '):'';d.mid=m;show()};
+      r.onerror=e=>{d.err=e.error};
+      /* Android ends the session after a pause: keep the text and listen again until he taps Detener */
+      r.onend=()=>{if(sr!==d)return;d.base+=d.fin;d.fin='';d.mid='';show();
+        if(!d.got&&d.err&&d.err!=='no-speech'&&d.err!=='aborted'){sr=null;dictEnd(d);stt('El dictado no funcionó aquí ('+d.err+'); grabando audio en su lugar.',true);mic(true);return}
+        if(++d.fails>8||Date.now()-d.t0>6e5){dictStop();return}d.err=null;try{go()}catch(e){dictStop()}};
+      r.start()};
+    try{go()}catch(e){mic(true);return}
+    sr=d;ta.classList.add('rp-live');b.classList.add('rp-rec');const sp=b.querySelector('span');sp.textContent='Detener dictado';
+    d.tick=setInterval(()=>{const s_=Math.round((Date.now()-d.t0)/1000);sp.textContent=`Detener ${Math.floor(s_/60)}:${String(s_%60).padStart(2,'0')}`},400)}
+  async function mic(audioOnly){const b=$('.rp-mic');if(sr){dictStop();return}if(mr){mr.stop();return}if(SR&&!audioOnly){dictate();return}
     try{const s=await navigator.mediaDevices.getUserMedia({audio:true});amime=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus','audio/webm'].find(m=>self.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
       mr=new MediaRecorder(s,amime?{mimeType:amime,audioBitsPerSecond:32000}:undefined);chunks=[];mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
       mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());clearInterval(tick);audio=new Blob(chunks,{type:(mr.mimeType||amime||'audio/webm')});mr=null;b.classList.remove('rp-rec');b.querySelector('span').textContent='Grabar de nuevo';
         const u=URL.createObjectURL(audio);$('.rp-aud').innerHTML=`<audio controls src="${u}"></audio>`};
       mr.start(1000);t0=Date.now();b.classList.add('rp-rec');const sp=b.querySelector('span');tick=setInterval(()=>{const s=Math.round((Date.now()-t0)/1000);sp.textContent=`Detener ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(s>=180)mr&&mr.stop()},300);sp.textContent='Detener 0:00'}
     catch(e){stt('No se pudo usar el micrófono: '+(e&&e.message||e),true)}}
-  const close=(how)=>{if(mr)try{mr.stop()}catch(e){}if(calm()||!how){o.remove();return}o.classList.add('rp-'+how);setTimeout(()=>o.remove(),how==='out'?300:720)};
+  const close=(how)=>{if(sr)dictStop();if(mr)try{mr.stop()}catch(e){}if(calm()||!how){o.remove();return}o.classList.add('rp-'+how);setTimeout(()=>o.remove(),how==='out'?300:720)};
   o.onclick=async e=>{const a=e.target.closest('[data-a]');if(e.target===o){close('out');return}if(!a)return;const k=a.dataset.a;
     if(k==='att'){$('.rp-file').click();return}
-    if(k==='x')close('out');else if(k==='mic')mic();else if(k==='clr'){cx.drawImage(R.c,0,0);$('.rp-clr').hidden=true}
+    if(k==='x')close('out');else if(k==='mic')mic(false);else if(k==='clr'){cx.drawImage(R.c,0,0);$('.rp-clr').hidden=true}
     else if(k==='now'||k==='later')send(k==='later');else if(k==='flush')flush();else if(k==='drop')drop(a.dataset.id);else if(k==='cfg')cfgView();else if(k==='mine')mineView();else if(k==='prv')prView();else if(k==='tadd')tAdd();else if(k==='toff'||k==='ton')tSet(k,a.dataset.c);else if(k==='tcp')tCopy(a.dataset.c);else if(k==='lote')lote();else if(k==='savecfgp')saveCfgp();else if(k==='savecfg')saveCfg()};
   o.addEventListener('keydown',e=>{if(e.key==='Escape')close('out')});
   let att=[];const fi=$('.rp-file');if(fi)fi.onchange=()=>{att=att.concat([...fi.files]).slice(0,6);fi.value='';const l=$('.rp-atl');l.textContent=att.length?att.length+' adjunto'+(att.length>1?'s':'')+' · '+(att.reduce((a,f)=>a+f.size,0)/1e6).toFixed(1)+' MB':''};
@@ -237,7 +255,7 @@ function panel(R){cssOnce();const o=document.createElement('div');o.id='crRep';
   function tCopy(c){const l=location.origin+location.pathname+'?probador='+c;(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('Enlace copiado'),()=>prompt('Enlace del probador',l))}
   async function lote(){stt('Corriendo lote…',false,true);const j=await svc('lote',{});stt(j.ok?`Lote enviado (${j.n})`:j.skip==='vacio'?'No hay reportes nuevos':(j.error||j.skip||'?'),!j.ok&&!j.skip)}
   async function saveCfgp(){const j=await svc('cfgp',{url:($('[data-k=purl]')||{}).value||'',tok:($('[data-k=ptok]')||{}).value||''});if(j.error)stt(j.error==='url'?'La URL debe terminar en /fire':j.error==='tok'?'El token empieza con sk-ant-oat01-':j.error,true);else prView()}
-  async function send(later){/* still recording: stop it and send with the audio (Stephan 22 dic) */if(mr){const r=mr;await new Promise(ok=>{const prev=r.onstop;r.onstop=ev=>{try{prev&&prev.call(r,ev)}finally{ok()}};try{r.stop()}catch(e){ok()}});await new Promise(ok=>setTimeout(ok,0))}const txt=$('textarea').value.trim();
+  async function send(later){if(sr)dictStop();/* still recording: stop it and send with the audio (Stephan 22 dic) */if(mr){const r=mr;await new Promise(ok=>{const prev=r.onstop;r.onstop=ev=>{try{prev&&prev.call(r,ev)}finally{ok()}};try{r.stop()}catch(e){ok()}});await new Promise(ok=>setTimeout(ok,0))}const txt=$('textarea').value.trim();
     if(!txt&&!audio&&!att.length){stt('Escribí o grabá qué pasó',true);$('textarea').focus();return}
     o.querySelectorAll('.rp-acts button,.rp-pend button').forEach(b=>b.disabled=true);stt('Preparando…');
     const id=new Date(R.at).toLocaleString('sv-SE',{timeZone:'America/Costa_Rica'}).replace(/[-: ]/g,'').slice(0,12)+'_'+Math.random().toString(36).slice(2,5);
