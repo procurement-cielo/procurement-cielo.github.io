@@ -301,7 +301,8 @@ function wz(){
   if(s.k==='label'||s.k==='box'||s.k==='inside'){
     var l=W.shots[s.k];
     b='<div class="sub">Paso '+(W.step+1)+' de '+W.steps.length+'</div><div class="stepT">'+s.t+'</div><p class="sub">'+s.d+'</p><div class="ph">'+l.map(function(p,i){ return '<div><img src="data:image/jpeg;base64,'+p.thumb+'"><button data-rm="'+i+'">&#10005;</button></div>'; }).join('')+'</div>'+
-      '<button class="camb" id="wzCam">&#128247; '+(l.length?'Otra foto':'Tomar foto')+'</button>';
+      '<button class="camb" id="wzCam">&#128247; '+(l.length?'Otra foto':'Tomar foto')+'</button>'+
+      (s.k==='label'?'<p style="margin:16px 0 4px"><b>Nombre (opcional)</b></p><p class="sub" style="margin:0 0 6px">Lo que dice la caja o qué es. Ej.: "Lámparas Heveya", "Silla comedor".</p><input type="text" id="wzName" maxlength="80" value="'+esc(W.name||'')+'" placeholder="Escriba un nombre">':'');
     f=(W.step?'<button class="btn ghost" id="wzBack">Atrás</button>':'')+(s.skip&&!l.length?'<button class="btn ghost" id="wzSkip">'+s.skip+'</button>':'')+'<button class="btn ok" id="wzNext"'+(l.length>=Math.max(1,s.min)?'':' disabled')+'>Siguiente</button>';
   } else if(s.k==='cond'){
     b='<div class="sub">Paso '+(W.step+1)+' de '+W.steps.length+'</div><div class="stepT">'+s.t+'</div><div class="choice"><button data-cond="Bien" class="'+(W.cond==='Bien'?'on':'')+'">&#9989; Bien</button><button data-cond="Dañado" class="bad '+(W.cond==='Dañado'?'on':'')+'">&#9888; Dañado</button></div>'+
@@ -314,7 +315,7 @@ function wz(){
       '<p class="sub" style="margin-top:10px">Nota (opcional): camión, chofer, quién se lo llevó...</p><textarea id="wzNote">'+esc(W.note)+'</textarea>';
     f='<button class="btn ghost" id="wzBack">Atrás</button><button class="btn" id="wzSave"'+(W.dest?'':' disabled')+'>Registrar salida</button>';
   }
-  $('wzB').innerHTML=b; $('wzF').innerHTML=f; $('wzB').scrollTop=0;
+  $('wzB').innerHTML=b; $('wzF').innerHTML=f; $('wzB').scrollTop=0; if($('wzName')) $('wzName').oninput=function(){ W.name=this.value; };
   if($('wzCam')) $('wzCam').onclick=function(){ openCam(s.t,function(sh){ W.shots[s.k]=W.shots[s.k].concat(sh).slice(0,6); wz(); }); };
   [].forEach.call(document.querySelectorAll('[data-rm]'),function(e){ e.onclick=function(){ W.shots[s.k].splice(Number(e.dataset.rm),1); wz(); }; });
   if($('wzBack')) $('wzBack').onclick=function(){ keepNote(); W.step--; wz(); };
@@ -332,9 +333,9 @@ function failed(e,retry){ W.busy=0; $('wzB').innerHTML='<div class="card"><h2>No
 function allShots(){ var o=[]; Object.keys(W.shots).forEach(function(k){ W.shots[k].forEach(function(p){ o.push({full:p.full,thumb:p.thumb,kind:k}); }); }); return o; }
 function save(){
   if(W.mode==='in'){ busy('Guardando la entrada y buscando la orden...');
-    call('apiWmIn',allShots(),W.cond,W.note,'es',W.count).then(function(r){ W.busy=0; doneIn(r); load(true); }).catch(function(e){ failed(e,save); });
+    call('apiWmIn',allShots(),W.cond,(W.name&&W.name.trim()?'Nombre: '+W.name.trim()+(W.note?' · ':''):'')+(W.note||''),'es',W.count,W.name||'').then(function(r){ W.busy=0; doneIn(r); load(true); }).catch(function(e){ failed(e,save); });
   } else { busy('Buscando cuál caja es...');
-    var p=W.boxId?call('apiWmOut',allShots(),W.dest,W.note,'es').then(function(r){ if(r.left||!r.token) return r; return call('apiWmOutPick',r.token,W.boxId); }):call('apiWmOut',allShots(),W.dest,W.note,'es');
+    var p=W.boxId?call('apiWmOut',allShots(),W.dest,(W.name&&W.name.trim()?'Nombre: '+W.name.trim()+(W.note?' · ':''):'')+(W.note||''),'es').then(function(r){ if(r.left||!r.token) return r; return call('apiWmOutPick',r.token,W.boxId); }):call('apiWmOut',allShots(),W.dest,(W.name&&W.name.trim()?'Nombre: '+W.name.trim()+(W.note?' · ':''):'')+(W.note||''),'es');
     p.then(function(r){ W.busy=0; if(r.left) doneOut(r); else pickOut(r); }).catch(function(e){ failed(e,save); }); }
 }
 function doneIn(r){
