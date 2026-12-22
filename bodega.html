@@ -98,6 +98,8 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function img(t){ if(!t) return ''; return /^(data:|https?:)/.test(t)?t:'data:image/jpeg;base64,'+t; }
 var KEY=(function(){ var m=decodeURIComponent(location.hash||'').match(/k=(\w+)/)||decodeURIComponent(location.hash||'').match(/^#\s*(\w{6,})/); if(m){ ls('wmKey',m[1]); return m[1]; } return ls('wmKey'); })();
 var WHO=ls('wmWho');
+function callBox(fn){ var a=[].slice.call(arguments,1); // box calls of the scanner API (no Winmovers key)
+  return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:a,who:WHO}),credentials:'omit',redirect:'follow'}).catch(function(){ throw new Error('Sin conexión. Revise el internet e intente de nuevo.'); }).then(function(r){ return r.json(); }).then(function(j){ if(j.error) throw new Error(j.error); return j.result; }); }
 function call(fn){ var a=[].slice.call(arguments,1);
   return fetch(API,{method:'POST',body:JSON.stringify({fn:fn,args:[KEY].concat(a),who:WHO}),credentials:'omit',redirect:'follow'})
     .catch(function(){ throw new Error('Sin conexión. Revise el internet e intente de nuevo.'); })
@@ -244,7 +246,11 @@ function boxSheet(id){
     if(b.items&&b.items.length) h+='<h3>Adentro</h3><div class="card">'+b.items.map(function(x){ return esc(x.name)+(x.qty?' × '+esc(x.qty):''); }).join('<br>')+'</div>';
     if(b.notes) h+='<div class="sub" style="white-space:pre-wrap">'+esc(b.notes)+'</div>';
     if(b.place==='Winmovers') h+='<div style="height:10px"></div><button class="btn full" id="bxOut">&#128228; Sacar esta caja</button>';
+    h+='<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" id="bxName" style="flex:1">&#9998; Cambiar nombre</button><button class="btn ghost" id="bxDel" style="flex:1;color:#9B2C2C">&#128465; Borrar entrada</button></div>';
     sheet(h);
+    $('bxName').onclick=function(){ var n=prompt('Nombre de la caja '+b.id+':',b.name||''); if(n===null||!n.trim()) return; callBox('apiBoxSave',b.id,{name:n.trim()}).then(function(){ boxSheet(b.id); load(true); }).catch(function(e){ alert(e.message); }); };
+    $('bxDel').onclick=function(){ if(!confirm('¿Borrar la entrada '+b.id+'? Use esto solo si se registró por error o repetida.')) return; $('bxDel').disabled=true;
+      callBox('apiBoxSave',b.id,{removed:true,notes:(b.notes?b.notes+'\n':'')+'Borrada desde la app de Winmovers'+(WHO?' por '+WHO:'')+' '+new Date().toLocaleString('es-CR')}).then(function(){ closeSheet(); load(true); }).catch(function(e){ $('bxDel').disabled=false; alert(e.message); }); };
     [].forEach.call(document.querySelectorAll('[data-ph]'),function(e){ e.onclick=function(){ var i=Number(e.dataset.ph); showFull(b.photos[i],b.thumbs[i]); }; });
     if($('bxOut')) $('bxOut').onclick=function(){ closeSheet(); startOut(b.id); };
   }).catch(function(e){ sheet('<p>'+esc(e.message)+'</p>'); });
@@ -355,11 +361,13 @@ var UQ=[], UQN=0, UQbusy=false;
 function upSave(){ dbPut('queue',UQ.filter(function(j){ return !(j.st==='ok'&&j.seen&&j.t&&Date.now()-j.t>12*3600e3); })); }
 function upRun(){ upBar(); if(UQbusy) return; var j=UQ.filter(function(x){ return x.st==='wait'; })[0]; if(!j) return;
   UQbusy=true; j.st='up'; upBar(); upSave();
-  call('apiWmIn',j.shots,j.cond,j.note,'es',j.count,j.name).then(function(r){ j.st='ok'; j.res=r; j.shots=null; try{ navigator.vibrate&&navigator.vibrate(120); }catch(e){} load(true); })
+  call('apiWmIn',j.shots,j.cond,j.note,'es',j.count,j.name).then(function(r){ j.st='ok'; j.res=r; j.shots=null; upName(j,r); try{ navigator.vibrate&&navigator.vibrate(120); }catch(e){} load(true); })
     .catch(function(e){ j.st='err'; j.err=e.message; }).then(function(){ UQbusy=false; j.t=Date.now(); upSave(); upRun(); upSheetRefresh(); }); }
 function upBar(){ var w=UQ.filter(function(x){ return x.st==='wait'||x.st==='up'; }).length, er=UQ.filter(function(x){ return x.st==='err'; }).length, ok=UQ.filter(function(x){ return x.st==='ok'&&!x.seen; }).length, b=$('upq');
   if(!w&&!er&&!ok){ b.hidden=true; return; } b.hidden=false; b.className=er?'err':(w?'':'ok');
   b.innerHTML=(w?'<span class="spin"></span> Subiendo '+w+(w>1?' entradas':' entrada')+'... ':'')+(er?'&#9888; '+er+' no se pudo subir. ':'')+(ok?'&#9989; '+ok+' lista'+(ok>1?'s':'')+'. ':'')+'<u>Ver números</u>'; }
+function upName(j,r){ if(!j.name) return; var bs=(r&&r.boxes&&r.boxes.length?r.boxes:[r&&r.box]).filter(Boolean);
+  bs.forEach(function(x,i){ callBox('apiBoxSave',x.id,{name:j.name+(bs.length>1?' (caja '+(i+1)+' de '+bs.length+')':'')}).catch(function(){}); x.name=j.name; }); }
 function upCodes(r){ var bs=(r&&r.boxes&&r.boxes.length?r.boxes:[r&&r.box]).filter(Boolean); return bs.length?bs.map(function(x){ return esc(x.id); }).join(', '):'(ver En bodega)'; }
 function upSheetHtml(){ return '<h2>Entradas de hoy</h2><p class="sub">Escriba el número B- en cada caja con marcador. Si cierra la app, todo queda guardado y sigue subiendo cuando la vuelva a abrir.</p>'+UQ.slice().reverse().map(function(j){
     var r=j.res, b=r&&r.box;
@@ -405,7 +413,7 @@ function pickOut(r){
 }
 document.addEventListener('visibilitychange',function(){ if(!document.hidden&&D&&!W) load(true); });
 setInterval(function(){ if(!document.hidden&&D&&!W) load(true); },5*60*1000);
-dbGet('queue').then(function(q){ if(q&&q.length){ UQ=q.concat(UQ); UQ.forEach(function(j){ if(j.st==='up') j.st='wait'; UQN=Math.max(UQN,j.n||0); }); upRun(); } });
+dbGet('queue').then(function(q){ if(q&&q.length){ UQ=q.concat(UQ); UQ.forEach(function(j){ if(j.st==='up'){ j.st='err'; j.err='La app se cerró mientras subía. Revise en "En bodega" si ya está; si no está, toque Reintentar.'; } UQN=Math.max(UQN,j.n||0); }); upRun(); } });
 dbGet('draft').then(function(d){ if(d&&d.mode&&!W){ W=d; W.busy=0; wz(); } });
 load();
 // ---------- zoom on the full photo (pinch, drag, double tap, +/-) (v1.37, Stephan 22 Dec 2026: must zoom to read labels) ----------
