@@ -67,6 +67,8 @@ input[type=text],input[type=search],textarea,select{width:100%;font:inherit;font
 .empty{text-align:center;color:var(--m);padding:26px 10px}
 @media print{header,nav,.noprint{display:none!important}body{background:#fff}main{padding:0}}
 #full .fi{position:relative;overflow:hidden;touch-action:none}#full .fi img{transform-origin:center center;will-change:transform;user-select:none;-webkit-user-drag:none}#full .zb{min-width:48px}#full .fmsg{position:absolute;left:10px;right:10px;bottom:10px;color:#eee;font-size:14px;text-align:center}#full .fmsg button{margin-left:8px;font:inherit;border:0;border-radius:8px;padding:6px 10px}
+#upq{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:7;background:var(--g);color:#fff;border:0;border-radius:12px;padding:12px 14px;font:inherit;font-weight:600;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.25)}#upq[hidden]{display:none}#upq.err{background:#9B2C2C}#upq.ok{background:#2F6B3F}.qrow{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--l);padding:10px 0}.qrow img{width:56px;height:56px;object-fit:cover;border-radius:8px}.qrow .bigc{font-size:22px;font-weight:800}
+#upq .spin,.qrow .spin{width:14px;height:14px;border-width:2px;vertical-align:middle}
 </style></head><body>
 <header><div><small>RANCHO CIELO · BODEGA</small><b>Winmovers</b></div><button id="contactBtn">&#128222; Contacto</button></header>
 <main id="main"><div class="empty"><span class="spin"></span><p>Cargando...</p></div></main>
@@ -77,6 +79,7 @@ input[type=text],input[type=search],textarea,select{width:100%;font:inherit;font
 <button data-v="log"><i>&#128203;</i>Movimientos</button>
 </nav>
 
+<button id="upq" hidden></button>
 <div id="wz" hidden><div class="top"><b id="wzT"></b><button id="wzX">Cancelar</button></div><div class="steps" id="wzS"></div><div class="body" id="wzB"></div><div class="foot" id="wzF"></div></div>
 <div id="camv" hidden><video id="vid" playsinline autoplay muted></video><div class="hint" id="camHint"></div><div class="flash" id="flash"></div><div class="strip" id="strip"></div>
 <div class="cb"><button id="camX">Cancelar</button><button id="camGal">Galería</button><button class="shutter" id="camShot" aria-label="Foto"></button><button id="camOk">Listo</button></div></div>
@@ -283,6 +286,14 @@ $('pick').onchange=function(){ var fs=[].slice.call(this.files||[]).slice(0,6); 
 
 // ---------- wizard ----------
 var W=null;
+// ---------- keep everything on the phone (IndexedDB): the box being registered + the upload queue survive closing the app (Stephan 22 Dec 2026) ----------
+var DB=null;
+function dbOpen(){ if(DB) return DB; DB=new Promise(function(ok,ko){ try{ var r=indexedDB.open('wmBodega',1); r.onupgradeneeded=function(){ r.result.createObjectStore('kv'); }; r.onsuccess=function(){ ok(r.result); }; r.onerror=function(){ ko(r.error); }; }catch(e){ ko(e); } }); return DB; }
+function dbPut(k,v){ return dbOpen().then(function(d){ return new Promise(function(ok){ var t=d.transaction('kv','readwrite'); t.objectStore('kv').put(v,k); t.oncomplete=ok; t.onerror=ok; }); }).catch(function(){}); }
+function dbGet(k){ return dbOpen().then(function(d){ return new Promise(function(ok){ var q=d.transaction('kv').objectStore('kv').get(k); q.onsuccess=function(){ ok(q.result); }; q.onerror=function(){ ok(null); }; }); }).catch(function(){ return null; }); }
+var draftT=null;
+function saveDraft(){ clearTimeout(draftT); draftT=setTimeout(function(){ dbPut('draft',W&&!W.busy&&!W.done?JSON.parse(JSON.stringify(W)):null); },300); }
+function wzClose(){ W=null; $('wz').hidden=true; clearTimeout(draftT); dbPut('draft',null); }
 function startIn(){ W={mode:'in',step:0,shots:{label:[],box:[],inside:[]},cond:'',note:'',count:1,
   steps:[{k:'label',t:'Foto de la etiqueta',d:'Tome una foto clara de la etiqueta del courier, de la tarima o de la lista de empaque. Si la caja no tiene etiqueta, toque "No tiene etiqueta".',min:1,skip:'No tiene etiqueta'},
     {k:'box',t:'Fotos de la caja',d:'La caja completa por fuera, de uno o dos lados. Si son varias cajas con una sola etiqueta, tome una foto de todas juntas. Si se ve golpeada o mojada, tome foto de eso.',min:1},
@@ -292,7 +303,7 @@ function startOut(boxId){ W={mode:'out',step:0,shots:{label:[],box:[]},dest:'',n
   steps:[{k:'label',t:'Foto de la etiqueta',d:'Foto de la etiqueta o del número B- escrito en la caja.',min:1,skip:'No tiene etiqueta'},
     {k:'box',t:'Foto de la caja',d:'La caja completa, como sale de la bodega.',min:1},
     {k:'dest',t:'¿A dónde va?'}]}; wz(); }
-$('wzX').onclick=function(){ if(W&&W.busy) return; W=null; $('wz').hidden=true; };
+$('wzX').onclick=function(){ if(W&&W.busy) return; wzClose(); };
 function wz(){
   $('wz').hidden=false; var s=W.steps[W.step];
   $('wzT').textContent=W.mode==='in'?'Recibir paquete':'Sacar paquete';
@@ -315,7 +326,7 @@ function wz(){
       '<p class="sub" style="margin-top:10px">Nota (opcional): camión, chofer, quién se lo llevó...</p><textarea id="wzNote">'+esc(W.note)+'</textarea>';
     f='<button class="btn ghost" id="wzBack">Atrás</button><button class="btn" id="wzSave"'+(W.dest?'':' disabled')+'>Registrar salida</button>';
   }
-  $('wzB').innerHTML=b; $('wzF').innerHTML=f; $('wzB').scrollTop=0; if($('wzName')) $('wzName').oninput=function(){ W.name=this.value; };
+  $('wzB').innerHTML=b; $('wzF').innerHTML=f; $('wzB').scrollTop=0; if($('wzName')) $('wzName').oninput=function(){ W.name=this.value; saveDraft(); }; if($('wzNote')) $('wzNote').oninput=function(){ W.note=this.value; saveDraft(); }; saveDraft();
   if($('wzCam')) $('wzCam').onclick=function(){ openCam(s.t,function(sh){ W.shots[s.k]=W.shots[s.k].concat(sh).slice(0,6); wz(); }); };
   [].forEach.call(document.querySelectorAll('[data-rm]'),function(e){ e.onclick=function(){ W.shots[s.k].splice(Number(e.dataset.rm),1); wz(); }; });
   if($('wzBack')) $('wzBack').onclick=function(){ keepNote(); W.step--; wz(); };
@@ -332,12 +343,38 @@ function failed(e,retry){ W.busy=0; $('wzB').innerHTML='<div class="card"><h2>No
   $('wzRetry').onclick=retry; $('wzBack2').onclick=function(){ wz(); }; }
 function allShots(){ var o=[]; Object.keys(W.shots).forEach(function(k){ W.shots[k].forEach(function(p){ o.push({full:p.full,thumb:p.thumb,kind:k}); }); }); return o; }
 function save(){
-  if(W.mode==='in'){ busy('Guardando la entrada y buscando la orden...');
-    call('apiWmIn',allShots(),W.cond,(W.name&&W.name.trim()?'Nombre: '+W.name.trim()+(W.note?' · ':''):'')+(W.note||''),'es',W.count,W.name||'').then(function(r){ W.busy=0; doneIn(r); load(true); }).catch(function(e){ failed(e,save); });
+  if(W.mode==='in'){ var sh=allShots(), nm=(W.name||'').trim();
+    UQ.push({n:++UQN,shots:sh,cond:W.cond,note:(nm?'Nombre: '+nm+(W.note?' · ':''):'')+(W.note||''),count:W.count,name:nm,thumb:(sh[0]||{}).thumb||'',st:'wait'});
+    W.done=1; clearTimeout(draftT); dbPut('draft',null); upSave(); upRun(); queuedIn(nm);
   } else { busy('Buscando cuál caja es...');
     var p=W.boxId?call('apiWmOut',allShots(),W.dest,(W.name&&W.name.trim()?'Nombre: '+W.name.trim()+(W.note?' · ':''):'')+(W.note||''),'es').then(function(r){ if(r.left||!r.token) return r; return call('apiWmOutPick',r.token,W.boxId); }):call('apiWmOut',allShots(),W.dest,(W.name&&W.name.trim()?'Nombre: '+W.name.trim()+(W.note?' · ':''):'')+(W.note||''),'es');
     p.then(function(r){ W.busy=0; if(r.left) doneOut(r); else pickOut(r); }).catch(function(e){ failed(e,save); }); }
 }
+// ---------- background uploads (Stephan 22 Dec 2026: save the entry and start the next box right away) ----------
+var UQ=[], UQN=0, UQbusy=false;
+function upSave(){ dbPut('queue',UQ.filter(function(j){ return !(j.st==='ok'&&j.seen&&j.t&&Date.now()-j.t>12*3600e3); })); }
+function upRun(){ upBar(); if(UQbusy) return; var j=UQ.filter(function(x){ return x.st==='wait'; })[0]; if(!j) return;
+  UQbusy=true; j.st='up'; upBar(); upSave();
+  call('apiWmIn',j.shots,j.cond,j.note,'es',j.count,j.name).then(function(r){ j.st='ok'; j.res=r; j.shots=null; try{ navigator.vibrate&&navigator.vibrate(120); }catch(e){} load(true); })
+    .catch(function(e){ j.st='err'; j.err=e.message; }).then(function(){ UQbusy=false; j.t=Date.now(); upSave(); upRun(); upSheetRefresh(); }); }
+function upBar(){ var w=UQ.filter(function(x){ return x.st==='wait'||x.st==='up'; }).length, er=UQ.filter(function(x){ return x.st==='err'; }).length, ok=UQ.filter(function(x){ return x.st==='ok'&&!x.seen; }).length, b=$('upq');
+  if(!w&&!er&&!ok){ b.hidden=true; return; } b.hidden=false; b.className=er?'err':(w?'':'ok');
+  b.innerHTML=(w?'<span class="spin"></span> Subiendo '+w+(w>1?' entradas':' entrada')+'... ':'')+(er?'&#9888; '+er+' no se pudo subir. ':'')+(ok?'&#9989; '+ok+' lista'+(ok>1?'s':'')+'. ':'')+'<u>Ver números</u>'; }
+function upCodes(r){ var bs=(r&&r.boxes&&r.boxes.length?r.boxes:[r&&r.box]).filter(Boolean); return bs.length?bs.map(function(x){ return esc(x.id); }).join(', '):'(ver En bodega)'; }
+function upSheetHtml(){ return '<h2>Entradas de hoy</h2><p class="sub">Escriba el número B- en cada caja con marcador. No cierre la app mientras se suben.</p>'+UQ.slice().reverse().map(function(j){
+    var r=j.res, b=r&&r.box;
+    return '<div class="qrow">'+(j.thumb?'<img src="'+img(j.thumb)+'" alt="">':'<div style="width:56px"></div>')+'<div style="flex:1"><b>'+esc(j.name||(b&&String(b.name||'').replace(/ \(caja \d+ de \d+\)$/,''))||'Caja')+'</b>'+(j.count>1?' <span class="sub">('+j.count+' cajas)</span>':'')+'<br>'+
+      (j.st==='ok'?'<span class="bigc">'+upCodes(r)+'</span> '+(r.sure?'<span class="chip ok">Orden encontrada</span>':'<span class="chip warn">Stephan confirma</span>'):j.st==='err'?'<span class="sub" style="color:#9B2C2C">'+esc(j.err||'Error')+'</span> <button class="btn ghost" data-uqr="'+j.n+'" style="padding:6px 10px">Reintentar</button>':'<span class="sub"><span class="spin"></span> '+(j.st==='up'?'Subiendo...':'En espera')+'</span>')+'</div></div>'; }).join('');
+}
+function upSheet(){ UQ.forEach(function(j){ if(j.st==='ok') j.seen=true; }); upSave(); sheet(upSheetHtml()); upBind(); upBar(); }
+function upBind(){ [].forEach.call(document.querySelectorAll('[data-uqr]'),function(e){ e.onclick=function(){ var j=UQ.filter(function(x){ return String(x.n)===e.dataset.uqr; })[0]; if(j){ j.st='wait'; upSave(); upRun(); upSheetRefresh(); } }; }); }
+function upSheetRefresh(){ if(!$('sheet').hidden&&$('sheetB').innerHTML.indexOf('Entradas de hoy')>=0){ $('sheetB').innerHTML='<button class="x" id="shX">&#10005;</button>'+upSheetHtml(); $('shX').onclick=closeSheet; upBind(); UQ.forEach(function(j){ if(j.st==='ok') j.seen=true; }); upBar(); } }
+$('upq').onclick=upSheet;
+window.addEventListener('beforeunload',function(e){ if(UQ.some(function(x){ return x.st==='wait'||x.st==='up'; })){ e.preventDefault(); e.returnValue=''; } });
+function queuedIn(nm){ $('wzS').innerHTML='';
+  $('wzB').innerHTML='<div class="card" style="text-align:center"><div style="font-size:40px">&#128228;</div><h2>Entrada guardada</h2><p>'+(nm?'<b>'+esc(nm)+'</b><br>':'')+'Se está subiendo sola. Puede recibir la siguiente caja ya.</p><p class="sub">El número B- de cada caja aparece en la barra de abajo ("Ver números") cuando termine. No cierre la app mientras se sube.</p></div>';
+  $('wzF').innerHTML='<button class="btn ghost" id="wzEnd">Listo</button><button class="btn ok" id="wzAgain">Recibir otra caja</button>';
+  $('wzEnd').onclick=function(){ wzClose(); }; $('wzAgain').onclick=startIn; }
 function doneIn(r){
   $('wzS').innerHTML=''; var b=r.box, bs=r.boxes&&r.boxes.length?r.boxes:[b], many=bs.length>1;
   $('wzB').innerHTML='<div class="card" style="text-align:center"><div class="sub">Entrada guardada'+(many?': '+bs.length+' cajas':'')+'</div>'+(many?bs.map(function(x,i){ return '<div class="bigcode" style="font-size:30px">'+esc(x.id)+' <span class="sub" style="font-size:13px">caja '+(i+1)+' de '+bs.length+'</span></div>'; }).join(''):'<div class="bigcode">'+esc(b.id)+'</div>')+'<p><b>'+(many?'Escriba un número en cada caja con marcador.':'Escriba este número en la caja con marcador.')+'</b><br><span class="sub">Así es fácil encontrarla cuando salga.</span></p></div>'+
@@ -345,14 +382,14 @@ function doneIn(r){
     (r.sure?'<span class="chip ok">Orden encontrada</span>'+(r.goesTo?'<div class="sub" style="margin-top:6px">Va para: '+esc(bld(r.goesTo))+'</div>':''):'<span class="chip warn">Stephan confirma de qué orden es</span>')+
     '<span class="chip '+(r.cond==='Dañado'?'warn':'ok')+'">'+esc(r.cond)+'</span>'+(r.cond==='Dañado'?'<p class="sub">Stephan recibe el aviso del daño con las fotos.</p>':'')+'</div>';
   $('wzF').innerHTML='<button class="btn ghost" id="wzEnd">Listo</button><button class="btn ok" id="wzAgain">Recibir otro</button>';
-  $('wzEnd').onclick=function(){ W=null; $('wz').hidden=true; }; $('wzAgain').onclick=startIn;
+  $('wzEnd').onclick=function(){ wzClose(); }; $('wzAgain').onclick=startIn;
 }
 function doneOut(r){
   $('wzS').innerHTML='';
   $('wzB').innerHTML='<div class="card" style="text-align:center"><div style="font-size:40px">&#9989;</div><h2>Salida registrada</h2>'+(r.unknown?'<p class="sub">Caja no identificada: Stephan la revisa con las fotos.</p>':
     '<div class="bigcode" style="font-size:30px">'+esc(r.box.id)+'</div><p><b>'+esc(r.box.name||'Caja')+'</b></p>')+'<p class="sub">Va a: '+esc(DEST_ES[r.dest]||r.dest)+'</p>'+(r.stillHere?'<p class="sub">Quedan '+r.stillHere+' caja(s) de la misma orden en la bodega.</p>':'')+'</div>';
   $('wzF').innerHTML='<button class="btn ghost" id="wzEnd">Listo</button><button class="btn" id="wzAgain">Sacar otro</button>';
-  $('wzEnd').onclick=function(){ W=null; $('wz').hidden=true; }; $('wzAgain').onclick=function(){ startOut(); };
+  $('wzEnd').onclick=function(){ wzClose(); }; $('wzAgain').onclick=function(){ startOut(); };
   load(true);
 }
 function pickOut(r){
@@ -368,6 +405,8 @@ function pickOut(r){
 }
 document.addEventListener('visibilitychange',function(){ if(!document.hidden&&D&&!W) load(true); });
 setInterval(function(){ if(!document.hidden&&D&&!W) load(true); },5*60*1000);
+dbGet('queue').then(function(q){ if(q&&q.length){ UQ=q.concat(UQ); UQ.forEach(function(j){ if(j.st==='up') j.st='wait'; UQN=Math.max(UQN,j.n||0); }); upRun(); } });
+dbGet('draft').then(function(d){ if(d&&d.mode&&!W){ W=d; W.busy=0; wz(); } });
 load();
 // ---------- zoom on the full photo (pinch, drag, double tap, +/-) (v1.37, Stephan 22 Dec 2026: must zoom to read labels) ----------
 (function(){
