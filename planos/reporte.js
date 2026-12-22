@@ -102,6 +102,7 @@ function ctx(){const v=self.__crVer||{};const sa=matchMedia('(display-mode: stan
 /* ---------- UI ---------- */
 const ICB='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8.5a4 4 0 0 1 8 0"/><rect x="7" y="8.5" width="10" height="11" rx="5"/><path d="M12 12v7.5M7 13H3.5M17 13h3.5M7.4 17.4 4.5 19.5M16.6 17.4l2.9 2.1M8 9.6 5 7M16 9.6 19 7M10 5.2 9 3.4M14 5.2l1-1.8"/></svg>';
 const ICM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>';
+const ICA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.4 3.4 0 0 1 4.8 4.8l-8.2 8.2a1.7 1.7 0 0 1-2.4-2.4l7.5-7.5"/></svg>';
 const ICP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>';
 const ICS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>';
 const ICPEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg>';
@@ -148,7 +149,7 @@ function badge(){if(!bug)return;let n=bug.querySelector('.rp-n');const k=ST.pend
 function mkBug(){if(bug)return;cssOnce();bug=document.createElement('button');bug.id='crBug';bug.type='button';bug.title='Enviar problema a Claude (Ctrl+Shift+E)';bug.setAttribute('aria-label','Enviar problema a Claude');bug.innerHTML=ICB;
   const y=+LS('cr-rep-y');bug.style.top=(y>0&&y<1?y*100:58)+'%';document.body.append(bug);
   let sy=0,st=0,moved=false;
-  bug.addEventListener('pointerdown',e=>{sy=e.clientY;st=bug.getBoundingClientRect().top;moved=false;bug.setPointerCapture(e.pointerId)});
+  bug.addEventListener('pointerdown',e=>{e.preventDefault();sy=e.clientY;st=bug.getBoundingClientRect().top;moved=false;bug.setPointerCapture(e.pointerId)});
   bug.addEventListener('pointermove',e=>{if(!bug.hasPointerCapture(e.pointerId))return;const d=e.clientY-sy;if(Math.abs(d)>6)moved=true;if(moved){const t=Math.max(50,Math.min(innerHeight-50,st+d));bug.style.top=t+'px'}});
   bug.addEventListener('pointerup',e=>{if(moved){const r=bug.getBoundingClientRect();LS('cr-rep-y',String((r.top/innerHeight).toFixed(3)));bug.style.top=(r.top/innerHeight*100)+'%'}});
   bug.addEventListener('click',e=>{if(moved){moved=false;return}open()});
@@ -159,6 +160,8 @@ async function open(){if(busy||document.getElementById('crRep'))return;busy=true
   const snap=SEG.flat().slice(),errs=ERR.slice(),logs=LOG.slice(),where=ctx(),at=Date.now();
   if(bug){bug.classList.remove('rp-wig');void bug.offsetWidth;bug.classList.add('rp-wig','rp-on')}
   const c=await shot();
+  /* the capture already has the number pad / focused field; now put them away */
+  try{self.__crPad&&self.__crPad.close(true)}catch(e){}try{const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur()}catch(e){}
   if(!calm()){const f=document.createElement('div');f.id='crRepFx';document.body.append(f);setTimeout(()=>f.remove(),500)}
   busy=false;if(bug)bug.classList.remove('rp-on');panel({c,snap,errs,logs,where,at})}
 
@@ -167,7 +170,7 @@ function panel(R){cssOnce();const o=document.createElement('div');o.id='crRep';
   o.innerHTML=`<div class="rp-bx" role="dialog" aria-label="Enviar problema a Claude"><div class="rp-hd"><h2>${ICB}${tester()?'Reportar un problema':'Enviar problema a Claude'}</h2><span class="rp-sp"></span><button class="rp-x" data-a="x" aria-label="Cerrar">✕</button></div>
   <div class="rp-main">${R.c?`<div class="rp-shot"><canvas></canvas><span class="rp-tip">${ICPEN}Marca el problema con el dedo</span><button class="rp-clr" data-a="clr" hidden>Borrar marcas</button></div>`:'<p class="rp-m">No se pudo tomar la captura; igual se manda lo demás.</p>'}
   <textarea inputmode="text" enterkeyhint="enter" autocapitalize="sentences" placeholder="¿Qué intentabas hacer y qué pasó? (o grábalo con voz)"></textarea>
-  <div class="rp-row"><button class="rp-mic" data-a="mic">${ICM}<span>Grabar voz</span></button><span class="rp-aud"></span><span class="rp-sp"></span>
+  <div class="rp-row"><button class="rp-mic" data-a="mic">${ICM}<span>Grabar voz</span></button><span class="rp-aud"></span>${tester()?'':`<button class="rp-mic" data-a="att">${ICA}<span>Adjuntar foto o video</span></button><input type="file" class="rp-file" accept="image/*,video/*" multiple hidden><span class="rp-atl rp-m"></span>`}<span class="rp-sp"></span>
   <label class="rp-ck"><input type="checkbox" data-a="rr" ${SEG.flat().length?'checked':''} ${R.snap.length?'':'disabled'}> Repetición de los últimos segundos${R.snap.length?'':' (no disponible)'}</label></div>
   <div class="rp-st" aria-live="polite"></div>
   <div class="rp-acts">${tester()?`<button data-a="mine">Mis reportes</button><button class="rp-pri" data-a="now">${ICP}Enviar</button>`:`<button data-a="prv">Probadores</button><button data-a="later">${ICS}Guardar para después</button><button class="rp-pri" data-a="now">${ICP}Aplicar ya</button>`}</div>
@@ -192,9 +195,11 @@ function panel(R){cssOnce();const o=document.createElement('div');o.id='crRep';
     catch(e){stt('No se pudo usar el micrófono: '+(e&&e.message||e),true)}}
   const close=(how)=>{if(mr)try{mr.stop()}catch(e){}if(calm()||!how){o.remove();return}o.classList.add('rp-'+how);setTimeout(()=>o.remove(),how==='out'?300:720)};
   o.onclick=async e=>{const a=e.target.closest('[data-a]');if(e.target===o){close('out');return}if(!a)return;const k=a.dataset.a;
+    if(k==='att'){$('.rp-file').click();return}
     if(k==='x')close('out');else if(k==='mic')mic();else if(k==='clr'){cx.drawImage(R.c,0,0);$('.rp-clr').hidden=true}
     else if(k==='now'||k==='later')send(k==='later');else if(k==='flush')flush();else if(k==='drop')drop(a.dataset.id);else if(k==='cfg')cfgView();else if(k==='mine')mineView();else if(k==='prv')prView();else if(k==='tadd')tAdd();else if(k==='toff'||k==='ton')tSet(k,a.dataset.c);else if(k==='tcp')tCopy(a.dataset.c);else if(k==='lote')lote();else if(k==='savecfgp')saveCfgp();else if(k==='savecfg')saveCfg()};
   o.addEventListener('keydown',e=>{if(e.key==='Escape')close('out')});
+  let att=[];const fi=$('.rp-file');if(fi)fi.onchange=()=>{att=att.concat([...fi.files]).slice(0,6);fi.value='';const l=$('.rp-atl');l.textContent=att.length?att.length+' adjunto'+(att.length>1?'s':'')+' · '+(att.reduce((a,f)=>a+f.size,0)/1e6).toFixed(1)+' MB':''};
   if(!matchMedia('(pointer:coarse)').matches)setTimeout(()=>$('textarea')&&$('textarea').focus({preventScroll:true}),150);
   /* state from the service: connected? pending list */
   if(!tester())refresh();
@@ -233,13 +238,14 @@ function panel(R){cssOnce();const o=document.createElement('div');o.id='crRep';
   async function lote(){stt('Corriendo lote…',false,true);const j=await svc('lote',{});stt(j.ok?`Lote enviado (${j.n})`:j.skip==='vacio'?'No hay reportes nuevos':(j.error||j.skip||'?'),!j.ok&&!j.skip)}
   async function saveCfgp(){const j=await svc('cfgp',{url:($('[data-k=purl]')||{}).value||'',tok:($('[data-k=ptok]')||{}).value||''});if(j.error)stt(j.error==='url'?'La URL debe terminar en /fire':j.error==='tok'?'El token empieza con sk-ant-oat01-':j.error,true);else prView()}
   async function send(later){const txt=$('textarea').value.trim();if(mr){stt('Detené la grabación de voz primero',true);return}
-    if(!txt&&!audio){stt('Escribí o grabá qué pasó',true);$('textarea').focus();return}
+    if(!txt&&!audio&&!att.length){stt('Escribí o grabá qué pasó',true);$('textarea').focus();return}
     o.querySelectorAll('.rp-acts button,.rp-pend button').forEach(b=>b.disabled=true);stt('Preparando…');
     const id=new Date(R.at).toLocaleString('sv-SE',{timeZone:'America/Costa_Rica'}).replace(/[-: ]/g,'').slice(0,12)+'_'+Math.random().toString(36).slice(2,5);
     try{const it={id,tester:tester()?tcode():'',later:!!later,txt,at:R.at,where:R.where,logs:R.logs.slice(-50),errs:R.errs.slice(-25),F:{},tries:0};
       if(cv)it.png=await new Promise(ok=>cv.toBlob(ok,'image/png'));
       if($('[data-a=rr]')&&$('[data-a=rr]').checked&&R.snap.length){it.secs=Math.round((R.snap[R.snap.length-1].timestamp-R.snap[0].timestamp)/1000);it.rr=await gz(JSON.stringify({v:1,at:R.at,w:innerWidth,h:innerHeight,events:R.snap}))}
       if(audio)it.audio=audio;
+      if(att.length)it.att=att.map(f=>({n:f.name||'adjunto',b:f}));
       await qPut(it);close(later?'keep':'fly');toast(later?'Guardando en segundo plano…':'Enviando a Claude en segundo plano…');pump()}
     catch(e){stt('No se pudo preparar: '+(e&&e.message||e),true);o.querySelectorAll('.rp-acts button,.rp-pend button').forEach(b=>b.disabled=false)}}
 }
@@ -256,6 +262,7 @@ async function sendOne(it){if(it.tester)return sendTester(it);const t=await tok(
   if(it.png&&!F.captura){F.captura=await up(t,d,it.id+'_captura.png',it.png);await qPut(it)}
   if(it.rr&&!F.repeticion){F.repeticion=await up(t,d,it.id+'_repeticion.json.gz',it.rr);await qPut(it)}
   if(it.audio&&!F.voz){F.voz=await up(t,d,it.id+'_voz.'+ext(it.audio),it.audio);await qPut(it)}
+  for(let i=0;i<(it.att||[]).length;i++){const k='adjunto'+(i+1);if(F[k])continue;const a=it.att[i],x=(/\.([a-z0-9]{2,5})$/i.exec(a.n)||[,(a.b.type||'').split('/')[1]||'bin'])[1];F[k]=await up(t,d,it.id+'_'+k+'.'+x.toLowerCase(),a.b);await qPut(it)}
   const text=[`REPORTE ${it.id} · ${it.later?'GUARDADO PARA APLICAR CON CONFIRMACIÓN':'APLICAR YA'} · ${new Date(it.at).toLocaleString('es-CR',{timeZone:'America/Costa_Rica'})}`,'',
     'Lo que escribió Stephan:',it.txt||'(nada escrito)','','Nota de voz (transcrita):','{{VOZ}}','','Dónde estaba:',it.where,'',
     `Archivos en Google Drive de Stephan › "Reportes para Claude" (carpeta ${d}): `+Object.entries(F).map(([k,v])=>`${k}=${v}`).join(' · ')+(F.repeticion?` (repetición rrweb de ~${it.secs||0}s, json gzip)`:''),'',
