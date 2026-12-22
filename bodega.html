@@ -246,8 +246,14 @@ function boxSheet(id){
     if(b.items&&b.items.length) h+='<h3>Adentro</h3><div class="card">'+b.items.map(function(x){ return esc(x.name)+(x.qty?' × '+esc(x.qty):''); }).join('<br>')+'</div>';
     if(b.notes) h+='<div class="sub" style="white-space:pre-wrap">'+esc(b.notes)+'</div>';
     if(b.place==='Winmovers') h+='<div style="height:10px"></div><button class="btn full" id="bxOut">&#128228; Sacar esta caja</button>';
+    if(b.place==='Winmovers') h+='<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" id="bxPh" style="flex:1">&#128247; Agregar fotos</button><button class="btn ghost" id="bxSame" style="flex:1">&#10133; Otra caja de este pedido</button></div>';
     h+='<div style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" id="bxName" style="flex:1">&#9998; Cambiar nombre</button><button class="btn ghost" id="bxDel" style="flex:1;color:#9B2C2C">&#128465; Borrar entrada</button></div>';
     sheet(h);
+    if($('bxPh')) $('bxPh').onclick=function(){ closeSheet(); openCam('Más fotos de la caja '+b.id,function(sh){ if(!sh||!sh.length){ boxSheet(b.id); return; }
+      sheet('<div class="empty"><span class="spin"></span><p><b>Subiendo '+sh.length+' foto(s)...</b></p></div>');
+      callBox('apiBoxAddPhotos',b.id,sh.map(function(x){ return {full:x.full,thumb:x.thumb}; }),false,'es').then(function(){ boxSheet(b.id); load(true); }).catch(function(e){ sheet('<p>'+esc(e.message)+'</p>'); }); }); };
+    if($('bxSame')) $('bxSame').onclick=function(){ var base=String(b.name||'').replace(/^W\d{4}-\d+ · /,'').replace(/ \(caja \d+ de \d+\)$/,''); closeSheet();
+      callBox('apiBoxGet',b.id).then(function(x){ return x&&x.ticket||''; }).catch(function(){ return ''; }).then(function(tk){ startIn(); W.same={id:b.id,ticket:tk}; W.name=base; wz(); }); };
     $('bxName').onclick=function(){ var n=prompt('Nombre de la caja '+b.id+':',b.name||''); if(n===null||!n.trim()) return; callBox('apiBoxSave',b.id,{name:n.trim()}).then(function(){ boxSheet(b.id); load(true); }).catch(function(e){ alert(e.message); }); };
     $('bxDel').onclick=function(){ if(!confirm('¿Borrar la entrada '+b.id+'? Use esto solo si se registró por error o repetida.')) return; $('bxDel').disabled=true;
       callBox('apiBoxSave',b.id,{removed:true,notes:(b.notes?b.notes+'\n':'')+'Borrada desde la app de Winmovers'+(WHO?' por '+WHO:'')+' '+new Date().toLocaleString('es-CR')}).then(function(){ closeSheet(); load(true); }).catch(function(e){ $('bxDel').disabled=false; alert(e.message); }); };
@@ -312,7 +318,7 @@ function startOut(boxId){ W={mode:'out',step:0,shots:{label:[],box:[]},dest:'',n
 $('wzX').onclick=function(){ if(W&&W.busy) return; wzClose(); };
 function wz(){
   $('wz').hidden=false; var s=W.steps[W.step];
-  $('wzT').textContent=W.mode==='in'?'Recibir paquete':'Sacar paquete';
+  $('wzT').textContent=W.mode==='in'?(W.same?'Otra caja del pedido de '+W.same.id:'Recibir paquete'):'Sacar paquete';
   $('wzS').innerHTML=W.steps.map(function(x,i){ return '<span class="'+(i<W.step?'done':i===W.step?'on':'')+'"></span>'; }).join('');
   var b='', f='';
   if(s.k==='label'||s.k==='box'||s.k==='inside'){
@@ -351,7 +357,7 @@ function allShots(){ var o=[]; Object.keys(W.shots).forEach(function(k){ W.shots
 function save(){
   if(W.mode==='in'){ var sh=allShots(), nm=(W.name||'').trim();
     var codes=[]; for(var ci=0;ci<(W.count||1);ci++) codes.push(nextCode());
-    UQ.push({n:++UQN,codes:codes,shots:sh,cond:W.cond,note:(nm?'Nombre: '+nm+(W.note?' · ':''):'')+(W.note||''),count:W.count,name:nm,thumb:(sh[0]||{}).thumb||'',st:'wait'});
+    UQ.push({n:++UQN,same:W.same||null,codes:codes,shots:sh,cond:W.cond,note:(nm?'Nombre: '+nm+(W.note?' · ':''):'')+(W.note||''),count:W.count,name:nm,thumb:(sh[0]||{}).thumb||'',st:'wait'});
     W.done=1; clearTimeout(draftT); dbPut('draft',null); upSave(); upRun(); queuedIn(nm,codes);
   } else { busy('Buscando cuál caja es...');
     var p=W.boxId?call('apiWmOut',allShots(),W.dest,(W.name&&W.name.trim()?'Nombre: '+W.name.trim()+(W.note?' · ':''):'')+(W.note||''),'es').then(function(r){ if(r.left||!r.token) return r; return call('apiWmOutPick',r.token,W.boxId); }):call('apiWmOut',allShots(),W.dest,(W.name&&W.name.trim()?'Nombre: '+W.name.trim()+(W.note?' · ':''):'')+(W.note||''),'es');
@@ -362,13 +368,14 @@ var UQ=[], UQN=0, UQbusy=false;
 function upSave(){ dbPut('queue',UQ.filter(function(j){ return !(j.st==='ok'&&j.seen&&j.t&&Date.now()-j.t>12*3600e3); })); }
 function upRun(){ upBar(); if(UQbusy) return; var j=UQ.filter(function(x){ return x.st==='wait'; })[0]; if(!j) return;
   UQbusy=true; j.st='up'; upBar(); upSave();
-  call('apiWmIn',j.shots,j.cond,j.note,'es',j.count,j.name).then(function(r){ j.st='ok'; j.res=r; j.shots=null; upName(j,r); try{ navigator.vibrate&&navigator.vibrate(120); }catch(e){} load(true); })
+  call('apiWmIn',j.shots,j.cond,j.note,'es',j.count,j.name).then(function(r){ j.st='ok'; j.res=r; j.shots=null; upName(j,r); upSame(j,r); try{ navigator.vibrate&&navigator.vibrate(120); }catch(e){} load(true); })
     .catch(function(e){ j.st='err'; j.err=e.message; }).then(function(){ UQbusy=false; j.t=Date.now(); upSave(); upRun(); upSheetRefresh(); }); }
 function upBar(){ var w=UQ.filter(function(x){ return x.st==='wait'||x.st==='up'; }).length, er=UQ.filter(function(x){ return x.st==='err'; }).length, ok=UQ.filter(function(x){ return x.st==='ok'&&!x.seen; }).length, b=$('upq');
   if(!w&&!er&&!ok){ b.hidden=true; return; } b.hidden=false; b.className=er?'err':(w?'':'ok');
   b.innerHTML=(w?'<span class="spin"></span> Subiendo '+w+(w>1?' entradas':' entrada')+'... ':'')+(er?'&#9888; '+er+' no se pudo subir. ':'')+(ok?'&#9989; '+ok+' lista'+(ok>1?'s':'')+'. ':'')+'<u>Ver números</u>'; }
 // Number to write on the box, given at once on this phone (Stephan 22 Dec 2026): W + month/day + counter, e.g. W1222-03. Saved in the box name.
 function nextCode(){ var d=new Date(), k=('0'+(d.getMonth()+1)).slice(-2)+('0'+d.getDate()).slice(-2), c=JSON.parse(ls('wmCode')||'{}'); if(c.d!==k) c={d:k,n:0}; c.n++; ls('wmCode',JSON.stringify(c)); return 'W'+k+'-'+('0'+c.n).slice(-2); }
+function upSame(j,r){ if(!j.same||!j.same.ticket) return; (r&&r.boxes&&r.boxes.length?r.boxes:[r&&r.box]).filter(Boolean).forEach(function(x){ callBox('apiBoxSave',x.id,{ticket:j.same.ticket}).catch(function(){}); }); }
 function upName(j,r){ var bs=(r&&r.boxes&&r.boxes.length?r.boxes:[r&&r.box]).filter(Boolean), cs=j.codes||[];
   bs.forEach(function(x,i){ var base=j.name||String(x.name||'Caja').replace(/ \(caja \d+ de \d+\)$/,''), nm=(cs[i]?cs[i]+' · ':'')+base+(bs.length>1?' (caja '+(i+1)+' de '+bs.length+')':''); if(!cs[i]&&!j.name) return;
     callBox('apiBoxSave',x.id,{name:nm}).catch(function(){}); x.name=nm; }); }
